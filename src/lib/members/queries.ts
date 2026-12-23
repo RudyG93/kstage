@@ -1,9 +1,8 @@
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
-import { createClient as createAnonClient } from '@supabase/supabase-js'
+import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
 import { localDayKey } from '@/lib/events/date'
-import type { Database } from '@/types/database'
 
 /**
  * Récupère un membre par son slug composite (`{groupSlug}-{stageName}`).
@@ -132,10 +131,7 @@ export const getAllMembers = unstable_cache(
     // → cache 1h pour éviter le hit Supabase à chaque visite de profil.
     // PAGINÉ : les canoniques ont franchi le cap PostgREST de 1000 rows
     // (1108 au 2026-08-08) — sans .range, le picker Bias perdait ~108 artistes.
-    const supabase = createAnonClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
+    const supabase = createPublicClient()
     const rows: {
       id: string
       slug: string

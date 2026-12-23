@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { getViewer } from '@/lib/supabase/viewer'
 import { Landing } from '@/components/home/landing'
 import { Suspense } from 'react'
@@ -94,6 +94,7 @@ export default async function Home({
     globalEvents,
     followCounts,
     upcomingShows,
+    preempted,
   ] = await Promise.all([
     ids.length > 0 ? getUpcomingEvents({ groupIds: ids, types, limit: 50 }) : Promise.resolve([]),
     ids.length > 0 && wantAnniversaries
@@ -111,6 +112,8 @@ export default async function Home({
     // qu'un slot fantôme « Lineup TBA » s'affiche par-dessus. Marge actuelle
     // mesurée : 47 events à venir dont 30 shows — 7 lignes de battement.
     getUpcomingEvents({ types: ['music_show'], limit: 120 }),
+    // Jours 결방 (sans émission, annoncés par la chaîne) : pas de slot fantôme.
+    getUpcomingPreemptions(),
   ])
 
   // Fresh drops : les MVs des groupes suivis d'abord, complétés au global (4 max).
@@ -119,7 +122,6 @@ export default async function Home({
     if (freshMvs.length >= 4) break
     if (!freshMvs.some((m) => m.id === mv.id)) freshMvs.push(mv)
   }
-  const ratings = await getRatingsForEvents(freshMvs.map((m) => m.id))
 
   // Hero = prochain vrai comeback (MV, release ou music show). Les anniversaires
   // et les données live héritées restent disponibles dans les autres surfaces.
@@ -134,17 +136,15 @@ export default async function Home({
   // visuel le plus frais (les banners/landscapes seedés datent, ex. fanart
   // aespa 2021). Une petite query dédiée : followedMvs (limit 4) ne contient
   // pas forcément ce groupe.
-  let heroMvImage: string | null = null
-  let heroMvFallback: string | null = null
-  if (nextDrop?.groups?.slug) {
-    const {
-      rows: [latestMv],
-    } = await getGroupMvs(nextDrop.groups.slug, 1)
-    const videoId = latestMv ? extractYouTubeId(latestMv.source_url) : null
-    // maxres n'existe pas pour toutes les vidéos → hqdefault en repli client.
-    heroMvImage = videoId ? `https://i.ytimg.com/vi/${videoId}/maxresdefault.jpg` : null
-    heroMvFallback = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null
-  }
+  const heroSlug = nextDrop?.groups?.slug
+  const [ratings, heroMvs] = await Promise.all([
+    getRatingsForEvents(freshMvs.map((m) => m.id)),
+    heroSlug ? getGroupMvs(heroSlug, 1) : null,
+  ])
+  const heroVideoId = heroMvs?.rows[0] ? extractYouTubeId(heroMvs.rows[0].source_url) : null
+  // maxres n'existe pas pour toutes les vidéos → hqdefault en repli client.
+  const heroMvImage = heroVideoId ? `https://i.ytimg.com/vi/${heroVideoId}/maxresdefault.jpg` : null
+  const heroMvFallback = heroVideoId ? `https://i.ytimg.com/vi/${heroVideoId}/hqdefault.jpg` : null
   // Le ticker garde les lignes brutes (il déduplique déjà par texte) ; la queue
   // et la week glance reçoivent la version groupée.
   const globalGrouped = groupMusicShowEpisodes(globalEvents)
@@ -177,12 +177,11 @@ export default async function Home({
 
   const wantShows = types.length === 0 || types.includes('music_show')
   const weekBase = merged.length > 0 ? merged : globalGrouped
-  // Fenêtre par défaut du générateur : [maintenant, +7 j). Les jours 결방
-  // (préemptions officielles SBS) ne génèrent pas de slot fantôme.
+  // Fenêtre par défaut du générateur : [maintenant, +7 j).
   const weekSlots = wantShows
     ? generateShowSlots({
         existing: [...dbEvents, ...globalEvents, ...upcomingShows],
-        preempted: await getUpcomingPreemptions(),
+        preempted,
       })
     : []
   const weekEvents = [...weekBase, ...weekSlots].sort((a, b) =>

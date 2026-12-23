@@ -1,6 +1,6 @@
 import { songTitleKey } from '@/lib/scrapers/song-key'
 import { unstable_cache } from 'next/cache'
-import { createClient as createAnonClient } from '@supabase/supabase-js'
+import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
 import { getMonthRangeInZone, localDayKey } from './date'
 import type { Database } from '@/types/database'
@@ -88,7 +88,7 @@ export async function getEventsForMonth({
   groupSlugs?: string[]
   types?: readonly EventType[]
 }) {
-  const supabase = await createClient()
+  const supabase = createPublicClient()
   const { startISO, endISO } = getMonthRangeInZone(year, month, timeZone)
   let query = supabase
     .from('events')
@@ -538,10 +538,7 @@ export async function getNextEventForGroups(
  */
 const getNextEventPairsCached = unstable_cache(
   async (): Promise<[string, { type: EventType; start_at: string; title: string }][]> => {
-    const supabase = createAnonClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
+    const supabase = createPublicClient()
     const { data, error } = await supabase
       .from('events')
       .select('group_id, type, start_at, title')
@@ -603,10 +600,7 @@ export async function getRecentReleasesForGroups(
     raisons/mécanique que getNextEventForAllGroupsCached (fenêtre 30 j). */
 const getRecentReleasePairsCached = unstable_cache(
   async (): Promise<[string, { type: EventType; start_at: string; title: string }][]> => {
-    const supabase = createAnonClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
+    const supabase = createPublicClient()
     const since = new Date(Date.now() - 30 * 86_400_000).toISOString()
     const { data, error } = await supabase
       .from('events')
@@ -643,10 +637,7 @@ export async function getRecentReleasesForAllGroupsCached(): Promise<
  */
 export const getRecentlyAddedEvents = unstable_cache(
   async (limit = 8) => {
-    const supabase = createAnonClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
+    const supabase = createPublicClient()
     const { data, error } = await supabase
       .from('events')
       .select(`${EVENT_SELECT}, created_at`)
@@ -672,10 +663,7 @@ export const getRecentlyAddedEvents = unstable_cache(
  */
 const getLastReleasePairsCached = unstable_cache(
   async (): Promise<[string, string][]> => {
-    const supabase = createAnonClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
+    const supabase = createPublicClient()
     const out = new Map<string, string>()
     // Paginé : le catalogue dépasse largement le plafond PostgREST de 1000.
     for (let from = 0; ; from += 1000) {

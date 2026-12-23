@@ -1,12 +1,11 @@
 import { unstable_cache } from 'next/cache'
-import { createClient as createAnonClient } from '@supabase/supabase-js'
+import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
 import { getRatingsForEvents } from '@/lib/events/community'
 import { getGroupSubscriberCounts } from '@/lib/sources/queries'
 import { normalize } from '@/lib/scrapers/group-match'
 import { fuzzyMatches, matchRank, MIN_FUZZY_LEN } from '@/lib/search/fuzzy'
 import { getAllMembers } from '@/lib/members/queries'
-import type { Database } from '@/types/database'
 
 /** Rang d'une correspondance approximative : toujours après les franches. */
 const FUZZY_RANK = 4
@@ -98,14 +97,6 @@ const GROUP_SELECT =
 // ((G)I-DLE → « gidle » ≠ « idle »). Aligné sur GROUP_ALIASES du scraping.
 const SEARCH_ALIASES: Record<string, string> = { gidle: 'idle' }
 
-/** Client anon sans cookies — requis par `unstable_cache` (lecture cookies interdite). */
-function anon() {
-  return createAnonClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  )
-}
-
 /**
  * Liste complète des groupes pour la recherche, mise en cache (§perf R8) : la
  * recherche par frappe débouncée retapait Supabase 3× (searchGroups + 2×
@@ -114,7 +105,7 @@ function anon() {
  */
 const searchGroupList = unstable_cache(
   async () => {
-    const { data, error } = await anon().from('groups').select(GROUP_SELECT)
+    const { data, error } = await createPublicClient().from('groups').select(GROUP_SELECT)
     if (error) throw error
     return data ?? []
   },
@@ -175,7 +166,7 @@ export const allGroupsForClient = unstable_cache(
   async () => {
     // Client anon (PAS getGroupSubscriberCounts, qui lit les cookies → interdit
     // dans unstable_cache). Groupes + subs en une passe, tri par notoriété.
-    const supabase = anon()
+    const supabase = createPublicClient()
     const [{ data: groups }, { data: sources }] = await Promise.all([
       supabase
         .from('groups')
@@ -240,7 +231,7 @@ const MV_SELECT = 'id, slug, title, type, start_at, source_url, groups!inner(nam
  */
 const allGroupRefs = unstable_cache(
   async () => {
-    const { data } = await anon().from('groups').select('id, name, name_aliases')
+    const { data } = await createPublicClient().from('groups').select('id, name, name_aliases')
     return data ?? []
   },
   ['search-group-refs'],

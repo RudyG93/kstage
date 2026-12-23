@@ -1,8 +1,7 @@
 import { cache } from 'react'
 import { unstable_cache } from 'next/cache'
-import { createClient as createAnonClient } from '@supabase/supabase-js'
+import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
-import type { Database } from '@/types/database'
 
 const GROUP_FIELDS =
   // `artist_slug` : cible réelle d'un soliste — cf. groupHref (0068).
@@ -17,10 +16,7 @@ const GROUP_FIELDS =
  */
 export const getGroupsCached = unstable_cache(
   async () => {
-    const supabase = createAnonClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
+    const supabase = createPublicClient()
     const { data, error } = await supabase
       .from('groups')
       .select(GROUP_FIELDS)
@@ -74,10 +70,7 @@ export async function getNonSoloGroups() {
  */
 export const getNonSoloGroupsCached = unstable_cache(
   async () => {
-    const supabase = createAnonClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
+    const supabase = createPublicClient()
     const { data, error } = await supabase
       .from('groups')
       .select(GROUP_FIELDS)
@@ -129,10 +122,7 @@ export async function getSoloArtists() {
  */
 export const getNewestGroupsCached = unstable_cache(
   async (limit = 6) => {
-    const supabase = createAnonClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
+    const supabase = createPublicClient()
     const { data, error } = await supabase
       .from('groups')
       .select(`${GROUP_FIELDS}, created_at, is_solo`)
@@ -150,10 +140,7 @@ export const getNewestGroupsCached = unstable_cache(
     que getNonSoloGroupsCached (les 2 onglets de /groups). */
 export const getSoloArtistsCached = unstable_cache(
   async () => {
-    const supabase = createAnonClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
+    const supabase = createPublicClient()
     const { data, error } = await supabase
       .from('groups')
       .select(`${GROUP_FIELDS}, members!inner(slug, position, canonical_id)`)

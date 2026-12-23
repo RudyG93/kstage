@@ -1,6 +1,6 @@
 import { cache } from 'react'
 import type { Metadata, Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { notFound } from 'next/navigation'
 import { ChevronLeft, ChevronRight, Play } from 'lucide-react'
 import { GroupThumb } from '@/components/events/group-thumb'

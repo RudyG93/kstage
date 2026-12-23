@@ -1,6 +1,5 @@
 import { unstable_cache } from 'next/cache'
-import { createClient as createAnonClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
+import { createPublicClient } from '@/lib/supabase/public'
 
 /**
  * Cohortes de DEBUT — la seule dimension riche du roster qu'aucune surface
@@ -24,20 +23,13 @@ const MIN_PEERS = 3
 type Row = CohortGroup
 
 /** Actifs et publiables uniquement — un `candidate` n'a pas de page fiable. */
-function baseQuery(supabase: ReturnType<typeof createAnonClient<Database>>) {
+function baseQuery(supabase: ReturnType<typeof createPublicClient>) {
   return supabase
     .from('groups')
     .select(FIELDS)
     .neq('confidence', 'candidate')
     .is('disbanded_on', null)
     .not('debut_date', 'is', null)
-}
-
-function anon() {
-  return createAnonClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  )
 }
 
 export interface DebutClass {
@@ -60,7 +52,7 @@ export const getDebutClassCached = unstable_cache(
   async (debutDate: string, excludeId: string, limit = 6): Promise<DebutClass | null> => {
     const year = Number(debutDate.slice(0, 4))
     if (!Number.isFinite(year)) return null
-    const { data } = await baseQuery(anon())
+    const { data } = await baseQuery(createPublicClient())
       .gte('debut_date', `${year - 2}-01-01`)
       .lte('debut_date', `${year + 2}-12-31`)
       .neq('id', excludeId)
@@ -94,7 +86,7 @@ export const getRookiesCached = unstable_cache(
   async (limit = 6): Promise<CohortGroup[]> => {
     const since = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10)
     const today = new Date().toISOString().slice(0, 10)
-    const { data } = await baseQuery(anon())
+    const { data } = await baseQuery(createPublicClient())
       .gte('debut_date', since)
       .lte('debut_date', today)
       .order('debut_date', { ascending: false })

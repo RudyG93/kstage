@@ -1,3 +1,4 @@
+import type { Route } from 'next'
 import { kstDayKey, kstTime24h, isTimeTBA } from './date'
 import { displayEventTitle } from './title'
 import type { UpcomingEvent } from './queries'
@@ -40,6 +41,11 @@ export function currentMonth(now: Date): YearMonth {
 /** `{ year: 2027, month: 1 }` ↔ « january-2027 ». */
 export function monthSlug({ year, month }: YearMonth): string {
   return `${MONTHS[month - 1]}-${year}`
+}
+
+/** Page du mois en cours. `/comebacks` y redirige, au prix d'un aller-retour de plus. */
+export function currentMonthPath(): Route {
+  return `/comebacks/${monthSlug(currentMonth(new Date()))}` as Route
 }
 
 export function monthLabel({ year, month }: YearMonth): string {
