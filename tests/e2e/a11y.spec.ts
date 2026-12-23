@@ -87,7 +87,9 @@ test.describe('Accessibilité', () => {
   test('page groupe : aucune violation sérieuse', async ({ page }) => {
     test.skip(test.info().project.name !== 'chromium', 'axe : chromium seulement')
     await page.goto('/groups')
-    await page.getByRole('main').getByRole('link', { name: /./ }).first().click()
+    // Pas « le premier lien » : celui du rail (« manage » → /groups) arrive en
+    // streaming et prenait parfois la première place.
+    await page.locator('main a[href^="/groups/"], main a[href^="/artists/"]').first().click()
     await expect(page).toHaveURL(/\/(groups|artists)\//)
     await settle(page)
     expect(await scan(page)).toEqual([])
