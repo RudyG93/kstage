@@ -48,7 +48,7 @@ const NOT_A_PERFORMANCE_RE =
 
 export interface AiredScanOptions {
   shows?: readonly ShowId[]
-  /** Pages d'uploads par chaîne (50/page). 4 en routine, ~40 en backfill. */
+  /** Pages d'uploads par chaîne (50/page). */
   maxPages?: number
   /** Jour KST le plus ancien traité. Défaut : J-28. */
   sinceKstDay?: string
@@ -160,6 +160,75 @@ export function groupsInTitle(title: string, roster: RosterIndex): string[] {
 
 const KST_DAY_MS = 86_400_000
 
+/** A-t-on remonté la chaîne jusqu'avant le jour de diffusion ? */
+export function isFullyRead(kstDay: string, oldestReadMs: number): boolean {
+  return oldestReadMs < Date.parse(`${kstDay}T00:00:00+09:00`)
+}
+
+/**
+ * Nouvel état d'un passage, ou `null` pour ne rien changer.
+ *
+ * Une preuve ne se perd pas : un passage qui a sa vidéo, ou déjà constaté, ne
+ * redevient jamais « non confirmé ». Avant le 2026-12-24, un épisode qui sortait
+ * de la fenêtre lue perdait ses vidéos une à une, et 258 passages bien réels
+ * avaient disparu des pages (TWICE au Music Core du 28/11, avec sa vidéo).
+ */
+export function nextLineupState(p: {
+  hasVideo: boolean
+  current: string | null
+  /** L'épisode a été lu en entier et compte assez de vidéos pour trancher. */
+  conclusive: boolean
+}): 'aired' | 'unconfirmed' | null {
+  if (p.hasVideo) return 'aired'
+  if (!p.conclusive || p.current === 'aired') return null
+  return 'unconfirmed'
+}
+
+/** Au-delà, un diffuseur qui n'a rien posté ne postera plus rien. */
+const SILENT_AFTER_DAYS = 3
+
+/**
+ * Épisodes sans AUCUNE vidéo : émission annulée, ou spécial fait d'archives (le
+ * bilan de l'année de Music Core du 2026-12-19 annonçait 16 artistes). Personne
+ * n'y a chanté : sans cette passe, leurs pages promettaient « Video soon ».
+ */
+async function markSilentEpisodes(
+  supabase: ServiceClient,
+  p: {
+    showTitle: string
+    since: string
+    daysWithVideos: ReadonlySet<string>
+    oldestReadMs: number
+    nowMs: number
+    apply: boolean
+    stats: AiredShowStats
+  },
+): Promise<void> {
+  const { data } = await supabase
+    .from('events')
+    .select('id, start_at')
+    .eq('type', 'music_show')
+    .eq('title', p.showTitle)
+    .eq('lineup_state', 'announced')
+    .is('stage_url', null)
+    .gte('start_at', `${p.since}T00:00:00+09:00`)
+    .lt('start_at', new Date(p.nowMs - SILENT_AFTER_DAYS * KST_DAY_MS).toISOString())
+  const silent = (data ?? []).filter(({ start_at }) => {
+    const day = kstToday(Date.parse(start_at))
+    return !p.daysWithVideos.has(day) && isFullyRead(day, p.oldestReadMs)
+  })
+  if (silent.length === 0) return
+  p.stats.stateChanged += silent.length
+  if (!p.apply) return
+  await supabase
+    .from('events')
+    .update({ lineup_state: 'unconfirmed' })
+    .in(
+      'id',
+      silent.map((e) => e.id),
+    )
+}
+
 function kstToday(nowMs: number): string {
   return new Date(nowMs + 9 * 3600_000).toISOString().slice(0, 10)
 }
@@ -218,6 +287,8 @@ export async function scanAiredShows(
     result.byShow[showId] = stats
 
     let uploads: UploadItem[]
+    // Vidéo la plus ancienne lue : au-delà, on ne sait RIEN de l'épisode.
+    let oldestReadMs = Infinity
     try {
       result.units++
       const channel = await resolveChannel(STAGE_CHANNELS[showId], apiKey)
@@ -231,7 +302,8 @@ export async function scanAiredShows(
         const res = await fetchUploadsPage(channel.uploadsPlaylistId, apiKey, pageToken)
         uploads.push(...res.items)
         const last = res.items[res.items.length - 1]
-        if (last && Date.parse(last.publishedAt) < floorMs) break
+        if (last) oldestReadMs = Date.parse(last.publishedAt)
+        if (oldestReadMs < floorMs) break
         if (!res.nextPageToken) break
         pageToken = res.nextPageToken
       }
@@ -251,11 +323,22 @@ export async function scanAiredShows(
         showTitle: desc.displayName,
         episode: ep,
         roster,
+        fullyRead: isFullyRead(ep.kstDay, oldestReadMs),
         apply,
         stats,
         result,
       })
     }
+
+    await markSilentEpisodes(supabase, {
+      showTitle: desc.displayName,
+      since,
+      daysWithVideos: new Set(episodes.map((ep) => ep.kstDay)),
+      oldestReadMs,
+      nowMs,
+      apply,
+      stats,
+    })
 
     result.episodesCreated += stats.episodesCreated
     result.numbersFilled += stats.numbersFilled
@@ -319,12 +402,14 @@ async function applyEpisode(
     showTitle: string
     episode: HarvestedEpisode
     roster: RosterIndex
+    /** Toutes les vidéos de l'épisode ont été lues, pas seulement les dernières. */
+    fullyRead: boolean
     apply: boolean
     stats: AiredShowStats
     result: AiredScanResult
   },
 ): Promise<void> {
-  const { showId, showTitle, episode, roster, apply, stats, result } = ctx
+  const { showId, showTitle, episode, roster, fullyRead, apply, stats, result } = ctx
   const { kstDay, episodeNumber, videos } = episode
 
   // 1. Épisode : créer la row si absente, ne combler le numéro que s'il est
@@ -501,17 +586,21 @@ async function applyEpisode(
   // rows gardent leur état précédent plutôt que d'être dégradées à tort.
   // (M Countdown EP.941 du 13/08 : 22 vidéos, spécial « Summer Camp » — 9 des
   // 10 groupes annoncés n'y sont jamais passés.)
-  const wellCovered = videos.length >= 8 && videosByGroup.size >= 3
-  if (!wellCovered) return
+  const conclusive = fullyRead && videos.length >= 8 && videosByGroup.size >= 3
 
   const parEtat: Record<'aired' | 'unconfirmed', string[]> = { aired: [], unconfirmed: [] }
   for (const [groupId, event] of existingByGroup) {
-    const etat = videosByGroup.has(groupId) ? 'aired' : 'unconfirmed'
+    const etat = nextLineupState({
+      hasVideo: videosByGroup.has(groupId) || event.stage_url !== null,
+      current: event.lineup_state,
+      conclusive,
+    })
+    if (!etat) continue
     if (etat === 'unconfirmed')
       stats.unconfirmed.push(`${showTitle} ${kstDay} — ${roster.nameById.get(groupId) ?? groupId}`)
     if (event.lineup_state !== etat) parEtat[etat].push(event.id)
   }
-  stats.stateChanged = parEtat.aired.length + parEtat.unconfirmed.length
+  stats.stateChanged += parEtat.aired.length + parEtat.unconfirmed.length
   if (!apply) return
   for (const etat of ['aired', 'unconfirmed'] as const) {
     if (parEtat[etat].length === 0) continue

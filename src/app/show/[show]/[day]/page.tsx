@@ -213,7 +213,7 @@ async function EpisodeBody({ episode, path }: { episode: Episode; path: string }
         <PanelHeader
           label={
             nonDiffuses > 0
-              ? `Stages (${lineup.length - nonDiffuses}), ${nonDiffuses} announced but not aired`
+              ? `Stages (${lineup.length - nonDiffuses}), ${nonDiffuses} announced without a new stage`
               : `Stages (${lineup.length})`
           }
         />
@@ -278,7 +278,7 @@ async function EpisodeBody({ episode, path }: { episode: Episode; path: string }
                       // eu lieu.
                       <span className="text-muted-foreground text-xs">
                         {nonDiffuse
-                          ? 'Announced — not aired'
+                          ? 'Announced, no new stage'
                           : e.lineup_state === 'announced'
                             ? 'Announced'
                             : 'Stage video pending'}
