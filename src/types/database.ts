@@ -910,6 +910,7 @@ export type Database = {
           id: string
           role: Database["public"]["Enums"]["user_role"]
           tier: Database["public"]["Enums"]["tier_type"]
+          locale: string | null
           timezone: string | null
           username: string | null
         }
@@ -921,6 +922,7 @@ export type Database = {
           id: string
           role?: Database["public"]["Enums"]["user_role"]
           tier?: Database["public"]["Enums"]["tier_type"]
+          locale?: string | null
           timezone?: string | null
           username?: string | null
         }
@@ -932,6 +934,7 @@ export type Database = {
           id?: string
           role?: Database["public"]["Enums"]["user_role"]
           tier?: Database["public"]["Enums"]["tier_type"]
+          locale?: string | null
           timezone?: string | null
           username?: string | null
         }
