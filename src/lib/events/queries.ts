@@ -1,3 +1,4 @@
+import { songTitleKey } from '@/lib/scrapers/song-key'
 import { unstable_cache } from 'next/cache'
 import { createClient as createAnonClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
@@ -151,7 +152,8 @@ const MV_SELECT =
 /**
  * Tous les MVs d'un groupe (passés inclus), pour la section "Music videos"
  * de la page /groups/[slug]. Garde main + performance (versions de groupe) ;
- * exclut member (réservé à /artists/[slug]) et other_version.
+ * ne montre que le clip principal : une chanson, une vignette. Les versions
+ * vivent sur la page du clip (`getOtherVersions`).
  *
  * `total` à part de `rows` pour la même raison que `getGroupStages` : le
  * titre affiche « Music videos (N) » et 3 groupes dépassent déjà la limite de
@@ -164,13 +166,40 @@ export async function getGroupMvs(slug: string, limit = 48) {
     .select(MV_SELECT, { count: 'exact' })
     .eq('groups.slug', slug)
     .eq('type', 'mv')
-    .in('mv_kind', ['main', 'performance'])
+    .eq('mv_kind', 'main')
     .eq('hidden', false)
     .order('start_at', { ascending: false })
     .limit(limit)
   if (error) throw error
   const rows = data ?? []
   return { rows, total: count ?? rows.length }
+}
+
+/**
+ * Les autres vidéos d'une chanson (performance, remix, version japonaise), et son
+ * clip principal quand on regarde l'une d'elles. Le rapprochement se fait par le
+ * titre : la base ne relie pas les versions entre elles.
+ */
+export async function getOtherVersions(mv: {
+  id: string
+  group_id: string
+  title: string
+  groupName: string
+}) {
+  const song = songTitleKey(mv.title, mv.groupName)
+  if (!song) return []
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('events')
+    .select(MV_SELECT)
+    .eq('group_id', mv.group_id)
+    .eq('type', 'mv')
+    .in('mv_kind', ['main', 'performance', 'other_version'])
+    .eq('hidden', false)
+    .neq('id', mv.id)
+    .order('start_at', { ascending: true })
+  if (error) throw error
+  return (data ?? []).filter((v) => v.slug && songTitleKey(v.title, mv.groupName) === song)
 }
 
 /**

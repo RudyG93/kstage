@@ -14,7 +14,8 @@ import {
 } from '@/lib/events/community'
 import { getCommentsForEvent } from '@/lib/comments/queries'
 import { buildCommentThreads, sortThreads, type SortMode } from '@/lib/comments/tree'
-import { getGroupMvs } from '@/lib/events/queries'
+import { getGroupMvs, getOtherVersions } from '@/lib/events/queries'
+import { OtherVersions } from '@/components/mv/other-versions'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { dayMonthYear } from '@/lib/events/date'
 import { displaySongTitle } from '@/lib/events/title'
@@ -152,7 +153,7 @@ async function MvBody({
   const viewerId = viewer?.id ?? null
   const isAuthed = viewer != null
 
-  const [rating, like, flatComments, timeZone, railData] = await Promise.all([
+  const [rating, like, flatComments, timeZone, railData, versions] = await Promise.all([
     getEventRatingSummary(event.id),
     getLikeSummary(event.id, viewerId),
     getCommentsForEvent(event.id, viewerId),
@@ -163,6 +164,14 @@ async function MvBody({
           railMvs: [],
           ratings: new Map<string, { avg: number; count: number }>(),
         }),
+    group
+      ? getOtherVersions({
+          id: event.id,
+          group_id: event.group_id,
+          title: event.title,
+          groupName: group.name,
+        })
+      : Promise.resolve([]),
   ])
   const commentThreads = sortThreads(buildCommentThreads(flatComments), sort)
   // « More from {group} » : grille mobile (le rail droit couvre le desktop).
@@ -277,6 +286,8 @@ async function MvBody({
           />
         </div>
       </Panel>
+
+      <OtherVersions versions={versions} timeZone={timeZone} />
 
       {/* lg:hidden : sur desktop le catalogue vit dans le rail droit. */}
       {moreFromGroup.length > 0 && (
