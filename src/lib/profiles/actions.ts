@@ -5,9 +5,10 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { normalizeUsername } from './validation'
 import { isValidTimeZone } from './timezone'
+import type { PlainMessage } from '@/lib/i18n/translate'
 
-export type ProfileState = { error: string } | { ok: true } | null
-export type AvatarResult = { error: string } | { ok: true; avatarUrl: string }
+export type ProfileState = { error: PlainMessage } | { ok: true } | null
+export type AvatarResult = { error: PlainMessage } | { ok: true; avatarUrl: string }
 
 const AVATAR_MAX_BYTES = 2 * 1024 * 1024
 const AVATAR_EXT: Record<string, string> = {
@@ -28,7 +29,9 @@ function ownAvatarPath(url: string | null, userId: string): string | null {
 }
 
 /** Définit (ou retire si null) le bias = membre favori du user. */
-export async function setBias(memberId: string | null): Promise<{ error: string } | { ok: true }> {
+export async function setBias(
+  memberId: string | null,
+): Promise<{ error: PlainMessage } | { ok: true }> {
   const supabase = await createClient()
   const {
     data: { user },
@@ -47,7 +50,7 @@ export async function setBias(memberId: string | null): Promise<{ error: string 
 /** Définit (ou retire si null) le groupe/artiste favori du user. */
 export async function setFavoriteGroup(
   groupId: string | null,
-): Promise<{ error: string } | { ok: true }> {
+): Promise<{ error: PlainMessage } | { ok: true }> {
   const supabase = await createClient()
   const {
     data: { user },

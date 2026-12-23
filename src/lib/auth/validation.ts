@@ -1,6 +1,7 @@
 // Validation des identifiants — logique pure (testée en Vitest), sans appel Supabase.
 
 import { normalizeUsername } from '@/lib/profiles/validation'
+import type { PlainMessage } from '@/lib/i18n/translate'
 
 /**
  * Longueur seule, sans majuscule ni chiffre obligatoires : c'est ce que demande le
@@ -16,14 +17,14 @@ export const PASSWORD_MIN = 15
 export const OTP_LENGTH = 6
 
 /** Login : format email minimal + password non vide. */
-export function validateCredentials(email: string, password: string): string | null {
+export function validateCredentials(email: string, password: string): PlainMessage | null {
   if (!email.includes('@')) return 'Enter a valid email address.'
   if (!password) return 'Enter your password.'
   return null
 }
 
 /** Règles de force du mot de passe (signup, reset, change). */
-export function validatePassword(password: string): string | null {
+export function validatePassword(password: string): PlainMessage | null {
   if (password.length < PASSWORD_MIN) {
     return `Password must be at least ${PASSWORD_MIN} characters.`
   }
@@ -37,7 +38,7 @@ export interface SignupInput {
 }
 
 /** Valide un formulaire d'inscription complet. Renvoie le username normalisé. */
-export function validateSignup(input: SignupInput): { error: string } | { username: string } {
+export function validateSignup(input: SignupInput): { error: PlainMessage } | { username: string } {
   if (!input.email.includes('@')) return { error: 'Enter a valid email address.' }
 
   const uname = normalizeUsername(input.username)

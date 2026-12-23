@@ -5,6 +5,7 @@ import { isMainOrNonMv } from '@/lib/events/queries'
 import { buildCalendarFeed } from '@/lib/ical/feed'
 import { SITE_URL } from '@/lib/site'
 import { createServiceClient } from '@/lib/supabase/service'
+import { translatorFor } from '@/lib/i18n/dictionaries'
 
 // Feed iCal perso par token-capability (R3). Public par design : le token
 // uuid (122 bits) EST l'authentification — guard de forme + 404 uniforme
@@ -49,10 +50,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   if (!feed) return notFound()
 
   // Service role = bypass RLS → filtres user_id EXPLICITES partout.
-  const { data: follows, error: followsErr } = await supabase
-    .from('user_follows')
-    .select('group_id')
-    .eq('user_id', feed.user_id)
+  const [{ data: follows, error: followsErr }, { data: profile }] = await Promise.all([
+    supabase.from('user_follows').select('group_id').eq('user_id', feed.user_id),
+    supabase.from('profiles').select('locale').eq('id', feed.user_id).maybeSingle(),
+  ])
   // Sans ce garde, une lecture en échec devient « 0 follow » donc un
   // calendrier vide, indiscernable d'un compte qui ne suit personne.
   if (followsErr) return unavailable()
@@ -96,7 +97,12 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   }
 
   // Follows vides → VCALENDAR vide VALIDE (pas 404 : le feed existe).
-  const ics = buildCalendarFeed({ events, anniversaries, siteUrl: SITE_URL })
+  const ics = buildCalendarFeed({
+    events,
+    anniversaries,
+    siteUrl: SITE_URL,
+    t: translatorFor(profile?.locale),
+  })
 
   return new NextResponse(ics, {
     headers: {

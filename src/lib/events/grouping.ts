@@ -1,6 +1,7 @@
 import { kstDayKey, localDayKey } from './date'
 import { eventHref, isExternalHref } from './href'
 import type { UpcomingEvent } from './queries'
+import type { Translate } from '@/lib/i18n/translate'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 const WEEK_MS = 7 * DAY_MS
@@ -130,10 +131,10 @@ export function groupMusicShowEpisodes(events: readonly UpcomingEvent[]): Groupe
 
 /** « ATEEZ, RIIZE, izna & 2 more » — au plus `max` noms, puis le reste en
  * « & N more » (le « +N » sec faisait peu sérieux — retour Rudy 2026-07-17). */
-export function lineupLabel(names: readonly string[], max = 3): string {
+export function lineupLabel(names: readonly string[], t: Translate, max = 3): string {
   const listed = names.slice(0, max).join(', ')
-  const more = names.length > max ? ` & ${names.length - max} more` : ''
-  return listed + more
+  if (names.length <= max) return listed
+  return t('{names} & {n} more', { names: listed, n: names.length - max })
 }
 
 /** Sépare des events (triés par start_at) en « cette semaine » (≤ 7 j) et « plus tard ». */

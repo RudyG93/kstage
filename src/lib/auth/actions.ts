@@ -11,6 +11,8 @@ import { isLeakedPassword } from './leaked-password'
 import { rememberNext } from './next-cookie'
 import { safeNextPath } from './next-path'
 import { createServiceClient } from '@/lib/supabase/service'
+import type { PlainMessage } from '@/lib/i18n/translate'
+import { getT } from '@/lib/i18n/server'
 
 // Cookie analytics first-party posé par /api/e (id anonyme opaque) : permet de
 // relier le clic CTA anonyme au signup du même navigateur. Absent = null.
@@ -19,7 +21,7 @@ async function analyticsAnonId(): Promise<string | null> {
 }
 
 /** Règles de longueur, puis recherche dans les fuites connues. `null` = accepté. */
-async function newPasswordError(password: string): Promise<string | null> {
+async function newPasswordError(password: string): Promise<PlainMessage | null> {
   const invalid = validatePassword(password)
   if (invalid) return invalid
   if (await isLeakedPassword(password)) {
@@ -28,18 +30,18 @@ async function newPasswordError(password: string): Promise<string | null> {
   return null
 }
 
-export type AuthState = { error: string } | null
+export type AuthState = { error: PlainMessage } | null
 /**
  * Connexion et inscription : React vide un formulaire dès que son action se
  * termine, même sur une erreur. On renvoie donc ce qui avait été saisi — jamais
  * le mot de passe — pour ne pas faire tout retaper.
  */
 export type AuthFormState = {
-  error: string
+  error: PlainMessage
   values: { email: string; username?: string }
 } | null
 // Pour les actions qui restent sur la même page au succès (pas de redirect).
-export type AuthResult = { error: string } | { ok: true } | null
+export type AuthResult = { error: PlainMessage } | { ok: true } | null
 
 // Longueur de l'OTP = réglage Supabase (6 à 10) ; on reste agnostique pour ne
 // pas casser si "Email OTP Length" change (8 en prod).
@@ -48,7 +50,7 @@ const OTP_RE = /^\d{6,10}$/
 export async function signIn(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
   const identifier = String(formData.get('email') ?? '').trim()
   const password = String(formData.get('password') ?? '')
-  const refuse = (error: string): AuthFormState => ({ error, values: { email: identifier } })
+  const refuse = (error: PlainMessage): AuthFormState => ({ error, values: { email: identifier } })
   if (!identifier || !password) return refuse('Enter your email/username and password.')
 
   // Email = contient '@'. Sinon username → on résout l'email via service-role
@@ -80,7 +82,7 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
   const email = String(formData.get('email') ?? '').trim()
   const password = String(formData.get('password') ?? '')
   const typedUsername = String(formData.get('username') ?? '')
-  const refuse = (error: string): AuthFormState => ({
+  const refuse = (error: PlainMessage): AuthFormState => ({
     error,
     values: { email, username: typedUsername },
   })
@@ -111,7 +113,8 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
     options: { data: { username, display_name: username } },
   })
   // Seul motif qu'on détaille : il parle du mot de passe, pas du compte.
-  if (error?.code === 'weak_password') return refuse(error.message)
+  if (error?.code === 'weak_password')
+    return refuse('This password is too weak. Please choose a longer one.')
   // Message générique : pas de fuite « email déjà utilisé » (anti-énumération).
   if (error) return refuse('Could not create the account. Try a different email or username.')
 
@@ -155,7 +158,7 @@ export async function verifySignupOtp(_prev: AuthState, formData: FormData): Pro
     } = await supabase.auth.getUser()
     if (user?.email) {
       const username = (user.user_metadata?.username as string | undefined) ?? null
-      await sendWelcomeEmail(user.email, username)
+      await sendWelcomeEmail(user.email, username, await getT())
     }
     if (user) {
       await trackEvent('signup_completed', { userId: user.id, anonId: await analyticsAnonId() })
@@ -168,7 +171,9 @@ export async function verifySignupOtp(_prev: AuthState, formData: FormData): Pro
   redirect('/onboarding')
 }
 
-export async function resendSignupOtp(email: string): Promise<{ error: string } | { ok: true }> {
+export async function resendSignupOtp(
+  email: string,
+): Promise<{ error: PlainMessage } | { ok: true }> {
   const supabase = await createClient()
   const { error } = await supabase.auth.resend({ type: 'signup', email })
   if (error) return { error: 'Could not resend the code.' }
@@ -225,7 +230,9 @@ export async function resetPassword(_prev: AuthState, formData: FormData): Promi
   redirect('/')
 }
 
-export async function resendRecoveryOtp(email: string): Promise<{ error: string } | { ok: true }> {
+export async function resendRecoveryOtp(
+  email: string,
+): Promise<{ error: PlainMessage } | { ok: true }> {
   const supabase = await createClient()
   const { error } = await supabase.auth.resetPasswordForEmail(email)
   if (error) return { error: 'Could not resend the code.' }

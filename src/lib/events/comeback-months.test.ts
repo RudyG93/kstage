@@ -27,7 +27,8 @@ describe('mois couverts', () => {
   it('passe l’année et s’arrête aux bords', () => {
     expect(neighbours({ year: 2026, month: 12 }, NOW).next).toEqual({ year: 2027, month: 1 })
     expect(neighbours({ year: 2026, month: 1 }, NOW).previous).toBeNull()
-    expect(monthLabel({ year: 2027, month: 1 })).toBe('January 2027')
+    expect(monthLabel({ year: 2027, month: 1 }, 'en')).toBe('January 2027')
+    expect(monthLabel({ year: 2027, month: 1 }, 'fr')).toBe('janvier 2027')
   })
 })
 
@@ -85,6 +86,11 @@ describe('dayRange', () => {
     ['2027-02-26T15:00:00Z', '2027-02-26T15:00:00Z', 'Feb 27'],
     ['2027-02-26T15:00:00Z', null, 'Feb 27'],
   ])('%s → %s : %s', (start, end, label) => {
-    expect(dayRange(start, end)).toBe(label)
+    expect(dayRange(start, end, 'en')).toBe(label)
+  })
+
+  it('en français, le jour passe devant le mois', () => {
+    const [start, end] = ['2027-01-15T15:00:00Z', '2027-01-16T15:00:00Z']
+    expect(dayRange(start, end, 'fr')).toBe('16–17 janv.')
   })
 })

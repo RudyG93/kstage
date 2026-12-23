@@ -4,8 +4,9 @@ import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/auth/admin'
 import { trackEvent } from '@/lib/analytics/track'
 import { createServiceClient } from '@/lib/supabase/service'
+import type { PlainMessage } from '@/lib/i18n/translate'
 
-export type FeedbackState = { error: string } | { ok: true } | null
+export type FeedbackState = { error: PlainMessage } | { ok: true } | null
 
 // Anti-spam : 2 retours max par 24 h et par user (RPC atomique consume_rate_limit,
 // pas contournable côté client), longueur bornée (le CHECK DB double la garde),

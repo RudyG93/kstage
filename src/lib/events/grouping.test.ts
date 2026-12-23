@@ -8,6 +8,9 @@ import {
   lineupLabel,
 } from './grouping'
 import type { UpcomingEvent } from './queries'
+import { translatorFor } from '@/lib/i18n/dictionaries'
+
+const t = translatorFor('en')
 
 const ev = (id: string, start_at: string) => ({ id, start_at }) as unknown as UpcomingEvent
 
@@ -137,13 +140,13 @@ describe('groupMusicShowEpisodes', () => {
 
 describe('lineupLabel', () => {
   it('1 nom → tel quel', () => {
-    expect(lineupLabel(['ATEEZ'])).toBe('ATEEZ')
+    expect(lineupLabel(['ATEEZ'], t)).toBe('ATEEZ')
   })
   it('3 noms → liste complète sans suffixe', () => {
-    expect(lineupLabel(['ATEEZ', 'RIIZE', 'izna'])).toBe('ATEEZ, RIIZE, izna')
+    expect(lineupLabel(['ATEEZ', 'RIIZE', 'izna'], t)).toBe('ATEEZ, RIIZE, izna')
   })
   it('5 noms → 3 listés & 2 more', () => {
-    expect(lineupLabel(['ATEEZ', 'RIIZE', 'izna', 'MEOVV', 'Hearts2Hearts'])).toBe(
+    expect(lineupLabel(['ATEEZ', 'RIIZE', 'izna', 'MEOVV', 'Hearts2Hearts'], t)).toBe(
       'ATEEZ, RIIZE, izna & 2 more',
     )
   })

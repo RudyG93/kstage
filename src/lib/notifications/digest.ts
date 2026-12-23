@@ -7,6 +7,9 @@
 import { eventZone, localDayKey } from '@/lib/events/date'
 import { withPushSrc } from './push-url'
 import { passesConfidenceGate, coveredByComebackAlert } from './comebacks'
+import type { Translate } from '@/lib/i18n/translate'
+import { translatorFor } from '@/lib/i18n/dictionaries'
+import { INTL_LOCALES } from '@/lib/i18n/config'
 
 export type DigestSubscription = {
   userId: string
@@ -57,7 +60,7 @@ const MAX_LISTED = 3
  */
 type DigestEntry = { label: string; startAt: string; type?: string | null; status?: string | null }
 
-function digestEntries(events: readonly DigestEvent[]): DigestEntry[] {
+function digestEntries(events: readonly DigestEvent[], t: Translate): DigestEntry[] {
   const entries: DigestEntry[] = []
   const episodes = new Map<string, { title: string; names: string[]; index: number }>()
   for (const e of events) {
@@ -85,7 +88,7 @@ function digestEntries(events: readonly DigestEvent[]): DigestEntry[] {
         ? `${ep.names[0]} — ${ep.title}`
         : ep.names.length === 2
           ? `${ep.title} (${ep.names[0]}, ${ep.names[1]})`
-          : `${ep.title} (${ep.names.length} artists)`
+          : t('{title} ({n} artists)', { title: ep.title, n: ep.names.length })
   }
   return entries
 }
@@ -101,17 +104,19 @@ function dayTag(
   e: { startAt: string; type?: string | null; status?: string | null },
   timeZone: string,
   nowIso: string,
+  t: Translate,
 ): string {
   const zone = eventZone({ type: e.type, status: e.status, start_at: e.startAt }, timeZone)
   const eventKey = localDayKey(e.startAt, zone)
   const todayKey = localDayKey(nowIso, zone)
-  if (eventKey === todayKey) return 'today'
+  if (eventKey === todayKey) return t('today')
   // Comparaison de clés YYYY-MM-DD en jours (pas d'heure → pas de DST).
   const diff = Math.round((Date.parse(eventKey) - Date.parse(todayKey)) / 86_400_000)
-  if (diff === 1) return 'tomorrow'
-  return new Intl.DateTimeFormat('en-US', { weekday: 'short', timeZone: zone }).format(
-    new Date(e.startAt),
-  )
+  if (diff === 1) return t('tomorrow')
+  return new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
+    weekday: 'short',
+    timeZone: zone,
+  }).format(new Date(e.startAt))
 }
 
 /**
@@ -126,32 +131,33 @@ function buildPayload(
   edition: DigestEdition,
   timeZone: string,
   nowIso: string,
+  t: Translate,
 ): DigestPayload {
-  const entries = digestEntries(events)
+  const entries = digestEntries(events, t)
   const n = entries.length
-  const tagOf = (e: DigestEntry) => dayTag(e, timeZone, nowIso)
+  const tagOf = (e: DigestEntry) => dayTag(e, timeZone, nowIso, t)
 
   // Body : « · » plus lisible que la virgule (retour Rudy 2026-07-12) ;
   // l'étiquette de jour n'est répétée que quand elle change (Capitalisée).
   const bodyOf = (list: readonly DigestEntry[], skipped: number) => {
     let lastTag = ''
     const parts = list.map((e) => {
-      const t = tagOf(e)
-      const prefix = t === lastTag ? '' : `${t[0].toUpperCase()}${t.slice(1)}: `
-      lastTag = t
-      return `${prefix}${e.label}`
+      const tag = tagOf(e)
+      if (tag === lastTag) return e.label
+      lastTag = tag
+      return t('{day}: {event}', { day: tag[0].toUpperCase() + tag.slice(1), event: e.label })
     })
-    const more = skipped > 0 ? ` · +${skipped} more` : ''
+    const more = skipped > 0 ? ` · ${t('+{n} more', { n: skipped })}` : ''
     return parts.join(' · ') + more
   }
 
   // Action explicite (web.dev push : 1-2 actions texte max) — même cible que
   // le clic sur le corps, mais le bouton rend la notif actionnable d'un geste.
-  const actions = [{ action: 'open', title: 'Open calendar' }]
+  const actions = [{ action: 'open', title: t('Open calendar') }]
 
   if (edition === 'weekly') {
     return {
-      title: `Your k-pop week: ${n} event${n > 1 ? 's' : ''}`,
+      title: t.count(n, 'Your k-pop week: {n} event', 'Your k-pop week: {n} events'),
       body: bodyOf(entries.slice(0, MAX_LISTED), n - Math.min(n, MAX_LISTED)),
       url: withPushSrc('/calendar'),
       // Le digest du jour REMPLACE celui d'hier au lieu de s'empiler — sans
@@ -188,6 +194,8 @@ export function buildDigest(
   timeZones?: ReadonlyMap<string, string>,
   // Instant du run, injectable pour des tests déterministes.
   nowIso: string = new Date().toISOString(),
+  // Langue par user (profiles.locale). Sans réglage : anglais.
+  locales?: ReadonlyMap<string, string>,
 ): DigestMessage[] {
   const groupsByUser = new Map<string, Set<string>>()
   for (const f of follows) {
@@ -221,7 +229,8 @@ export function buildDigest(
         !coveredByComebackAlert({ type: e.type, startAt: e.startAt }, now, timeZone),
     )
     if (userEvents.length === 0) continue
-    messages.push({ subscription, payload: buildPayload(userEvents, edition, timeZone, nowIso) })
+    const t = translatorFor(locales?.get(subscription.userId))
+    messages.push({ subscription, payload: buildPayload(userEvents, edition, timeZone, nowIso, t) })
   }
   return messages
 }

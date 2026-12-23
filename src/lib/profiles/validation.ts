@@ -1,3 +1,5 @@
+import type { PlainMessage } from '@/lib/i18n/translate'
+
 export const USERNAME_MIN = 3
 export const USERNAME_MAX = 20
 const USERNAME_RE = /^[A-Za-z0-9_]+$/
@@ -5,7 +7,7 @@ const USERNAME_RE = /^[A-Za-z0-9_]+$/
 // La casse saisie est conservée à l'affichage ; l'unicité est insensible à la
 // casse côté DB (colonne `username` en citext) → "Remilio" et "remilio" sont
 // considérés comme un doublon par la contrainte unique.
-export function normalizeUsername(raw: string): { error: string } | { value: string } {
+export function normalizeUsername(raw: string): { error: PlainMessage } | { value: string } {
   const username = (raw ?? '').trim()
   if (!username) return { error: 'Username is required.' }
   if (username.length < USERNAME_MIN || username.length > USERNAME_MAX) {

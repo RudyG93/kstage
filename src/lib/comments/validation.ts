@@ -1,3 +1,5 @@
+import type { PlainMessage } from '@/lib/i18n/translate'
+
 // Limite app < contrainte DB `comments_body_len` (5000, migration 0009) : 2000
 // suffit largement pour un avis de fan et coupe les pavés.
 export const BODY_MIN = 1
@@ -51,7 +53,9 @@ export interface RawComment {
 }
 
 /** Valide une saisie user non fiable pour `postComment` / `editComment`. */
-export function parseCommentInput(raw: RawComment): { error: string } | { value: CommentInput } {
+export function parseCommentInput(
+  raw: RawComment,
+): { error: PlainMessage } | { value: CommentInput } {
   const eventRaw = (raw.eventId ?? '').trim()
   const episodeRaw = (raw.episodeId ?? '').trim()
   // Exactement UNE cible (miroir du check DB comments_one_target).
@@ -86,7 +90,7 @@ export interface RawEdit {
   body: string
 }
 
-export function parseEditInput(raw: RawEdit): { error: string } | { value: EditInput } {
+export function parseEditInput(raw: RawEdit): { error: PlainMessage } | { value: EditInput } {
   const commentId = (raw.commentId ?? '').trim()
   if (!UUID_RE.test(commentId)) return { error: 'Invalid comment reference.' }
   const body = normalizeBody(raw.body ?? '')
@@ -106,7 +110,7 @@ export interface RawVote {
   value: string
 }
 
-export function parseVoteInput(raw: RawVote): { error: string } | { value: VoteInput } {
+export function parseVoteInput(raw: RawVote): { error: PlainMessage } | { value: VoteInput } {
   const commentId = (raw.commentId ?? '').trim()
   if (!UUID_RE.test(commentId)) return { error: 'Invalid comment reference.' }
   const v = (raw.value ?? '').trim()
@@ -121,7 +125,7 @@ export interface RawId {
   commentId: string
 }
 
-export function parseCommentId(raw: RawId): { error: string } | { value: IdInput } {
+export function parseCommentId(raw: RawId): { error: PlainMessage } | { value: IdInput } {
   const commentId = (raw.commentId ?? '').trim()
   if (!UUID_RE.test(commentId)) return { error: 'Invalid comment reference.' }
   return { value: { commentId } }

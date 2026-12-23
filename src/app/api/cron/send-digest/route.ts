@@ -72,7 +72,10 @@ export async function GET(req: Request) {
       .neq('type', 'concert')
       .eq('hidden', false),
     supabase.from('digest_log').select('user_id').eq('day_key', dayKey).eq('edition', edition),
-    supabase.from('profiles').select('id, timezone').not('timezone', 'is', null),
+    supabase
+      .from('profiles')
+      .select('id, timezone, locale')
+      .or('timezone.not.is.null,locale.not.is.null'),
   ])
 
   const err =
@@ -88,8 +91,10 @@ export async function GET(req: Request) {
   // Fuseau par abonné (même règle que notify-comebacks) : profiles.timezone
   // validé, sans réglage = KST — sert les étiquettes today/tomorrow du payload.
   const timeZones = new Map<string, string>()
+  const locales = new Map<string, string>()
   for (const p of profilesRes.data ?? []) {
     if (isValidTimeZone(p.timezone)) timeZones.set(p.id, p.timezone)
+    if (p.locale) locales.set(p.id, p.locale)
   }
 
   // Anniversaires des groupes suivis par ≥1 abonné : générés à la volée (jamais
@@ -170,6 +175,7 @@ export async function GET(req: Request) {
     disabledTypesByUser(prefsRes.data ?? []),
     timeZones,
     now.toISOString(),
+    locales,
   )
   // Filtrage idempotence dans la route (le builder reste pur).
   const messages = built.filter((m) => !alreadyServed.has(m.subscription.userId))

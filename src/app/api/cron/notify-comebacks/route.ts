@@ -61,7 +61,10 @@ export async function GET(req: Request) {
       .eq('hidden', false)
       .gte('start_at', new Date(now.getTime() - DAY_MS).toISOString())
       .lt('start_at', new Date(now.getTime() + 3 * DAY_MS).toISOString()),
-    supabase.from('profiles').select('id, timezone').not('timezone', 'is', null),
+    supabase
+      .from('profiles')
+      .select('id, timezone, locale')
+      .or('timezone.not.is.null,locale.not.is.null'),
   ])
 
   const err =
@@ -72,8 +75,10 @@ export async function GET(req: Request) {
   // réglage restent en KST (défaut du builder). Le cookie tz des anonymes est
   // hors de portée d'un cron — assumé, le réglage existe dans /account.
   const timeZones = new Map<string, string>()
+  const locales = new Map<string, string>()
   for (const p of profilesRes.data ?? []) {
     if (isValidTimeZone(p.timezone)) timeZones.set(p.id, p.timezone)
+    if (p.locale) locales.set(p.id, p.locale)
   }
 
   // Mapping vers ComebackEvent (url + titre nettoyés ici pour garder le
@@ -127,6 +132,7 @@ export async function GET(req: Request) {
     now,
     disabledTypesByUser(prefsRes.data ?? []),
     timeZones,
+    locales,
   )
 
   let sent = 0
