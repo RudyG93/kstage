@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { parseReleases } from './wikipedia-releases'
+import { parseReleases, releasePageYears } from './wikipedia-releases'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const fixture = readFileSync(join(here, '__fixtures__/wikipedia-2026-in-skm.txt'), 'utf8')
@@ -62,5 +62,12 @@ describe('parseReleases (Wikipedia 2026 in South Korean music, real fixture)', (
       expect(e.startAt).toMatch(/^\d{4}-\d{2}-\d{2}T/)
       expect(e.status).toBe('tentative')
     }
+  })
+})
+
+describe('releasePageYears', () => {
+  it('ajoute la page de l’année suivante à partir de novembre', () => {
+    expect(releasePageYears(new Date('2026-10-31T12:00:00Z'))).toEqual([2026])
+    expect(releasePageYears(new Date('2026-11-01T12:00:00Z'))).toEqual([2026, 2027])
   })
 })

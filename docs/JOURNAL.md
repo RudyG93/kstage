@@ -4,6 +4,25 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-23 — Reprise après quatre mois : domaine perdu, Next à jour, faux passages retirés
+
+**Branche** : `chore/reprise-base-saine`.
+
+**État trouvé** : les crons ont tourné seuls (6 510 events, 32 Mo sur 500), mais trois choses étaient cassées sans alerte.
+
+**Quoi**
+
+- **Domaine** : `kstage.app`, abandonné, a été réenregistré par un tiers le 2026-10-20 et redirige vers un site inconnu. `next.config` y envoyait tous les visiteurs de `kstage.vercel.app`. Retour à `kstage.vercel.app` partout ; contact sur `kstage.app@gmail.com`.
+- **Dépendances** : Next 16.3.2 → 16.5.3 (plusieurs RCE critiques), tout le reste à jour dans ses plages. `npm audit` : 42 → 9 alertes. Les 9 restantes sont la chaîne cheerio (DoS), sans version corrigée ; elle ne lit que kpopofficial.com.
+- **Music shows** (`SCRAPING.md §3.26`) : source primaire muette depuis le 2026-09-08 (adresse changée), 3 faux épisodes Music Bank en décembre, pauses de fin d'année lues à moitié, The Show promis chaque mardi.
+- **Comebacks** : passage d'année corrigé (année affichée par kpopofficial, page Wikipedia de l'année suivante dès novembre).
+
+**En base** : 21 passages Music Bank des 11, 18 et 25/12 masqués (`hidden`, réversible) ; 10 jours ajoutés à `show_preemptions` ; migration 0076.
+
+**Vérification** : typage, lint, 1 008 tests, build de production. L'adresse carrd a été lue pendant la pause de fin d'année : les bandeaux sont au format attendu, mais **aucun lineup n'y figurait** — à contrôler à la reprise (Music Bank le 08/01, Inkigayo le 10/01).
+
+**Décisions** : `SOURCE_URL` du carrd ne change pas (clé d'idempotence de tout l'historique), seule l'adresse lue change.
+
 ## 2026-08-25 (nuit) — Conformité Spotify : le rapport se trompait de violation
 
 **Commit** : `3348933` → `25f723b`.

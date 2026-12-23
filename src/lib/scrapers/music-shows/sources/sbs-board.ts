@@ -1,6 +1,5 @@
 /**
- * Helper partagé entre les scrapers SBS Inkigayo + The Show.
- * Les deux shows ont une page "board" identique (tableau de posts avec colonnes
+ * Lecture du board SBS (Inkigayo). La page est un tableau de posts (colonnes
  * 번호 / 제목 / 글쓴이 / 등록일 / 조회수 / 좋아요) et un URL pattern de post
  * `.../board/{BOARD_ID}?cmd=view&page=1&board_no={POST_ID}`.
  *
@@ -44,8 +43,6 @@ export function parseBoardLatestPost(markdown: string): BoardPostMeta | null {
     // Extract episode + month/day depuis le titre.
     // Formats observés :
     //   "[1312회] 5월 31일 인기가요 출연진"  (Inkigayo)
-    //   "<393회> 11월 11일 THE SHOW 출연진"  (The Show)
-    //   "<381회> 7월1일 THE SHOW 출연진"     (variante : pas d'espace après 7월)
     const titleMatch = title.match(/[[<](\d+)회[\]>]\s*(\d+)월\s*(\d+)일/)
     let episodeNumber: number | null = null
     let monthDay: { month: number; day: number } | null = null
@@ -83,13 +80,19 @@ export function resolveBroadcastYear(meta: BoardPostMeta): number {
 const BOARD_ROW_RE =
   /\|\s*\d+\s*\|\s*\[(.+?)\]\((https?:[^)]+)\)\s*\|\s*[^|]+\s*\|\s*(\d{2})-(\d{2})-(\d{2})\s*\|/g
 
+// « 12월 13일(일) », « 20일 » (mois reporté) ; pas « 3일간 » (une durée).
+const PREEMPTED_DAY_RE = /(?:(\d{1,2})월\s*)?(\d{1,2})일(?!간)(?:\s*\([일월화수목금토]\))?/g
+const WEEK_MS = 7 * 24 * 60 * 60 * 1000
+
 /**
  * Avis de déprogrammation « 결방 공지 » du board SBS (constaté le 2026-08-08 :
  * « [결방 공지] 8월 2일(일), 8월 9일(일) SBS 인기가요 » — Inkigayo sans épisode
  * deux dimanches). Extrait chaque date `M월 D일` des posts dont le titre porte
- * 결방, en clés KST 'YYYY-MM-DD'. Année = celle du post ; un wrap décembre →
- * janvier (mois préempté très inférieur au mois du post) passe à l'année
- * suivante. Pur, testé.
+ * 결방, en clés KST 'YYYY-MM-DD'. Une plage « 12월 13일(일) ~ 1월 3일(일) » vaut
+ * pour chaque semaine entre les deux bornes (lue comme deux dates isolées, elle
+ * laissait les 20 et 27/12/2026 en « Lineup TBA »), et « 12월 13일, 20일 »
+ * reporte le mois. Année = celle du post ; un wrap décembre → janvier (mois
+ * préempté très inférieur au mois du post) passe à l'année suivante. Pur, testé.
  */
 export function parseBoardPreemptions(markdown: string): { kstDay: string; postUrl: string }[] {
   const out = new Map<string, string>()
@@ -99,13 +102,26 @@ export function parseBoardPreemptions(markdown: string): { kstDay: string; postU
     const postUrl = row[2]
     const postYear = 2000 + Number(row[3])
     const postMonth = Number(row[4])
-    for (const d of title.matchAll(/(\d{1,2})월\s*(\d{1,2})일/g)) {
-      const month = Number(d[1])
-      const day = Number(d[2])
-      if (month < 1 || month > 12 || day < 1 || day > 31) continue
-      const year = month < postMonth - 6 ? postYear + 1 : postYear
-      const key = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+    const add = (ms: number) => {
+      const key = new Date(ms).toISOString().slice(0, 10)
       if (!out.has(key)) out.set(key, postUrl)
+    }
+    let month = 0
+    let prev: { ms: number; end: number } | null = null
+    for (const d of title.matchAll(PREEMPTED_DAY_RE)) {
+      if (d[1]) month = Number(d[1])
+      const day = Number(d[2])
+      if (month < 1 || month > 12 || day < 1 || day > 31) {
+        prev = null
+        continue
+      }
+      const year = month < postMonth - 6 ? postYear + 1 : postYear
+      const ms = Date.UTC(year, month - 1, day)
+      if (prev && /^\s*[~∼〜～–-]\s*$/.test(title.slice(prev.end, d.index))) {
+        for (let t = prev.ms + WEEK_MS; t < ms; t += WEEK_MS) add(t)
+      }
+      add(ms)
+      prev = { ms, end: d.index + d[0].length }
     }
   }
   return [...out.entries()]

@@ -75,6 +75,18 @@ describe('parseComebacks', () => {
   })
 })
 
+describe('parseComebacks — passage d’année', () => {
+  it('l’année affichée prime sur celle de la page (janvier listé en décembre)', () => {
+    const page = item({
+      title: 'ILLIT – Japan 3rd Digital Single',
+      href: 'https://kpopofficial.com/album/illit-x/',
+      artist: 'ILLIT',
+      date: 'January 11, 2027 · Monday · 6 PM KST',
+    })
+    expect(parseComebacks(page, 2026)[0].startAt).toBe('2027-01-11T09:00:00.000Z')
+  })
+})
+
 describe('matchGroup', () => {
   it('matche nos groupes (casse/espaces ignorés)', () => {
     expect(matchGroup('BABYMONSTER', GROUPS)?.slug).toBe('babymonster')

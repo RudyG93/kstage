@@ -3,7 +3,7 @@ import { SITE_URL } from '@/lib/site'
 
 /**
  * `BreadcrumbList` schema.org — le seul balisage envisagé que Google RENDE
- * visiblement en SERP (le fil « kstage.app › Groups › aespa » remplace l'URL
+ * visiblement en SERP (le fil « kstage.vercel.app › Groups › aespa » remplace l'URL
  * nue sous le titre). Le `Person` et le `BroadcastEvent` ont été écartés :
  * aucun rich result associé, et un `Event` a déjà été rejeté au JOURNAL.
  *

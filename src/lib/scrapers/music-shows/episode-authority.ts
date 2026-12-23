@@ -74,7 +74,7 @@ async function fetchWikitext(pageTitle: string): Promise<string | null> {
     pageTitle,
   )}&prop=wikitext&format=json`
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'KStage/1.0 (https://kstage.app; episode numbering)' },
+    headers: { 'User-Agent': 'KStage/1.0 (https://kstage.vercel.app; episode numbering)' },
   })
   if (!res.ok) return null
   const data = (await res.json()) as { parse?: { wikitext?: { '*': string } } }

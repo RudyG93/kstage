@@ -364,6 +364,20 @@ Trois défauts distincts trouvés sur le SEUL épisode M Countdown EP.936 (09/07
 
 ---
 
+### 3.26 — Source primaire muette trois mois, et un lineup redaté chaque semaine (corrigés 2026-12-23)
+
+**Symptôme** : le calendrier annonçait Music Bank les 11, 18 et 25/12/2026, avec le même lineup, pendant quatre semaines de pause.
+
+**Causes**, chacune silencieuse :
+
+1. **Le carrd a déménagé** (`liveshowupdatess` → `liveshowupdates`). L'ancienne page répond 200 avec un simple bouton : 0 section, donc 0 lineup, donc `primary_ok: true`. Dernière récolte réelle : 2026-09-08. → `hasShowSections` lève si aucun bandeau de show n'est trouvé (les bandeaux restent affichés pendant les pauses).
+2. **KBS garde son dernier lineup affiché** pendant une pause, et le parser le datait du prochain vendredi. → la date vient du marqueur `<<뮤직뱅크 X월 Y일 출연자>>`, seule à dater ce lineup.
+3. **Plage 결방 lue comme deux dates** : « 12월 13일(일) ~ 1월 3일(일) » ne donnait que les bornes. → une plage couvre chaque semaine.
+
+**Garde générale** : `dropPreempted` écarte tout lineup daté d'un jour de `show_preemptions`. La page Mnet ne porte aucune date : c'est sa seule protection.
+
+**Leçon** : « 200 et 0 résultat » n'est pas un succès. Une source doit prouver que la page est la bonne avant de dire qu'elle est vide.
+
 ## 8. Versions de MV (`mv_kind` + `member_id`)
 
 Système introduit par migration `0010_mv_versions.sql` (PR-B `feat/mv-versions-and-filtering`). Chaque event `type='mv'` est classifié par `mv_kind`. Les autres types ont `mv_kind=NULL` (default).
@@ -570,7 +584,7 @@ Listés ici pour ne pas oublier au prochain run :
 
 ## 9. Music shows hebdomadaires (livré 2026-05-29)
 
-Étape 7 du MVP enfin clos. Architecture multi-source avec primary `liveshowupdatess.carrd.co` (fan-aggregator) + 6 fallbacks officiels par broadcaster.
+Étape 7 du MVP enfin clos. Architecture multi-source avec primary `liveshowupdates.carrd.co` (fan-aggregator) + 5 fallbacks officiels par broadcaster.
 
 ### Créneaux KST verrouillés
 
@@ -597,15 +611,14 @@ Renvoie `AggregateResult { lineups, primaryOk, fallbacksUsed, errors }`.
 
 ### Sources scrapables validées (Jina reader proxy)
 
-| Show                | Source URL                                     | Pattern                                                                                                                                                                                                                      |
-| ------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **All 6 (primary)** | `liveshowupdatess.carrd.co`                    | Sections `## ✧*̥˚ {SHOW} *̥˚✧` + `Episode: N` + lineup `Artist1 / Artist2 / …`                                                                                                                                                 |
-| The Show            | `programs.sbs.co.kr/fune/theshow/boards/64513` | 2-level scrape (board → post `# The Show … Stage #` + `**ARTIST [SONG]**`)                                                                                                                                                   |
-| Show Champion       | `m.imbc.com/program/1003864100000100000`       | Bloc `**NNN**회 Show Champion (쇼 챔피언) - HEADLINERS 등 [FULL_LIST] YYYY.MM.DD` ; parser anchored sur `**NNN**회` (le titre apparaît aussi dans l'alt-text image) ; split sur `등` → liste complète ou fallback headliners |
-| M Countdown         | `mnetplus.world/.../lineup`                    | Blocs `![Image N]` + ligne artiste séquentiels                                                                                                                                                                               |
-| Music Bank          | `program.kbs.co.kr/.../musicbank`              | Marker `<<뮤직뱅크 X월 Y일 출연자>>` + comma list ; date `오늘 방송 YYYY.MM.DD`                                                                                                                                              |
-| Music Core          | `playvod.imbc.com/Templete/PreView`            | Italique `_artist . artist . …_` + `[NNN회]YYYY-MM-DD`                                                                                                                                                                       |
-| Inkigayo            | `programs.sbs.co.kr/enter/gayo/boards/54772`   | 2-level scrape (board → post `# NNNN 회 인기가요 출연자 #` + comma list)                                                                                                                                                     |
+| Show                | Source URL                                   | Pattern                                                                                                                                                                                                                      |
+| ------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **All 6 (primary)** | `liveshowupdates.carrd.co`                   | Sections `## ✧*̥˚ {SHOW} *̥˚✧` + `Episode: N` + lineup `Artist1 / Artist2 / …`                                                                                                                                                 |
+| Show Champion       | `m.imbc.com/program/1003864100000100000`     | Bloc `**NNN**회 Show Champion (쇼 챔피언) - HEADLINERS 등 [FULL_LIST] YYYY.MM.DD` ; parser anchored sur `**NNN**회` (le titre apparaît aussi dans l'alt-text image) ; split sur `등` → liste complète ou fallback headliners |
+| M Countdown         | `mnetplus.world/.../lineup`                  | Blocs `![Image N]` + ligne artiste séquentiels                                                                                                                                                                               |
+| Music Bank          | `program.kbs.co.kr/.../musicbank`            | Marker `<<뮤직뱅크 X월 Y일 출연자>>` + comma list ; date `오늘 방송 YYYY.MM.DD`                                                                                                                                              |
+| Music Core          | `playvod.imbc.com/Templete/PreView`          | Italique `_artist . artist . …_` + `[NNN회]YYYY-MM-DD`                                                                                                                                                                       |
+| Inkigayo            | `programs.sbs.co.kr/enter/gayo/boards/54772` | 2-level scrape (board → post `# NNNN 회 인기가요 출연자 #` + comma list)                                                                                                                                                     |
 
 Helper partagé pour les 2-level SBS : `src/lib/scrapers/music-shows/sources/sbs-board.ts`.
 

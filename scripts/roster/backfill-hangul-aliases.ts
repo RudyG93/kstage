@@ -28,7 +28,7 @@ loadEnvConfig(process.cwd())
 const APPLY = process.argv.includes('--apply')
 const LIMITE = Number(process.argv.find((a) => a.startsWith('--limit='))?.split('=')[1] ?? 0)
 
-const UA = 'KStage/1.0 (https://kstage.app)'
+const UA = 'KStage/1.0 (https://kstage.vercel.app)'
 const HANGUL = /[가-힣]/
 /** MusicBrainz impose 1 req/s ; fandom est libre mais on reste poli. */
 const PAUSE_FANDOM_MS = 200

@@ -11,7 +11,8 @@
  *
  * Limites assumées : (1) couvre les albums/EP, pas chaque single/MV ; (2) on ne
  * prend que le 1ᵉʳ artiste d'une ligne multi-artistes (corroboration, pas
- * exhaustivité) ; (3) rollover d'année → cibler la page de l'année courante.
+ * exhaustivité) ; (3) la page de l'année suivante n'est lue qu'à partir de
+ * novembre (cf. `releasePageYears`).
  */
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
@@ -40,6 +41,15 @@ export function wikitextUrl(year: number): string {
 }
 export function pageUrl(year: number): string {
   return `https://en.wikipedia.org/wiki/${year}_in_South_Korean_music`
+}
+
+/**
+ * Pages à lire : l'année en cours et, dès novembre, la suivante. Avec la seule
+ * page courante, aucune sortie de janvier n'arrivait par Wikipedia avant le 1ᵉʳ.
+ */
+export function releasePageYears(now: Date): number[] {
+  const year = now.getUTCFullYear()
+  return now.getUTCMonth() >= 10 ? [year, year + 1] : [year]
 }
 
 function slugify(s: string): string {
@@ -206,26 +216,34 @@ export async function scrapeWikipediaReleases(
   supabase: SupabaseClient,
   now: Date = new Date(),
 ): Promise<WikipediaScrapeResult> {
-  const year = now.getUTCFullYear()
   const fetchErrors: string[] = []
+  const all: ParsedComeback[] = []
+  let pagesFetched = 0
 
-  const res = await fetch(wikitextUrl(year), {
-    headers: { 'user-agent': 'KStageBot/0.1 (+https://kstage.vercel.app)' },
-  })
-  if (!res.ok) {
+  for (const year of releasePageYears(now)) {
+    const res = await fetch(wikitextUrl(year), {
+      headers: { 'user-agent': 'KStageBot/0.1 (+https://kstage.vercel.app)' },
+    })
+    if (!res.ok) {
+      // La page de l'année suivante peut ne pas exister encore (404).
+      fetchErrors.push(`${wikitextUrl(year)} → HTTP ${res.status}`)
+      continue
+    }
+    pagesFetched++
+    all.push(...parseReleases(await res.text(), year))
+  }
+  if (pagesFetched === 0) {
     return {
       parsed: 0,
       future: 0,
       matched: 0,
       inserted: 0,
       skipped: 0,
-      pagesFetched: 0,
-      fetchErrors: [`${wikitextUrl(year)} → HTTP ${res.status}`],
+      pagesFetched,
+      fetchErrors,
     }
   }
 
-  const wikitext = await res.text()
-  const all = parseReleases(wikitext, year)
   // Futur seulement : le passé est couvert par le scraper YouTube (MV) ; on
   // n'inonde pas la DB des releases déjà sorties cette année.
   const nowIso = now.toISOString()
@@ -238,5 +256,5 @@ export async function scrapeWikipediaReleases(
     .update({ last_scraped_at: new Date().toISOString() })
     .eq('id', source.id)
 
-  return { parsed: all.length, future: future.length, ...r, pagesFetched: 1, fetchErrors }
+  return { parsed: all.length, future: future.length, ...r, pagesFetched, fetchErrors }
 }

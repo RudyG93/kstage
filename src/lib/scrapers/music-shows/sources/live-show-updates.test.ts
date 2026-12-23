@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { buildStartAtIso, parseLineups, withStartAt } from './live-show-updates'
+import { buildStartAtIso, hasShowSections, parseLineups, withStartAt } from './live-show-updates'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const FIXTURE = readFileSync(
@@ -129,5 +129,18 @@ describe('withStartAt', () => {
     for (const p of parsed) {
       expect(p.startAtIso).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
     }
+  })
+})
+
+describe('hasShowSections', () => {
+  it('vrai sur la page réelle, et pendant une pause (bandeaux sans lineup)', () => {
+    expect(hasShowSections(FIXTURE)).toBe(true)
+    expect(hasShowSections('## ✧*̥˚ KBS Music Bank! *̥˚✧\n# end of year break.')).toBe(true)
+  })
+
+  it('faux sur la page « le lien a changé » qui a rendu la source muette 3 mois', () => {
+    const redirect =
+      '# Live Show Updates Redirect\n[Live Show Updates!](https://liveshowupdates.carrd.co/#)'
+    expect(hasShowSections(redirect)).toBe(false)
   })
 })

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { generateShowSlots, isSyntheticSlot } from './show-slots'
 
 // Semaine réelle du 13 au 19 juillet 2026 (lundi→dimanche KST) :
-// The Show mar 18:00 KST = 09:00Z · Show Champion mer 17:00 = 08:00Z ·
+// (The Show, mardi, n'est plus hebdo → aucun slot) · Show Champion mer 17:00 = 08:00Z ·
 // M Countdown jeu 18:00 = 09:00Z · Music Bank ven 17:00 = 08:00Z ·
 // Music Core sam 15:15 = 06:15Z · Inkigayo dim 15:25 = 06:25Z.
 const FROM = '2026-07-13T00:00:00.000Z'
@@ -11,19 +11,18 @@ const TO = '2026-07-20T00:00:00.000Z'
 const NOW = Date.parse('2026-07-12T00:00:00.000Z')
 
 describe('generateShowSlots', () => {
-  it('génère les 6 shows de la semaine aux bons instants UTC', () => {
+  it('génère les 5 shows hebdomadaires aux bons instants UTC, sans The Show', () => {
     const slots = generateShowSlots({ fromIso: FROM, toIso: TO, existing: [], nowMs: NOW })
-    expect(slots).toHaveLength(6)
+    expect(slots).toHaveLength(5)
     expect(slots.map((s) => s.title)).toEqual([
-      'The Show',
       'Show Champion',
       'M Countdown',
       'Music Bank',
       'Music Core',
       'Inkigayo',
     ])
-    expect(slots[0].start_at).toBe('2026-07-14T09:00:00.000Z') // The Show mar 18:00 KST
-    expect(slots[4].start_at).toBe('2026-07-18T06:15:00.000Z') // Music Core sam 15:15 KST
+    expect(slots[0].start_at).toBe('2026-07-15T08:00:00.000Z') // Show Champion mer 17:00 KST
+    expect(slots[3].start_at).toBe('2026-07-18T06:15:00.000Z') // Music Core sam 15:15 KST
     expect(slots.every((s) => s.type === 'music_show' && s.status === 'tentative')).toBe(true)
     expect(slots.every(isSyntheticSlot)).toBe(true)
   })
@@ -36,7 +35,7 @@ describe('generateShowSlots', () => {
       start_at: '2026-07-17T06:15:00.000Z',
     }
     const slots = generateShowSlots({ fromIso: FROM, toIso: TO, existing: [real], nowMs: NOW })
-    expect(slots).toHaveLength(5)
+    expect(slots).toHaveLength(4)
     expect(slots.some((s) => s.title === 'Music Bank')).toBe(false)
   })
 
@@ -54,15 +53,15 @@ describe('generateShowSlots', () => {
       preempted: [{ show_title: 'Inkigayo', kst_day: '2026-07-19' }],
       nowMs: NOW,
     })
-    expect(slots).toHaveLength(5)
+    expect(slots).toHaveLength(4)
     expect(slots.some((s) => s.title === 'Inkigayo')).toBe(false)
     // Un autre show du même jour ou le même show un autre jour n'est pas affecté.
     expect(slots.some((s) => s.title === 'Music Core')).toBe(true)
   })
 
   it('respecte la borne basse : pas de slot avant fromIso (pas de fausse histoire)', () => {
-    // From = mercredi 15/07 12:00Z → The Show (mardi) et Show Champion (mer
-    // 08:00Z) sont passés, il reste 4 shows.
+    // From = mercredi 15/07 12:00Z → Show Champion (mer 08:00Z) est passé, il
+    // reste 4 shows.
     const slots = generateShowSlots({
       fromIso: '2026-07-15T12:00:00.000Z',
       toIso: TO,
@@ -99,6 +98,6 @@ describe('generateShowSlots', () => {
   it('les non-music_show existants ne dédupent rien', () => {
     const mv = { type: 'mv', title: 'Music Bank', start_at: '2026-07-17T08:00:00.000Z' }
     const slots = generateShowSlots({ fromIso: FROM, toIso: TO, existing: [mv], nowMs: NOW })
-    expect(slots).toHaveLength(6)
+    expect(slots).toHaveLength(5)
   })
 })

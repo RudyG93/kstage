@@ -1,5 +1,5 @@
 /**
- * Scraper du fan-aggregator `liveshowupdatess.carrd.co` : couvre les 6 music
+ * Scraper du fan-aggregator `liveshowupdates.carrd.co` : couvre les 6 music
  * shows hebdo k-pop (The Show, Show Champion, M Countdown, Music Bank, Music
  * Core, Inkigayo) en une seule fetch. Le contenu est rendu via le proxy
  * `r.jina.ai` (bypasse les anti-bots + extrait le markdown rendu).
@@ -20,7 +20,13 @@
 import type { ParsedLineup, ShowId, SourceScraper } from '../types'
 import { fetchViaJina } from '../jina-fetch'
 
+// Clé d'IDENTITÉ (row `sources`, unique(group,type,start,source_url)) : ne pas
+// la changer, elle dédoublonne tout l'historique music show.
 export const SOURCE_URL = 'https://liveshowupdatess.carrd.co/'
+// Adresse réellement LUE. Le compte a déménagé (un seul « s ») : l'ancienne page
+// n'est plus qu'un bouton « le lien a changé ». Le parser y trouvait 0 lineup
+// sans erreur, et la source primaire est restée muette du 2026-09-08 au 23/12.
+const FETCH_URL = 'https://liveshowupdates.carrd.co/'
 const SOURCE_LABEL = 'live-show-updates'
 
 interface SectionPattern {
@@ -39,6 +45,8 @@ const SECTION_PATTERNS: SectionPattern[] = [
   { id: 'the-show', headerMarker: /THE SHOW/i },
 ]
 
+const SECTION_HEADER_RE = /^##\s+✧.+✧\s*$/
+
 export interface RawLineup {
   show: ShowId
   episodeNumber: number
@@ -49,6 +57,15 @@ export interface RawLineup {
 }
 
 export type { ParsedLineup, ShowId }
+
+/**
+ * La page porte-t-elle au moins un bandeau de show ? Vrai même pendant les
+ * pauses de fin d'année (les bandeaux restent, sans lineup) — faux sur une page
+ * de redirection, un anti-bot ou une refonte du site.
+ */
+export function hasShowSections(markdown: string): boolean {
+  return markdown.split('\n').some((l) => SECTION_HEADER_RE.test(l) && detectShow(l) !== null)
+}
 
 /**
  * Découpe le markdown carrd en blocs de section (un par show) en se basant sur
@@ -62,7 +79,7 @@ function splitSections(markdown: string): string[] {
   const sections: string[] = []
   let current: string[] | null = null
   for (const line of lines) {
-    if (/^##\s+✧.+✧\s*$/.test(line)) {
+    if (SECTION_HEADER_RE.test(line)) {
       if (current) sections.push(current.join('\n'))
       current = [line]
     } else if (current) {
@@ -266,7 +283,12 @@ export function withStartAt(lineups: RawLineup[], now: Date): ParsedLineup[] {
 
 /** Fetch + parse. Renvoie les lineups avec date ISO calculée. */
 export async function fetchAllLineups(now: Date = new Date()): Promise<ParsedLineup[]> {
-  const markdown = await fetchViaJina(SOURCE_URL)
+  const markdown = await fetchViaJina(FETCH_URL)
+  if (!hasShowSections(markdown)) {
+    throw new Error(
+      `carrd 200 mais aucun bandeau de show : ${FETCH_URL} (${markdown.length} o, début ${JSON.stringify(markdown.slice(0, 120))})`,
+    )
+  }
   return withStartAt(parseLineups(markdown), now)
 }
 

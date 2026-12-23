@@ -227,6 +227,10 @@ Principe : **découvrir largement, ne garantir que ce qui est vérifié.** L'aut
 
 > **L'historique daté vit dans `docs/JOURNAL.md`** (journal de bord, une entrée par lot mergé). Ici : uniquement l'état courant, rafraîchi à chaque changement de phase/chiffres.
 
+### État au 2026-12-23
+
+Projet repris après quatre mois de pause (développement arrêté le 2026-08-26). Contrainte actuelle : **zéro abonnement**, donc pas de domaine ni d'email d'envoi. Adresse unique : https://kstage.vercel.app. Environ 350 groupes, 1 500 membres, 6 510 events ; 1 008 tests unitaires. Détail : `docs/JOURNAL.md`.
+
 ### État au 2026-07-18
 
 > **Round « Infrastructure & Data » 2026-07-18** (11 lots + fix CI, détail daté dans `docs/JOURNAL.md`) : fonctions Vercel **colocalisées Supabase** (`cdg1` ↔ `eu-west-3`, `getViewer()` dédup auth, Speed Insights) · pipeline images **normalisé sharp** (856 objets retraités, ~2 Go — la photo SuA pesait 17,2 Mo) + photos immédiates à la création · **data-health monitor** (`/admin/health`, 12 checks des classes d'erreur connues + résumé quotidien scrape_log) · dédup de personnes cross-groupe (`canonical_id` auto à l'ingest, SuA/JiU/Yoohyeon UAU→Dreamcatcher) · **aliases hangul/membre facturé** (0061 — MB 1295 = 15/15 stages) · **numérotation d'épisodes par autorité Wikipedia** (le « 1295 » du 17/07 = épisode **1299** ; +82 stages passés backfillés) · **roster watch** des (pre)debuts (OURBIRTHDAY complété tout seul) + upgrade de titres placeholder · catalogue MV (sweep + discovery ×10/lundi + deep re-scan rotatif 0062) · **calendrier : mois 100 % client** (`/api/calendar/month` CDN) + content-visibility · fil commentaires **v4 Reddit** · /mv 3 colonnes + back fallback + token `--hover`. Migrations 0061 + 0062 appliquées.

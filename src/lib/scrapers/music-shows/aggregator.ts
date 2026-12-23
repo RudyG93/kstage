@@ -22,17 +22,18 @@ import { liveShowUpdatesSource } from './sources/live-show-updates'
 import { mbcMusicCoreSource } from './sources/mbc-music-core'
 import { mnetMcountdownSource } from './sources/mnet-mcountdown'
 import { sbsInkigayoSource } from './sources/sbs-inkigayo'
-import { sbsTheShowSource } from './sources/sbs-the-show'
 import { showChampionSource } from './sources/show-champion'
 import type { ParsedLineup, ShowId, SourceScraper } from './types'
 
 export const PRIMARY_SOURCE: SourceScraper = liveShowUpdatesSource
+// Pas de fallback pour The Show : son board SBS a disparu (redirigé vers l'accueil
+// sbs.co.kr, 238 échecs d'affilée depuis le 2026-08-24). Il reste couvert par le
+// carrd et par les vidéos du diffuseur (cron aired-shows).
 export const FALLBACK_SOURCES: SourceScraper[] = [
   kbsMusicBankSource,
   mnetMcountdownSource,
   mbcMusicCoreSource,
   sbsInkigayoSource,
-  sbsTheShowSource,
   showChampionSource,
 ]
 
