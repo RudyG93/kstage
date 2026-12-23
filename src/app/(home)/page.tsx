@@ -189,6 +189,13 @@ export default async function Home({
     a.start_at.localeCompare(b.start_at),
   )
 
+  // Jamais en premier : on montre d'abord CE qu'un rappel éviterait de manquer.
+  const reminders = followedIds.size > 0 && (
+    <Suspense fallback={null}>
+      <ReminderSlot />
+    </Suspense>
+  )
+
   return (
     <>
       {/* North-star (audit §10.2) : ouverture du calendrier perso = home
@@ -243,13 +250,7 @@ export default async function Home({
                 timeZone={timeZone}
               />
             )}
-            {/* Sous le hero : l'utilisateur vient de voir CE qu'un rappel lui
-                éviterait de manquer. */}
-            {followedIds.size > 0 && (
-              <Suspense fallback={null}>
-                <ReminderSlot />
-              </Suspense>
-            )}
+            {nextDrop && reminders}
             {queueEvents.length > 0 && (
               <Panel>
                 <PanelHeader
@@ -264,6 +265,7 @@ export default async function Home({
                 </div>
               </Panel>
             )}
+            {!nextDrop && reminders}
             <WeekGlance events={weekEvents} timeZone={timeZone} note={globalFallback} />
             <FreshDrops mvs={freshMvs} ratings={ratings} timeZone={timeZone} note={dropsNote} />
             {/* Chrome et Android ; l'iPhone est expliqué dans ReminderSlot. */}
