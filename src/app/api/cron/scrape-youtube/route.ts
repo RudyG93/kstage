@@ -3,6 +3,8 @@ import { isAuthorizedCron } from '@/lib/cron/auth'
 import { scrapeGroup, resolveChannelsBatch, QuotaExceededError } from '@/lib/scrapers/youtube'
 import type { ChannelMeta } from '@/lib/scrapers/youtube'
 import { reconcileRecentMvs } from '@/lib/scrapers/mv-reconcile'
+import { recordTeasers } from '@/lib/scrapers/teaser-ingest'
+import type { Teaser } from '@/lib/scrapers/teasers'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -71,6 +73,7 @@ export async function GET(req: Request) {
     string,
     { inserted: number; skipped: number; premieres: number; units: number } | { error: string }
   > = {}
+  const teasers: { sourceId: string; teaser: Teaser }[] = []
 
   // P0.4 : le quota YouTube est global au projet — au premier 403 quotaExceeded,
   // inutile de lancer d'autres sources, on arrête après le lot en cours.
@@ -92,7 +95,9 @@ export async function GET(req: Request) {
     settled.forEach((res, j) => {
       const source = batch[j]
       if (res.status === 'fulfilled') {
-        results[source.id] = res.value
+        const { teasers: seen, ...counts } = res.value
+        results[source.id] = counts
+        teasers.push(...seen.map((teaser) => ({ sourceId: source.id, teaser })))
         if (deepIds.has(source.id)) deepDone.push(source.id)
       } else {
         results[source.id] = { error: String(res.reason) }
@@ -111,6 +116,12 @@ export async function GET(req: Request) {
   // Clips en double ou mal rangés parmi les sorties récentes. Un échec ici ne
   // doit pas faire échouer la lecture des chaînes, déjà faite.
   const reconciled = await reconcileRecentMvs(supabase).catch((e: unknown) => {
+    console.error(String(e))
+    return null
+  })
+
+  // Sorties annoncées par les teasers, sans requête YouTube de plus.
+  const announced = await recordTeasers(supabase, teasers).catch((e: unknown) => {
     console.error(String(e))
     return null
   })
@@ -150,7 +161,14 @@ export async function GET(req: Request) {
           : quotaExhausted
             ? `quota exceeded after ${sourceIds.length}/${(sources ?? []).length} sources`
             : `${failed.length}/${sourceIds.length} sources failed`,
-    details: { results, totalUnits, quotaExhausted, failedSources: failed, reconciled },
+    details: {
+      results,
+      totalUnits,
+      quotaExhausted,
+      failedSources: failed,
+      reconciled,
+      teasers: announced,
+    },
   })
   if (status === 'error') {
     return NextResponse.json({ ok: false, results }, { status: 500 })

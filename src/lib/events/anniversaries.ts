@@ -111,6 +111,7 @@ function birthdayEvent(
     episode_number: null,
     source_url: null,
     stage_url: null,
+    teaser_url: null,
     groups: {
       slug: g.slug,
       artist_slug: g.artist_slug,

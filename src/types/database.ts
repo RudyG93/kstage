@@ -422,6 +422,7 @@ export type Database = {
           source_id: string | null
           source_url: string | null
           stage_url: string | null
+          teaser_url: string | null
           start_at: string
           status: Database["public"]["Enums"]["event_status"]
           title: string
@@ -447,6 +448,7 @@ export type Database = {
           source_id?: string | null
           source_url?: string | null
           stage_url?: string | null
+          teaser_url?: string | null
           start_at: string
           status?: Database["public"]["Enums"]["event_status"]
           title: string
@@ -472,6 +474,7 @@ export type Database = {
           source_id?: string | null
           source_url?: string | null
           stage_url?: string | null
+          teaser_url?: string | null
           start_at?: string
           status?: Database["public"]["Enums"]["event_status"]
           title?: string

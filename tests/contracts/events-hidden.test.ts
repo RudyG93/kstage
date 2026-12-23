@@ -27,6 +27,8 @@ const EXEMPT = new Set([
   'app/api/cron/scrape-music-shows/route.ts',
   'lib/scrapers/youtube.ts',
   'lib/scrapers/comeback-ingest.ts',
+  // Lecture filtrée sur `hidden` ; c'est l'UPDATE du lien qui tombe ici.
+  'lib/scrapers/teaser-ingest.ts',
   'lib/suggestions/actions.ts',
   // Promotion d'un membre en soliste : la LECTURE (`eventsANommer`, les events
   // du groupe qui nomment la personne) filtre bien `hidden` — un event masqué
