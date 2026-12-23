@@ -149,7 +149,7 @@ export const fr = {
   manage: 'gérer',
   'Pick a few and this becomes your calendar.':
     'Choisis-en quelques-uns et ce calendrier devient le tien.',
-  'No account needed.': 'Sans compte.',
+  'No account needed.': 'Pas besoin de compte.',
   '{n} more': '{n} de plus',
   '{n} group': '{n} groupe',
   '{n} groups': '{n} groupes',
