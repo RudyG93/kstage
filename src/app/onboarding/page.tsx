@@ -7,13 +7,15 @@ import {
 } from '@/lib/groups/queries'
 import { getGroupEventCounts } from '@/lib/events/queries'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
+import { getProfile } from '@/lib/profiles/queries'
 import { OnboardingGrid } from '@/components/onboarding/onboarding-grid'
+import { UsernameStep } from '@/components/onboarding/username-step'
 import { TrackView } from '@/components/analytics/track-view'
 
 export const metadata = { title: 'Welcome to KStage' }
 
 // Onboarding « follow d'abord » : montré une fois, juste après la 1ʳᵉ connexion
-// (redirect depuis verifySignupOtp). Garde anti-vide : un nouveau compte suit
+// (redirect depuis verifySignupOtp, ou /auth/callback pour un compte OAuth). Garde anti-vide : un nouveau compte suit
 // quelques groupes → sa home n'est jamais vide.
 export default async function OnboardingPage() {
   const supabase = await createClient()
@@ -21,6 +23,17 @@ export default async function OnboardingPage() {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect('/login')
+
+  // Compte créé via Google/Discord/X : le pseudo n'a pas encore été choisi.
+  // Une fois enregistré, l'action revalide la page et la grille prend le relais.
+  const profile = await getProfile(user.id)
+  if (!profile?.username) {
+    return (
+      <div className="mx-auto w-full max-w-sm px-4 py-10">
+        <UsernameStep />
+      </div>
+    )
+  }
 
   // Déjà des follows → onboarding inutile, on passe.
   const followed = await getFollowedGroupIds()

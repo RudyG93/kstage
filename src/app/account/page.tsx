@@ -25,6 +25,10 @@ export default async function AccountPage() {
     getNotificationPrefs(),
     supabase.from('calendar_feeds').select('token').maybeSingle(),
   ])
+  // Compte créé via Google/Discord/X : pas de mot de passe, donc rien à changer
+  // (le formulaire exige l'actuel et échouerait toujours).
+  const providers: unknown = user.app_metadata.providers
+  const hasPassword = Array.isArray(providers) && providers.includes('email')
   const feedUrl = calendarFeed ? `${SITE_URL}/api/ical/${calendarFeed.token}.ics` : null
 
   return (
@@ -52,7 +56,7 @@ export default async function AccountPage() {
           <CalendarFeed feedUrl={feedUrl} />
         </section>
 
-        <ChangePasswordForm />
+        {hasPassword && <ChangePasswordForm />}
       </div>
     </div>
   )
