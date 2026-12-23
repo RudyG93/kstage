@@ -13,6 +13,9 @@ import { QueueRow } from '@/components/events/queue-row'
 import { ArtistHero } from '@/components/group/artist-hero'
 import { StatsStrip, type StatCell } from '@/components/group/stats-strip'
 import { MvCard } from '@/components/group/mv-card'
+import { ClipPoster } from '@/components/events/clip-poster'
+import { ComebackPoster } from '@/components/events/comeback-poster'
+import { isComeback } from '@/lib/events/hero'
 import { MembersGrid } from '@/components/member/members-grid'
 import { getGroupBySlug, getGroupFollowCounts } from '@/lib/groups/queries'
 import { StageCard } from '@/components/group/stage-card'
@@ -168,6 +171,13 @@ async function GroupBody({ group }: { group: Group }) {
     pageData
   // Seule à attendre les clips : elle a besoin de leur liste.
   const ratings = await getRatingsForEvents(mvs.map((m) => m.id))
+  // La sortie du moment, en tête : la prochaine si elle est annoncée, sinon la
+  // dernière. Le clip à l'affiche n'est pas répété dans la grille.
+  const comeback = events.find(isComeback)
+  const featuredMv = comeback ? null : mvs[0]
+  const gridMvs = featuredMv ? mvs.slice(1) : mvs
+  const otherEvents = events.filter((e) => e !== comeback)
+
   const slug = group.slug
   const activeMembers = members.filter((m) => m.status === 'active')
   // Décédés : section « In memoriam » dédiée (jamais rangés sous « Former » ni
@@ -199,13 +209,28 @@ async function GroupBody({ group }: { group: Group }) {
   // KST, une sortie du 1er mars à 00:00 s'affichait « MAR » ici et « FEB »
   // sur la carte, pour le même clip.
   const stats: StatCell[] = []
-  if (lastDrop) stats.push({ value: monthYear(lastDrop, timeZone), label: 'Last drop' })
+  // Sans comeback annoncé, l'affiche dit déjà quand le dernier clip est sorti.
+  if (lastDrop && comeback) stats.push({ value: monthYear(lastDrop, timeZone), label: 'Last drop' })
   if (avgScore !== null) stats.push({ value: avgScore.toFixed(1), label: 'Avg score' })
   if (followers >= MIN_FOLLOWERS_SHOWN)
     stats.push({ value: compactNumber(followers), label: 'Followers' })
 
   return (
     <div className="space-y-3 px-3 md:px-0">
+      {comeback ? (
+        <ComebackPoster
+          event={comeback}
+          label="Next comeback"
+          latestMvUrl={mvs[0]?.source_url}
+          timeZone={timeZone}
+          size="feature"
+        />
+      ) : (
+        featuredMv && (
+          <ClipPoster mv={featuredMv} label="Latest clip" timeZone={timeZone} size="feature" />
+        )
+      )}
+
       <StatsStrip stats={stats} links={links} />
 
       {/* Dernière victoire en music show — la monnaie du fandom, et la seule
@@ -268,7 +293,7 @@ async function GroupBody({ group }: { group: Group }) {
           label="Upcoming"
           action={{ label: 'Calendar', href: `/calendar?group=${slug}` }}
         />
-        {events.length === 0 ? (
+        {otherEvents.length === 0 ? (
           <div className="p-3">
             <EmptyState
               title="No upcoming events"
@@ -278,7 +303,7 @@ async function GroupBody({ group }: { group: Group }) {
           </div>
         ) : (
           <div className="divide-y">
-            {events.slice(0, 8).map((event) => (
+            {otherEvents.slice(0, 8).map((event) => (
               <QueueRow key={event.id} event={event} timeZone={timeZone} />
             ))}
           </div>
@@ -289,11 +314,13 @@ async function GroupBody({ group }: { group: Group }) {
 
       {/* MVs : grille complète (fin du rail horizontal + « See more » —
           la place existe, autant tout montrer ; retour Rudy 2026-07-12). */}
-      {mvs.length > 0 && (
+      {gridMvs.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-data">MVs ({mvTotal})</h2>
+          <h2 className="label-data">
+            {featuredMv ? `More MVs (${mvTotal - 1})` : `MVs (${mvTotal})`}
+          </h2>
           <div className="grid grid-cols-2 gap-[9px] sm:grid-cols-3 md:grid-cols-4">
-            {mvs.map((mv) => (
+            {gridMvs.map((mv) => (
               <MvCard key={mv.id} mv={mv} rating={ratings.get(mv.id)} timeZone={timeZone} />
             ))}
           </div>

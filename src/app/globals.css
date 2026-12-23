@@ -214,16 +214,6 @@
      comeback / bannière groupe / hero landing. */
 }
 
-/* Ticker live (§7.1.2) : défilement continu, contenu dupliqué ×2. */
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 /* Dot LIVE : pulse d'opacité (§8). */
 @keyframes live-pulse {
   0%,
@@ -263,17 +253,10 @@
     transform-origin: left;
     animation: nav-progress 10s cubic-bezier(0.05, 0.7, 0.1, 1) 150ms forwards;
   }
-  .animate-marquee {
-    animation: marquee 26s linear infinite;
-  }
-  .animate-marquee:hover {
-    animation-play-state: paused;
-  }
   .animate-live-pulse {
     animation: live-pulse 1.2s ease-in-out infinite;
   }
   @media (prefers-reduced-motion: reduce) {
-    .animate-marquee,
     .animate-live-pulse,
     /* a11y §8.6 : les skeletons (PageSkeleton) pulsaient malgré la préférence. */
     .animate-pulse {

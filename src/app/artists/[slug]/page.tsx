@@ -8,6 +8,9 @@ import { ArtistHero } from '@/components/group/artist-hero'
 import { CollapsibleMvs } from '@/components/group/collapsible-mvs'
 import { LinksBar } from '@/components/group/links-bar'
 import { MvCard } from '@/components/group/mv-card'
+import { ClipPoster } from '@/components/events/clip-poster'
+import { ComebackPoster } from '@/components/events/comeback-poster'
+import { isComeback } from '@/lib/events/hero'
 import { MembersGrid } from '@/components/member/members-grid'
 import { PageRails } from '@/components/layout/page-rails'
 import { getUpcomingConcerts } from '@/lib/events/concerts'
@@ -178,20 +181,40 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
   const { rows: mvs, total: mvTotal } = mvsRes
   const ratings = await getRatingsForEvents(mvs.map((m) => m.id))
 
+  // Même tête de page que les groupes : la sortie du moment, jamais répétée dessous.
+  const comeback = events.find(isComeback)
+  const featuredMv = comeback ? null : mvs[0]
+  const gridMvs = featuredMv ? mvs.slice(1) : mvs
+  const otherEvents = events.filter((e) => e !== comeback)
+
   return (
     <>
+      {comeback ? (
+        <ComebackPoster
+          event={comeback}
+          label="Next comeback"
+          latestMvUrl={mvs[0]?.source_url}
+          timeZone={timeZone}
+          size="feature"
+        />
+      ) : (
+        featuredMv && (
+          <ClipPoster mv={featuredMv} label="Latest clip" timeZone={timeZone} size="feature" />
+        )
+      )}
+
       <Panel>
         <PanelHeader
           label="Upcoming"
           action={{ label: 'Calendar', href: `/calendar?group=${group.slug}` }}
         />
-        {events.length === 0 ? (
+        {otherEvents.length === 0 ? (
           <p className="text-muted-foreground px-3 py-6 text-center text-sm">
             Nothing scheduled yet.
           </p>
         ) : (
           <div className="divide-y">
-            {events.slice(0, 8).map((event) => (
+            {otherEvents.slice(0, 8).map((event) => (
               <QueueRow key={event.id} event={event} timeZone={timeZone} />
             ))}
           </div>
@@ -200,10 +223,12 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
 
       <TourDates concerts={concerts} />
 
-      {mvs.length > 0 && (
+      {gridMvs.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-sm font-medium">Music videos ({mvTotal})</h2>
-          <CollapsibleMvs mvs={mvs} ratings={ratings} timeZone={timeZone} />
+          <h2 className="text-sm font-medium">
+            {featuredMv ? `More MVs (${mvTotal - 1})` : `MVs (${mvTotal})`}
+          </h2>
+          <CollapsibleMvs mvs={gridMvs} ratings={ratings} timeZone={timeZone} />
           {mvTotal > mvs.length && (
             <p className="text-muted-foreground text-[11px]">
               Showing the {mvs.length} most recent.

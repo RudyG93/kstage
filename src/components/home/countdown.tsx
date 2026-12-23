@@ -21,13 +21,14 @@ const pad = (n: number) => String(n).padStart(2, '0')
  * Countdown Data Desk (§7.1.3, §8) — tick 1s, chiffres zéro-paddés.
  * - `cells` (défaut) : 4 cellules D/H/M/S, secondes en primary (hero, landing).
  * - `inline` : « in 07:22:14 » teal (listes du calendrier).
+ * - `clock` : l'horloge nue, dans la typo du parent (affiche, le jour J).
  */
 export function Countdown({
   targetIso,
   variant = 'cells',
 }: {
   targetIso: string
-  variant?: 'cells' | 'inline'
+  variant?: 'cells' | 'inline' | 'clock'
 }) {
   const hydrated = useHydrated()
   const [, tick] = useState(0)
@@ -38,6 +39,11 @@ export function Countdown({
   }, [])
 
   const p = partsMs(targetIso)
+
+  if (variant === 'clock') {
+    if (!hydrated) return 'D-DAY'
+    return `${pad(p.days * 24 + p.hours)}:${pad(p.min)}:${pad(p.sec)}`
+  }
 
   if (variant === 'inline') {
     // Event déjà passé (ou pile maintenant) : rien à décompter.

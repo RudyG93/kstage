@@ -1,0 +1,132 @@
+import type { Route } from 'next'
+import { Play } from 'lucide-react'
+import { FollowButton } from '@/components/follow-button'
+import { LocalTime } from '@/components/local-time'
+import { Countdown } from '@/components/home/countdown'
+import Link from '@/components/ui/link'
+import { eventDDay, eventZone, isTimeTBA, kstTime24h } from '@/lib/events/date'
+import { groupHref } from '@/lib/events/href'
+import { displayEventTitle } from '@/lib/events/title'
+import type { UpcomingEvent } from '@/lib/events/queries'
+import { cn } from '@/lib/utils'
+import { Poster, videoPosterImage, type PosterImage } from './poster'
+
+/** Le teaser d'abord : c'est l'image de CETTE sortie. */
+function comebackImage(
+  event: UpcomingEvent,
+  latestMvUrl: string | null | undefined,
+): PosterImage | null {
+  const video = videoPosterImage(event.teaser_url ?? event.source_url)
+  if (video) return video
+  if (event.groups?.banner_url) return { src: event.groups.banner_url }
+  const latest = videoPosterImage(latestMvUrl)
+  if (latest) return latest
+  const photo = event.groups?.image_landscape ?? event.groups?.image_url
+  return photo ? { src: photo } : null
+}
+
+/**
+ * Le prochain comeback, en affiche. Le compte à rebours du fandom (« D-18 ») est
+ * le personnage principal ; le jour même, il devient une horloge.
+ */
+export function ComebackPoster({
+  event,
+  label,
+  latestMvUrl,
+  timeZone,
+  size,
+  isFollowing,
+}: {
+  event: UpcomingEvent
+  label: string
+  /** Dernier clip du groupe, image de secours quand il n'y a pas de teaser. */
+  latestMvUrl?: string | null
+  timeZone: string
+  size: 'hero' | 'feature'
+  /** `undefined` : pas de bouton (la page du groupe a déjà le sien). */
+  isFollowing?: boolean
+}) {
+  const group = event.groups
+  const dday = eventDDay(event, timeZone)
+  const timeUnknown = isTimeTBA(event)
+  const isClock = dday === 'D-DAY' && !timeUnknown
+  const teaser = event.teaser_url
+  // La date nomme le même jour que le D-day : cf. eventZone.
+  const date = new Intl.DateTimeFormat('en-US', {
+    timeZone: eventZone(event, timeZone),
+    weekday: 'long',
+    month: 'long',
+    day: 'numeric',
+  }).format(new Date(event.start_at))
+
+  return (
+    <Poster
+      image={comebackImage(event, latestMvUrl)}
+      colorHex={group?.color_hex ?? null}
+      size={size}
+    >
+      <p className="text-sm font-semibold">
+        {label}
+        {size === 'hero' && group && (
+          <>
+            {' · '}
+            <Link href={groupHref(group) as Route} className="underline-offset-4 hover:underline">
+              {group.name}
+            </Link>
+          </>
+        )}
+      </p>
+      <p
+        className={cn(
+          'font-heading tabular font-extrabold tracking-[-0.06em]',
+          size === 'hero' ? 'text-[clamp(72px,25vw,176px)]' : 'text-[clamp(56px,18vw,104px)]',
+          // « 13:42:08 » est deux fois plus long que « D-18 ».
+          isClock && 'text-[clamp(44px,16vw,120px)]',
+          'leading-[0.8]',
+        )}
+      >
+        {isClock ? <Countdown targetIso={event.start_at} variant="clock" /> : dday}
+      </p>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-1">
+        <div className="min-w-0 space-y-1">
+          <h2
+            className={cn(
+              'font-heading font-extrabold tracking-[-0.02em] text-balance',
+              size === 'hero' ? 'text-[28px] md:text-[40px]' : 'text-2xl',
+              'leading-[1.05]',
+            )}
+          >
+            {displayEventTitle(event.title, group?.name, null, event.type)}
+          </h2>
+          <p className="text-muted-foreground text-sm">
+            {date}
+            {timeUnknown ? (
+              ', time to be announced'
+            ) : (
+              <>
+                , <LocalTime iso={event.start_at} withZone={false} fallback="—" /> your time (
+                {kstTime24h(event.start_at)} KST)
+              </>
+            )}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {teaser && (
+            <a
+              href={teaser}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="bg-foreground text-page focus-visible:ring-ring/60 inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold outline-none hover:opacity-90 focus-visible:ring-2"
+            >
+              <Play className="size-3 fill-current" aria-hidden />
+              Watch teaser
+            </a>
+          )}
+          {isFollowing !== undefined && event.group_id && (
+            <FollowButton groupId={event.group_id} initialFollowing={isFollowing} pill />
+          )}
+        </div>
+      </div>
+    </Poster>
+  )
+}

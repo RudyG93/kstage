@@ -9,7 +9,18 @@ import Image from 'next/image'
  * audit 2026-08-20) → on retombe sur hqdefault (90/90 = 200), puis sur rien
  * (le gradient de marque reste).
  */
-export function HeroBackdrop({ src, fallbackSrc }: { src: string; fallbackSrc?: string | null }) {
+export function HeroBackdrop({
+  src,
+  fallbackSrc,
+  sizes = '(min-width: 1024px) 640px, 100vw',
+  priority = true,
+}: {
+  src: string
+  fallbackSrc?: string | null
+  sizes?: string
+  /** `false` sous une autre grande image : elle ne doit pas lui voler la bande passante. */
+  priority?: boolean
+}) {
   const [current, setCurrent] = useState(src)
   const [dead, setDead] = useState(false)
 
@@ -38,9 +49,9 @@ export function HeroBackdrop({ src, fallbackSrc }: { src: string; fallbackSrc?: 
       // Optimisé (host i.ytimg.com whitelisté) : Next sert un webp redimensionné
       // au `sizes` plutôt que le maxresdefault 1280×720 plein — gros gain mobile
       // sur l'élément LCP de la home, d'où `priority`.
-      priority
+      priority={priority}
       quality={70}
-      sizes="(min-width: 1024px) 640px, 100vw"
+      sizes={sizes}
       className="object-cover object-[70%_30%]"
       onError={fail}
       aria-hidden

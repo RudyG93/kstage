@@ -18,6 +18,7 @@ export function QueueRow({
   event,
   timeZone,
   withCountdown = false,
+  withDday = true,
   lineupDisplay = 'truncate',
 }: {
   event: GroupedUpcomingEvent
@@ -26,6 +27,8 @@ export function QueueRow({
   timeZone: string
   // Countdown inline « in 07:22:14 » (teal) pour les events du soir (§7.2).
   withCountdown?: boolean
+  // false : la date est déjà écrite en grand à côté (accueil).
+  withDday?: boolean
   // 'full' : lineup complet multi-ligne (liste de jour du calendrier = la
   // fiche épisode de facto) ; 'truncate' : « A, B, C & N more » (home, search).
   lineupDisplay?: 'truncate' | 'full'
@@ -73,9 +76,11 @@ export function QueueRow({
       {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
       className="hover:bg-secondary/60 focus-visible:ring-primary/40 flex min-h-[44px] items-center gap-2.5 px-3 py-2 transition-colors outline-none focus-visible:ring-2"
     >
-      <span className="tabular w-[38px] shrink-0 text-xs font-bold" style={{ color }}>
-        {dday}
-      </span>
+      {withDday && (
+        <span className="tabular w-[38px] shrink-0 text-xs font-bold" style={{ color }}>
+          {dday}
+        </span>
+      )}
       <EventThumb event={event} />
       <span
         className="label-data-inline hidden shrink-0 rounded-sm px-1.5 py-1 text-[11px] sm:block"
@@ -108,7 +113,7 @@ export function QueueRow({
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5">
         {/* Heure LOCALE en avant (R5), KST en référence dessous. */}
-        {allDay && (
+        {allDay && withDday && (
           <span className="tabular text-muted-foreground text-[11px]">
             {dayRange(event.start_at, event.end_at)}
           </span>
