@@ -10,6 +10,7 @@ import { LinksBar } from '@/components/group/links-bar'
 import { MvCard } from '@/components/group/mv-card'
 import { MembersGrid } from '@/components/member/members-grid'
 import { PageRails } from '@/components/layout/page-rails'
+import { getUpcomingConcerts } from '@/lib/events/concerts'
 import { TourDates } from '@/components/concerts/tour-dates'
 import { EventList } from '@/components/events/event-list'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -164,7 +165,7 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
   // timeZone avant le reste : les anniversaires se calculent dans le jour civil
   // du viewer (comme getGroupPageData sur la page groupe).
   const timeZone = await getViewerTimeZone()
-  const [dbEvents, stagesRes, mvsRes, career, anniversaries] = await Promise.all([
+  const [dbEvents, stagesRes, mvsRes, career, anniversaries, concerts] = await Promise.all([
     getUpcomingEvents({ groupSlug: group.slug, limit: 20 }),
     getGroupStages(group.slug),
     getGroupMvs(group.slug, 48),
@@ -175,6 +176,7 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
     // pendant que le compteur « N upcoming » et le calendrier lui comptaient
     // son anniversaire.
     getUpcomingAnniversaries([group.id], 90, timeZone),
+    getUpcomingConcerts({ groupId: group.id }),
   ])
   const events = [...dbEvents, ...anniversaries].sort((a, b) =>
     a.start_at.localeCompare(b.start_at),
@@ -209,9 +211,7 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
         />
       </section>
 
-      <Suspense fallback={null}>
-        <TourDates groupId={group.id} />
-      </Suspense>
+      <TourDates concerts={concerts} />
 
       {mvs.length > 0 && (
         <section className="space-y-3">
