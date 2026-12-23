@@ -218,6 +218,7 @@ export function displaySongTitle(title: string, groupName?: string | null): stri
   t = t.replace(/^(?:\[[^\]]*\]\s*|\((?:MV|M\/V|Music Video)\)\s*)+/i, '')
   if (groupName) {
     const escaped = groupName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const beforeName = t
     // Strip `${groupName} ` ou `${groupName} (...) ` en début, case-insensitive.
     // La paire de parens optionnelle couvre les nom hangul/japonais : "ILLIT
     // (아일릿) Magnetic" → "Magnetic" ; "aespa (에스파) WDA" → "WDA".
@@ -225,6 +226,18 @@ export function displaySongTitle(title: string, groupName?: string | null): stri
     // « Kep1erving 케플러빙 | Kep1er's DIY M/V » (4 titres en prod) s'affichait
     // « ving 케플러빙 … » — le strip mordait dans le mot suivant.
     t = t.replace(new RegExp(`^${escaped}(?![A-Za-z0-9])\\s*(?:\\([^)]+\\)\\s*)?`, 'i'), '')
+    // « 프로미스나인 (fromis_9) - LOVE BOMB » : l'ordre inverse, avant le test du
+    // séparateur ci-dessous, que le « _ » du nom tromperait.
+    t = t.replace(new RegExp(`^[가-힣0-9_\\s]+\\(\\s*${escaped}\\s*\\)\\s*_?\\s*`, 'i'), '')
+    // « Colde 콜드 - ICY », « Dreamcatcher(드림캐쳐) 시연 - Faded » : resté seul en
+    // tête, le nom coréen de l'artiste ou du membre. Sans un nom latin retiré
+    // juste avant, ce hangul pourrait être la chanson : on n'y touche pas.
+    if (t !== beforeName) {
+      t = t
+        .replace(/^[가-힣][가-힣0-9&,\s]{0,20}\s+[-–—|]\s+(?=\S)/, '')
+        // « 김지웅(KIM JI WOONG) (ZEROBASEONE) - NOISE » : le groupe d'origine.
+        .replace(/^\([^)]*\)\s*(?=[-–—|_])/, '')
+    }
     // « 하이라이트(Highlight) - Song » / « (ONF)_Song » : le nom coréen
     // d'abord échappe au strip ci-dessus — si la partie GAUCHE du premier
     // séparateur porte le nom du groupe, la chanson est à droite. Le `_`
@@ -248,7 +261,7 @@ export function displaySongTitle(title: string, groupName?: string | null): stri
   // EPEX(이펙스) – ECHO : le strip du groupe ne consommait pas le tiret, R6).
   const stripped = t
     .replace(TRAILING_MV_RE, '')
-    .replace(/^[\s—–\-:·|]+/, '')
+    .replace(/^[\s—–\-:·|_]+/, '')
     .trim()
   if (stripped) return preferLatinGloss(stripped)
   // Sur-strip : chez DSP la CHANSON est entre crochets (« KARD - [밤밤(Bomb
@@ -258,5 +271,5 @@ export function displaySongTitle(title: string, groupName?: string | null): stri
   // Sans crochets, le retrait du label a tout emporté (« PINKVERSE official
   // Cherry blossom MV » n'est QUE du label pour le motif) : un titre imparfait
   // vaut mieux qu'une ligne vide.
-  return t.replace(/^[\s—–\-:·|]+/, '').trim()
+  return t.replace(/^[\s—–\-:·|_]+/, '').trim()
 }
