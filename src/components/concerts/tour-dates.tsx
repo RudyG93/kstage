@@ -1,12 +1,11 @@
 import { ConcertRows } from '@/components/concerts/concert-rows'
 import { Panel, PanelHeader } from '@/components/ui/panel'
-import { getUpcomingConcerts } from '@/lib/events/concerts'
+import type { Concert } from '@/lib/events/concerts'
 
 const SHOWN = 6
 
 /** Bloc « Tour dates » d'une page groupe ou soliste. Rien si aucune date. */
-export async function TourDates({ groupId }: { groupId: string }) {
-  const concerts = await getUpcomingConcerts({ groupId })
+export function TourDates({ concerts }: { concerts: readonly Concert[] }) {
   if (concerts.length === 0) return null
   const rest = concerts.slice(SHOWN)
 
