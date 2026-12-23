@@ -27,7 +27,7 @@ export function BackButton({
       }}
       aria-label="Back"
       className={cn(
-        'bg-page/55 text-foreground hover:bg-page/75 focus-visible:ring-ring/50 flex size-8 items-center justify-center rounded-full backdrop-blur-[8px] transition-colors outline-none focus-visible:ring-2',
+        'bg-page/70 text-foreground hover:bg-page/85 focus-visible:ring-ring/50 flex size-8 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2',
         className,
       )}
     >

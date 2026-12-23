@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Cake, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -285,7 +285,7 @@ export function CalendarMonth({
           No events this month.
         </div>
       ) : (
-        listedKeys.map((key) => {
+        listedKeys.map((key, i) => {
           const dayEvents = byDay.get(key) ?? []
           if (dayEvents.length === 0) {
             return (
@@ -301,7 +301,14 @@ export function CalendarMonth({
             )
           }
           return (
-            <div key={key} className="space-y-1.5">
+            // Jours plus bas que l'écran : dessinés seulement quand on y arrive.
+            <div
+              key={key}
+              className={cn(
+                'space-y-1.5',
+                i >= 4 && '[contain-intrinsic-size:auto_220px] [content-visibility:auto]',
+              )}
+            >
               <div className="flex items-baseline justify-between px-1">
                 <span className="label-data">{dayTitle(key)}</span>
                 <span className="label-data-inline text-faint tabular text-[11px]">

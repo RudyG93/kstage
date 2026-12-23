@@ -1,10 +1,11 @@
 'use client'
 
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
 import type { Route } from 'next'
 import { GroupCard, type GroupCardData, type NextEventInfo } from '@/components/groups/group-card'
 import type { ActivityStatus } from '@/lib/groups/activity'
+import { cn } from '@/lib/utils'
 
 export type GroupGridItem = {
   group: GroupCardData
@@ -60,9 +61,12 @@ export function GroupsGrid({
     if (!el) return
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((e) => e.isIntersecting)) setVisible((v) => v + WINDOW_STEP)
+        // Transition : ces 96 tuiles se préparent sans bloquer le défilement.
+        if (entries.some((e) => e.isIntersecting))
+          startTransition(() => setVisible((v) => v + WINDOW_STEP))
       },
-      { rootMargin: '600px' },
+      // Tôt : arrivé au bout de la page, Chrome « suit » ce qui est dessous et saute.
+      { rootMargin: '1500px' },
     )
     observer.observe(el)
     return () => observer.disconnect()
@@ -92,15 +96,11 @@ export function GroupsGrid({
           {windowed.map((it, i) => (
             // Sous la fold (~12 tuiles visibles) : content-visibility saute le
             // rendu hors-écran des tuiles images — petites configs (round
-            // 2026-07-18). contain-intrinsic-size réserve la hauteur (pas de
-            // saut de scrollbar).
+            // 2026-07-18). `aspect-square` leur réserve déjà la bonne hauteur :
+            // la page ne bouge pas quand elles se dessinent.
             <div
               key={it.group.slug}
-              className={
-                i >= 12
-                  ? '[contain-intrinsic-size:auto_280px] [content-visibility:auto]'
-                  : undefined
-              }
+              className={cn('aspect-square', i >= 12 && '[content-visibility:auto]')}
             >
               <GroupCard
                 group={it.group}
