@@ -18,6 +18,24 @@ const eslintConfig = defineConfig([
       'react/jsx-key': 'error',
     },
   },
+  // Sens unique : app → components → lib. `lib` ne connaît jamais l'interface,
+  // sinon les imports se mordent la queue (cf. docs/CODE_GUIDE.md).
+  {
+    files: ['src/lib/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: ['@/components/*', '@/app/*'],
+              message: 'src/lib ne doit importer ni components ni app (voir docs/CODE_GUIDE.md).',
+            },
+          ],
+        },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:
