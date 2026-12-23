@@ -3,7 +3,6 @@
 // kpopofficial.ts (P0.7) pour qu'une 2ᵉ source (Wikipedia) le réutilise sans
 // dupliquer la logique ni risquer une dérive de taxonomie.
 import type { Database } from '@/types/database'
-import { isPlaceholderTitle } from '@/lib/health/checks'
 import type { ServiceClient } from '@/lib/supabase/service'
 
 type EventStatus = Database['public']['Enums']['event_status']
@@ -154,6 +153,11 @@ export function isUntitledRelease(title: string): boolean {
   if (!bare) return false
   if (COMING_SOON_RE.test(bare)) return true
   return FORMAT_TAIL_RE.test(bare)
+}
+
+/** Titre d'event générique posé par l'ingest debuts (« {groupe} debut »). */
+export function isPlaceholderTitle(title: string, groupName: string): boolean {
+  return title.trim().toLowerCase() === `${groupName.trim().toLowerCase()} debut`
 }
 
 /** Placeholder au sens large : « {groupe} debut » OU descripteur de format. */

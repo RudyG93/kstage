@@ -5,17 +5,13 @@ import { MIN_RATINGS_SHOWN } from '@/lib/events/labels'
 import { MvCard } from '@/components/group/mv-card'
 import { cn } from '@/lib/utils'
 import type { MvEvent } from '@/lib/events/queries'
+import type { EventRating } from '@/lib/events/community'
 import { loadMoreDrops } from '@/lib/events/drops-actions'
 
 // Grille Latest drops CONTRÔLÉE (R5) : les pills All|Following et new|top
 // étaient des <Link> ?feed=&sort= → chaque clic re-rendait la page côté
 // serveur (« ça ralentit », retour Rudy). Les deux jeux de données arrivent
 // du serveur, le filtre/tri se fait en mémoire.
-export interface DropsRating {
-  avg: number
-  count: number
-}
-
 export function DropsGrid({
   all,
   following,
@@ -28,7 +24,7 @@ export function DropsGrid({
 }: {
   all: MvEvent[]
   following: MvEvent[]
-  ratings: Record<string, DropsRating>
+  ratings: Record<string, EventRating>
   hasFollows: boolean
   initialFeed: 'all' | 'following'
   initialSort: 'new' | 'top'
@@ -41,7 +37,7 @@ export function DropsGrid({
   // Pages chargées à la demande : la grille servait 30 clips sur 3 173 sans
   // aucun moyen d'aller plus loin.
   const [extra, setExtra] = useState<MvEvent[]>([])
-  const [extraRatings, setExtraRatings] = useState<Record<string, DropsRating>>({})
+  const [extraRatings, setExtraRatings] = useState<Record<string, EventRating>>({})
   const [cursor, setCursor] = useState(initialCursor)
   const [loading, setLoading] = useState(false)
 

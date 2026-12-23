@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  isPlaceholderTitle,
   isUntitledRelease,
   matchGroups,
   resolveNearDup,
@@ -178,5 +179,16 @@ describe('matchGroups', () => {
 
   it('un artiste inconnu ne rattache rien', () => {
     expect(matchGroups('Groupe Inexistant', G)).toEqual([])
+  })
+})
+
+describe('isPlaceholderTitle', () => {
+  it('matche le titre generique pose par l’ingest debuts', () => {
+    expect(isPlaceholderTitle('OURBIRTHDAY debut', 'OURBIRTHDAY')).toBe(true)
+    expect(isPlaceholderTitle('ourbirthday Debut', 'OURBIRTHDAY')).toBe(true)
+  })
+  it('ne matche pas un vrai titre de single', () => {
+    expect(isPlaceholderTitle('Candy Shower', 'OURBIRTHDAY')).toBe(false)
+    expect(isPlaceholderTitle('OURBIRTHDAY debut single', 'OURBIRTHDAY')).toBe(false)
   })
 })

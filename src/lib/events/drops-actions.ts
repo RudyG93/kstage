@@ -1,8 +1,7 @@
 'use server'
 
 import { decodeMvCursor, getMvsPage, type MvEvent } from '@/lib/events/queries'
-import { getRatingsForEvents } from '@/lib/events/community'
-import type { DropsRating } from '@/components/mv/drops-grid'
+import { getRatingsForEvents, type EventRating } from '@/lib/events/community'
 
 /**
  * Page suivante de la grille « Latest drops ».
@@ -17,7 +16,7 @@ import type { DropsRating } from '@/components/mv/drops-grid'
  */
 export async function loadMoreDrops(rawCursor: string): Promise<{
   rows: MvEvent[]
-  ratings: Record<string, DropsRating>
+  ratings: Record<string, EventRating>
   nextCursor: string | null
 }> {
   const cursor = decodeMvCursor(rawCursor)

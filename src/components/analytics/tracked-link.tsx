@@ -5,7 +5,7 @@
 
 import Link from 'next/link'
 import type { ComponentProps } from 'react'
-import { sendProductEvent } from './beacon'
+import { sendProductEvent } from '@/lib/analytics/beacon'
 import type { ProductEvent } from '@/lib/analytics/events'
 
 export function TrackedLink({

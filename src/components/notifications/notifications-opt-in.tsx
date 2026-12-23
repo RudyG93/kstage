@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { InstallPrompt } from '@/components/notifications/install-prompt'
 import { pushSupported, subscribeToPush } from '@/lib/notifications/subscribe'
-import { sendProductEvent } from '@/components/analytics/beacon'
+import { sendProductEvent } from '@/lib/analytics/beacon'
 
 /**
  * Étape 2 de l'onboarding (juste après le follow) : le moment où l'intention

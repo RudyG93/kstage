@@ -6,7 +6,7 @@
 // dans le layout racine.
 
 import { useEffect, useRef } from 'react'
-import { sendProductEvent } from './beacon'
+import { sendProductEvent } from '@/lib/analytics/beacon'
 
 export function NotificationOpenTracker() {
   const done = useRef(false)
