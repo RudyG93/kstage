@@ -69,4 +69,12 @@ test.describe('Search', () => {
     await expect(page).not.toHaveURL(/[?&]q=/)
     await expect(main.getByText(/search covers groups, artists, mvs and events/i)).toBeVisible()
   })
+
+  test('les groupes répondent sans attendre le serveur', async ({ page }) => {
+    // Le serveur ne répond JAMAIS : seul le filtre du navigateur peut afficher.
+    await page.route(/\/search\?.*_rsc=/, () => {})
+    await page.goto('/search')
+    await page.locator('main').getByRole('searchbox', { name: 'Search' }).fill('aespa')
+    await expect(page.locator('main a[href="/groups/aespa"]')).toBeVisible()
+  })
 })

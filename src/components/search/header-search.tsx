@@ -2,36 +2,21 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
+import type { Route } from 'next'
+import Link from '@/components/ui/link'
 import Image from 'next/image'
 import { SearchIcon } from 'lucide-react'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { displaySongTitle } from '@/lib/events/title'
+import {
+  filterGroups,
+  instantGroupHref,
+  loadGroups,
+  type InstantGroup,
+} from '@/components/search/instant-groups'
 
-type Group = {
-  slug: string
-  name: string
-  image: string | null
-  isSolo: boolean
-  /** Slug /artists/ du membre canonique quand le « groupe » est un soliste. */
-  artistSlug: string | null
-  /** Alias déjà normalisés côté serveur (hangul, « ZB1 », ancien nom). */
-  aliases: string[]
-}
 type Mv = { slug: string | null; title: string; group: string | null; videoId: string | null }
 type Member = { slug: string | null; name: string; group: string | null; photo: string | null }
-
-// `[^a-z0-9]` réduisait « 방탄소년단 » ou « 에스파 » à la chaîne vide : une saisie
-// en hangul ne pouvait RIEN matcher. On garde toutes les lettres et tous les
-// chiffres, quel que soit l'alphabet — même règle que `normalize()` côté
-// serveur, dont les alias envoyés par /api/search/groups sortent déjà.
-const normLite = (s: string) =>
-  s
-    .normalize('NFKD')
-    .toLowerCase()
-    .replace(/\p{M}+/gu, '')
-    .normalize('NFC')
-    .replace(/[^\p{L}\p{N}]+/gu, '')
 
 /**
  * Recherche live du header (desktop). Segment GROUPES filtré 100 % côté client
@@ -43,14 +28,13 @@ const normLite = (s: string) =>
 export function HeaderSearch() {
   const router = useRouter()
   const [q, setQ] = useState('')
-  const [groupResults, setGroupResults] = useState<Group[]>([])
+  const [groupResults, setGroupResults] = useState<InstantGroup[]>([])
   const [mvResults, setMvResults] = useState<Mv[]>([])
   const [memberResults, setMemberResults] = useState<Member[]>([])
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(null)
   const abortRef = useRef<AbortController | null>(null)
-  const groupsRef = useRef<Group[] | null>(null)
 
   function closeAndReset() {
     setOpen(false)
@@ -65,37 +49,6 @@ export function HeaderSearch() {
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [])
 
-  // Charge la liste des groupes UNE fois (cache CDN 1h). Idempotent.
-  async function ensureGroups() {
-    if (groupsRef.current) return
-    try {
-      const res = await fetch('/api/search/groups')
-      if (!res.ok) return
-      groupsRef.current = ((await res.json()) as { groups: Group[] }).groups
-    } catch {
-      // réseau — le segment groupes reste vide, les MVs répondent quand même
-    }
-  }
-
-  // Filtre local des groupes (pré-triés par notoriété → l'ordre est conservé).
-  function filterGroups(needle: string): Group[] {
-    const groups = groupsRef.current
-    const n = normLite(needle)
-    if (!groups || !n) return []
-    const target = n === 'gidle' ? 'idle' : n // alias (G)I-DLE, cf. queries.ts
-    return groups
-      .filter(
-        (g) =>
-          normLite(g.name).includes(n) ||
-          normLite(g.name).includes(target) ||
-          normLite(g.slug).includes(target) ||
-          // Alias en containment seulement — jamais d'approximation : plusieurs
-          // sont des romanisations bruitées qui matcheraient tout.
-          g.aliases.some((a) => a.includes(n)),
-      )
-      .slice(0, 5)
-  }
-
   function onChange(next: string) {
     setQ(next)
     if (timer.current) clearTimeout(timer.current)
@@ -108,8 +61,8 @@ export function HeaderSearch() {
       return
     }
     // Groupes : filtre LOCAL instantané (charge la liste au 1er besoin).
-    void ensureGroups().then(() => {
-      setGroupResults(filterGroups(needle))
+    void loadGroups().then((groups) => {
+      setGroupResults(filterGroups(groups, needle))
       setOpen(true)
     })
     // MVs : fetch serveur débouncé.
@@ -158,7 +111,7 @@ export function HeaderSearch() {
             }
           }}
           onFocus={() => {
-            void ensureGroups() // préchauffe la liste dès le focus
+            void loadGroups() // préchauffe la liste dès le focus
             if (hasResults) setOpen(true)
           }}
           placeholder="Groups, MVs, events…"
@@ -217,7 +170,7 @@ export function HeaderSearch() {
               {groupResults.map((g) => (
                 <Link
                   key={g.slug}
-                  href={g.artistSlug ? `/artists/${g.artistSlug}` : `/groups/${g.slug}`}
+                  href={instantGroupHref(g) as Route}
                   data-search-result
                   role="option"
                   aria-selected={false}

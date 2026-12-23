@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { MIN_RATINGS_SHOWN } from '@/lib/events/labels'
 import type { Metadata } from 'next'
 import type { Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import Image from 'next/image'
 import { Star } from 'lucide-react'
 import { SearchInput } from '@/components/search/search-input'
@@ -101,258 +101,269 @@ export default async function SearchPage({
         <h1 className="sr-only">Search</h1>
         <SearchInput />
 
-        {/* Segments masqués tant que la requête est vide : ils ne filtrent
+        {/* Réponses à la saisie PRÉCÉDENTE dès qu'on retape : cf. SearchInput. */}
+        <div className="space-y-3 transition-opacity peer-data-[search=instant]/search:hidden peer-data-[search=waiting]/search:opacity-50">
+          {/* Segments masqués tant que la requête est vide : ils ne filtrent
             rien et occupent le premier écran de la page la plus ouverte de
             l'app (le bouton central de la barre mobile pointe ici). */}
-        {q && (
-          <nav aria-label="Search scope" className="flex gap-1">
-            {SEGMENTS.map((s) => (
-              <Link
-                key={s}
-                href={segHref(s) as Route}
-                aria-current={seg === s ? 'true' : undefined}
-                className={cn(
-                  'label-data-inline rounded-sm px-2.5 py-1.5 text-xs transition-colors',
-                  seg === s
-                    ? 'bg-primary text-primary-foreground'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {SEGMENT_LABELS[s]}
-              </Link>
-            ))}
-          </nav>
-        )}
+          {q && (
+            <nav aria-label="Search scope" className="flex gap-1">
+              {SEGMENTS.map((s) => (
+                <Link
+                  key={s}
+                  href={segHref(s) as Route}
+                  aria-current={seg === s ? 'true' : undefined}
+                  className={cn(
+                    'label-data-inline rounded-sm px-2.5 py-1.5 text-xs transition-colors',
+                    seg === s
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground',
+                  )}
+                >
+                  {SEGMENT_LABELS[s]}
+                </Link>
+              ))}
+            </nav>
+          )}
 
-        {!q ? (
-          <>
-            <p className="text-faint pt-2 text-center text-xs">
-              Search covers groups, artists, MVs and events — one box for everything.
-            </p>
-            {/* Une recherche vide rendait UNE phrase grise sur tout l'écran.
+          {!q ? (
+            <>
+              <p className="text-faint pt-2 text-center text-xs">
+                Search covers groups, artists, MVs and events — one box for everything.
+              </p>
+              {/* Une recherche vide rendait UNE phrase grise sur tout l'écran.
                 Ces trois blocs existent déjà, sont cachés et vivants en prod —
                 on ne fait que les poser là où il n'y avait rien. En grille :
                 ils sont dessinés pour un rail de 320 px, empilés dans une
                 colonne de 768 px ils liraient comme une sidebar orpheline. */}
-            <div className="grid gap-3 pt-2 md:grid-cols-2">
-              <Suspense fallback={<RailSkeleton />}>
-                <PromotingNowBlock />
-              </Suspense>
-              <Suspense fallback={<RailSkeleton />}>
-                <NewGroupsBlock />
-              </Suspense>
-              <Suspense fallback={<RailSkeleton />}>
-                <ComingUpBlock />
-              </Suspense>
-            </div>
-          </>
-        ) : !hasResults ? (
-          <EmptyState
-            title={`No results for “${q}”`}
-            description="Try another spelling, or browse the full directory."
-            action={{ label: 'Browse groups', href: '/groups' }}
-          />
-        ) : (
-          <div className="space-y-3">
-            {topResult && (
-              <Panel>
-                <PanelHeader label="Top result" />
-                <div className="relative">
-                  <Link
-                    href={
-                      (topResult.artist_slug
-                        ? `/artists/${topResult.artist_slug}`
-                        : `/groups/${topResult.slug}`) as Route
-                    }
-                    className="hover:bg-secondary/60 flex items-center gap-3 p-3 pr-24 transition-colors"
-                  >
-                    {topResult.image_url ? (
-                      <Image
-                        src={faceCrop(topResult.image_url, 92, 92)}
-                        alt=""
-                        width={46}
-                        height={46}
-                        unoptimized
-                        className="size-[46px] shrink-0 rounded-lg object-cover"
-                        aria-hidden
-                      />
-                    ) : (
-                      <span
-                        className="bg-hover text-muted-foreground flex size-[46px] shrink-0 items-center justify-center rounded-lg text-lg font-bold"
-                        aria-hidden
-                      >
-                        {topResult.name[0]}
-                      </span>
-                    )}
-                    <span className="min-w-0">
-                      <span className="block truncate text-sm font-semibold">{topResult.name}</span>
-                      <span className="text-muted-foreground block truncate text-[11px]">
-                        {topResult.is_solo ? 'Solo' : 'Group'}
-                        {topResult.agency ? ` · ${topResult.agency}` : ''}
-                      </span>
-                    </span>
-                  </Link>
-                  <div className="absolute top-1/2 right-3 -translate-y-1/2">
-                    <FollowButton
-                      groupId={topResult.id}
-                      initialFollowing={followedIds.has(topResult.id)}
-                      pill
-                    />
-                  </div>
-                </div>
-              </Panel>
-            )}
-
-            {groups.length > 1 && (
-              <Panel>
-                <PanelHeader label="Groups" />
-                <div className="divide-y">
-                  {groups.slice(1).map((g) => (
+              <div className="grid gap-3 pt-2 md:grid-cols-2">
+                <Suspense fallback={<RailSkeleton />}>
+                  <PromotingNowBlock />
+                </Suspense>
+                <Suspense fallback={<RailSkeleton />}>
+                  <NewGroupsBlock />
+                </Suspense>
+                <Suspense fallback={<RailSkeleton />}>
+                  <ComingUpBlock />
+                </Suspense>
+              </div>
+            </>
+          ) : !hasResults ? (
+            <EmptyState
+              title={`No results for “${q}”`}
+              description="Try another spelling, or browse the full directory."
+              action={{ label: 'Browse groups', href: '/groups' }}
+            />
+          ) : (
+            <div className="space-y-3">
+              {topResult && (
+                <Panel>
+                  <PanelHeader label="Top result" />
+                  <div className="relative">
                     <Link
-                      key={g.id}
                       href={
-                        (g.artist_slug ? `/artists/${g.artist_slug}` : `/groups/${g.slug}`) as Route
+                        (topResult.artist_slug
+                          ? `/artists/${topResult.artist_slug}`
+                          : `/groups/${topResult.slug}`) as Route
                       }
-                      className="hover:bg-secondary/60 flex min-h-[44px] items-center gap-2.5 px-3 py-1.5 transition-colors"
+                      className="hover:bg-secondary/60 flex items-center gap-3 p-3 pr-24 transition-colors"
                     >
-                      {g.image_url ? (
+                      {topResult.image_url ? (
                         <Image
-                          src={faceCrop(g.image_url, 64, 64)}
+                          src={faceCrop(topResult.image_url, 92, 92)}
                           alt=""
-                          width={32}
-                          height={32}
+                          width={46}
+                          height={46}
                           unoptimized
-                          className="size-8 shrink-0 rounded-[7px] object-cover"
+                          className="size-[46px] shrink-0 rounded-lg object-cover"
                           aria-hidden
                         />
                       ) : (
                         <span
-                          className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold"
+                          className="bg-hover text-muted-foreground flex size-[46px] shrink-0 items-center justify-center rounded-lg text-lg font-bold"
                           aria-hidden
                         >
-                          {g.name[0]}
+                          {topResult.name[0]}
                         </span>
                       )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold">{g.name}</span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm font-semibold">
+                          {topResult.name}
+                        </span>
                         <span className="text-muted-foreground block truncate text-[11px]">
-                          {g.is_solo ? 'Solo' : 'Group'}
-                          {g.agency ? ` · ${g.agency}` : ''}
+                          {topResult.is_solo ? 'Solo' : 'Group'}
+                          {topResult.agency ? ` · ${topResult.agency}` : ''}
                         </span>
                       </span>
                     </Link>
-                  ))}
-                </div>
-              </Panel>
-            )}
+                    <div className="absolute top-1/2 right-3 -translate-y-1/2">
+                      <FollowButton
+                        groupId={topResult.id}
+                        initialFollowing={followedIds.has(topResult.id)}
+                        pill
+                      />
+                    </div>
+                  </div>
+                </Panel>
+              )}
 
-            {artists.length > 0 && (
-              <Panel>
-                <PanelHeader label="Artists" />
-                <div className="divide-y">
-                  {artists.map((m) => (
-                    <Link
-                      key={m.id}
-                      href={`/artists/${m.slug}`}
-                      className="hover:bg-secondary/60 flex min-h-[44px] items-center gap-2.5 px-3 py-1.5 transition-colors"
-                    >
-                      {m.photo_url ? (
-                        <Image
-                          src={faceCrop(m.photo_url, 64, 64)}
-                          alt=""
-                          width={32}
-                          height={32}
-                          unoptimized
-                          className="size-8 shrink-0 rounded-full object-cover"
-                          aria-hidden
-                        />
-                      ) : (
-                        <span
-                          className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold"
-                          aria-hidden
-                        >
-                          {m.stage_name[0]}
-                        </span>
-                      )}
-                      <span className="min-w-0 flex-1">
-                        <span className="block truncate text-xs font-semibold">{m.stage_name}</span>
-                        <span className="text-muted-foreground block truncate text-[11px]">
-                          {m.groups?.name}
-                        </span>
-                      </span>
-                    </Link>
-                  ))}
-                </div>
-              </Panel>
-            )}
-
-            {mvs.length > 0 && (
-              <Panel>
-                <PanelHeader label="MVs" />
-                <div className="divide-y">
-                  {mvs.map((mv) => {
-                    const videoId = extractYouTubeId(mv.source_url)
-                    const thumb = videoId ? `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` : null
-                    return (
+              {groups.length > 1 && (
+                <Panel>
+                  <PanelHeader label="Groups" />
+                  <div className="divide-y">
+                    {groups.slice(1).map((g) => (
                       <Link
-                        key={mv.id}
-                        href={`/mv/${mv.slug}`}
+                        key={g.id}
+                        href={
+                          (g.artist_slug
+                            ? `/artists/${g.artist_slug}`
+                            : `/groups/${g.slug}`) as Route
+                        }
                         className="hover:bg-secondary/60 flex min-h-[44px] items-center gap-2.5 px-3 py-1.5 transition-colors"
                       >
-                        {thumb ? (
+                        {g.image_url ? (
                           <Image
-                            src={thumb}
+                            src={faceCrop(g.image_url, 64, 64)}
                             alt=""
-                            width={56}
+                            width={32}
                             height={32}
                             unoptimized
-                            className="h-8 w-14 shrink-0 rounded-sm object-cover"
+                            className="size-8 shrink-0 rounded-[7px] object-cover"
                             aria-hidden
                           />
                         ) : (
-                          <span className="bg-muted h-8 w-14 shrink-0 rounded-sm" aria-hidden />
+                          <span
+                            className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold"
+                            aria-hidden
+                          >
+                            {g.name[0]}
+                          </span>
+                        )}
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-xs font-semibold">{g.name}</span>
+                          <span className="text-muted-foreground block truncate text-[11px]">
+                            {g.is_solo ? 'Solo' : 'Group'}
+                            {g.agency ? ` · ${g.agency}` : ''}
+                          </span>
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                </Panel>
+              )}
+
+              {artists.length > 0 && (
+                <Panel>
+                  <PanelHeader label="Artists" />
+                  <div className="divide-y">
+                    {artists.map((m) => (
+                      <Link
+                        key={m.id}
+                        href={`/artists/${m.slug}`}
+                        className="hover:bg-secondary/60 flex min-h-[44px] items-center gap-2.5 px-3 py-1.5 transition-colors"
+                      >
+                        {m.photo_url ? (
+                          <Image
+                            src={faceCrop(m.photo_url, 64, 64)}
+                            alt=""
+                            width={32}
+                            height={32}
+                            unoptimized
+                            className="size-8 shrink-0 rounded-full object-cover"
+                            aria-hidden
+                          />
+                        ) : (
+                          <span
+                            className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold"
+                            aria-hidden
+                          >
+                            {m.stage_name[0]}
+                          </span>
                         )}
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-xs font-semibold">
-                            {displaySongTitle(mv.title, mv.groups?.name)}
+                            {m.stage_name}
                           </span>
                           <span className="text-muted-foreground block truncate text-[11px]">
-                            {mv.groups?.name}
+                            {m.groups?.name}
                           </span>
                         </span>
-                        {mv.rating && mv.rating.count >= MIN_RATINGS_SHOWN && (
-                          <span className="flex shrink-0 items-center gap-1">
-                            <Star className="fill-amber text-amber size-3" aria-hidden />
-                            <span className="tabular text-xs font-semibold">
-                              {mv.rating.avg.toFixed(1)}
+                      </Link>
+                    ))}
+                  </div>
+                </Panel>
+              )}
+
+              {mvs.length > 0 && (
+                <Panel>
+                  <PanelHeader label="MVs" />
+                  <div className="divide-y">
+                    {mvs.map((mv) => {
+                      const videoId = extractYouTubeId(mv.source_url)
+                      const thumb = videoId
+                        ? `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`
+                        : null
+                      return (
+                        <Link
+                          key={mv.id}
+                          href={`/mv/${mv.slug}`}
+                          className="hover:bg-secondary/60 flex min-h-[44px] items-center gap-2.5 px-3 py-1.5 transition-colors"
+                        >
+                          {thumb ? (
+                            <Image
+                              src={thumb}
+                              alt=""
+                              width={56}
+                              height={32}
+                              unoptimized
+                              className="h-8 w-14 shrink-0 rounded-sm object-cover"
+                              aria-hidden
+                            />
+                          ) : (
+                            <span className="bg-muted h-8 w-14 shrink-0 rounded-sm" aria-hidden />
+                          )}
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-xs font-semibold">
+                              {displaySongTitle(mv.title, mv.groups?.name)}
+                            </span>
+                            <span className="text-muted-foreground block truncate text-[11px]">
+                              {mv.groups?.name}
                             </span>
                           </span>
-                        )}
-                      </Link>
-                    )
-                  })}
-                </div>
-              </Panel>
-            )}
+                          {mv.rating && mv.rating.count >= MIN_RATINGS_SHOWN && (
+                            <span className="flex shrink-0 items-center gap-1">
+                              <Star className="fill-amber text-amber size-3" aria-hidden />
+                              <span className="tabular text-xs font-semibold">
+                                {mv.rating.avg.toFixed(1)}
+                              </span>
+                            </span>
+                          )}
+                        </Link>
+                      )
+                    })}
+                  </div>
+                </Panel>
+              )}
 
-            {events.length > 0 && (
-              <Panel>
-                <PanelHeader label="Events" />
-                <div className="divide-y">
-                  {groupMusicShowEpisodes(events).map((event) => (
-                    <QueueRow key={event.id} event={event} timeZone={timeZone} />
-                  ))}
-                </div>
-              </Panel>
-            )}
-          </div>
-        )}
+              {events.length > 0 && (
+                <Panel>
+                  <PanelHeader label="Events" />
+                  <div className="divide-y">
+                    {groupMusicShowEpisodes(events).map((event) => (
+                      <QueueRow key={event.id} event={event} timeZone={timeZone} />
+                    ))}
+                  </div>
+                </Panel>
+              )}
+            </div>
+          )}
 
-        {q && hasResults && (
-          <p className="text-faint pt-2 text-center text-[11px]">
-            Search covers groups, artists, MVs and events — one box for everything.
-          </p>
-        )}
+          {q && hasResults && (
+            <p className="text-faint pt-2 text-center text-[11px]">
+              Search covers groups, artists, MVs and events — one box for everything.
+            </p>
+          )}
+        </div>
       </div>
     </div>
   )
