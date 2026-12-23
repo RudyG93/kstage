@@ -75,3 +75,17 @@ describe('parseShowChampion — input vide / hors pattern', () => {
     expect(parseShowChampion('## random heading\nfoo bar baz')).toBeNull()
   })
 })
+
+describe('parseShowChampion — émission « best of »', () => {
+  const line = (list: string) =>
+    `*   [![Image 1: x](https://img) **616**회 Show Champion (쇼 챔피언) - ${list} 2026.10.28](https://vod)`
+  it('n’en fait pas un passage du groupe Highlight', () => {
+    expect(parseShowChampion(line('하이라이트'))).toBeNull()
+  })
+  it('garde le groupe Highlight dans une vraie liste', () => {
+    expect(parseShowChampion(line('하이라이트, 엔믹스'))?.artistsRaw).toEqual([
+      '하이라이트',
+      '엔믹스',
+    ])
+  })
+})

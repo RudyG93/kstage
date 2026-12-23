@@ -4,6 +4,22 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-23 (soir) — Grand nettoyage : clips en double, faux passages, titres
+
+**Branche** : `fix/mv-doublons`. Mesuré sur les 3 791 clips et les épisodes réels de la base.
+
+**Clips** : une chanson avait plusieurs clips « principaux ». 47 Performance Videos et 14 versions alternatives reclassées, 16 reposts masqués. Cause : la comparaison se faisait à l'arrivée, sur un titre identique ; une Performance Video sortie avant son MV restait principale. `mv-reconcile.ts` repasse chaque jour sur les 60 derniers jours.
+
+**Titres** : 51 affichaient encore le nom coréen de l'artiste (« 콜드 - ICY » → « ICY »).
+
+**Music shows** : 56 faux passages masqués. 52 venaient d'un lineup de septembre redaté pendant Chuseok, alors que Music Bank et Music Core n'avaient pas d'émission (Wikipedia). 4 étaient des « best of » de Show Champion : « 하이라이트 » était pris pour le groupe Highlight. Jours sans émission ajoutés à `show_preemptions`.
+
+**`/shows`** : cinq derniers épisodes par émission, les autres se déplient.
+
+**Tout est réversible** : `hidden` et `mv_kind`, aucune suppression.
+
+**M Countdown** : aucun épisode depuis fin octobre, c'est normal — l'émission s'est arrêtée avant les MAMA et reprend en janvier.
+
 ## 2026-12-23 (soir) — Les tâches automatiques ne tournaient plus à l'heure
 
 **Branche** : `fix/crons-a-l-heure`.
