@@ -4,6 +4,16 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Les teasers annoncent les sorties
+
+**Branche** : `feat/teasers`.
+
+**Pourquoi** : 2 sorties à venir pour 349 groupes. Le robot lisait les teasers des chaînes officielles chaque jour et les jetait, alors que six sur dix donnent la date.
+
+**Quoi** : voir `SCRAPING.md §2`. Une sortie annoncée par un teaser entre au calendrier ; une sortie déjà connue reçoit son heure exacte et un lien vers le teaser.
+
+**Vérification** : lecteur essayé sur 60 vrais titres et 25 vrais formats de date, chaîne complète jouée sur une fausse base. Premier passage réel : 24/12 à 19 h (Tokyo).
+
 ## 2026-12-24 — Commentaires et notes cachés
 
 **Branche** : `feat/sans-communaute`.
