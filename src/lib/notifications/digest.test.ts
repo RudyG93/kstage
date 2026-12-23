@@ -183,6 +183,34 @@ describe('buildDigest', () => {
     expect(message.payload.body).toBe('Today: aespa — Comeback · Thu: aespa — Music show')
   })
 
+  it('dans la langue de chaque abonné', () => {
+    const events: DigestEvent[] = [
+      { ...ev('g1', 'Music Bank', '2026-05-26T08:00:00Z', 'aespa'), type: 'music_show' },
+      { ...ev('g1', 'Inkigayo', '2026-05-28T06:00:00Z', 'aespa'), type: 'music_show' },
+    ]
+    const follows = [
+      { userId: 'fr', groupId: 'g1' },
+      { userId: 'en', groupId: 'g1' },
+    ]
+    const payloads = (edition: 'daily' | 'weekly') =>
+      buildDigest(
+        [sub('fr'), sub('en')],
+        follows,
+        events,
+        edition,
+        undefined,
+        undefined,
+        NOW,
+        new Map([['fr', 'fr']]),
+      ).map((m) => m.payload)
+
+    const [french, english] = payloads('daily')
+    expect(french.title).toBe('aespa — Music Bank · aujourd’hui')
+    expect(french.body).toBe('Jeu.\u00a0: aespa — Inkigayo')
+    expect(english.title).toBe('aespa — Music Bank · today')
+    expect(payloads('weekly')[0].title).toBe('Ta semaine K-pop\u00a0: 2 événements')
+  })
+
   it('weekly edition: singulier à 1 event', () => {
     const [message] = buildDigest(
       [sub('u1')],

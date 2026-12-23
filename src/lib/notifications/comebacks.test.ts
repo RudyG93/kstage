@@ -53,6 +53,20 @@ describe('buildComebackNotifications', () => {
     })
   })
 
+  it('dans la langue de l’abonné', () => {
+    const [m] = buildComebackNotifications(
+      [sub('u1')],
+      [follow('u1', 'g1')],
+      [ev()],
+      new Set(),
+      NOW,
+      undefined,
+      undefined,
+      new Map([['u1', 'fr']]),
+    )
+    expect(m.payload.title).toBe('🔥 C’est sorti\u00a0: aespa — Whiplash')
+  })
+
   it('visuels par artiste : iconUrl/imageUrl de l’event alimentent icon/image du payload', () => {
     const [m] = buildComebackNotifications(
       [sub('u1')],
