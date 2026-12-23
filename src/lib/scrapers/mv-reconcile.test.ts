@@ -1,14 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { reconcileMainMvs, type MainMv } from './mv-reconcile'
+import { promoteOrphanSongs, reconcileMainMvs, type MvRow } from './mv-reconcile'
 
 // Titres RÉELS de la base, relevés le 2026-12-23.
-const mv = (
-  id: string,
-  title: string,
-  day: string,
-  groupName: string,
-  sourceId = 's1',
-): MainMv => ({
+const mv = (id: string, title: string, day: string, groupName: string, sourceId = 's1'): MvRow => ({
   id,
   title,
   startAt: `${day}T09:00:00+00:00`,
@@ -57,13 +51,13 @@ describe('reconcileMainMvs', () => {
     ).toEqual([])
   })
 
-  it('garde une Performance Video quand la chanson n’a pas de MV', () => {
+  it('sans MV, garde UNE vidéo de la chanson : la première', () => {
     expect(
       reconcileMainMvs([
         mv('a', "KISS OF LIFE 'Painting' Performance Video", '2026-10-01', 'KISS OF LIFE'),
         mv('b', "KISS OF LIFE 'Painting' Special Video", '2026-10-03', 'KISS OF LIFE'),
       ]),
-    ).toEqual([])
+    ).toEqual([{ id: 'b', patch: { mv_kind: 'other_version' } }])
   })
 
   it('range une version japonaise sortie la même semaine', () => {
@@ -78,5 +72,62 @@ describe('reconcileMainMvs', () => {
         ),
       ]),
     ).toEqual([{ id: 'jp', patch: { mv_kind: 'other_version' } }])
+  })
+
+  it('range les remix sous l’original, même des mois après', () => {
+    expect(
+      reconcileMainMvs([
+        mv('mv', "aespa 에스파 'Next Level' MV", '2021-05-17', 'aespa'),
+        mv('rmx', "aespa 에스파 'Next Level (Habstrakt Remix)' MV", '2021-09-14', 'aespa'),
+      ]),
+    ).toEqual([{ id: 'rmx', patch: { mv_kind: 'other_version' } }])
+  })
+
+  it('range un second montage du même clip', () => {
+    expect(
+      reconcileMainMvs([
+        mv('mv', "ENHYPEN (엔하이픈) 'I Want You' Official MV", '2026-11-13', 'ENHYPEN'),
+        mv('fan', "ENHYPEN (엔하이픈) 'I Want You' MV (for ENGENE)", '2026-12-07', 'ENHYPEN'),
+      ]),
+    ).toEqual([{ id: 'fan', patch: { mv_kind: 'other_version' } }])
+  })
+
+  it('ne confond pas deux reprises de danse', () => {
+    expect(
+      reconcileMainMvs([
+        mv(
+          'a',
+          '[ENHYPEN - No Doubt] AmbiO(엠비오) ver. | Dance Performance',
+          '2025-12-15',
+          'AmbiO',
+        ),
+        mv('b', '[RIIZE - Boom Boom Bass] AmbiO(엠비오) ver. | Dance', '2025-12-22', 'AmbiO'),
+      ]),
+    ).toEqual([])
+  })
+})
+
+describe('promoteOrphanSongs', () => {
+  const kr = mv('kr', "NCT 127 엔시티 127 'Regular (Korean Ver.)' MV", '2018-10-11', 'NCT 127')
+  const en = mv('en', "NCT 127 엔시티 127 'Regular (English Ver.)' MV", '2018-10-08', 'NCT 127')
+
+  it('une chanson sans clip principal retrouve sa version coréenne', () => {
+    expect(promoteOrphanSongs([], [en, kr])).toEqual([{ id: 'kr', patch: { mv_kind: 'main' } }])
+  })
+
+  it('ne touche à rien si le clip principal existe, featuring compris', () => {
+    const main = mv('m', 'TWICE "Strategy (feat. Megan Thee Stallion)" M/V', '2024-12-06', 'TWICE')
+    const ver = mv('v', 'TWICE “Strategy” M/V (TWICE-TRATEGY ver.)', '2024-12-08', 'TWICE')
+    expect(promoteOrphanSongs([main], [ver])).toEqual([])
+  })
+
+  it('n’invente pas un clip à partir d’une danse', () => {
+    const perf = mv(
+      'p',
+      "TRI.BE 'WE ARE YOUNG' Performance Video (Newtro Ver.)",
+      '2023-02-22',
+      'TRI.BE',
+    )
+    expect(promoteOrphanSongs([], [perf])).toEqual([])
   })
 })

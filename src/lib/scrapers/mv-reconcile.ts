@@ -1,24 +1,31 @@
 import type { ServiceClient } from '@/lib/supabase/service'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { songTitleKey } from './song-key'
 
 /**
  * Une chanson = un clip principal. À l'ingestion, chaque vidéo n'est comparée
- * qu'à celles DÉJÀ en base, avec un titre identique : un « Performance Video »
- * publié avant le MV restait principal, et le même clip posté par le groupe puis
- * par son label (« 'NOISE' MV », « - NOISE MV ») comptait deux fois.
+ * qu'à celles DÉJÀ en base : un « Performance Video » publié avant le MV restait
+ * principal, un remix ou un second montage aussi. Cette passe reprend le groupe
+ * entier et ne garde qu'une vignette par chanson.
  */
 
 const DAY_MS = 86_400_000
-/** Les déclinaisons d'un clip sortent dans les deux semaines qui l'entourent. */
-const VARIANT_WINDOW_DAYS = 14
-/** Un même clip est reposté dans les jours qui suivent ; au-delà, c'est un remake. */
+/** Même clip posté par le groupe PUIS par son label, dans les jours qui suivent. */
 const REPOST_WINDOW_DAYS = 3
+/** Sans mention de version, un même titre plus d'un an après est une vraie reprise. */
+const SAME_RELEASE_DAYS = 400
 
 const PERFORMANCE_RE = /\b(performance|dance|choreography)\b/i
 const VARIANT_RE =
-  /\b(ver|version|focus|drama|special|edit|editing|live|making|part|pt|b-side|b-roll)\b|_pt|\bbts\s*:|쿠키|モード|\bmv\s*:/i
+  /\b(ver|version|remix|mix|re:works|focus|drama|special|edit|editing|live|making|behind|part|pt|side|b-side|b-roll|selfie|self|sample|director's|short film|animation|docuseries|on the set)\b|_pt|\d+ver\b|\bbts\s*:|쿠키|モード|\bmv\s*:/i
 
-export interface MainMv {
+/** Un vrai clip, par opposition à une scène, une danse ou un « special clip ». */
+const REAL_MV_RE = /\bM\/?V\b|\bmusic video\b|\bofficial video\b/i
+const NOT_A_REAL_MV_RE = /\b(performance|dance|special|focused|fancam|cam|short|solo)\b/i
+/** Entre plusieurs versions, celle que le fan coréen connaît. */
+const REFERENCE_VERSION_RE = /\b(korean|kr|full|original|cinema)\b/i
+
+export interface MvRow {
   id: string
   title: string
   startAt: string
@@ -27,64 +34,101 @@ export interface MainMv {
 }
 
 export type MvFix =
-  | { id: string; patch: { mv_kind: 'performance' | 'other_version' } }
+  | { id: string; patch: { mv_kind: 'main' | 'performance' | 'other_version' } }
   | { id: string; patch: { hidden: true } }
 
-/** Corrections à apporter aux clips `main` d'UN ou plusieurs groupes. Pur. */
-export function reconcileMainMvs(rows: readonly MainMv[]): MvFix[] {
-  const songs = Map.groupBy(rows, (r) => {
-    const key = songTitleKey(r.title, r.groupName)
+function bySong(rows: readonly MvRow[], keyOf = songTitleKey): Map<string, MvRow[]> {
+  return Map.groupBy(rows, (r) => {
+    const key = keyOf(r.title, r.groupName)
     return key ? `${r.groupName}|${key}` : `seul|${r.id}`
   })
+}
+
+/**
+ * Chansons sorties UNIQUEMENT en « Korean Ver. », « Cinema Ver. »… : toutes leurs
+ * vidéos étaient rangées en versions secondaires, donc la chanson n'apparaissait
+ * nulle part (NCT 127 « Regular », NCT WISH « WISH », SEVENTEEN « Blue »).
+ */
+export function promoteOrphanSongs(mains: readonly MvRow[], versions: readonly MvRow[]): MvFix[] {
+  const withoutFeat = (title: string, group?: string | null) =>
+    songTitleKey(title.replace(/\(\s*feat[^)]*\)/gi, ' '), group)
+  const known = bySong(mains, withoutFeat)
+
+  const fixes: MvFix[] = []
+  for (const [song, clips] of bySong(versions, withoutFeat)) {
+    if (known.has(song)) continue
+    const candidates = clips
+      .filter((c) => REAL_MV_RE.test(c.title) && !NOT_A_REAL_MV_RE.test(c.title))
+      .sort((a, b) => a.startAt.localeCompare(b.startAt))
+    const pick = candidates.find((c) => REFERENCE_VERSION_RE.test(c.title)) ?? candidates[0]
+    if (pick) fixes.push({ id: pick.id, patch: { mv_kind: 'main' } })
+  }
+  return fixes
+}
+
+/** Corrections à apporter aux clips `main` d'UN ou plusieurs groupes. Pur. */
+export function reconcileMainMvs(rows: readonly MvRow[]): MvFix[] {
+  const songs = bySong(rows)
 
   const fixes: MvFix[] = []
   for (const clips of songs.values()) {
     if (clips.length < 2) continue
     const sorted = [...clips].sort((a, b) => a.startAt.localeCompare(b.startAt))
-    const isVariant = (c: MainMv) => PERFORMANCE_RE.test(c.title) || VARIANT_RE.test(c.title)
-    const originals = sorted.filter((c) => !isVariant(c))
-    const near = (a: MainMv, b: MainMv, days: number) =>
-      Math.abs(Date.parse(a.startAt) - Date.parse(b.startAt)) <= days * DAY_MS
+    const isVariant = (c: MvRow) => PERFORMANCE_RE.test(c.title) || VARIANT_RE.test(c.title)
+    const main = sorted.find((c) => !isVariant(c)) ?? sorted[0]
 
-    for (const clip of sorted.filter(isVariant)) {
-      if (!originals.some((o) => near(o, clip, VARIANT_WINDOW_DAYS))) continue
-      const mv_kind = PERFORMANCE_RE.test(clip.title) ? 'performance' : 'other_version'
-      fixes.push({ id: clip.id, patch: { mv_kind } })
-    }
-
-    const kept: MainMv[] = []
-    for (const clip of originals) {
-      const repost = kept.some(
-        (k) => k.sourceId !== clip.sourceId && near(k, clip, REPOST_WINDOW_DAYS),
-      )
-      if (repost) fixes.push({ id: clip.id, patch: { hidden: true } })
-      else kept.push(clip)
+    for (const clip of sorted) {
+      if (clip === main) continue
+      if (isVariant(clip)) {
+        const mv_kind = PERFORMANCE_RE.test(clip.title) ? 'performance' : 'other_version'
+        fixes.push({ id: clip.id, patch: { mv_kind } })
+        continue
+      }
+      const days = (Date.parse(clip.startAt) - Date.parse(main.startAt)) / DAY_MS
+      if (days <= REPOST_WINDOW_DAYS && clip.sourceId !== main.sourceId) {
+        fixes.push({ id: clip.id, patch: { hidden: true } })
+      } else if (days <= SAME_RELEASE_DAYS) {
+        fixes.push({ id: clip.id, patch: { mv_kind: 'other_version' } })
+      }
     }
   }
   return fixes
 }
 
 /** Passe quotidienne, après la lecture des chaînes. Renvoie le nombre de corrections. */
-export async function reconcileRecentMvs(supabase: ServiceClient, days = 60): Promise<number> {
-  const { data, error } = await supabase
-    .from('events')
-    .select('id, title, start_at, source_id, groups!inner(name)')
-    .eq('type', 'mv')
-    .eq('mv_kind', 'main')
-    .eq('hidden', false)
-    .gte('start_at', new Date(Date.now() - days * DAY_MS).toISOString())
-    .limit(1000)
-  if (error) throw new Error(`reconcile : ${error.message}`)
-
-  const fixes = reconcileMainMvs(
-    (data ?? []).map((e) => ({
-      id: e.id,
-      title: e.title,
-      startAt: e.start_at,
-      sourceId: e.source_id,
-      groupName: e.groups.name,
-    })),
+export async function reconcileRecentMvs(supabase: ServiceClient, days = 460): Promise<number> {
+  const since = new Date(Date.now() - days * DAY_MS).toISOString()
+  const rows = await fetchAllRows<{
+    id: string
+    title: string
+    start_at: string
+    source_id: string | null
+    mv_kind: string | null
+    groups: { name: string }
+  }>((from, to) =>
+    supabase
+      .from('events')
+      .select('id, title, start_at, source_id, mv_kind, groups!inner(name)')
+      .eq('type', 'mv')
+      .in('mv_kind', ['main', 'performance', 'other_version'])
+      .eq('hidden', false)
+      .gte('start_at', since)
+      .order('id')
+      .range(from, to),
   )
+
+  const pick = (isMain: boolean): MvRow[] =>
+    rows
+      .filter((e) => (e.mv_kind === 'main') === isMain)
+      .map((e) => ({
+        id: e.id,
+        title: e.title,
+        startAt: e.start_at,
+        sourceId: e.source_id,
+        groupName: e.groups.name,
+      }))
+  const mains = pick(true)
+  const fixes = [...reconcileMainMvs(mains), ...promoteOrphanSongs(mains, pick(false))]
   for (const { id, patch } of fixes) {
     const { error: upErr } = await supabase
       .from('events')

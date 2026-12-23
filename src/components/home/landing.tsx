@@ -146,7 +146,7 @@ function LivePreview({
           )}
           <div className="divide-y">
             {(isTimeTBA(next) ? upcoming : upcoming.slice(1)).map((event) => (
-              <QueueRow key={event.id} event={event} timeZone={timeZone} showThumb />
+              <QueueRow key={event.id} event={event} timeZone={timeZone} />
             ))}
           </div>
         </Panel>

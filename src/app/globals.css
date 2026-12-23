@@ -332,3 +332,14 @@
     background: var(--border);
   }
 }
+
+/* iPhone et iPad zooment sur tout champ écrit en moins de 16 px, et la page reste
+   zoomée ensuite. Hors @layer à dessein : passe devant les `text-sm` des
+   composants. Les cases du code de vérification, déjà plus grandes, sont exclues. */
+@media (pointer: coarse) {
+  input:not([maxlength='1']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}

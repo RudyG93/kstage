@@ -37,8 +37,12 @@ export function capLaterEvents(
   return { display, moreCount, moreHref }
 }
 
-/** UpcomingEvent + lineup optionnel (présent si ≥ 2 groupes fusionnés). */
-export type GroupedUpcomingEvent = UpcomingEvent & { lineup?: UpcomingEvent[] }
+/** `lineup` : présent si ≥ 2 groupes fusionnés. `photo_url` : portrait du membre,
+ *  sur un anniversaire. */
+export type GroupedUpcomingEvent = UpcomingEvent & {
+  lineup?: UpcomingEvent[]
+  photo_url?: string | null
+}
 
 /**
  * Regroupe les music shows par épisode : un même « Music Bank » est stocké une

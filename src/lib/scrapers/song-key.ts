@@ -1,43 +1,38 @@
 import { displaySongTitle } from '@/lib/events/title'
 
 /**
- * Clé de CHANSON depuis un titre de vidéo k-pop (retour Rudy 2026-08-21).
- *
- * La convention du domaine met le titre de la chanson entre guillemets :
- * « ARTISTE (한글) 'Chanson' Official MV ». On l'extrait pour savoir si une
- * chanson possède DÉJÀ un vrai MV — ce qui décide si un « Performance Video »
- * ou un « Special Video » est le clip principal de cette chanson (KISS OF LIFE
- * « Painting », OURBIRTHDAY « HUNGRY ») ou une simple déclinaison d'un MV
- * existant (« Bad News », « Get Loud »).
- *
- * Les suffixes de déclinaison (Side A/B, Korean ver.…) sont retirés :
- * « HUNGRY (Side A) » et « HUNGRY (Side B) » désignent la même chanson.
+ * Clé de CHANSON depuis un titre de vidéo : deux clips qui s'affichent sous le
+ * même nom ont la même clé. « LEMONADE », « LEMONADE (Zedd Remix) » et
+ * « LEMONADE » en Performance Video sont UNE chanson, donc une seule vignette ;
+ * le reste se retrouve sous « Other versions » de la page du clip.
  */
 
-// Guillemets rencontrés dans les titres k-pop, déclarés par CODE POINT : écrits
-// en clair, l'apostrophe droite fermerait le littéral, et les outils de patch
-// les écrasent silencieusement.
-const OPENERS = [0x27, 0x22, 0x2018, 0x2019, 0x201c, 0x201d, 0x300c, 0x300e]
-const CLOSERS = [0x27, 0x22, 0x2018, 0x2019, 0x201c, 0x201d, 0x300d, 0x300f]
-const charClass = (codes: readonly number[]) => codes.map((c) => String.fromCodePoint(c)).join('')
+/** Parenthèse qui nomme une DÉCLINAISON : « (Zedd Remix) », « (Side B) »… */
+const VARIANT_PAREN_RE =
+  /\([^()]*\b(?:remix|re:works|mix|ver|version|edit|inst|instrumental|side\s*[ab]|part\.?\s*\d|pt\.?\s*\d|korean|japanese|english|chinese)\b[^()]*\)/gi
 
-const QUOTED_RE = new RegExp(
-  `[${charClass(OPENERS)}]([^${charClass(CLOSERS)}]{1,60})[${charClass(CLOSERS)}]`,
-)
+/** Reprises de danse : « [RIIZE - Boom Boom Bass] AmbiO ver. » ne laisse que « ver ». */
+const NOT_A_SONG = new Set(['ver', 'version', 'mv', 'performance', 'dance', 'cover', 'special'])
 
-const VARIANT_SUFFIX_RE =
-  /\(\s*(?:side\s*[ab]|korean|japanese|english|chinese|inst\.?|remix)[^)]*\)/gi
-
-/** Sans guillemets (« KARD - ICKY _ M/V »), on retire l'artiste et les étiquettes
- * de format : sinon le MV et son « Performance Video » n'ont pas la même clé. */
 export function songTitleKey(videoTitle: string, groupName?: string | null): string {
-  const quoted = QUOTED_RE.exec(videoTitle)
-  const raw = quoted ? quoted[1] : displaySongTitle(videoTitle, groupName)
-  return raw
-    .replace(VARIANT_SUFFIX_RE, ' ')
+  // La parenthèse part AVANT : derrière elle, le « MV » final n'est plus final
+  // (« KILLING ME MV (JP Ver.) ») et resterait collé au titre.
+  const bare = videoTitle.replace(VARIANT_PAREN_RE, ' ').replace(/\s+/g, ' ').trim()
+  const key = displaySongTitle(bare, groupName)
     .normalize('NFKD')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '')
+  return NOT_A_SONG.has(key) ? '' : key
+}
+
+/** Ce qui distingue une version des autres, pour l'étiqueter à l'écran. */
+export function versionLabel(videoTitle: string): string {
+  const variant = videoTitle.match(VARIANT_PAREN_RE)?.at(-1)
+  if (variant) return variant.slice(1, -1).trim()
+  if (/\b(performance|dance|choreography)\b/i.test(videoTitle)) return 'Performance video'
+  if (/\bspecial\b/i.test(videoTitle)) return 'Special video'
+  if (/\bteaser\b/i.test(videoTitle)) return 'Teaser'
+  return 'Alternate version'
 }
 
 /**

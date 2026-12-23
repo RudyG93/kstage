@@ -53,7 +53,7 @@ export async function GET(req: Request) {
   const ytKey = process.env.YOUTUBE_API_KEY
   const banners = ytKey
     ? await refreshYtBanners(supabase, ytKey)
-    : { channels: 0, updated: 0, sharedOnly: 0, units: 0 }
+    : { channels: 0, updated: 0, avatars: 0, sharedOnly: 0, units: 0 }
 
   const photos = await refreshMemberPhotos(supabase, { batch: photoBatch })
 

@@ -1,7 +1,7 @@
 import { requireAdminPage } from '@/lib/auth/require-admin'
 import type { Route } from 'next'
 import Link from 'next/link'
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { getSourceHealth } from '@/lib/monitoring/queries'
 import { getActivationStats } from '@/lib/analytics/admin'
 import { relativeTime } from '@/lib/events/date'
@@ -41,14 +41,14 @@ const STATUS_STYLE: Record<string, string> = {
 
 export default async function AdminHub() {
   await requireAdminPage()
-  const supabase = await createClient()
 
   // Même évaluation que /api/cron/monitor : la carte montre ce que le monitor
   // verrait à l'instant T (fraîcheur PAR FAMILLE — audit §7.6).
   const [health, activation, { data: tierRows }] = await Promise.all([
     getSourceHealth(),
     getActivationStats(),
-    supabase.from('groups').select('confidence'),
+    // Service role : un groupe sans image est invisible pour tout autre client.
+    createServiceClient().from('groups').select('confidence'),
   ])
   // Tiers de confiance (Phase 3 Lot 2) — internes : visibles ici seulement.
   const tierCounts = new Map<string, number>()

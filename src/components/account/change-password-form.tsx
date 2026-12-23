@@ -41,7 +41,7 @@ export function ChangePasswordForm() {
             minLength={PASSWORD_MIN}
           />
           <p className="text-muted-foreground text-xs">
-            At least {PASSWORD_MIN} characters, one uppercase letter and one digit.
+            At least {PASSWORD_MIN} characters. A short sentence works well.
           </p>
         </div>
 

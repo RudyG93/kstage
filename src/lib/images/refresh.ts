@@ -236,6 +236,8 @@ export async function refreshGroupImages(
 export interface YtBannersSummary {
   channels: number
   updated: number
+  /** Images de groupe posées ou rafraîchies depuis l'avatar de la chaîne. */
+  avatars: number
   /** Groupes dont TOUTES les chaînes sont partagées (label) : pas de bannière. */
   sharedOnly: number
   units: number
@@ -243,7 +245,28 @@ export interface YtBannersSummary {
 
 interface BrandingItem {
   id: string
+  snippet?: { title?: string; thumbnails?: { high?: { url?: string } } }
   brandingSettings?: { image?: { bannerExternalUrl?: string } }
+}
+
+const YT_AVATAR_RE = /^https:\/\/yt3\.(?:ggpht|googleusercontent)\.com\//
+
+/**
+ * Avatar de la chaîne comme image du groupe, faute de mieux : un groupe sans
+ * image n'est pas publié (migration 0079). Remplacé dès que Spotify ou Fandom en
+ * donne une vraie ; suivi ensuite, car l'avatar change à chaque comeback.
+ *
+ * `null` = ne rien écrire. Le nom de la chaîne doit être celui du groupe : une
+ * chaîne de label donnerait son logo (« 카론 유니버스 W » pour Cluez).
+ */
+export function avatarForGroup(
+  group: { name: string; name_aliases: string[] | null; image_url: string | null },
+  channel: BrandingItem['snippet'],
+): string | null {
+  const url = channel?.thumbnails?.high?.url
+  if (!url || (group.image_url && !YT_AVATAR_RE.test(group.image_url))) return null
+  if (!spotifyNameMatches(group.name, channel.title ?? '', group.name_aliases ?? [])) return null
+  return url === group.image_url ? null : url
 }
 
 export async function refreshYtBanners(
@@ -281,8 +304,10 @@ export async function refreshYtBanners(
   }
   for (const gid of bestChannelByGroup.keys()) sharedOnlyGroups.delete(gid)
 
-  const { data: groups } = await supabase.from('groups').select('id, banner_yt_url')
-  const currentBanner = new Map((groups ?? []).map((g) => [g.id, g.banner_yt_url]))
+  const { data: groups } = await supabase
+    .from('groups')
+    .select('id, name, name_aliases, image_url, banner_yt_url')
+  const groupById = new Map((groups ?? []).map((g) => [g.id, g]))
 
   const groupByChannel = new Map(
     [...bestChannelByGroup.entries()].map(([gid, c]) => [c.channelId, gid]),
@@ -291,6 +316,7 @@ export async function refreshYtBanners(
   const summary: YtBannersSummary = {
     channels: channelIds.length,
     updated: 0,
+    avatars: 0,
     sharedOnly: sharedOnlyGroups.size,
     units: 0,
   }
@@ -299,7 +325,7 @@ export async function refreshYtBanners(
     const batch = channelIds.slice(i, i + 50)
     summary.units++
     const res = await fetch(
-      `https://www.googleapis.com/youtube/v3/channels?part=brandingSettings&id=${batch.join(',')}&key=${apiKey}`,
+      `https://www.googleapis.com/youtube/v3/channels?part=brandingSettings,snippet&id=${batch.join(',')}&key=${apiKey}`,
     )
     if (!res.ok) {
       console.error(`refresh-images banners: channels.list HTTP ${res.status}`)
@@ -307,17 +333,22 @@ export async function refreshYtBanners(
     }
     const data = (await res.json()) as { items?: BrandingItem[] }
     for (const item of data.items ?? []) {
+      const group = groupById.get(groupByChannel.get(item.id) ?? '')
+      if (!group) continue
+      const patch: { banner_yt_url?: string; image_url?: string } = {}
       const raw = item.brandingSettings?.image?.bannerExternalUrl
-      if (!raw) continue
-      const banner = `${raw}=w2560`
-      const groupId = groupByChannel.get(item.id)
-      if (!groupId || currentBanner.get(groupId) === banner) continue
-      const { error: upErr } = await supabase
-        .from('groups')
-        .update({ banner_yt_url: banner })
-        .eq('id', groupId)
-      if (upErr) console.error(`refresh-images banner ${groupId}: ${upErr.message}`)
-      else summary.updated++
+      if (raw && group.banner_yt_url !== `${raw}=w2560`) patch.banner_yt_url = `${raw}=w2560`
+      const avatar = avatarForGroup(group, item.snippet)
+      if (avatar) patch.image_url = avatar
+      if (!patch.banner_yt_url && !patch.image_url) continue
+
+      const { error: upErr } = await supabase.from('groups').update(patch).eq('id', group.id)
+      if (upErr) {
+        console.error(`refresh-images chaîne ${group.name}: ${upErr.message}`)
+        continue
+      }
+      if (patch.banner_yt_url) summary.updated++
+      if (patch.image_url) summary.avatars++
     }
   }
   return summary

@@ -1,4 +1,4 @@
-import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { requireAdminPage } from '@/lib/auth/require-admin'
 import { MemberImageEditor } from '@/components/admin/member-image-editor'
@@ -7,7 +7,8 @@ export const metadata = { title: 'Images' }
 
 export default async function AdminImagesPage() {
   await requireAdminPage()
-  const supabase = await createClient()
+  // Service role : les groupes sans image, justement, sont invisibles autrement.
+  const supabase = createServiceClient()
 
   // `.limit(2000)` ne levait rien : PostgREST re-cape à 1000 et rendait un
   // 206 muet. Tout le bas de l'alphabet (268 membres, de « Sohyun » à

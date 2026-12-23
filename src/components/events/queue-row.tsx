@@ -1,8 +1,7 @@
 import type { Route } from 'next'
 import Link from 'next/link'
-import Image from 'next/image'
 import { ExternalLink } from 'lucide-react'
-import { GroupThumb } from '@/components/events/group-thumb'
+import { EventThumb } from '@/components/events/event-thumb'
 import { Countdown } from '@/components/home/countdown'
 import { dayRange, eventDDay, eventDayKey, kstTime24h, isTimeTBA } from '@/lib/events/date'
 import { EVENT_TYPE_COLORS, EVENT_TYPE_LABELS, eventTypeTint } from '@/lib/events/labels'
@@ -10,7 +9,6 @@ import { displayEventTitle } from '@/lib/events/title'
 import { episodeHref, eventHref, isExternalHref } from '@/lib/events/href'
 import { lineupLabel, type GroupedUpcomingEvent } from '@/lib/events/grouping'
 import { isSyntheticSlot } from '@/lib/events/show-slots'
-import { SHOW_ICON_BY_TITLE } from '@/lib/scrapers/music-shows/types'
 import { LocalTime } from '@/components/local-time'
 import { cn } from '@/lib/utils'
 
@@ -19,7 +17,6 @@ import { cn } from '@/lib/utils'
 export function QueueRow({
   event,
   timeZone,
-  showThumb = false,
   withCountdown = false,
   lineupDisplay = 'truncate',
 }: {
@@ -27,7 +24,6 @@ export function QueueRow({
   // Fuseau du viewer — REQUIS : un défaut KST silencieux a déjà produit des
   // D-day KST à côté d'une grille en fuseau viewer (bug du 2026-07-17).
   timeZone: string
-  showThumb?: boolean
   // Countdown inline « in 07:22:14 » (teal) pour les events du soir (§7.2).
   withCountdown?: boolean
   // 'full' : lineup complet multi-ligne (liste de jour du calendrier = la
@@ -56,16 +52,20 @@ export function QueueRow({
   const dday = eventDDay(event, timeZone)
   // Dates pures : aucune heure à afficher (le « 00:00 KST » de l'ancrage
   // technique n'est pas une heure d'événement).
-  const isConcert = event.type === 'concert'
-  const allDay = event.type === 'anniversary' || isConcert
+  const allDay = event.type === 'anniversary' || event.type === 'concert'
   const names = lineup?.map((e) => e.groups?.name ?? '?')
+  // « Hwasa — 31 » sur la page de Hwasa : inutile de répéter son nom dessous.
+  const groupName =
+    event.type === 'anniversary' && group?.name && event.title.startsWith(group.name)
+      ? undefined
+      : group?.name
   const detail = names
     ? lineupDisplay === 'full'
       ? names.join(', ')
       : lineupLabel(names)
     : slot
       ? 'Lineup TBA'
-      : group?.name
+      : groupName
 
   return (
     <Link
@@ -76,24 +76,7 @@ export function QueueRow({
       <span className="tabular w-[38px] shrink-0 text-xs font-bold" style={{ color }}>
         {dday}
       </span>
-      {showThumb &&
-        ((lineup || slot) && SHOW_ICON_BY_TITLE[event.title] ? (
-          // Épisode/slot de music show : avatar de la chaîne officielle du
-          // diffuseur (R5) — plus parlant que l'initiale.
-          <Image
-            src={SHOW_ICON_BY_TITLE[event.title]}
-            alt=""
-            width={40}
-            height={40}
-            unoptimized
-            className="size-10 shrink-0 rounded-[7px] object-cover"
-            aria-hidden
-          />
-        ) : lineup || slot ? (
-          <GroupThumb name={event.title} imageUrl={null} />
-        ) : (
-          <GroupThumb name={group?.name ?? '?'} imageUrl={group?.image_url ?? null} />
-        ))}
+      <EventThumb event={event} />
       <span
         className="label-data-inline hidden shrink-0 rounded-sm px-1.5 py-1 text-[11px] sm:block"
         style={{ color, backgroundColor: eventTypeTint(color) }}
@@ -125,7 +108,7 @@ export function QueueRow({
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5">
         {/* Heure LOCALE en avant (R5), KST en référence dessous. */}
-        {isConcert && (
+        {allDay && (
           <span className="tabular text-muted-foreground text-[11px]">
             {dayRange(event.start_at, event.end_at)}
           </span>

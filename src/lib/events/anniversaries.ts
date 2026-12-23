@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { kstToUtcISO, localDayKey } from './date'
-import type { UpcomingEvent } from './queries'
+import type { GroupedUpcomingEvent } from './grouping'
 import type { Database } from '@/types/database'
 
 // Génère les events "anniversaire" à la volée (pas de table dédiée) :
@@ -10,9 +10,13 @@ import type { Database } from '@/types/database'
 // - anniversaire (birthday) des membres,
 // pour les occurrences à venir dans une fenêtre de `days` jours.
 
+/** Un anniversaire se lit comme n'importe quel event, avec un visage en plus. */
+export type BirthdayEvent = GroupedUpcomingEvent
+
 interface AnnivGroup {
   id: string
   slug: string
+  artist_slug: string | null
   name: string
   color_hex: string | null
   image_url: string | null
@@ -23,8 +27,10 @@ interface AnnivGroup {
 }
 interface AnnivMember {
   group_id: string
+  slug: string | null
   stage_name: string
   birthday: string | null
+  photo_url: string | null
 }
 
 const normName = (s: string) =>
@@ -78,12 +84,42 @@ const yearOf = (s: string) => {
   return m ? Number(m[1]) : null
 }
 
-// soliste (stage_name == nom du groupe) → âge seul ; membre → « stage — âge ».
-// Plus de « turns » (Rudy : « Karina — 27 » suffit). Le nom du groupe est déjà
-// affiché à côté du titre sur les cartes.
-function annivTitle(stageName: string, groupName: string, age: number | null): string {
-  if (stageName === groupName) return age && age > 0 ? `${age}` : 'Birthday'
+// « Karina — 27 ». Plus de « turns » (Rudy : le nom et l'âge suffisent). Un
+// soliste garde son nom : « 31 » seul ne disait rien hors de sa propre page.
+function annivTitle(stageName: string, age: number | null): string {
   return age && age > 0 ? `${stageName} — ${age}` : `${stageName} — birthday`
+}
+
+function birthdayEvent(
+  m: AnnivMember,
+  g: AnnivGroup,
+  on: { year: number; month: number; day: number },
+  id: string,
+): BirthdayEvent {
+  const birthYear = yearOf(m.birthday!)
+  return {
+    id,
+    group_id: g.id,
+    slug: m.slug, // celui du membre : la ligne mène à sa page (cf. eventHref)
+    title: annivTitle(m.stage_name, birthYear ? on.year - birthYear : null),
+    photo_url: m.photo_url,
+    type: 'anniversary',
+    start_at: kstToUtcISO(on.year, on.month - 1, on.day, 0, 0),
+    end_at: null,
+    status: 'confirmed',
+    episode_number: null,
+    source_url: null,
+    stage_url: null,
+    groups: {
+      slug: g.slug,
+      artist_slug: g.artist_slug,
+      name: g.name,
+      color_hex: g.color_hex,
+      image_url: g.image_url,
+      image_landscape: g.image_landscape,
+      banner_url: g.banner_url,
+    },
+  }
 }
 
 /** Fonction pure (testable) : génère les anniversaires à venir dans la fenêtre. */
@@ -91,38 +127,11 @@ export function generateAnniversaries(
   groups: AnnivGroup[],
   members: AnnivMember[],
   opts: { todayKey: string; days: number },
-): UpcomingEvent[] {
+): BirthdayEvent[] {
   const [ty, tm, td] = opts.todayKey.split('-').map(Number)
   const today = { y: ty, m: tm, d: td }
   const groupById = new Map(groups.map((g) => [g.id, g]))
-  const out: UpcomingEvent[] = []
-
-  const push = (
-    g: AnnivGroup,
-    occ: ReturnType<typeof nextOccurrence>,
-    id: string,
-    title: string,
-  ) => {
-    if (occ.diff < 0 || occ.diff > opts.days) return
-    out.push({
-      id,
-      // Conformité UpcomingEvent (le cast masquait l'absence) — requis par le
-      // digest push (buildDigest filtre par groupId suivi, 2026-08-07).
-      group_id: g.id,
-      title,
-      type: 'anniversary',
-      start_at: kstToUtcISO(occ.y, occ.month - 1, occ.day, 0, 0),
-      status: 'confirmed',
-      groups: {
-        slug: g.slug,
-        name: g.name,
-        color_hex: g.color_hex,
-        image_url: g.image_url,
-        image_landscape: g.image_landscape,
-        banner_url: g.banner_url,
-      },
-    } as UpcomingEvent)
-  }
+  const out: BirthdayEvent[] = []
 
   // Note : les "Debut anniversary" ne sont volontairement plus générés (peu
   // d'intérêt côté commu k-pop). On garde `groups.debut_date` en DB pour des
@@ -132,9 +141,15 @@ export function generateAnniversaries(
     const md = parseMonthDay(m.birthday!)
     if (!md) continue
     const occ = nextOccurrence(md, today)
-    const birthYear = yearOf(m.birthday!)
-    const age = birthYear ? occ.y - birthYear : null
-    push(g, occ, `anniv-bday-${m.group_id}-${m.stage_name}`, annivTitle(m.stage_name, g.name, age))
+    if (occ.diff < 0 || occ.diff > opts.days) continue
+    out.push(
+      birthdayEvent(
+        m,
+        g,
+        { year: occ.y, month: occ.month, day: occ.day },
+        `anniv-bday-${m.group_id}-${m.stage_name}`,
+      ),
+    )
   }
   return out.sort((a, b) => a.start_at.localeCompare(b.start_at))
 }
@@ -163,7 +178,7 @@ export async function fetchActiveMembersWithBirthday(
   return fetchAllRows<AnnivMember>((from, to) => {
     const q = supabase
       .from('members')
-      .select('group_id, stage_name, birthday')
+      .select('group_id, slug, stage_name, birthday, photo_url')
       .eq('status', 'active')
       .not('birthday', 'is', null)
     return (groupIds === null ? q : q.in('group_id', groupIds))
@@ -180,14 +195,14 @@ export async function getUpcomingAnniversaries(
   groupIds: string[],
   days = 90,
   timeZone = 'Asia/Seoul',
-): Promise<UpcomingEvent[]> {
+): Promise<BirthdayEvent[]> {
   if (groupIds.length === 0) return []
   const supabase = await createClient()
   const [{ data: groups }, members] = await Promise.all([
     supabase
       .from('groups')
       .select(
-        'id, slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo',
+        'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo',
       )
       .in('id', groupIds),
     fetchActiveMembersWithBirthday(supabase, groupIds),
@@ -214,7 +229,7 @@ export async function getUpcomingAnniversaries(
 export async function getUpcomingAnniversariesAll(
   days = 7,
   timeZone = 'Asia/Seoul',
-): Promise<UpcomingEvent[]> {
+): Promise<BirthdayEvent[]> {
   const supabase = await createClient()
   // En parallèle, comme la variante scopée : les deux lectures sont
   // indépendantes, les enchaîner doublait la latence pour rien.
@@ -224,7 +239,7 @@ export async function getUpcomingAnniversariesAll(
     supabase
       .from('groups')
       .select(
-        'id, slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo',
+        'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo',
       )
       .is('disbanded_on', null)
       .neq('confidence', 'candidate'),
@@ -271,12 +286,12 @@ export async function getAnniversariesForMonth({
   year: number
   month: number
   groupSlugs?: string[]
-}): Promise<UpcomingEvent[]> {
+}): Promise<BirthdayEvent[]> {
   const supabase = await createClient()
   let gq = supabase
     .from('groups')
     .select(
-      'id, slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo',
+      'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo',
     )
   if (groupSlugs && groupSlugs.length > 0) gq = gq.in('slug', groupSlugs)
   const { data: groups } = await gq
@@ -286,29 +301,20 @@ export async function getAnniversariesForMonth({
   const members = await fetchActiveMembersWithBirthday(supabase, gids)
 
   const groupById = new Map((groups ?? []).map((g) => [g.id, g]))
-  const out: UpcomingEvent[] = []
+  const out: BirthdayEvent[] = []
   // Dédup soliste/membre (cf. generateAnniversaries) : une personne = un anniv.
   for (const m of dedupePersons(members, groupById as Map<string, AnnivGroup>)) {
     const g = groupById.get(m.group_id)!
     const md = parseMonthDay(m.birthday!)
     if (!md || md.month !== month) continue
-    const birthYear = yearOf(m.birthday!)
-    const age = birthYear ? year - birthYear : null
-    out.push({
-      id: `anniv-bday-${m.group_id}-${m.stage_name}-${year}`,
-      title: annivTitle(m.stage_name, g.name, age),
-      type: 'anniversary',
-      start_at: kstToUtcISO(year, month - 1, md.day, 0, 0),
-      status: 'confirmed',
-      groups: {
-        slug: g.slug,
-        name: g.name,
-        color_hex: g.color_hex,
-        image_url: g.image_url,
-        image_landscape: g.image_landscape,
-        banner_url: g.banner_url,
-      },
-    } as UpcomingEvent)
+    out.push(
+      birthdayEvent(
+        m,
+        g,
+        { year, month: md.month, day: md.day },
+        `anniv-bday-${m.group_id}-${m.stage_name}-${year}`,
+      ),
+    )
   }
   return out
 }
