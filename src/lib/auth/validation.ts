@@ -2,7 +2,13 @@
 
 import { normalizeUsername } from '@/lib/profiles/validation'
 
-export const PASSWORD_MIN = 12
+/**
+ * Longueur seule, sans majuscule ni chiffre obligatoires : c'est ce que demande le
+ * NIST (SP 800-63B-4) pour un compte protégé par un seul mot de passe. Ces règles
+ * poussaient à écrire « Motdepasse1 ». ⚠️ Garder la même valeur dans Supabase :
+ * Authentication → Sign In / Providers → Email.
+ */
+export const PASSWORD_MIN = 15
 
 // Nombre de cases de l'OTP (§1.2). DOIT correspondre au réglage Supabase
 // « Authentication → Email → Email OTP Length ». Si ce réglage change, ajuster
@@ -21,8 +27,6 @@ export function validatePassword(password: string): string | null {
   if (password.length < PASSWORD_MIN) {
     return `Password must be at least ${PASSWORD_MIN} characters.`
   }
-  if (!/[A-Z]/.test(password)) return 'Password must contain an uppercase letter.'
-  if (!/[0-9]/.test(password)) return 'Password must contain a digit.'
   return null
 }
 

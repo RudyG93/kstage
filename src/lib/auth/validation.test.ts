@@ -16,20 +16,12 @@ describe('validateCredentials', () => {
 })
 
 describe('validatePassword', () => {
-  it('rejette < 12 caractères', () => {
-    expect(validatePassword('Ab1cdef')).not.toBeNull()
+  it('rejette moins de 15 caractères', () => {
+    expect(validatePassword('Abcdefghij1234')).not.toBeNull()
   })
 
-  it('rejette sans majuscule', () => {
-    expect(validatePassword('abcdefghij12')).not.toBeNull()
-  })
-
-  it('rejette sans chiffre', () => {
-    expect(validatePassword('Abcdefghijkl')).not.toBeNull()
-  })
-
-  it('accepte ≥12 avec majuscule + chiffre', () => {
-    expect(validatePassword('Abcdefghij12')).toBeNull()
+  it('accepte une phrase, sans exiger majuscule ni chiffre', () => {
+    expect(validatePassword('mon groupe prefere')).toBeNull()
   })
 })
 
@@ -37,7 +29,7 @@ describe('validateSignup', () => {
   const base = {
     email: 'fan@kstage.app',
     username: 'remilio',
-    password: 'Abcdefghij12',
+    password: 'mon groupe prefere',
   }
 
   it('accepte un formulaire valide et renvoie le username normalisé', () => {
