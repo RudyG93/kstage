@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import Image from 'next/image'
-import { BackButton } from '@/components/back-button'
+import { BackButton } from '@/components/layout/back-button'
 
 // Bannière Data Desk 210px (§7.6.1) : image (fallback gradient color_hex 150deg
 // + monogramme géant), boutons back/share flottants, tags + nom 30/800 + méta,

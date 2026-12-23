@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react'
-import { CalendarMonth } from '@/components/calendar-month'
+import { CalendarMonth } from '@/components/calendar/calendar-month'
 import { groupMusicShowEpisodes, type GroupedUpcomingEvent } from '@/lib/events/grouping'
 import { isSyntheticSlot } from '@/lib/events/show-slots'
 import type { UpcomingEvent } from '@/lib/events/queries'

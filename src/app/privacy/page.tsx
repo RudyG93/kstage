@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { LegalPage } from '@/components/legal-page'
+import { LegalPage } from '@/components/layout/legal-page'
 import { CONTACT_EMAIL } from '@/lib/site'
 
 export const metadata: Metadata = { title: 'Privacy Policy' }
