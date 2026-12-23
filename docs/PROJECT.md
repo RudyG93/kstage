@@ -140,7 +140,7 @@ Principe : **découvrir largement, ne garantir que ce qui est vérifié.** L'aut
 - **kpopofficial.com** (scraping) : calendrier comeback mensuel, frais et précis (dates + heures KST), `robots.txt` permissif, couvre nos 4 groupes. Page par mois `/kpop-comeback-schedule-<mois>-<année>/` — **cible étape 7**
 - **Comptes Twitter/X officiels** (backup, plus tard) : `@aespa_official`, `@ILLIT_official`, `@YG_BABYMONSTER`, `@G_I_DLE`
 
-> ⚠️ **dbkpop.com abandonné** (vérifié 2026-05-26) : plus maintenu depuis ~juillet 2025, page "comeback calendar" en 404 — devenu une base statique de profils/MV. **kpopping.com** écarté aussi (`robots.txt` bloque ClaudeBot/GPTBot + 403 anti-bot).
+> **dbkpop.com** : écarté le 2026-05-26 (plus maintenu), repris le 2026-12-23 en simple renfort — il a republié un article mensuel. **kpopping.com** écarté aussi (`robots.txt` bloque ClaudeBot/GPTBot + 403 anti-bot).
 
 ### Music shows
 
@@ -229,7 +229,7 @@ Principe : **découvrir largement, ne garantir que ce qui est vérifié.** L'aut
 
 ### État au 2026-12-23
 
-Projet repris après quatre mois de pause (développement arrêté le 2026-08-26). Contrainte actuelle : **zéro abonnement**, donc pas de domaine ni d'email d'envoi. Adresse unique : https://kstage.vercel.app. Environ 350 groupes, 1 500 membres, 6 510 events ; 1 008 tests unitaires. Détail : `docs/JOURNAL.md`.
+Projet repris après quatre mois de pause (développement arrêté le 2026-08-26). Contrainte actuelle : **zéro abonnement**, donc pas de domaine ni d'email d'envoi. Adresse unique : https://kstage.vercel.app. Environ 350 groupes, 1 500 membres, 6 510 events ; 1 021 tests unitaires. Connexion Google/Discord codée, à activer. Priorités : `docs/AUDIT_2026-12-23.md`. Détail : `docs/JOURNAL.md`.
 
 ### État au 2026-07-18
 

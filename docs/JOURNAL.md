@@ -4,6 +4,21 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-23 (soir) — Audit complet, connexion Google/Discord, code rangé, calendrier rempli
+
+**Branches** : `feat/oauth-login` → `refactor/lisibilite` → `feat/attractivite` (empilées, à merger dans cet ordre). Constats et priorités : `docs/AUDIT_2026-12-23.md`.
+
+**Quoi**
+
+- **Connexion externe** : Google, Discord, X. Boutons affichés seulement si Supabase déclare le service actif (`/auth/v1/settings`). Pseudo demandé à l'onboarding, jamais repris du nom fourni. Corrige aussi l'erreur Base UI du menu de déconnexion.
+- **Code** : `createServiceClient` unique, champs de formulaire partagés, `health/checks.ts` découpé, composants rangés, règle ESLint « `lib` n'importe pas l'interface », dépendances runtime reclassées. Carte et exercices : `docs/CODE_GUIDE.md`.
+- **Sources** : dbkpop en 3ᵉ source de comebacks (`SCRAPING.md §10`), migration 0077.
+- **Site** : accueil pleine largeur avec les vraies données dans le héros ; music shows dans le header, vainqueurs dans l'index ; descriptions MV écrites par nous.
+
+**Vérification** : 1 021 tests, typage, lint, build de production. Parcours OAuth complet joué dans un navigateur contre un faux serveur d'authentification (succès, refus, code invalide, service inconnu). `health/checks` : ancienne et nouvelle version comparées sur les mêmes données factices, rapport et requêtes identiques. **Pas encore vérifié** : la vraie connexion Google/Discord (identifiants à créer) et la lecture de dbkpop depuis Vercel (premier passage du cron).
+
+**Décisions** : X codé mais laissé éteint (API payante) ; Apple écarté (99 $/an) ; scrapers de shows intouchés jusqu'à la reprise de janvier.
+
 ## 2026-12-23 — Reprise après quatre mois : domaine perdu, Next à jour, faux passages retirés
 
 **Branche** : `chore/reprise-base-saine`.

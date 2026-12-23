@@ -13,7 +13,7 @@ Table `sources` (cf. `supabase/migrations/0001_init.sql` + `0003_scraping.sql`) 
 | `id`              | uuid PK                                                                                                                                                                                                                         |
 | `name`            | label humain (ex. "aespa SMTOWN", "BABYMONSTER YouTube")                                                                                                                                                                        |
 | `url`             | URL canonique de la chaîne YT (`https://www.youtube.com/@handle` ou `/channel/UC...`)                                                                                                                                           |
-| `type`            | `youtube_api` \| `kpopofficial` \| `wikipedia` \| `music_shows` \| `community` (colonne `text`, pas un enum PG)                                                                                                                 |
+| `type`            | `youtube_api` \| `kpopofficial` \| `wikipedia` \| `dbkpop` \| `music_shows` \| `community` (colonne `text`, pas un enum PG)                                                                                                     |
 | `group_id`        | FK vers `groups.id` (null pour sources groupe-agnostiques comme kpopofficial)                                                                                                                                                   |
 | `last_scraped_at` | timestamptz du dernier run **ayant réellement récolté** (≥1 page/lineup fetchée — gaté depuis P0.3, 2026-06-12). Un run en échec total ne le rafraîchit plus : c'est le signal fiable pour détecter une source morte (query §5) |
 
@@ -700,7 +700,7 @@ Cf. [[reference-jina-reader-universal-proxy]] memory.
 
 ---
 
-## 10. Comebacks annoncés — 2 sources, SPOF cassé (P0.7, 2026-06-15)
+## 10. Comebacks annoncés — 3 sources, SPOF cassé (P0.7, 2026-06-15)
 
 Le **futur** du calendrier (releases datées annoncées) reposait à 100 % sur `kpopofficial.com` — un seul site, un seul point de défaillance. On a ajouté une **2ᵉ source au failure mode différent** : la page Wikipedia EN « {year} in South Korean music ».
 
@@ -727,6 +727,18 @@ Le **futur** du calendrier (releases datées annoncées) reposait à 100 % sur `
 - **Reddit r/kpop** (wiki/JSON/threads) : 403 anti-bot partout, même via Jina → `dead`.
 - **kpopschedule.com/upcoming** : vivant + structuré mais **JS-only** (nécessite Jina/headless) et faible volume (6 entrées) → `viable` mais non retenu (dépendance lourde pour peu de gain ; à reconsidérer si besoin d'une 3ᵉ source).
 - **MusicBrainz** : surtout des releases _passées_, peu de futur annoncé fiable.
+
+### 3ᵉ source : dbkpop (2026-12-23)
+
+Le 23/12/2026 le calendrier n'avait **aucune** sortie à venir : kpopofficial n'en listait que 2 pour janvier (page de janvier en 404), la page Wikipedia 2027 n'existait pas. `src/lib/scrapers/dbkpop.ts` lit l'article mensuel « {Month} {Year} K-Pop Comebacks and Debuts ».
+
+- **Trouver l'article** : son URL contient la date de publication. L'API WordPress la donne à partir du slug (`/wp-json/wp/v2/posts?slug=…`). Liste vide = pas encore écrit, **pas une erreur**.
+- **Colonnes repérées par en-tête**, dates ISO, jamais d'heure → `tentative`.
+- **Titre absent** : « ONF 10th Mini Album » ou « X Comeback Coming Soon », deux formes que `isUntitledRelease` reconnaît et remplace dès qu'une source donne le vrai nom.
+- **Clé** : `{url}#{date}_{artiste}`, sans le titre, qui change.
+- **Fragilité** : aucun article de ce type entre août 2024 et décembre 2026.
+
+Dans le cron, Wikipedia et dbkpop passent par la même fonction, `runBackupSource` : ajouter un renfort = un parser, une ligne dans `sources`, un appel.
 
 ## 11. Debuts automatiques — kpop.fandom + gate de notabilité (R4-I, 2026-07-13)
 
