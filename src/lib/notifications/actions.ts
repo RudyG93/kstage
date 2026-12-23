@@ -3,6 +3,7 @@
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
 import { trackEvent } from '@/lib/analytics/track'
+import { rememberLocale } from '@/lib/i18n/actions'
 
 export type PushSubscriptionInput = {
   endpoint: string
@@ -42,6 +43,7 @@ export async function savePushSubscription(sub: PushSubscriptionInput) {
     { onConflict: 'user_id,endpoint' },
   )
   if (error) throw error
+  await rememberLocale()
 }
 
 /**

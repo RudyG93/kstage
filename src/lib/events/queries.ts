@@ -130,24 +130,6 @@ export async function getUpcomingEventCountsByGroup(
   return counts
 }
 
-export async function getRecentComebacks(limit = 3) {
-  // mv_kind='main' uniquement : la sidebar Recent comebacks doit montrer le
-  // clip principal, pas les versions Performance/Member/Other (cf. matrice
-  // de visibilité §8 SCRAPING.md).
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('events')
-    .select('id, slug, type, title, start_at, image_url, groups!inner(name, slug)')
-    .eq('type', 'mv')
-    .eq('mv_kind', 'main')
-    .eq('hidden', false)
-    .lt('start_at', new Date().toISOString())
-    .order('start_at', { ascending: false })
-    .limit(limit)
-  if (error) throw error
-  return data ?? []
-}
-
 const MV_SELECT =
   'id, slug, title, type, start_at, source_url, image_url, mv_kind, groups!inner(slug, artist_slug, name, color_hex, image_url)'
 
@@ -788,7 +770,6 @@ export async function getLastReleaseByGroupCached(): Promise<Map<string, string>
 }
 
 export type UpcomingEvent = Awaited<ReturnType<typeof getUpcomingEvents>>[number]
-export type RecentComeback = Awaited<ReturnType<typeof getRecentComebacks>>[number]
 export type MvEvent = Awaited<ReturnType<typeof getGroupMvs>>['rows'][number]
 
 /** MVs likés par un user (table mv_like), du plus récent au plus ancien. */

@@ -1,12 +1,14 @@
 'use client'
 
 import { useState } from 'react'
+import { useT } from '#i18n'
 
 /**
  * Embed YouTube léger : thumbnail statique qui ne charge l'iframe qu'au click.
  * Évite le coût initial (~600KB JS) de l'iframe YouTube par défaut.
  */
 export function YouTubeEmbed({ videoId, title }: { videoId: string; title: string }) {
+  const t = useT()
   const [playing, setPlaying] = useState(false)
   const thumb = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
 
@@ -30,7 +32,7 @@ export function YouTubeEmbed({ videoId, title }: { videoId: string; title: strin
       type="button"
       onClick={() => setPlaying(true)}
       className="group bg-muted relative aspect-video w-full overflow-hidden rounded-xl"
-      aria-label={`Play ${title}`}
+      aria-label={t('Play {title}', { title })}
     >
       {/* Thumbnail YouTube : eslint-disable car YT n'est pas dans next.config images.
           C'est l'élément LCP de la page MV (above the fold) — jamais lazy, et

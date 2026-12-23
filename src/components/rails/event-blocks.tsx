@@ -1,11 +1,12 @@
 import type { Route } from 'next'
 import Image from 'next/image'
 import Link from '@/components/ui/link'
-import { getRecentComebacks, getRecentlyAddedEvents, getUpcomingEvents } from '@/lib/events/queries'
+import { getRecentlyAddedEvents, getUpcomingEvents } from '@/lib/events/queries'
 import { displaySongTitle } from '@/lib/events/title'
 import { eventHref } from '@/lib/events/href'
 import { eventZone, formatDDay, relativeTime, shortDate } from '@/lib/events/date'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
+import { getT } from '@/lib/i18n/server'
 
 // Blocs événements des rails contextuels (Lot 6 peaufinage 2026-08-20) :
 // le rail droit était IDENTIQUE sur toutes les pages (Recent comebacks +
@@ -70,39 +71,10 @@ function RailLine({
   )
 }
 
-/** Sorties récentes (déjà passées) — home + repli des pages détail. Ne pas
-    rendre sur /mvs : son contenu central EST la liste des drops. */
-export async function RecentComebacksBlock() {
-  const [recent, timeZone] = await Promise.all([getRecentComebacks(10), getViewerTimeZone()])
-  if (recent.length === 0) return null
-  return (
-    <section className="bg-card rounded-lg border p-4">
-      <div className="mb-3">
-        <span className="label-data">Recent comebacks</span>
-      </div>
-      <ul className="space-y-1">
-        {recent.map((cb) => (
-          <RailLine
-            key={cb.id}
-            event={cb}
-            image={cb.image_url}
-            meta={shortDate(cb.start_at, eventZone(cb, timeZone))}
-          />
-        ))}
-      </ul>
-      <Link
-        href="/mvs"
-        className="text-primary mt-3 inline-block text-xs underline-offset-2 hover:underline"
-      >
-        All drops →
-      </Link>
-    </section>
-  )
-}
-
 /** Prochains drops (mv/release FUTURS) — rail /mvs : le miroir futur du
     contenu central (qui liste le passé). Sort vers /calendar, jamais /mvs. */
 export async function ComingUpBlock() {
+  const t = await getT()
   const [events, timeZone] = await Promise.all([
     getUpcomingEvents({ types: ['mv', 'release'], limit: 8 }),
     getViewerTimeZone(),
@@ -111,7 +83,7 @@ export async function ComingUpBlock() {
   return (
     <section className="bg-card rounded-lg border p-4">
       <div className="mb-3">
-        <span className="label-data">Coming up</span>
+        <span className="label-data">{t('Coming up')}</span>
       </div>
       <ul className="space-y-1">
         {events.map((e) => (
@@ -119,7 +91,7 @@ export async function ComingUpBlock() {
             key={e.id}
             event={e}
             image={e.groups?.image_url ?? null}
-            meta={formatDDay(e.start_at, timeZone)}
+            meta={formatDDay(e.start_at, timeZone, t)}
           />
         ))}
       </ul>
@@ -127,7 +99,7 @@ export async function ComingUpBlock() {
         href="/calendar"
         className="text-primary mt-3 inline-block text-xs underline-offset-2 hover:underline"
       >
-        Full calendar →
+        {t('Full calendar →')}
       </Link>
     </section>
   )
@@ -137,6 +109,7 @@ export async function ComingUpBlock() {
     /calendar : la raison de revenir. Pas de lien de sortie (la page courante
     est déjà le calendrier). */
 export async function JustAnnouncedBlock() {
+  const t = await getT()
   // Fuseau du VIEWER : la grille du calendrier juste à côté place les events
   // par jour local — une date KST ici mettrait le rail et la grille en
   // désaccord d'un jour pour tout viewer à l'ouest de Séoul (review Lot 6).
@@ -145,7 +118,7 @@ export async function JustAnnouncedBlock() {
   return (
     <section className="bg-card rounded-lg border p-4">
       <div className="mb-3">
-        <span className="label-data">Just announced</span>
+        <span className="label-data">{t('Just announced')}</span>
       </div>
       <ul className="space-y-1">
         {events.map((e) => (
@@ -153,7 +126,7 @@ export async function JustAnnouncedBlock() {
             key={e.id}
             event={e}
             image={e.groups?.image_url ?? null}
-            meta={`${shortDate(e.start_at, eventZone(e, timeZone))} · ${relativeTime(e.created_at)}`}
+            meta={`${shortDate(e.start_at, t.locale, eventZone(e, timeZone))} · ${relativeTime(e.created_at, t)}`}
           />
         ))}
       </ul>

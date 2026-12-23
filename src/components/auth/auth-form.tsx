@@ -9,6 +9,7 @@ import { PASSWORD_MIN } from '@/lib/auth/validation'
 import { withNext } from '@/lib/auth/next-path'
 import type { AuthFormState } from '@/lib/auth/actions'
 import { inputClass } from '@/components/ui/form'
+import { useT } from '#i18n'
 
 type AuthAction = (state: AuthFormState, formData: FormData) => Promise<AuthFormState>
 
@@ -22,6 +23,7 @@ export function AuthForm({
   /** Page où revenir une fois connecté. */
   next?: string | null
 }) {
+  const t = useT()
   const [state, formAction, pending] = useActionState<AuthFormState, FormData>(action, null)
   const isLogin = mode === 'login'
 
@@ -31,7 +33,7 @@ export function AuthForm({
       {!isLogin && (
         <div className="space-y-1.5">
           <label htmlFor="username" className="text-sm font-medium">
-            Username
+            {t('Username')}
           </label>
           <input
             id="username"
@@ -50,7 +52,7 @@ export function AuthForm({
 
       <div className="space-y-1.5">
         <label htmlFor="email" className="text-sm font-medium">
-          {isLogin ? 'Email or username' : 'Email'}
+          {isLogin ? t('Email or username') : t('Email')}
         </label>
         <input
           id="email"
@@ -65,7 +67,7 @@ export function AuthForm({
 
       <div className="space-y-1.5">
         <label htmlFor="password" className="text-sm font-medium">
-          Password
+          {t('Password')}
         </label>
         <PasswordInput
           id="password"
@@ -80,39 +82,39 @@ export function AuthForm({
               href="/reset-password"
               className="text-muted-foreground hover:text-foreground text-xs underline underline-offset-4"
             >
-              Forgot password?
+              {t('Forgot password?')}
             </Link>
           </div>
         ) : (
           <p className="text-muted-foreground text-xs">
-            At least {PASSWORD_MIN} characters. A short sentence works well.
+            {t('At least {n} characters. A short sentence works well.', { n: PASSWORD_MIN })}
           </p>
         )}
       </div>
 
       {state?.error && (
         <p role="alert" className="text-destructive text-sm">
-          {state.error}
+          {t(state.error)}
         </p>
       )}
 
       <Button type="submit" disabled={pending} className="w-full">
-        {isLogin ? 'Sign in' : 'Sign up'}
+        {isLogin ? t('Sign in') : t('Sign up')}
       </Button>
 
       <p className="text-muted-foreground text-center text-sm">
         {isLogin ? (
           <>
-            No account yet?{' '}
+            {t('No account yet?')}{' '}
             <Link href={withNext('/signup', next)} className="text-foreground underline">
-              Sign up
+              {t('Sign up')}
             </Link>
           </>
         ) : (
           <>
-            Already have an account?{' '}
+            {t('Already have an account?')}{' '}
             <Link href={withNext('/login', next)} className="text-foreground underline">
-              Sign in
+              {t('Sign in')}
             </Link>
           </>
         )}

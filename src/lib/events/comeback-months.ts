@@ -2,6 +2,7 @@ import type { Route } from 'next'
 import { kstDayKey, kstTime24h, isTimeTBA } from './date'
 import { displayEventTitle } from './title'
 import type { UpcomingEvent } from './queries'
+import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
 
 // Pages « comebacks de {mois} » : adresses, voisins, et fusion album + MV. Pur.
 
@@ -48,9 +49,13 @@ export function currentMonthPath(): Route {
   return `/comebacks/${monthSlug(currentMonth(new Date()))}` as Route
 }
 
-export function monthLabel({ year, month }: YearMonth): string {
-  const name = MONTHS[month - 1]
-  return `${name[0].toUpperCase()}${name.slice(1)} ${year}`
+/** « December 2026 », « décembre 2026 ». */
+export function monthLabel({ year, month }: YearMonth, locale: Locale): string {
+  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+    month: 'long',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(Date.UTC(year, month - 1))
 }
 
 /** `null` si l'adresse n'est pas un mois couvert → 404, pas de page vide à l'infini. */

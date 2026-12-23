@@ -2,6 +2,7 @@ import Link from '@/components/ui/link'
 import { BellIcon } from 'lucide-react'
 import { AuthMenu } from '@/components/auth/auth-menu'
 import { getViewer } from '@/lib/supabase/viewer'
+import { getT } from '@/lib/i18n/server'
 
 /**
  * Cluster user du header (cloche → réglages notifs + menu compte) — le SEUL
@@ -10,13 +11,14 @@ import { getViewer } from '@/lib/supabase/viewer'
  * n'attend plus l'auth — forme requise par cacheComponents (Lot I).
  */
 export async function HeaderViewer() {
+  const t = await getT()
   const { user, profile } = await getViewer()
   return (
     <>
       {user && (
         <Link
           href="/account#notifications"
-          aria-label="Notification settings"
+          aria-label={t('Notification settings')}
           className="text-muted-foreground hover:text-foreground relative shrink-0 p-1 transition-colors"
         >
           {/* Pas de dot : il suggérait une notification en attente alors qu'il

@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
 import { useCalendarFilters } from '@/components/calendar/calendar-filters'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 // Filtre multi-groupes du calendrier : recherche + checkboxes + actions
 // (My groups / Reset). CONTRÔLÉ par CalendarFilterProvider depuis 2026-07-12 —
@@ -13,6 +14,7 @@ import { cn } from '@/lib/utils'
 // (audit perf 2026-08-20 : passée en props aux 2 montages, elle partait 2×
 // dans le flight RSC).
 export function GroupFilter() {
+  const t = useT()
   const { selectedSlugs, toggleSlug, reset, selectMyGroups, followedSlugs, allGroups } =
     useCalendarFilters()
   const groups = allGroups
@@ -31,13 +33,13 @@ export function GroupFilter() {
         type="text"
         value={q}
         onChange={(e) => setQ(e.target.value)}
-        placeholder="Search groups…"
-        aria-label="Search groups to filter"
+        placeholder={t('Search groups…')}
+        aria-label={t('Search groups to filter')}
         className="bg-secondary focus-visible:ring-ring/50 h-8 w-full rounded-[7px] border px-2.5 text-xs outline-none focus-visible:ring-2"
       />
       <ul className="max-h-56 scrollbar-thin overflow-y-auto">
         {filtered.length === 0 ? (
-          <li className="text-muted-foreground px-1 py-2 text-xs">No match.</li>
+          <li className="text-muted-foreground px-1 py-2 text-xs">{t('No match.')}</li>
         ) : (
           filtered.map((g) => {
             const checked = selectedSlugs.has(g.slug)
@@ -73,7 +75,7 @@ export function GroupFilter() {
           onClick={reset}
           className="label-data-inline text-muted-foreground hover:text-foreground flex-1 cursor-pointer rounded-sm px-2 py-1.5 text-xs"
         >
-          Reset
+          {t('Reset')}
         </button>
         {followedSlugs.length > 0 && (
           <button
@@ -81,7 +83,7 @@ export function GroupFilter() {
             onClick={selectMyGroups}
             className="label-data-inline bg-primary text-primary-foreground hover:bg-primary/90 flex-1 cursor-pointer rounded-sm px-2 py-1.5 text-xs"
           >
-            My groups
+            {t('My groups')}
           </button>
         )}
       </div>

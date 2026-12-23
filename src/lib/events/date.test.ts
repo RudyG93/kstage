@@ -3,7 +3,6 @@ import {
   getMonthRangeInZone,
   kstDayKey,
   kstDayBounds,
-  groupEventsByKstDay,
   groupEventsByEventDay,
   formatEventDate,
   formatKst,
@@ -17,6 +16,9 @@ import {
   isTimeTBA,
   eventZone,
 } from './date'
+import { translatorFor } from '@/lib/i18n/dictionaries'
+
+const t = translatorFor('en')
 
 describe('isTimeTBA', () => {
   const midnightKst = kstToUtcISO(2026, 5, 28) // 00:00 KST (heure technique par défaut)
@@ -77,19 +79,6 @@ describe('kstDayKey', () => {
   })
 })
 
-describe('groupEventsByKstDay', () => {
-  it('buckets events by their KST day', () => {
-    const events = [
-      { start_at: '2026-05-15T14:00:00Z', id: 'a' },
-      { start_at: '2026-05-15T23:00:00Z', id: 'b' },
-      { start_at: '2026-05-16T01:00:00Z', id: 'c' },
-    ]
-    const map = groupEventsByKstDay(events)
-    expect(map.get('2026-05-15')?.map((e) => e.id)).toEqual(['a'])
-    expect(map.get('2026-05-16')?.map((e) => e.id)).toEqual(['b', 'c'])
-  })
-})
-
 describe('formatEventDate', () => {
   it('formats a UTC instant in the given timezone', () => {
     const result = formatEventDate('2026-06-15T09:00:00Z', 'Asia/Seoul')
@@ -106,13 +95,19 @@ describe('formatKst', () => {
   it('formats an instant in Seoul time with the requested fields', () => {
     // 09:00Z = 18:00 KST le même jour.
     expect(
-      formatKst('2026-03-24T09:00:00Z', { hour: '2-digit', minute: '2-digit', hour12: false }),
+      formatKst('2026-03-24T09:00:00Z', 'en', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false,
+      }),
     ).toBe('18:00')
   })
 
   it('rolls to the next KST day after 15:00Z', () => {
     // 16:00Z = 01:00 KST le lendemain.
-    expect(formatKst('2026-03-24T16:00:00Z', { month: 'short', day: '2-digit' })).toBe('Mar 25')
+    expect(formatKst('2026-03-24T16:00:00Z', 'en', { month: 'short', day: '2-digit' })).toBe(
+      'Mar 25',
+    )
   })
 })
 
@@ -128,24 +123,30 @@ describe('formatDDay', () => {
   const now = '2026-07-02T03:00:00Z'
 
   it('returns D-DAY for the same calendar day in the given timezone', () => {
-    expect(formatDDay('2026-07-02T13:00:00Z', 'Asia/Seoul', now)).toBe('D-DAY')
+    expect(formatDDay('2026-07-02T13:00:00Z', 'Asia/Seoul', t, now)).toBe('D-DAY')
   })
 
   it('counts calendar days, not 24h windows', () => {
     // 2026-07-03 09:00 KST = lendemain matin → D-1 même si <24h d'écart.
-    expect(formatDDay('2026-07-03T00:00:00Z', 'Asia/Seoul', now)).toBe('D-1')
-    expect(formatDDay('2026-07-04T10:00:00Z', 'Asia/Seoul', now)).toBe('D-2')
+    expect(formatDDay('2026-07-03T00:00:00Z', 'Asia/Seoul', t, now)).toBe('D-1')
+    expect(formatDDay('2026-07-04T10:00:00Z', 'Asia/Seoul', t, now)).toBe('D-2')
   })
 
   it('depends on the timezone: same instant, different day', () => {
     // 2026-07-02 17:00 UTC = 2026-07-03 02:00 KST (D-1) mais 19:00 le 2 à Paris (D-DAY).
     const iso = '2026-07-02T17:00:00Z'
-    expect(formatDDay(iso, 'Asia/Seoul', now)).toBe('D-1')
-    expect(formatDDay(iso, 'Europe/Paris', now)).toBe('D-DAY')
+    expect(formatDDay(iso, 'Asia/Seoul', t, now)).toBe('D-1')
+    expect(formatDDay(iso, 'Europe/Paris', t, now)).toBe('D-DAY')
+  })
+
+  it('parle français : J-2, Jour J', () => {
+    const fr = translatorFor('fr')
+    expect(formatDDay('2026-07-04T10:00:00Z', 'Asia/Seoul', fr, now)).toBe('J-2')
+    expect(formatDDay('2026-07-02T13:00:00Z', 'Asia/Seoul', fr, now)).toBe('Jour J')
   })
 
   it('labels past days with D+', () => {
-    expect(formatDDay('2026-06-30T03:00:00Z', 'Asia/Seoul', now)).toBe('D+2')
+    expect(formatDDay('2026-06-30T03:00:00Z', 'Asia/Seoul', t, now)).toBe('D+2')
   })
 })
 
@@ -174,13 +175,13 @@ describe('eventDayKey / eventDDay — anniversaires = dates pures', () => {
   })
 
   it('le 17/07 à Paris : music show du 17 ET anniversaire du 17 → D-DAY ; anniversaire du 18 → D-1', () => {
-    expect(eventDDay(musicBank, 'Europe/Paris', now)).toBe('D-DAY')
-    expect(eventDDay(wonwoo, 'Europe/Paris', now)).toBe('D-DAY')
-    expect(eventDDay(taemin, 'Europe/Paris', now)).toBe('D-1')
+    expect(eventDDay(musicBank, 'Europe/Paris', t, now)).toBe('D-DAY')
+    expect(eventDDay(wonwoo, 'Europe/Paris', t, now)).toBe('D-DAY')
+    expect(eventDDay(taemin, 'Europe/Paris', t, now)).toBe('D-1')
   })
 
   it("l'anniversaire reste D-DAY jusqu'à minuit local (23:30 à Paris = déjà le 18 en KST)", () => {
-    expect(eventDDay(wonwoo, 'Europe/Paris', '2026-07-17T21:30:00Z')).toBe('D-DAY')
+    expect(eventDDay(wonwoo, 'Europe/Paris', t, '2026-07-17T21:30:00Z')).toBe('D-DAY')
   })
 })
 
@@ -200,13 +201,13 @@ describe('relativeTime', () => {
   const now = Date.parse('2026-07-04T12:00:00Z')
 
   it('gradue minutes → heures → jours → semaines → mois → années', () => {
-    expect(relativeTime('2026-07-04T11:59:40Z', now)).toBe('just now')
-    expect(relativeTime('2026-07-04T11:45:00Z', now)).toBe('15m ago')
-    expect(relativeTime('2026-07-04T07:00:00Z', now)).toBe('5h ago')
-    expect(relativeTime('2026-07-01T12:00:00Z', now)).toBe('3d ago')
-    expect(relativeTime('2026-06-15T12:00:00Z', now)).toBe('2w ago')
-    expect(relativeTime('2026-03-04T12:00:00Z', now)).toBe('4mo ago')
-    expect(relativeTime('2024-07-04T12:00:00Z', now)).toBe('2y ago')
+    expect(relativeTime('2026-07-04T11:59:40Z', t, now)).toBe('just now')
+    expect(relativeTime('2026-07-04T11:45:00Z', t, now)).toBe('15m ago')
+    expect(relativeTime('2026-07-04T07:00:00Z', t, now)).toBe('5h ago')
+    expect(relativeTime('2026-07-01T12:00:00Z', t, now)).toBe('3d ago')
+    expect(relativeTime('2026-06-15T12:00:00Z', t, now)).toBe('2w ago')
+    expect(relativeTime('2026-03-04T12:00:00Z', t, now)).toBe('4mo ago')
+    expect(relativeTime('2024-07-04T12:00:00Z', t, now)).toBe('2y ago')
   })
 })
 
@@ -246,13 +247,13 @@ describe('eventDayKey / eventZone — dates pures « Time TBA »', () => {
 
   it('le D-day suit la même règle que la clé de jour', () => {
     // Le 2026-08-27 à 20:00 à Los Angeles, la sortie du 28 KST est bien à J-1.
-    expect(eventDDay(tba, 'America/Los_Angeles', '2026-08-28T03:00:00.000Z')).toBe('D-1')
+    expect(eventDDay(tba, 'America/Los_Angeles', t, '2026-08-28T03:00:00.000Z')).toBe('D-1')
   })
 })
 
 describe('monthYear', () => {
   it('ne recule pas d’un mois sur un debut du 1er (date pure, lue en UTC)', () => {
-    expect(monthYear('2024-03-01')).toBe('Mar 2024')
-    expect(monthYear('2026-01-01')).toBe('Jan 2026')
+    expect(monthYear('2024-03-01', 'en')).toBe('Mar 2024')
+    expect(monthYear('2026-01-01', 'en')).toBe('Jan 2026')
   })
 })

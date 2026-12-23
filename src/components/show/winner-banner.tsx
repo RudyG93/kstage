@@ -4,6 +4,8 @@ import { groupHref } from '@/lib/events/href'
 import Image from 'next/image'
 import { Trophy } from 'lucide-react'
 import { faceCrop } from '@/lib/images/cloudinary'
+import { useT } from '#i18n'
+import { ordinal } from '@/lib/i18n/ordinal'
 
 /**
  * « Winner — Stray Kids, This & That (16th win) ».
@@ -32,7 +34,8 @@ export function WinnerBanner({
   groupArtistSlug?: string | null
   groupImage: string | null
 }) {
-  const ordinal = nth ? `${nth}${suffix(nth)} win` : null
+  const t = useT()
+  const rank = nth ? t('{nth} win', { nth: ordinal(nth, t.locale) }) : null
   const body = (
     <>
       {groupImage ? (
@@ -54,15 +57,15 @@ export function WinnerBanner({
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="label-data-inline text-amber block text-[11px]">Winner</span>
+        <span className="label-data-inline text-amber block text-[11px]">{t('Winner')}</span>
         <span className="block truncate text-sm font-semibold">
           {name}
           {song && <span className="text-muted-foreground font-normal"> — {song}</span>}
         </span>
       </span>
-      {ordinal && (
+      {rank && (
         <span className="tabular text-muted-foreground shrink-0 text-[11px] font-semibold">
-          {ordinal}
+          {rank}
         </span>
       )}
     </>
@@ -79,12 +82,4 @@ export function WinnerBanner({
       {body}
     </Link>
   )
-}
-
-/** 1st, 2nd, 3rd, 4th… — 11/12/13 font exception. */
-function suffix(n: number): string {
-  const mod100 = n % 100
-  if (mod100 >= 11 && mod100 <= 13) return 'th'
-  const mod10 = n % 10
-  return mod10 === 1 ? 'st' : mod10 === 2 ? 'nd' : mod10 === 3 ? 'rd' : 'th'
 }

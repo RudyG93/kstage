@@ -9,16 +9,22 @@ import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
 import { formatKst } from '@/lib/events/date'
 import { SITE_URL } from '@/lib/site'
 import { ShowWinsBlock } from '@/components/rails/recap-blocks'
+import { useT } from '#i18n'
+import { getT } from '@/lib/i18n/server'
+import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
 
-export const metadata: Metadata = {
-  title: 'Music shows',
-  description: 'Every music show episode covered by KStage — lineups, winners and stages.',
-  alternates: { canonical: '/shows' },
-  openGraph: {
-    title: 'Music shows — KStage',
-    description: 'Every music show episode covered by KStage.',
-    url: `${SITE_URL}/shows`,
-  },
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Music shows'),
+    description: t('Every music show episode covered by KStage — lineups, winners and stages.'),
+    alternates: { canonical: '/shows' },
+    openGraph: {
+      title: t('Music shows — KStage'),
+      description: t('Every music show episode covered by KStage.'),
+      url: `${SITE_URL}/shows`,
+    },
+  }
 }
 
 /** Épisodes visibles par émission ; les plus anciens se déplient. */
@@ -26,7 +32,11 @@ const RECENT_COUNT = 5
 /** Les hebdomadaires d'abord : The Show n'a plus de jour fixe. */
 const SHOWS = SHOW_DESCRIPTORS.toSorted((a, b) => Number(b.weekly) - Number(a.weekly))
 
-const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+/** 0 = dimanche. Le 1er janvier 2023 en était un. */
+const weekdayName = (weekday: number, locale: Locale) =>
+  new Intl.DateTimeFormat(INTL_LOCALES[locale], { weekday: 'long', timeZone: 'UTC' }).format(
+    Date.UTC(2023, 0, 1 + weekday),
+  )
 
 /**
  * Index des music shows — les 64 pages épisode n'avaient AUCUN point d'entrée :
@@ -35,6 +45,7 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
  * par diffuseur : à 64 épisodes au total, six pages seraient six pages minces.
  */
 export default async function ShowsPage() {
+  const t = await getT()
   const supabase = await createClient()
   // 64 lignes : la table entière tient largement, pas de pagination à prévoir
   // avant longtemps (6 shows × ~1 épisode/semaine).
@@ -62,9 +73,9 @@ export default async function ShowsPage() {
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-6">
       <div className="space-y-1">
-        <h1 className="font-heading text-2xl font-bold tracking-tight">Music shows</h1>
+        <h1 className="font-heading text-2xl font-bold tracking-tight">{t('Music shows')}</h1>
         <p className="text-muted-foreground text-sm">
-          Winners, lineups and stages from the six Korean music shows.
+          {t('Winners, lineups and stages from the six Korean music shows.')}
         </p>
       </div>
 
@@ -95,23 +106,23 @@ export default async function ShowsPage() {
                 {/* The Show ne diffuse plus toutes les semaines (4 épisodes en
                     2026) : annoncer un créneau hebdo serait faux. */}
                 {show.weekly
-                  ? `${WEEKDAYS[show.slot.weekday]}s · ${String(show.slot.hour).padStart(2, '0')}:${String(
+                  ? `${t('{weekday}s', { weekday: weekdayName(show.slot.weekday, t.locale) })} · ${String(show.slot.hour).padStart(2, '0')}:${String(
                       show.slot.minute,
                     ).padStart(2, '0')} KST`
-                  : 'Irregular schedule'}
+                  : t('Irregular schedule')}
                 {episodes.length > 0 &&
-                  ` · ${episodes.length} episode${episodes.length === 1 ? '' : 's'}`}
+                  ` · ${t.count(episodes.length, '{n} episode', '{n} episodes')}`}
               </p>
             </div>
             {episodes.length === 0 ? (
-              <p className="text-muted-foreground p-3 text-sm">No episode recorded yet.</p>
+              <p className="text-muted-foreground p-3 text-sm">{t('No episode recorded yet.')}</p>
             ) : (
               <>
                 <EpisodeList showId={show.id} episodes={episodes.slice(0, RECENT_COUNT)} />
                 {older.length > 0 && (
                   <details className="group border-t">
                     <summary className="hover:bg-hover text-muted-foreground flex min-h-11 cursor-pointer items-center justify-center text-xs font-medium transition-colors group-open:hidden">
-                      Show {older.length} older
+                      {t('Show {n} older', { n: older.length })}
                     </summary>
                     <EpisodeList showId={show.id} episodes={older} />
                   </details>
@@ -135,6 +146,7 @@ interface Episode {
 }
 
 function EpisodeList({ showId, episodes }: { showId: string; episodes: readonly Episode[] }) {
+  const t = useT()
   return (
     <ul className="divide-y">
       {episodes.map((e) => (
@@ -153,7 +165,7 @@ function EpisodeList({ showId, episodes }: { showId: string; episodes: readonly 
                 <>
                   <Trophy
                     className="text-amber mr-1.5 inline size-3.5 align-[-2px]"
-                    aria-label="Winner"
+                    aria-label={t('Winner')}
                   />
                   <span className="font-medium">{e.groups?.name ?? e.winner_name}</span>
                   {e.winner_song && (
@@ -163,7 +175,7 @@ function EpisodeList({ showId, episodes }: { showId: string; episodes: readonly 
               )}
             </span>
             <span className="tabular text-muted-foreground shrink-0 text-[11px]">
-              {formatKst(e.start_at, { month: 'short', day: 'numeric' })}
+              {formatKst(e.start_at, t.locale, { month: 'short', day: 'numeric' })}
             </span>
           </Link>
         </li>

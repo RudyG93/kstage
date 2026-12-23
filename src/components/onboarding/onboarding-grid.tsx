@@ -13,6 +13,7 @@ import { followMany } from '@/lib/follows/actions'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { cn } from '@/lib/utils'
 import { filterGroups, type OnboardingGroup } from './filter-groups'
+import { useT } from '#i18n'
 
 export function OnboardingGrid({
   groups,
@@ -28,6 +29,7 @@ export function OnboardingGrid({
   /** Sans compte : les choix vont dans un cookie et mènent droit au calendrier. */
   isGuest?: boolean
 }) {
+  const t = useT()
   const router = useRouter()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [step, setStep] = useState<'grid' | 'notifications' | 'done'>(
@@ -60,14 +62,14 @@ export function OnboardingGrid({
         try {
           const result = await followMany([...selected])
           if ('error' in result) {
-            toast.error(result.error)
+            toast.error(t(result.error))
             return
           }
         } catch {
           // Un throw non-catché dans startTransition remonte à l'error
           // boundary — écran d'erreur plein au moment le plus critique du
           // funnel (juste après signup). L'user garde sa sélection et réessaie.
-          toast.error("Couldn't save your follows — please try again.")
+          toast.error(t('Couldn’t save your follows — please try again.'))
           return
         }
         if (isGuest) {
@@ -98,15 +100,18 @@ export function OnboardingGrid({
           >
             <CheckIcon className="size-6" />
           </span>
-          <h1 className="text-2xl font-bold tracking-tight">Your calendar is ready</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{t('Your calendar is ready')}</h1>
           <p className="text-muted-foreground text-sm">
-            {count} group{count > 1 ? 's' : ''} followed — every comeback, MV and music show now
-            shows up in your calendar.
+            {t.count(
+              count,
+              '{n} group followed — every comeback, MV and music show now shows up in your calendar.',
+              '{n} groups followed — every comeback, MV and music show now shows up in your calendar.',
+            )}
           </p>
         </div>
         <div className="flex flex-col items-center gap-3">
           <Button type="button" onClick={() => exit('/calendar')}>
-            See your calendar
+            {t('See your calendar')}
             <ArrowRight className="size-4" aria-hidden />
           </Button>
           <button
@@ -114,7 +119,7 @@ export function OnboardingGrid({
             onClick={() => exit()}
             className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4"
           >
-            {next ? 'Back to where you were' : 'Go to your home feed'}
+            {next ? t('Back to where you were') : t('Go to your home feed')}
           </button>
         </div>
       </div>
@@ -126,9 +131,9 @@ export function OnboardingGrid({
   return (
     <div className="space-y-6">
       <div className="space-y-2 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">Pick your groups</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t('Pick your groups')}</h1>
         <p className="text-muted-foreground text-sm text-balance">
-          Pick at least 3 to fill your calendar.{isGuest && ' No account needed.'}
+          {t('Pick at least 3 to fill your calendar.')} {isGuest && t('No account needed.')}
         </p>
       </div>
 
@@ -143,15 +148,15 @@ export function OnboardingGrid({
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search your groups…"
-          aria-label="Search groups"
+          placeholder={t('Search your groups…')}
+          aria-label={t('Search groups')}
           className="bg-secondary focus-visible:ring-ring/50 h-10 w-full rounded-lg border pl-9 text-base outline-none focus-visible:ring-2 sm:text-sm"
         />
       </div>
 
       {shown.length === 0 && (
         <p className="text-muted-foreground py-6 text-center text-sm">
-          No group matches “{query.trim()}” — try another spelling.
+          {t('No group matches “{query}” — try another spelling.', { query: query.trim() })}
         </p>
       )}
 
@@ -209,7 +214,7 @@ export function OnboardingGrid({
           disabled={pending}
           className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4"
         >
-          {isGuest ? 'See everything' : 'Skip for now'}
+          {isGuest ? t('See everything') : t('Skip for now')}
         </button>
         <div className="flex items-center gap-3">
           {/* Objectif visible « 3 pour un vrai calendrier » — jamais bloquant
@@ -225,12 +230,12 @@ export function OnboardingGrid({
           </span>
           <Button type="button" onClick={() => go(true)} disabled={pending}>
             {pending
-              ? 'Saving…'
+              ? t('Saving…')
               : selected.size > 0
                 ? isGuest
-                  ? 'See my calendar'
-                  : `Follow ${selected.size} & continue`
-                : 'Continue'}
+                  ? t('See my calendar')
+                  : t('Follow {n} & continue', { n: selected.size })
+                : t('Continue')}
           </Button>
         </div>
       </div>

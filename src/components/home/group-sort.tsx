@@ -3,6 +3,7 @@
 import type { Route } from 'next'
 
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useT } from '#i18n'
 
 const OPTIONS = [
   // Défaut : met en avant les artistes qui sortent quelque chose (2026-08-21).
@@ -16,6 +17,7 @@ const OPTIONS = [
 ] as const
 
 export function GroupSort({ value }: { value: string }) {
+  const t = useT()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -31,14 +33,14 @@ export function GroupSort({ value }: { value: string }) {
 
   return (
     <select
-      aria-label="Sort"
+      aria-label={t('Sort')}
       value={value}
       onChange={onChange}
       className="border-input bg-background focus-visible:ring-ring/50 h-9 cursor-pointer rounded-md border px-2.5 text-sm outline-none focus-visible:ring-2"
     >
       {OPTIONS.map((o) => (
         <option key={o.value} value={o.value}>
-          {o.label}
+          {t(o.label)}
         </option>
       ))}
     </select>

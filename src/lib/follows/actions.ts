@@ -4,11 +4,12 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { trackFollowMilestones } from '@/lib/analytics/milestones'
 import { GUEST_FOLLOWS_MAX, readGuestFollows, writeGuestFollows } from './guest'
+import type { PlainMessage } from '@/lib/i18n/translate'
 
 /** `guestTotal` : nombre de groupes gardés dans ce navigateur, faute de compte. */
-export type FollowResult = { error: string } | { guestTotal: number | null }
+export type FollowResult = { error: PlainMessage } | { guestTotal: number | null }
 
-const GUEST_LIMIT_ERROR = `You can follow ${GUEST_FOLLOWS_MAX} groups without an account. Sign up to add more.`
+const GUEST_LIMIT_ERROR: PlainMessage = `You can follow ${GUEST_FOLLOWS_MAX} groups without an account. Sign up to add more.`
 
 export async function toggleFollow(groupId: string, isFollowing: boolean): Promise<FollowResult> {
   const supabase = await createClient()

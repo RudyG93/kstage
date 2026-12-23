@@ -6,15 +6,23 @@ import Link from '@/components/ui/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import { Cake, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { groupEventsByEventDay, localDayKey } from '@/lib/events/date'
+import { groupEventsByEventDay, localDayKey, shortDate } from '@/lib/events/date'
 import { clusterByGroup } from '@/lib/events/grouping'
 import { eventHref } from '@/lib/events/href'
 import { EVENT_TYPE_COLORS } from '@/lib/events/labels'
 import { Panel } from '@/components/ui/panel'
 import { QueueRow } from '@/components/events/queue-row'
 import type { UpcomingEvent } from '@/lib/events/queries'
+import { useT } from '#i18n'
+import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
 
-const WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun']
+/** De lundi à dimanche : le 2 janvier 2023 était un lundi. */
+const weekdays = (locale: Locale) =>
+  Array.from({ length: 7 }, (_, i) =>
+    new Intl.DateTimeFormat(INTL_LOCALES[locale], { weekday: 'short', timeZone: 'UTC' }).format(
+      Date.UTC(2023, 0, 2 + i),
+    ),
+  )
 
 // Ordre canonique des dots (un par type d'event présent ce jour-là).
 type DotType = keyof typeof EVENT_TYPE_COLORS
@@ -36,6 +44,7 @@ const agendaRank = (type: DotType) =>
  * plusieurs, et repoussaient la seule sortie du jour en bas de liste.
  */
 function DayPanel({ events, timeZone }: { events: readonly UpcomingEvent[]; timeZone: string }) {
+  const t = useT()
   const birthdays = events.filter((e) => e.type === 'anniversary')
   const rows = events
     .filter((e) => e.type !== 'anniversary')
@@ -54,7 +63,7 @@ function DayPanel({ events, timeZone }: { events: readonly UpcomingEvent[]; time
         ))}
         {birthdays.length > 0 && (
           <div className="flex items-start gap-2.5 px-3 py-2.5">
-            <Cake className="text-amber mt-1 size-4 shrink-0" aria-label="Birthdays" />
+            <Cake className="text-amber mt-1 size-4 shrink-0" aria-label={t('Birthdays')} />
             <ul className="flex flex-wrap gap-x-4">
               {birthdays.map((b) => (
                 <li key={b.id}>
@@ -97,6 +106,7 @@ export function CalendarMonth({
   onNavigate?: (year: number, month: number) => void
   loading?: boolean
 }) {
+  const t = useT()
   const pathname = usePathname()
   const searchParams = useSearchParams()
   // Chronologie + clustering par groupe (R6) : deux events du même groupe le
@@ -130,9 +140,10 @@ export function CalendarMonth({
     ...Array.from({ length: trailing }, (_, i) => ({ day: i + 1, inMonth: false })),
   ]
 
-  const monthShort = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(
-    new Date(Date.UTC(year, month - 1, 1)),
-  )
+  const monthShort = new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
+    month: 'short',
+    timeZone: 'UTC',
+  }).format(new Date(Date.UTC(year, month - 1, 1)))
 
   function monthHref(targetYear: number, targetMonth: number) {
     const params = new URLSearchParams(searchParams.toString())
@@ -152,13 +163,13 @@ export function CalendarMonth({
   const listedKeys = selectedKey ? [selectedKey] : upcomingKeys.length > 0 ? upcomingKeys : dayKeys
 
   const dayTitle = (key: string) => {
-    const label = new Intl.DateTimeFormat('en-US', {
+    const label = new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
       weekday: 'short',
       month: 'short',
       day: 'numeric',
       timeZone: 'UTC',
     }).format(new Date(`${key}T00:00:00Z`))
-    return key === todayKey ? `Today, ${label}` : label
+    return key === todayKey ? t('Today, {date}', { date: label }) : label
   }
 
   const arrowClass =
@@ -167,20 +178,22 @@ export function CalendarMonth({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <h1 className="font-heading text-[17px] font-extrabold tracking-[-0.01em]">Calendar</h1>
+        <h1 className="font-heading text-[17px] font-extrabold tracking-[-0.01em]">
+          {t('Calendar')}
+        </h1>
         {/* Groupe nommé : les trois contrôles forment un pager, et le libellé
             de mois est le seul « MOIS AAAA » identifiable de la page (les
             rails en affichent d'autres). */}
         <div
           role="group"
-          aria-label="Month navigation"
+          aria-label={t('Month navigation')}
           className="bg-secondary flex items-center gap-0.5 rounded-md border p-0.5"
         >
           {onNavigate ? (
             <button
               type="button"
               onClick={() => onNavigate(prev.y, prev.m)}
-              aria-label="Previous month"
+              aria-label={t('Previous month')}
               className={arrowClass}
             >
               <ChevronLeftIcon className="size-[13px]" />
@@ -188,7 +201,7 @@ export function CalendarMonth({
           ) : (
             <Link
               href={monthHref(prev.y, prev.m)}
-              aria-label="Previous month"
+              aria-label={t('Previous month')}
               className={arrowClass}
             >
               <ChevronLeftIcon className="size-[13px]" />
@@ -201,13 +214,17 @@ export function CalendarMonth({
             <button
               type="button"
               onClick={() => onNavigate(next.y, next.m)}
-              aria-label="Next month"
+              aria-label={t('Next month')}
               className={arrowClass}
             >
               <ChevronRightIcon className="size-[13px]" />
             </button>
           ) : (
-            <Link href={monthHref(next.y, next.m)} aria-label="Next month" className={arrowClass}>
+            <Link
+              href={monthHref(next.y, next.m)}
+              aria-label={t('Next month')}
+              className={arrowClass}
+            >
               <ChevronRightIcon className="size-[13px]" />
             </Link>
           )}
@@ -216,7 +233,7 @@ export function CalendarMonth({
 
       <Panel>
         <div className="grid grid-cols-7 gap-1 p-2.5">
-          {WEEKDAYS.map((w) => (
+          {weekdays(t.locale).map((w) => (
             <div key={w} className="label-data-inline text-faint py-1 text-center text-[11px]">
               {w}
             </div>
@@ -235,7 +252,7 @@ export function CalendarMonth({
             }
             const key = `${monthPrefix}-${pad(day)}`
             const dayEvents = byDay.get(key) ?? []
-            const dayTypes = TYPE_ORDER.filter((t) => dayEvents.some((e) => e.type === t))
+            const dayTypes = TYPE_ORDER.filter((type) => dayEvents.some((e) => e.type === type))
             const shownTypes = dayTypes.slice(0, MAX_DOTS)
             const isSelected = selectedKey === key
             const isToday = todayKey === key
@@ -247,7 +264,7 @@ export function CalendarMonth({
                 type="button"
                 onClick={() => setSelectedKey(isSelected ? null : key)}
                 aria-pressed={isSelected}
-                aria-label={`${monthShort} ${day}, ${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'}`}
+                aria-label={`${shortDate(`${key}T00:00:00Z`, t.locale, 'UTC')}, ${t.count(dayEvents.length, '{n} event', '{n} events')}`}
                 className={cn(
                   'focus-visible:ring-ring/50 flex h-11 flex-col items-center rounded-[7px] pt-1.5 outline-none focus-visible:ring-2',
                   isToday
@@ -266,11 +283,11 @@ export function CalendarMonth({
                   {day}
                 </span>
                 <span className="mt-1 flex h-[4px] items-center gap-[2px]" aria-hidden>
-                  {shownTypes.map((t) => (
+                  {shownTypes.map((type) => (
                     <span
-                      key={t}
+                      key={type}
                       className="size-[4px] rounded-full"
-                      style={{ backgroundColor: EVENT_TYPE_COLORS[t] }}
+                      style={{ backgroundColor: EVENT_TYPE_COLORS[type] }}
                     />
                   ))}
                 </span>
@@ -282,7 +299,7 @@ export function CalendarMonth({
 
       {listedKeys.length === 0 ? (
         <div className="text-muted-foreground rounded-lg border border-dashed px-6 py-12 text-center text-sm">
-          No events this month.
+          {t('No events this month.')}
         </div>
       ) : (
         listedKeys.map((key, i) => {
@@ -292,10 +309,12 @@ export function CalendarMonth({
               <div key={key} className="space-y-1.5">
                 <div className="flex items-baseline justify-between px-1">
                   <span className="label-data">{dayTitle(key)}</span>
-                  <span className="label-data-inline text-faint text-[11px]">0 events</span>
+                  <span className="label-data-inline text-faint text-[11px]">
+                    {t.count(0, '{n} event', '{n} events')}
+                  </span>
                 </div>
                 <div className="text-muted-foreground rounded-lg border border-dashed px-6 py-8 text-center text-sm">
-                  No events this day.
+                  {t('No events this day.')}
                 </div>
               </div>
             )
@@ -312,7 +331,7 @@ export function CalendarMonth({
               <div className="flex items-baseline justify-between px-1">
                 <span className="label-data">{dayTitle(key)}</span>
                 <span className="label-data-inline text-faint tabular text-[11px]">
-                  {dayEvents.length} event{dayEvents.length === 1 ? '' : 's'}
+                  {t.count(dayEvents.length, '{n} event', '{n} events')}
                 </span>
               </div>
               <DayPanel events={dayEvents} timeZone={timeZone} />

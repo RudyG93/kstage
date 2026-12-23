@@ -26,7 +26,7 @@ export default async function OpengraphImage({ params }: { params: Promise<{ slu
   const groupName = event?.groups?.name ?? null
   const title = event ? displaySongTitle(event.title, groupName) : 'KStage'
   const dropped = event
-    ? `Dropped ${formatKst(event.start_at, { month: 'short', day: 'numeric', year: 'numeric' })}`
+    ? `Dropped ${formatKst(event.start_at, 'en', { month: 'short', day: 'numeric', year: 'numeric' })}`
     : ''
 
   return new ImageResponse(

@@ -1,4 +1,5 @@
 import type { Database } from '@/types/database'
+import type { PlainMessage } from '@/lib/i18n/translate'
 
 type EventType = Database['public']['Enums']['event_type']
 
@@ -14,7 +15,7 @@ type EventType = Database['public']['Enums']['event_type']
  */
 export const MIN_RATINGS_SHOWN = 3
 
-export const EVENT_TYPE_LABELS: Record<EventType, string> = {
+export const EVENT_TYPE_LABELS: Record<EventType, PlainMessage> = {
   mv: 'MV',
   release: 'Release',
   music_show: 'Music Show',

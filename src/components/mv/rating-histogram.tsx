@@ -1,4 +1,5 @@
 import { bucketScores, bucketLabel } from '@/lib/events/rating-distribution'
+import { useT } from '#i18n'
 
 // Nuance par bucket : gris (notes basses) → primary → teal (hautes). Tokens only.
 // Seuils ×2 depuis le passage aux 20 buckets demi-points.
@@ -13,15 +14,16 @@ function barColor(index: number): string {
 // A11y §8.6 : les barres sont décoratives (aria-hidden) ; le contenu accessible
 // est une liste sr-only des buckets non vides (« 8.5/10 — 4 ratings »).
 export function RatingHistogram({ scores }: { scores: readonly number[] }) {
+  const t = useT()
   const buckets = bucketScores(scores)
   const max = Math.max(1, ...buckets)
   return (
-    <div role="img" aria-label={`Rating distribution across ${scores.length} ratings`}>
+    <div role="img" aria-label={t('Rating distribution across {n} ratings', { n: scores.length })}>
       <ul className="sr-only">
         {buckets.map((count, i) =>
           count > 0 ? (
             <li key={i}>
-              {bucketLabel(i)}/10 — {count} rating{count > 1 ? 's' : ''}
+              {bucketLabel(i)}/10 — {t.count(count, '{n} rating', '{n} ratings')}
             </li>
           ) : null,
         )}

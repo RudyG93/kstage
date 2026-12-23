@@ -6,6 +6,7 @@ import { GroupsGrid, type GroupGridItem } from '@/components/groups/groups-grid'
 import { GroupSort } from '@/components/home/group-sort'
 import { TrendingList, type TrendingEntry } from '@/components/group/trending-list'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 export type TabKey = 'groups' | 'solo'
 
@@ -13,8 +14,6 @@ export interface GroupsTabData {
   items: GroupGridItem[]
   /** Top 5 « du moment » — par référence aux `items` (pas de 2e copie flight). */
   trending: { groupId: string; reason: string }[]
-  /** « groups » / « soloists » — libellé du compteur « All … — N ». */
-  countNoun: string
 }
 
 /**
@@ -43,6 +42,7 @@ export function GroupsTabs({
   followedIds: string[]
   tabs: Record<TabKey, GroupsTabData>
 }) {
+  const t = useT()
   const [tab, setTab] = useState<TabKey>(initialTab)
   const data = tabs[tab]
 
@@ -53,14 +53,14 @@ export function GroupsTabs({
   )
   const trendingEntries = useMemo(
     () =>
-      data.trending.flatMap((t): TrendingEntry[] => {
-        const it = data.items.find((i) => i.group.id === t.groupId)
+      data.trending.flatMap(({ groupId, reason }): TrendingEntry[] => {
+        const it = data.items.find((i) => i.group.id === groupId)
         return it
           ? [
               {
                 group: it.group,
-                isFollowing: followedSet.has(t.groupId),
-                reason: t.reason,
+                isFollowing: followedSet.has(groupId),
+                reason,
               },
             ]
           : []
@@ -80,17 +80,19 @@ export function GroupsTabs({
   return (
     <div className="min-w-0 flex-1 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-heading text-[17px] font-extrabold tracking-[-0.01em]">Groups</h1>
+        <h1 className="font-heading text-[17px] font-extrabold tracking-[-0.01em]">
+          {t('Groups')}
+        </h1>
         <div className="flex items-center gap-2">
           <nav
-            aria-label="Filter by kind"
+            aria-label={t('Filter by kind')}
             className="bg-secondary inline-flex gap-0.5 rounded-md border p-0.5"
           >
             <SegmentButton active={tab === 'groups'} onClick={() => select('groups')}>
-              Groups
+              {t('Groups')}
             </SegmentButton>
             <SegmentButton active={tab === 'solo'} onClick={() => select('solo')}>
-              Solo
+              {t('Solo')}
             </SegmentButton>
           </nav>
           <GroupSort value={sort} />
@@ -99,7 +101,7 @@ export function GroupsTabs({
 
       {followedItems.length > 0 && (
         <section className="space-y-2">
-          <span className="label-data">Following ({followedItems.length})</span>
+          <span className="label-data">{t('Following ({n})', { n: followedItems.length })}</span>
           <div className="grid grid-cols-2 gap-[9px] md:grid-cols-3">
             {followedItems.map((item, i) => (
               <GroupCard
@@ -118,7 +120,9 @@ export function GroupsTabs({
 
       <section className="space-y-2">
         <span className="label-data">
-          All {data.countNoun} ({data.items.length})
+          {tab === 'solo'
+            ? t('All soloists ({n})', { n: data.items.length })
+            : t('All groups ({n})', { n: data.items.length })}
         </span>
         {/* Sans section « Following » au-dessus, les 1res tuiles de la grille
             sont la LCP → priority sur les 8 premières. */}

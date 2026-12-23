@@ -5,6 +5,7 @@ import { shortDate } from '@/lib/events/date'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import type { MvEvent } from '@/lib/events/queries'
 import { versionLabel } from '@/lib/scrapers/song-key'
+import { useT } from '#i18n'
 
 /**
  * Remix, performance, version japonaise : les autres vidéos de la chanson. Elles
@@ -17,10 +18,11 @@ export function OtherVersions({
   versions: readonly MvEvent[]
   timeZone: string
 }) {
+  const t = useT()
   if (versions.length === 0) return null
   return (
     <section className="space-y-2">
-      <h2 className="label-data">Other versions ({versions.length})</h2>
+      <h2 className="label-data">{t('Other versions ({n})', { n: versions.length })}</h2>
       <ul className="flex scrollbar-thin gap-[9px] overflow-x-auto pb-2">
         {versions.map((v) => {
           const videoId = extractYouTubeId(v.source_url)
@@ -48,10 +50,10 @@ export function OtherVersions({
                   />
                 </span>
                 <span className="mt-1.5 line-clamp-2 block text-xs leading-snug font-semibold">
-                  {v.mv_kind === 'main' ? 'Music video' : versionLabel(v.title)}
+                  {v.mv_kind === 'main' ? t('Music video') : versionLabel(v.title)}
                 </span>
                 <span className="text-muted-foreground block text-[11px]">
-                  {shortDate(v.start_at, timeZone)}
+                  {shortDate(v.start_at, t.locale, timeZone)}
                 </span>
               </Link>
             </li>

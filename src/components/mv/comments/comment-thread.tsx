@@ -21,6 +21,8 @@ import { cn } from '@/lib/utils'
 import { CommentCompose } from './comment-compose'
 import { VoteButtons } from './vote-buttons'
 import type { CommentNode } from '@/lib/comments/tree'
+import { useT } from '#i18n'
+import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
 
 interface Cible {
   eventId?: string
@@ -39,8 +41,10 @@ interface Props extends Cible {
 }
 
 /** Date absolue, pour le `title` d'un horodatage relatif. */
-const dateComplete = (iso: string) =>
-  new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeStyle: 'short' }).format(new Date(iso))
+const dateComplete = (iso: string, locale: Locale) =>
+  new Intl.DateTimeFormat(INTL_LOCALES[locale], { dateStyle: 'long', timeStyle: 'short' }).format(
+    new Date(iso),
+  )
 
 /**
  * Un FIL : sa tête, puis ses réponses à plat.
@@ -61,6 +65,7 @@ export function CommentThread({
   isAuthed,
   ratingsByUser = {},
 }: Props) {
+  const t = useT()
   const [replie, setReplie] = useState(false)
   // À QUI on répond, pas seulement « on répond ». Dans un fil à plat, c'est
   // cette cible qui produit le « → @destinataire » de la réponse : sans elle,
@@ -72,7 +77,7 @@ export function CommentThread({
   return (
     <article
       className="border-border/70 bg-card/40 rounded-lg border"
-      aria-label={`Thread started by ${node.author?.username ?? 'unknown'}`}
+      aria-label={t('Thread started by {name}', { name: node.author?.username ?? '?' })}
     >
       <div className="p-3">
         <Commentaire
@@ -114,7 +119,7 @@ export function CommentThread({
               parentId={repondreA.id}
               focusOnMount
               onCancel={() => setRepondreA(null)}
-              placeholder={`Reply to ${repondreA.author?.username ?? 'this comment'}…`}
+              placeholder={t('Reply to {name}…', { name: repondreA.author?.username ?? '?' })}
             />
           )}
         </div>
@@ -149,6 +154,7 @@ function Commentaire({
   replie?: boolean
   onBasculerRepli?: () => void
 }) {
+  const t = useT()
   const [editer, setEditer] = useState(false)
   const [historique, setHistorique] = useState(false)
   const noteAuteur = ratingsByUser[node.user_id]
@@ -166,7 +172,7 @@ function Commentaire({
   if (retire) {
     return (
       <div id={`comment-${node.id}`} className="text-faint scroll-mt-20 text-xs italic">
-        Comment removed
+        {t('Comment removed')}
       </div>
     )
   }
@@ -175,7 +181,11 @@ function Commentaire({
     <div id={`comment-${node.id}`} className="scroll-mt-20">
       <div className="flex items-start gap-2.5">
         {username ? (
-          <Link href={`/u/${username}`} aria-label={`Profile of ${auteur}`} className="shrink-0">
+          <Link
+            href={`/u/${username}`}
+            aria-label={t('Profile of {name}', { name: auteur })}
+            className="shrink-0"
+          >
             <Avatar
               username={username}
               avatarUrl={node.author?.avatar_url ?? null}
@@ -209,14 +219,15 @@ function Commentaire({
                 className="text-muted-foreground hover:text-foreground inline-flex items-center gap-0.5"
               >
                 <CornerDownRight className="size-3" aria-hidden />
-                <span className="sr-only">In reply to </span>@{node.replyTo.username ?? 'unknown'}
+                <span className="sr-only">{t('In reply to')} </span>@
+                {node.replyTo.username ?? 'unknown'}
               </a>
             )}
 
             {noteAuteur !== undefined && (
               <span
                 className="tabular bg-amber/15 text-amber rounded-[4px] px-1 py-0.5 text-[11px] font-bold"
-                title={`Rated this drop ${noteAuteur}/10`}
+                title={t('Rated this drop {score}/10', { score: noteAuteur })}
               >
                 {noteAuteur}
               </span>
@@ -225,9 +236,9 @@ function Commentaire({
             <a
               href={`#comment-${node.id}`}
               className="hover:text-foreground hover:underline"
-              title={dateComplete(node.created_at)}
+              title={dateComplete(node.created_at, t.locale)}
             >
-              <time dateTime={node.created_at}>{relativeTime(node.created_at)}</time>
+              <time dateTime={node.created_at}>{relativeTime(node.created_at, t)}</time>
             </a>
 
             {edite && (
@@ -236,7 +247,7 @@ function Commentaire({
                 onClick={() => setHistorique(true)}
                 className="hover:text-foreground italic hover:underline"
               >
-                edited
+                {t('edited')}
               </button>
             )}
 
@@ -295,7 +306,7 @@ function Commentaire({
                   onClick={() => onRepondre(node)}
                   className="text-muted-foreground hover:text-foreground min-h-6"
                 >
-                  Reply
+                  {t('Reply')}
                 </button>
               )}
               {estSien ? (
@@ -305,7 +316,7 @@ function Commentaire({
                     onClick={() => setEditer(true)}
                     className="text-muted-foreground hover:text-foreground min-h-6"
                   >
-                    Edit
+                    {t('Edit')}
                   </button>
                   <BoutonSupprimer commentId={node.id} slug={slug} path={path} />
                 </>
@@ -332,6 +343,7 @@ function Commentaire({
 }
 
 function BoutonSignaler({ commentId }: { commentId: string }) {
+  const t = useT()
   const [ouvert, setOuvert] = useState(false)
   const [motif, setMotif] = useState('')
   const [pending, startTransition] = useTransition()
@@ -342,9 +354,9 @@ function BoutonSignaler({ commentId }: { commentId: string }) {
   function envoyer() {
     startTransition(async () => {
       const res = await reportComment(commentId, motif)
-      if ('error' in res) toast.error(res.error)
+      if ('error' in res) toast.error(t(res.error))
       else {
-        toast.success('Thanks — this comment has been reported.')
+        toast.success(t('Thanks — this comment has been reported.'))
         setOuvert(false)
         setMotif('')
       }
@@ -358,20 +370,20 @@ function BoutonSignaler({ commentId }: { commentId: string }) {
         onClick={() => setOuvert(true)}
         className="text-muted-foreground hover:text-destructive min-h-6"
       >
-        Report
+        {t('Report')}
       </button>
       {ouvert && (
         <Dialog open onOpenChange={(o) => !o && setOuvert(false)}>
           <DialogContent>
-            <DialogTitle>Report this comment</DialogTitle>
+            <DialogTitle>{t('Report this comment')}</DialogTitle>
             <label htmlFor={`report-reason-${commentId}`} className="sr-only">
-              Reason (optional)
+              {t('Reason (optional)')}
             </label>
             <textarea
               id={`report-reason-${commentId}`}
               value={motif}
               onChange={(e) => setMotif(e.target.value)}
-              placeholder="Why are you reporting this comment? (optional)"
+              placeholder={t('Why are you reporting this comment? (optional)')}
               rows={3}
               maxLength={500}
               className="border-border bg-secondary focus-visible:ring-ring mt-3 w-full resize-none rounded-md border px-2.5 py-1.5 text-sm outline-none focus-visible:ring-2"
@@ -384,10 +396,10 @@ function BoutonSignaler({ commentId }: { commentId: string }) {
                 onClick={() => setOuvert(false)}
                 aria-disabled={pending}
               >
-                Cancel
+                {t('Cancel')}
               </Button>
               <Button type="button" size="sm" onClick={envoyer} aria-disabled={pending}>
-                {pending ? 'Reporting…' : 'Report'}
+                {pending ? t('Reporting…') : t('Report')}
               </Button>
             </div>
           </DialogContent>
@@ -406,6 +418,7 @@ function ModaleHistorique({
   currentBody: string
   onClose: () => void
 }) {
+  const t = useT()
   const [historique, setHistorique] = useState<CommentEdit[] | null>(null)
 
   useEffect(() => {
@@ -421,26 +434,26 @@ function ModaleHistorique({
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
-        <DialogTitle>Edit history</DialogTitle>
+        <DialogTitle>{t('Edit history')}</DialogTitle>
         <div className="mt-3 max-h-80 space-y-3 overflow-y-auto">
           <div className="border-border/60 rounded-md border p-2">
             <p className="text-muted-foreground mb-1 text-[11px] tracking-wide uppercase">
-              Current
+              {t('Current')}
             </p>
             <p className="text-sm break-words whitespace-pre-wrap">{currentBody}</p>
           </div>
           <p aria-live="polite" className="sr-only">
-            {historique === null ? 'Loading edit history' : 'Edit history loaded'}
+            {historique === null ? t('Loading edit history') : t('Edit history loaded')}
           </p>
           {historique === null ? (
-            <p className="text-muted-foreground text-sm">Loading…</p>
+            <p className="text-muted-foreground text-sm">{t('Loading…')}</p>
           ) : historique.length === 0 ? (
-            <p className="text-muted-foreground text-sm">No previous versions.</p>
+            <p className="text-muted-foreground text-sm">{t('No previous versions.')}</p>
           ) : (
             historique.map((h, i) => (
               <div key={i} className="border-border/60 rounded-md border p-2">
                 <p className="text-muted-foreground mb-1 text-[11px]">
-                  {new Date(h.edited_at).toLocaleString('en-US')}
+                  {dateComplete(h.edited_at, t.locale)}
                 </p>
                 <p className="text-muted-foreground text-sm break-words whitespace-pre-wrap">
                   {h.previous_body}
@@ -465,6 +478,7 @@ function FormulaireEdition({
   path: string
   onDone: () => void
 }) {
+  const t = useT()
   const [state, formAction, pending] = useActionState<CommentState, FormData>(editComment, null)
   const [chars, setChars] = useState(node.body.length)
   const tropLong = chars > BODY_MAX
@@ -486,7 +500,7 @@ function FormulaireEdition({
       {/* Le champ n'avait AUCUN nom accessible : ni label, ni aria-label, ni
           placeholder — un lecteur d'écran annonçait « zone d'édition » nue. */}
       <label htmlFor={champId} className="sr-only">
-        Edit your comment
+        {t('Edit your comment')}
       </label>
       <textarea
         id={champId}
@@ -517,7 +531,7 @@ function FormulaireEdition({
             onClick={onDone}
             className="text-muted-foreground hover:text-foreground min-h-8 rounded-md px-2 py-1"
           >
-            Cancel
+            {t('Cancel')}
           </button>
           {/* `aria-disabled` et non `disabled` : un bouton désactivé pendant
               la soumission sort de l'ordre de tabulation, et le focus retombe
@@ -530,16 +544,16 @@ function FormulaireEdition({
             }}
             className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-primary/50 min-h-8 rounded-md px-3 py-1 font-medium outline-none focus-visible:ring-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           >
-            {pending ? 'Saving…' : 'Save'}
+            {pending ? t('Saving…') : t('Save')}
           </button>
         </div>
       </div>
       <p aria-live="polite" className="sr-only">
-        {pending ? 'Saving your comment' : state && 'ok' in state ? 'Comment updated' : ''}
+        {pending ? t('Saving your comment') : state && 'ok' in state ? t('Comment updated') : ''}
       </p>
       {state && 'error' in state && (
         <p className="text-destructive text-xs" role="alert">
-          {state.error}
+          {t(state.error)}
         </p>
       )}
     </form>
@@ -555,6 +569,7 @@ function BoutonSupprimer({
   slug: string
   path: string
 }) {
+  const t = useT()
   const [state, formAction, pending] = useActionState<CommentState, FormData>(deleteComment, null)
   return (
     <form action={formAction} className="inline">
@@ -566,14 +581,14 @@ function BoutonSupprimer({
         aria-disabled={pending}
         className="text-muted-foreground hover:text-destructive min-h-6 aria-disabled:opacity-50"
         onClick={(e) => {
-          if (pending || !window.confirm('Delete this comment?')) e.preventDefault()
+          if (pending || !window.confirm(t('Delete this comment?'))) e.preventDefault()
         }}
       >
-        {pending ? 'Deleting…' : 'Delete'}
+        {pending ? t('Deleting…') : t('Delete')}
       </button>
       {state && 'error' in state && (
         <span className="text-destructive ml-2 text-xs" role="alert">
-          {state.error}
+          {t(state.error)}
         </span>
       )}
     </form>

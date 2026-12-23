@@ -1,6 +1,7 @@
 import { ExternalLink } from 'lucide-react'
 import { eventSource } from '@/lib/events/source'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 /**
  * D'où vient la date : affiché à côté d'elle, pour qu'on puisse vérifier.
@@ -8,6 +9,7 @@ import { cn } from '@/lib/utils'
  * bas de page.
  */
 export function SourceLink({ url, compact = false }: { url: string | null; compact?: boolean }) {
+  const t = useT()
   const source = eventSource(url)
   if (!source) return null
   if (!source.href) return <span className="text-faint text-[11px]">{source.label}</span>
@@ -21,7 +23,7 @@ export function SourceLink({ url, compact = false }: { url: string | null; compa
         compact ? 'size-11 justify-center' : 'tap-target',
       )}
     >
-      <span className="sr-only">Source: </span>
+      <span className="sr-only">{t('Source:')} </span>
       <span className={compact ? 'sr-only' : undefined}>{source.label}</span>
       <ExternalLink className={compact ? 'size-3.5' : 'size-3'} aria-hidden />
     </a>

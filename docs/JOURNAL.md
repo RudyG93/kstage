@@ -4,6 +4,26 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Le site en français
+
+**Branche** : `feat/francais`. Migration `0081_profiles_locale.sql` (appliquée).
+
+**Quoi** : environ 550 textes, les dates (« J-18 », « 24 déc. »), les notifications, l'agenda abonné, l'e-mail de bienvenue et les pages légales. Les noms de groupes et les titres ne bougent pas.
+
+- **Quelle langue ?** Celle du navigateur, puis le choix fait en bas de page (cookie `locale`). Les notifications partent sans navigateur : elles suivent `profiles.locale`, notée quand on les active.
+- **Où ?** Le texte anglais reste dans le code et sert de clé ; `src/lib/i18n/fr.ts` contient tout le français. Mode d'emploi : `CODE_GUIDE.md §4`.
+
+**Décisions**
+
+- Pas de `next-intl` : il demande d'inventer un nom pour chaque texte (`home.nextComeback`) et alourdit chaque page. Ici le code reste lisible, et TypeScript refuse un texte sans traduction.
+- Les textes français (14 Ko) ne sont téléchargés que par les francophones.
+- Pas d'adresses `/fr/…` : Google continue de ne voir que l'anglais. À revoir si le trafic français compte.
+- Tutoiement. « Drops » devient « Clips », « stage » devient « passage ». « Comeback », « bias » et « teaser » restent.
+
+**Vérification** : 18 pages ouvertes dans les deux langues et comparées texte par texte, aucun oubli hors noms propres. Codes 404 conservés. Deux tests gardent la suite : aucun texte en dur, aucune traduction inutile.
+
+**Au passage** : code mort retiré (`TypeBadge`, `RecentComebacksBlock`, `splitUpcoming…`, `capLaterEvents`, `validateCredentials`).
+
 ## 2026-12-24 — L'accueil en trois blocs, et l'affiche
 
 **Branche** : `feat/accueil`.

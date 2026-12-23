@@ -3,6 +3,7 @@ import Link from '@/components/ui/link'
 import { groupHref } from '@/lib/events/href'
 import { MvCard } from '@/components/group/mv-card'
 import type { MvEvent } from '@/lib/events/queries'
+import { useT } from '#i18n'
 
 /**
  * Rail droit de /mv/[slug] (round 2026-07-18 — « utilisons tout l'espace ») :
@@ -26,15 +27,16 @@ export function MvRightRail({
   ratings: Map<string, { avg: number; count: number }>
   timeZone: string
 }) {
+  const t = useT()
   return (
     <div className="space-y-2 lg:sticky lg:top-20">
       <div className="flex items-baseline justify-between">
-        <span className="label-data">More from {groupName}</span>
+        <span className="label-data">{t('More from {name}', { name: groupName })}</span>
         <Link
           href={groupHref({ slug: groupSlug, artist_slug: groupArtistSlug }) as Route}
           className="label-data-inline text-primary hover:text-primary/80 text-xs font-semibold transition-colors"
         >
-          All MVs →
+          {t('All MVs →')}
         </Link>
       </div>
       <div className="grid grid-cols-1 gap-[9px]">

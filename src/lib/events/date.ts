@@ -1,4 +1,6 @@
 // Helpers de date purs et testables. KST = UTC+9, sans DST.
+import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
+import type { Translate } from '@/lib/i18n/translate'
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000
 
@@ -131,28 +133,6 @@ export function kstDayBounds(iso: string): { from: string; to: string } {
   }
 }
 
-/** Regroupe des events par jour dans un fuseau IANA donné. */
-export function groupEventsByDay<T extends { start_at: string }>(
-  events: readonly T[],
-  timeZone: string,
-): Map<string, T[]> {
-  const map = new Map<string, T[]>()
-  for (const event of events) {
-    const key = localDayKey(event.start_at, timeZone)
-    const bucket = map.get(key)
-    if (bucket) bucket.push(event)
-    else map.set(key, [event])
-  }
-  return map
-}
-
-/** Regroupe des events par jour KST. */
-export function groupEventsByKstDay<T extends { start_at: string }>(
-  events: readonly T[],
-): Map<string, T[]> {
-  return groupEventsByDay(events, 'Asia/Seoul')
-}
-
 /**
  * Clé de jour d'un EVENT, consciente de sa sémantique :
  * - `anniversary` = DATE PURE (l'anniversaire de Wonwoo est le 17 juillet dans
@@ -206,12 +186,14 @@ export function formatEventDate(iso: string, timezone: string) {
 }
 
 /**
- * Formate un instant en heure de Séoul (KST), locale en-US, avec les champs
+ * Formate un instant en heure de Séoul (KST), dans la langue du site, avec les champs
  * Intl voulus. Source unique : remplace les helpers `kstFormat` qui étaient
  * copiés à l'identique dans event-card, home/event-card et la page /mv/[slug].
  */
-export function formatKst(iso: string, opts: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', ...opts }).format(new Date(iso))
+export function formatKst(iso: string, locale: Locale, opts: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat(INTL_LOCALES[locale], { timeZone: 'Asia/Seoul', ...opts }).format(
+    new Date(iso),
+  )
 }
 
 /**
@@ -221,7 +203,7 @@ export function formatKst(iso: string, opts: Intl.DateTimeFormatOptions): string
  * 17/06 → 05/07 ; idem vieux navigateurs). h23 garantit « 00:30 » partout.
  */
 export function kstTime24h(iso: string): string {
-  return formatKst(iso, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+  return formatKst(iso, 'en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 }
 
 /**
@@ -229,31 +211,33 @@ export function kstTime24h(iso: string): string {
  * « 3w ago », « 5mo ago », « 1y ago ») — impl unique pour sidebar, commentaires
  * et fiche MV (3 copies locales consolidées, audit 2026-07-04).
  */
-export function relativeTime(iso: string, nowMs = Date.now()): string {
+export function relativeTime(iso: string, t: Translate, nowMs = Date.now()): string {
   const min = Math.floor((nowMs - new Date(iso).getTime()) / 60_000)
-  if (min < 1) return 'just now'
-  if (min < 60) return `${min}m ago`
+  if (min < 1) return t('just now')
+  if (min < 60) return t('{n}m ago', { n: min })
   const h = Math.floor(min / 60)
-  if (h < 24) return `${h}h ago`
+  if (h < 24) return t('{n}h ago', { n: h })
   const d = Math.floor(h / 24)
-  if (d < 7) return `${d}d ago`
-  if (d < 35) return `${Math.floor(d / 7)}w ago`
-  if (d < 365) return `${Math.floor(d / 30)}mo ago`
+  if (d < 7) return t('{n}d ago', { n: d })
+  if (d < 35) return t('{n}w ago', { n: Math.floor(d / 7) })
+  if (d < 365) return t('{n}mo ago', { n: Math.floor(d / 30) })
   const y = Math.floor(d / 365)
-  return `${y}y ago`
+  return y === 1 ? t('1y ago') : t('{n}y ago', { n: y })
 }
 
 /** « Jun 28 » — date courte (listes denses), fuseau paramétrable. */
-export function shortDate(iso: string, timeZone = 'Asia/Seoul'): string {
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone }).format(
-    new Date(iso),
-  )
+export function shortDate(iso: string, locale: Locale, timeZone = 'Asia/Seoul'): string {
+  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+    month: 'short',
+    day: 'numeric',
+    timeZone,
+  }).format(new Date(iso))
 }
 
 /** « Jul 12, 2026 » — date complète courte (passages music-show : le jour
  * compte, et l'année distingue deux épisodes éloignés). */
-export function dayMonthYear(iso: string, timeZone = 'Asia/Seoul'): string {
-  return new Intl.DateTimeFormat('en-US', {
+export function dayMonthYear(iso: string, locale: Locale, timeZone = 'Asia/Seoul'): string {
+  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -263,8 +247,8 @@ export function dayMonthYear(iso: string, timeZone = 'Asia/Seoul'): string {
 
 /** « Mar 2026 » — mois + année (profil « Fan since » en UTC ; cartes MV / Top
  * Rated en KST — retour Rudy R7 : mois-année, pas de jour ni d'apostrophe). */
-export function monthYear(iso: string, timeZone = 'UTC'): string {
-  return new Intl.DateTimeFormat('en-US', {
+export function monthYear(iso: string, locale: Locale, timeZone = 'UTC'): string {
+  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
     year: 'numeric',
     month: 'short',
     timeZone,
@@ -276,8 +260,9 @@ export function monthYear(iso: string, timeZone = 'UTC'): string {
  * fuseau donné (Data Desk : colonne D-day des queues, tags hero/tuiles).
  * Passé → « D+n » (ne devrait pas s'afficher : les queues sont future-only).
  */
-export function formatDDay(iso: string, timeZone: string, nowIso?: string): string {
+export function formatDDay(iso: string, timeZone: string, t: Translate, nowIso?: string): string {
   return ddayFromKeys(
+    t,
     localDayKey(iso, timeZone),
     localDayKey(nowIso ?? new Date().toISOString(), timeZone),
   )
@@ -287,26 +272,40 @@ export function formatDDay(iso: string, timeZone: string, nowIso?: string): stri
 export function eventDDay(
   event: { start_at: string; type?: string | null; status?: string | null },
   timeZone: string,
+  t: Translate,
   nowIso?: string,
 ): string {
   return ddayFromKeys(
+    t,
     eventDayKey(event, timeZone),
     localDayKey(nowIso ?? new Date().toISOString(), timeZone),
   )
 }
 
-function ddayFromKeys(eventKey: string, todayKey: string): string {
-  // Les clés YYYY-MM-DD se comparent en jours via Date.UTC (pas d'heure → pas de DST).
-  const days = Math.round((Date.parse(eventKey) - Date.parse(todayKey)) / 86_400_000)
-  if (days === 0) return 'D-DAY'
-  return days > 0 ? `D-${days}` : `D+${-days}`
+/** Aujourd'hui pour le visiteur : même règle que le D-day, sans passer par son texte. */
+export function isEventToday(
+  event: { start_at: string; type?: string | null; status?: string | null },
+  timeZone: string,
+): boolean {
+  return eventDayKey(event, timeZone) === localDayKey(new Date().toISOString(), timeZone)
 }
 
-/** « Jan 16–17 », « Jan 31 – Feb 1 », « Feb 27 ». */
-export function dayRange(startIso: string, endIso: string | null): string {
-  const start = formatKst(startIso, { month: 'short', day: 'numeric' })
-  const end = endIso ? formatKst(endIso, { month: 'short', day: 'numeric' }) : start
-  if (start === end) return start
-  const sameMonth = start.split(' ')[0] === end.split(' ')[0]
-  return sameMonth ? `${start}–${end.split(' ')[1]}` : `${start} – ${end}`
+function ddayFromKeys(t: Translate, eventKey: string, todayKey: string): string {
+  // Les clés YYYY-MM-DD se comparent en jours via Date.UTC (pas d'heure → pas de DST).
+  const days = Math.round((Date.parse(eventKey) - Date.parse(todayKey)) / 86_400_000)
+  if (days === 0) return t('D-DAY')
+  return days > 0 ? t('D-{n}', { n: days }) : t('D+{n}', { n: -days })
+}
+
+/** « Jan 16–17 », « Jan 31 – Feb 1 », « Feb 27 » ; en français « 16–17 janv. ». */
+export function dayRange(startIso: string, endIso: string | null, locale: Locale): string {
+  const short = (iso: string) => formatKst(iso, locale, { month: 'short', day: 'numeric' })
+  const part = (iso: string, unit: 'month' | 'day') => formatKst(iso, 'en', { [unit]: 'numeric' })
+
+  const start = short(startIso)
+  const end = endIso ? short(endIso) : start
+  if (!endIso || start === end) return start
+  if (part(startIso, 'month') !== part(endIso, 'month')) return `${start} – ${end}`
+  const days = `${part(startIso, 'day')}–${part(endIso, 'day')}`
+  return start.replace(part(startIso, 'day'), days)
 }

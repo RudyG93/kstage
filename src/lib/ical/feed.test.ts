@@ -1,6 +1,9 @@
 import { describe, it, expect } from 'vitest'
 import { buildCalendarFeed, type FeedEventRow } from './feed'
 import type { UpcomingEvent } from '@/lib/events/queries'
+import { translatorFor } from '@/lib/i18n/dictionaries'
+
+const t = translatorFor('en')
 
 const SITE = 'https://kstage.vercel.app'
 
@@ -21,7 +24,12 @@ const row = (over: Partial<FeedEventRow> & { id: string }): FeedEventRow =>
 
 describe('buildCalendarFeed', () => {
   it('event simple : UID {id}@kstage, DTEND start+1h, URL absolue', () => {
-    const ics = buildCalendarFeed({ events: [row({ id: 'e1' })], anniversaries: [], siteUrl: SITE })
+    const ics = buildCalendarFeed({
+      events: [row({ id: 'e1' })],
+      anniversaries: [],
+      siteUrl: SITE,
+      t,
+    })
     expect(ics).toContain('UID:e1@kstage')
     expect(ics).toContain('DTSTART:20260709T090000Z')
     expect(ics).toContain('DTEND:20260709T100000Z') // +1h, pas de end_at
@@ -47,6 +55,7 @@ describe('buildCalendarFeed', () => {
       events: [show('a', 'ATEEZ'), show('b', 'RIIZE'), show('c', 'izna')],
       anniversaries: [],
       siteUrl: SITE,
+      t,
     })
     // UID indépendant du représentant (stable si les follows changent).
     expect(ics).toContain('UID:mshow-music-bank-20260710T080000Z@kstage')
@@ -67,7 +76,7 @@ describe('buildCalendarFeed', () => {
       source_url: null,
       groups: { slug: 'aespa', name: 'aespa' },
     } as unknown as UpcomingEvent
-    const ics = buildCalendarFeed({ events: [], anniversaries: [anniv], siteUrl: SITE })
+    const ics = buildCalendarFeed({ events: [], anniversaries: [anniv], siteUrl: SITE, t })
     expect(ics).toContain('UID:anniv-bday-g1-Karina-2026@kstage')
     expect(ics).toContain('DTSTART;VALUE=DATE:20260712')
     expect(ics).toContain('DTEND;VALUE=DATE:20260713')
@@ -75,7 +84,7 @@ describe('buildCalendarFeed', () => {
   })
 
   it('feed vide : VCALENDAR valide', () => {
-    const ics = buildCalendarFeed({ events: [], anniversaries: [], siteUrl: SITE })
+    const ics = buildCalendarFeed({ events: [], anniversaries: [], siteUrl: SITE, t })
     expect(ics).toContain('BEGIN:VCALENDAR')
     expect(ics).not.toContain('BEGIN:VEVENT')
   })

@@ -9,6 +9,7 @@ import { SearchIcon, XIcon } from 'lucide-react'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { filterGroups, instantGroupHref, loadGroups, type InstantGroup } from './instant-groups'
+import { useT } from '#i18n'
 
 /**
  * Champ de recherche de la page /search. Les groupes répondent à chaque lettre,
@@ -18,6 +19,7 @@ import { filterGroups, instantGroupHref, loadGroups, type InstantGroup } from '.
  * saisie précédente, s'effacent devant les groupes ou s'estompent.
  */
 export function SearchInput() {
+  const t = useT()
   const router = useRouter()
   const searchParams = useSearchParams()
   const answered = searchParams.get('q') ?? ''
@@ -66,14 +68,14 @@ export function SearchInput() {
           type="search"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          placeholder="Groups, MVs, events…"
-          aria-label="Search"
+          placeholder={t('Groups, MVs, events…')}
+          aria-label={t('Search')}
           className="placeholder:text-faint w-full bg-transparent text-base outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"
         />
         {value && (
           <button
             type="button"
-            aria-label="Clear search"
+            aria-label={t('Clear search')}
             onClick={() => {
               setValue('')
               commit('')
@@ -88,7 +90,7 @@ export function SearchInput() {
 
       {matches.length > 0 && (
         <Panel>
-          <PanelHeader label="Groups" />
+          <PanelHeader label={t('Groups')} />
           <div className="divide-y">
             {matches.map((g) => (
               <Link
@@ -117,7 +119,7 @@ export function SearchInput() {
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-xs font-semibold">{g.name}</span>
                   <span className="text-muted-foreground block truncate text-[11px]">
-                    {g.isSolo ? 'Solo' : 'Group'}
+                    {g.isSolo ? t('Solo') : t('Group')}
                   </span>
                 </span>
               </Link>

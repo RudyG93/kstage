@@ -4,8 +4,9 @@ import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { parseRatingInput } from './rating-validation'
+import type { PlainMessage } from '@/lib/i18n/translate'
 
-export type RatingState = { error: string } | { ok: true; score: number } | null
+export type RatingState = { error: PlainMessage } | { ok: true; score: number } | null
 
 /**
  * Enregistre la note d'un user pour un MV (1-10). Upsert sur la contrainte

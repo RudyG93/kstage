@@ -9,6 +9,7 @@ import { CommentCompose } from './comment-compose'
 import { CommentThread } from './comment-thread'
 import { SortToggle } from './sort-toggle'
 import { countVisible, sortThreads, type CommentNode, type SortMode } from '@/lib/comments/tree'
+import { useT } from '#i18n'
 
 interface Props {
   // Cible : event (MV) OU épisode de music show (Lot N 2026-07-17).
@@ -36,6 +37,7 @@ export function CommentSection({
   initialSort,
   ratingsByUser = {},
 }: Props) {
+  const t = useT()
   const [sort, setSort] = useState<SortMode>(initialSort)
   // Le serveur livre les fils déjà triés selon initialSort → premier rendu
   // identique (pas de mismatch d'hydratation) ; on ne re-trie qu'au toggle.
@@ -52,7 +54,8 @@ export function CommentSection({
             « Discussion — 0 » juste au-dessus de « No comments yet » disait
             deux fois la même absence, sur 3 173 pages MV et 64 épisodes. */}
         <h2 id="comments-heading" className="label-data">
-          Discussion{count > 0 ? ` (${count})` : ''}
+          {t('Discussion')}
+          {count > 0 ? ` (${count})` : ''}
         </h2>
         {/* Trier deux commentaires n'a pas de sens : le contrôle n'apparaît
             qu'à partir du moment où il change quelque chose. */}
@@ -68,21 +71,21 @@ export function CommentSection({
           episodeId={episodeId}
           slug={slug}
           path={path}
-          placeholder="Share what you think about this release…"
+          placeholder={t('Share what you think about this release…')}
         />
       ) : (
         <p className="text-muted-foreground bg-card/40 rounded-lg border p-3 text-sm">
           <AuthLink href="/login" className="text-primary underline underline-offset-2">
-            Sign in
+            {t('Sign in')}
           </AuthLink>{' '}
-          to join the discussion.
+          {t('to join the discussion.')}
         </p>
       )}
 
       {tries.length === 0 ? (
         <EmptyState
-          title="No comments yet"
-          description="Be the first to share what you think about this release."
+          title={t('No comments yet')}
+          description={t('Be the first to share what you think about this release.')}
         />
       ) : (
         <div className="space-y-2.5">

@@ -1,6 +1,7 @@
 'use client'
 
 import { useRef, useState, type ClipboardEvent, type KeyboardEvent } from 'react'
+import { useT } from '#i18n'
 
 const boxClass =
   'h-12 w-10 rounded-lg border bg-background text-center tabular text-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-60'
@@ -21,6 +22,7 @@ export function OtpInput({
   disabled?: boolean
   invalid?: boolean
 }) {
+  const t = useT()
   const [digits, setDigits] = useState<string[]>(() => Array.from({ length }, () => ''))
   const refs = useRef<(HTMLInputElement | null)[]>([])
 
@@ -87,7 +89,7 @@ export function OtpInput({
           value={d}
           disabled={disabled}
           aria-invalid={invalid}
-          aria-label={`Digit ${i + 1}`}
+          aria-label={t('Digit {n}', { n: i + 1 })}
           onChange={(e) => handleChange(i, e.target.value)}
           onKeyDown={(e) => handleKeyDown(i, e)}
           onPaste={handlePaste}

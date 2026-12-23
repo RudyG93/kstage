@@ -20,6 +20,8 @@
 
 import { localDayKey } from '@/lib/events/date'
 import { withPushSrc } from './push-url'
+import type { Translate } from '@/lib/i18n/translate'
+import { translatorFor } from '@/lib/i18n/dictionaries'
 
 const DEFAULT_TIME_ZONE = 'Asia/Seoul'
 
@@ -129,13 +131,14 @@ export function coveredByComebackAlert(
   return resolveKind({ startAt: event.startAt }, now, timeZone) !== null
 }
 
-function buildPayload(event: ComebackEvent, kind: NotificationKind): ComebackPayload {
+function buildPayload(event: ComebackEvent, kind: NotificationKind, t: Translate): ComebackPayload {
   const label = event.groupName ? `${event.groupName} — ${event.title}` : event.title
   // Copy « Out now » : depuis le passage du cron APRÈS le scan du soir
   // (10:45 UTC = 19:45 KST), le push jour J part après le créneau de drop
   // 18:00 KST — « c'est sorti », plus « ça sort aujourd'hui ».
-  const title = kind === 'day_of' ? `🔥 Out now: ${label}` : `⏳ Tomorrow: ${label}`
-  const body = kind === 'day_of' ? 'Just dropped — go watch' : 'Dropping tomorrow'
+  const title =
+    kind === 'day_of' ? t('🔥 Out now: {label}', { label }) : t('⏳ Tomorrow: {label}', { label })
+  const body = kind === 'day_of' ? t('Just dropped — go watch') : t('Dropping tomorrow')
   return {
     title,
     body,
@@ -169,6 +172,8 @@ export function buildComebackNotifications(
   // event peut être day_of chez l'un et day_before chez l'autre — voulu ; la
   // dédup userId:eventId:kind garantit toujours ≤ 2 push par event par user.
   timeZones?: ReadonlyMap<string, string>,
+  // Langue par user (profiles.locale). Sans réglage : anglais.
+  locales?: ReadonlyMap<string, string>,
 ): ComebackMessage[] {
   // user → groupes suivis
   const groupsByUser = new Map<string, Set<string>>()
@@ -194,7 +199,7 @@ export function buildComebackNotifications(
       if (alreadySent.has(key)) continue
       messages.push({
         subscription,
-        payload: buildPayload(event, kind),
+        payload: buildPayload(event, kind, translatorFor(locales?.get(subscription.userId))),
         record: { userId: subscription.userId, eventId: event.id, kind },
       })
     }

@@ -15,6 +15,7 @@ import { EVENT_TYPE_LABELS } from '@/lib/events/labels'
 import { slugify } from '@/lib/events/slug'
 import type { UpcomingEvent } from '@/lib/events/queries'
 import { buildIcsCalendar, icsDateTimeUtc, type IcsEvent } from './build'
+import type { Translate } from '@/lib/i18n/translate'
 
 export type FeedEventRow = UpcomingEvent & {
   end_at?: string | null
@@ -37,7 +38,9 @@ export function buildCalendarFeed(input: {
   events: readonly FeedEventRow[]
   anniversaries: readonly UpcomingEvent[]
   siteUrl: string
+  t: Translate
 }): string {
+  const { t } = input
   const icsEvents: IcsEvent[] = []
 
   for (const e of groupMusicShowEpisodes(input.events)) {
@@ -55,7 +58,10 @@ export function buildCalendarFeed(input: {
       ? `mshow-${slugify(e.title)}-${icsDateTimeUtc(e.start_at)}@kstage`
       : `${e.id}@kstage`
     const summary = lineup
-      ? `${title} — ${lineupLabel(lineup.map((l) => l.groups?.name ?? '?'))}`
+      ? `${title} — ${lineupLabel(
+          lineup.map((l) => l.groups?.name ?? '?'),
+          t,
+        )}`
       : `${e.groups?.name ?? 'K-pop'} — ${title}`
     const startMs = new Date(e.start_at).getTime()
     icsEvents.push({
@@ -67,7 +73,7 @@ export function buildCalendarFeed(input: {
         kind: 'datetime',
         iso: row.end_at ?? new Date(startMs + HOUR_MS).toISOString(),
       },
-      description: `${EVENT_TYPE_LABELS[e.type] ?? e.type} · via KStage`,
+      description: t('{type} · via KStage', { type: t(EVENT_TYPE_LABELS[e.type]) }),
       url: absoluteUrl(lineup ? '/calendar' : eventHref(e), input.siteUrl),
       dtstampIso: row.created_at ?? e.start_at,
     })
@@ -84,12 +90,12 @@ export function buildCalendarFeed(input: {
       summary: `${a.groups?.name ?? ''} — ${a.title}`.replace(/^ — /, ''),
       start: { kind: 'date', day },
       end: { kind: 'date', day: addDays(day, 1) },
-      description: 'Birthday · via KStage',
+      description: t('{type} · via KStage', { type: t('Birthday') }),
       url: absoluteUrl(eventHref(a), input.siteUrl),
       dtstampIso: a.start_at,
     })
   }
 
   // Ordre d'entrée conservé (queries triées par start_at) → sortie déterministe.
-  return buildIcsCalendar(icsEvents, { calName: 'KStage — My groups' })
+  return buildIcsCalendar(icsEvents, { calName: `KStage — ${t('My groups')}` })
 }

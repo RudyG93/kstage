@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { submitFeedback, type FeedbackState } from '@/lib/feedback/actions'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 const BODY_MAX = 500
 
@@ -17,6 +18,7 @@ const BODY_MAX = 500
  * le groupe). Anti-spam côté serveur (auth requise, 2/24h, longueur + CHECK DB).
  */
 export function FeedbackDialog({ triggerClassName }: { triggerClassName?: string }) {
+  const t = useT()
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState<'bug' | 'idea' | 'data'>('idea')
   const [chars, setChars] = useState(0)
@@ -31,9 +33,9 @@ export function FeedbackDialog({ triggerClassName }: { triggerClassName?: string
       formRef.current?.reset()
       setChars(0)
       setOpen(false)
-      toast.success('Thanks for the feedback!')
+      toast.success(t('Thanks for the feedback!'))
     }
-  }, [state])
+  }, [state, t])
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -46,15 +48,15 @@ export function FeedbackDialog({ triggerClassName }: { triggerClassName?: string
         }
       >
         <MessageSquarePlus className="size-3.5" aria-hidden />
-        Feedback
+        {t('Feedback')}
       </button>
 
       <DialogContent>
-        <DialogTitle>Send feedback</DialogTitle>
+        <DialogTitle>{t('Send feedback')}</DialogTitle>
         <form ref={formRef} action={formAction} className="mt-3 space-y-3">
           <input type="hidden" name="page" value={pathname} />
           <input type="hidden" name="kind" value={kind} />
-          <div className="flex gap-1.5" role="radiogroup" aria-label="Feedback type">
+          <div className="flex gap-1.5" role="radiogroup" aria-label={t('Feedback type')}>
             {(['idea', 'bug', 'data'] as const).map((k) => (
               <button
                 key={k}
@@ -69,7 +71,11 @@ export function FeedbackDialog({ triggerClassName }: { triggerClassName?: string
                     : 'bg-secondary text-muted-foreground hover:text-foreground',
                 )}
               >
-                {k === 'idea' ? '💡 Idea' : k === 'bug' ? '🐛 Bug' : '📊 Data'}
+                {k === 'idea'
+                  ? `💡 ${t('Idea')}`
+                  : k === 'bug'
+                    ? `🐛 ${t('Bug')}`
+                    : `📊 ${t('Data')}`}
               </button>
             ))}
           </div>
@@ -81,10 +87,10 @@ export function FeedbackDialog({ triggerClassName }: { triggerClassName?: string
             onChange={(e) => setChars(e.target.value.length)}
             placeholder={
               kind === 'bug'
-                ? 'What went wrong? Where, and what did you expect?'
+                ? t('What went wrong? Where, and what did you expect?')
                 : kind === 'data'
-                  ? 'Missing or wrong group, event, MV? Paste a link and tell us what’s off.'
-                  : 'What would make KStage better for you?'
+                  ? t('Missing or wrong group, event, MV? Paste a link and tell us what’s off.')
+                  : t('What would make KStage better for you?')
             }
             className="bg-secondary focus-visible:ring-primary/50 w-full resize-y rounded-lg border px-3 py-2 text-base outline-none focus-visible:ring-2 md:text-sm"
           />
@@ -103,12 +109,12 @@ export function FeedbackDialog({ triggerClassName }: { triggerClassName?: string
               disabled={pending || chars < 10 || chars > BODY_MAX}
               className="label-data-inline bg-primary text-primary-foreground focus-visible:ring-ring/50 rounded-sm px-3.5 py-2 text-[11px] outline-none focus-visible:ring-2 disabled:opacity-50"
             >
-              {pending ? 'Sending…' : 'Send'}
+              {pending ? t('Sending…') : t('Send')}
             </button>
           </div>
           {state && 'error' in state && (
             <p className="text-destructive text-xs" role="alert">
-              {state.error}
+              {t(state.error)}
             </p>
           )}
         </form>

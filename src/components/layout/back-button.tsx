@@ -4,6 +4,7 @@ import type { Route } from 'next'
 import { useRouter } from 'next/navigation'
 import { ArrowLeftIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 // Bouton rond flottant (player MV, bannière groupe §7.6-7.7) : bg page/55 + blur.
 // `fallbackHref` (round 2026-07-18) : page ouverte dans un NOUVEL onglet →
@@ -17,6 +18,7 @@ export function BackButton({
   className?: string
   fallbackHref?: Route
 }) {
+  const t = useT()
   const router = useRouter()
   return (
     <button
@@ -25,7 +27,7 @@ export function BackButton({
         if (window.history.length <= 1) router.push(fallbackHref)
         else router.back()
       }}
-      aria-label="Back"
+      aria-label={t('Back')}
       className={cn(
         'bg-page/70 text-foreground hover:bg-page/85 focus-visible:ring-ring/50 flex size-8 items-center justify-center rounded-full transition-colors outline-none focus-visible:ring-2',
         className,

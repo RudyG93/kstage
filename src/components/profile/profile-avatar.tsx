@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Avatar } from '@/components/avatar'
 import { AvatarCropper } from '@/components/account/avatar-cropper'
 import { updateAvatar } from '@/lib/profiles/actions'
+import { useT } from '#i18n'
 
 // PP du profil (owner) : cliquable → modale de recadrage, upload optimiste.
 export function ProfileAvatar({
@@ -17,6 +18,7 @@ export function ProfileAvatar({
   username: string | null
   avatarUrl: string | null
 }) {
+  const t = useT()
   const router = useRouter()
   const [current, setCurrent] = useState(avatarUrl)
   const [pending, start] = useTransition()
@@ -32,7 +34,7 @@ export function ProfileAvatar({
       URL.revokeObjectURL(localUrl)
       if ('error' in res) {
         setCurrent(previous)
-        toast.error(res.error)
+        toast.error(t(res.error))
         return
       }
       setCurrent(res.avatarUrl)
@@ -52,7 +54,7 @@ export function ProfileAvatar({
         size={64}
       />
       <span className="absolute inset-0 flex items-center justify-center rounded-full text-xs font-medium text-white opacity-0 transition group-hover:bg-black/40 group-hover:opacity-100">
-        {pending ? 'Saving…' : 'Change'}
+        {pending ? t('Saving…') : t('Change')}
       </span>
     </AvatarCropper>
   )

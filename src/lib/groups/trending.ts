@@ -1,4 +1,5 @@
 import { formatDDay, relativeTime } from '@/lib/events/date'
+import type { Translate } from '@/lib/i18n/translate'
 
 // Trending /groups (refonte 2026-07-11) : signal DU MOMENT, plus les follows
 // cumulés (reproche Rudy — « trending c'est le groupe qui buzz, pas le plus
@@ -36,6 +37,7 @@ export function trendingScore(
 export function trendingReason(
   next: TrendingSignal | undefined,
   recent: TrendingSignal | undefined,
+  t: Translate,
   nowMs: number = Date.now(),
   timeZone = 'Asia/Seoul',
 ): string {
@@ -43,12 +45,14 @@ export function trendingReason(
     // Threader nowMs jusqu'à formatDDay (bug R7) : sans lui il retombait sur
     // l'heure réelle → « D+1 » sur un event futur quand l'horloge serveur
     // dépassait minuit KST (label incohérent avec le score, et test flaky).
-    const dday = formatDDay(next.start_at, timeZone, new Date(nowMs).toISOString())
-    return next.type === 'music_show' ? `Music show · ${dday}` : `Comeback · ${dday}`
+    const dday = formatDDay(next.start_at, timeZone, t, new Date(nowMs).toISOString())
+    return next.type === 'music_show'
+      ? t('Music show · {dday}', { dday })
+      : t('Comeback · {dday}', { dday })
   }
   if (recent) {
-    const label = recent.type === 'mv' ? 'MV out' : 'Release'
-    return `${label} · ${relativeTime(recent.start_at, nowMs)}`
+    const when = relativeTime(recent.start_at, t, nowMs)
+    return recent.type === 'mv' ? t('MV out · {when}', { when }) : t('Release · {when}', { when })
   }
   return ''
 }
@@ -59,6 +63,7 @@ export function pickTrending<T extends { id: string; name: string }>(
   nextEvents: ReadonlyMap<string, TrendingSignal>,
   recentReleases: ReadonlyMap<string, TrendingSignal>,
   followsOf: (id: string) => number,
+  t: Translate,
   limit = 5,
   nowMs: number = Date.now(),
   timeZone = 'Asia/Seoul',
@@ -75,6 +80,12 @@ export function pickTrending<T extends { id: string; name: string }>(
     .slice(0, limit)
     .map((item) => ({
       item,
-      reason: trendingReason(nextEvents.get(item.id), recentReleases.get(item.id), nowMs, timeZone),
+      reason: trendingReason(
+        nextEvents.get(item.id),
+        recentReleases.get(item.id),
+        t,
+        nowMs,
+        timeZone,
+      ),
     }))
 }

@@ -1,3 +1,5 @@
+import type { PlainMessage } from '@/lib/i18n/translate'
+
 /**
  * Statut d'activité d'un artiste, dérivé de sa DERNIÈRE SORTIE (2026-08-21).
  *
@@ -47,10 +49,8 @@ export const ACTIVITY_RANK: Record<ActivityStatus, number> = {
 }
 
 /** Libellé affiché sur une tuile — `null` pour les actifs (pas de bruit visuel). */
-export function activityLabel(status: ActivityStatus): string | null {
-  // Anglais comme tout le reste de l'UI publique — « En pause »/« Inactif »
-  // étaient les deux seuls libellés français rendus aux visiteurs (56 tuiles).
-  // « On hiatus » est le terme du fandom, pas la traduction littérale.
+export function activityLabel(status: ActivityStatus): PlainMessage | null {
+  // « On hiatus » est le terme du fandom.
   if (status === 'paused') return 'On hiatus'
   if (status === 'dormant') return 'Inactive'
   return null

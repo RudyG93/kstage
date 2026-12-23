@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 import type { MvEvent } from '@/lib/events/queries'
 import type { EventRating } from '@/lib/events/community'
 import { loadMoreDrops } from '@/lib/events/drops-actions'
+import { useT } from '#i18n'
 
 // Grille Latest drops CONTRÔLÉE (R5) : les pills All|Following et new|top
 // étaient des <Link> ?feed=&sort= → chaque clic re-rendait la page côté
@@ -32,6 +33,7 @@ export function DropsGrid({
   initialCursor: string | null
   timeZone: string
 }) {
+  const t = useT()
   const [feed, setFeed] = useState(initialFeed)
   const [sort, setSort] = useState(initialSort)
   // Pages chargées à la demande : la grille servait 30 clips sur 3 173 sans
@@ -93,12 +95,12 @@ export function DropsGrid({
     <section className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-1">
-          <h2 className="label-data">Latest drops</h2>
+          <h2 className="label-data">{t('Latest drops')}</h2>
           {hasFollows && (
             <div
               className="ml-2 flex items-center gap-1"
               role="radiogroup"
-              aria-label="Feed filter"
+              aria-label={t('Feed filter')}
             >
               {(['all', 'following'] as const).map((f) => (
                 <button
@@ -109,7 +111,7 @@ export function DropsGrid({
                   onClick={() => setFeed(f)}
                   className={pill(feed === f)}
                 >
-                  {f === 'all' ? 'All' : 'Following'}
+                  {f === 'all' ? t('All') : t('Following')}
                 </button>
               ))}
             </div>
@@ -118,10 +120,10 @@ export function DropsGrid({
         <div
           className="flex items-center gap-1"
           role="radiogroup"
-          aria-label="Sort drops"
+          aria-label={t('Sort drops')}
           hidden={!canSortByTop}
         >
-          <span className="label-data-inline text-faint text-[11px]">Sort:</span>
+          <span className="label-data-inline text-faint text-[11px]">{t('Sort:')}</span>
           {(['new', 'top'] as const).map((s) => (
             <button
               key={s}
@@ -131,7 +133,7 @@ export function DropsGrid({
               onClick={() => setSort(s)}
               className={pill(sort === s)}
             >
-              {s}
+              {s === 'new' ? t('Newest') : t('Top')}
             </button>
           ))}
         </div>
@@ -139,8 +141,8 @@ export function DropsGrid({
       {grid.length === 0 ? (
         <p className="text-muted-foreground text-sm">
           {feed === 'following'
-            ? 'No music videos from your groups yet.'
-            : 'No music videos tracked yet.'}
+            ? t('No music videos from your groups yet.')
+            : t('No music videos tracked yet.')}
         </p>
       ) : (
         <ul className="grid grid-cols-2 gap-[9px] sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
@@ -161,7 +163,7 @@ export function DropsGrid({
             disabled={loading}
             className="border-border hover:bg-hover focus-visible:ring-ring/50 w-full cursor-pointer rounded-lg border py-2.5 text-xs font-semibold transition-colors outline-none focus-visible:ring-2 disabled:opacity-60"
           >
-            {loading ? 'Loading…' : 'Load more'}
+            {loading ? t('Loading…') : t('Load more')}
           </button>
         </div>
       )}

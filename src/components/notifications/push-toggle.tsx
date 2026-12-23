@@ -5,8 +5,10 @@ import { BellIcon, BellOffIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { subscribeToPush, unsubscribeFromPush } from '@/lib/notifications/subscribe'
 import { usePushState } from '@/lib/notifications/use-push-state'
+import { useT } from '#i18n'
 
 export function PushToggle() {
+  const t = useT()
   // État réconcilié navigateur ↔ base : un abonnement navigateur sans ligne
   // en base ne reçoit rien, et le bouton affichait quand même « Disable ».
   const { supported, enabled, denied, setEnabled, setDenied } = usePushState()
@@ -47,9 +49,9 @@ export function PushToggle() {
           {/* « Push notifications », pas « Daily » : le système couvre digest
               quotidien + hebdo + alertes comeback — le copy sous-vendait le
               hook de rétention au moment de l'opt-in (audit 2026-07-10). */}
-          <p className="text-sm font-medium">Push notifications</p>
+          <p className="text-sm font-medium">{t('Push notifications')}</p>
           <p className="text-muted-foreground text-sm">
-            Daily & weekly digests of your upcoming events, plus comeback alerts.
+            {t('Daily & weekly digests of your upcoming events, plus comeback alerts.')}
           </p>
         </div>
         {supported ? (
@@ -62,10 +64,10 @@ export function PushToggle() {
             aria-pressed={enabled}
           >
             {enabled ? <BellOffIcon aria-hidden /> : <BellIcon aria-hidden />}
-            {enabled ? 'Disable' : 'Enable'}
+            {enabled ? t('Disable') : t('Enable')}
           </Button>
         ) : (
-          <span className="text-muted-foreground text-sm">Not supported</span>
+          <span className="text-muted-foreground text-sm">{t('Not supported')}</span>
         )}
       </div>
       {/* role=alert : ces retours arrivent après une action async sans
@@ -73,13 +75,14 @@ export function PushToggle() {
           jamais l'échec (WCAG 4.1.3). */}
       {denied && !enabled && (
         <p role="alert" className="text-muted-foreground mt-3 text-xs">
-          Notifications are blocked in your browser settings. Re-enable them for this site to turn
-          on push reminders.
+          {t(
+            'Notifications are blocked in your browser settings. Re-enable them for this site to turn on push reminders.',
+          )}
         </p>
       )}
       {failed && (
         <p role="alert" className="text-destructive mt-3 text-xs">
-          Couldn&apos;t update notifications. Please try again.
+          {t('Couldn’t update notifications. Please try again.')}
         </p>
       )}
     </div>

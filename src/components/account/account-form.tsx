@@ -8,6 +8,8 @@ import { AvatarCropper } from './avatar-cropper'
 import { updateProfile, updateAvatar, type ProfileState } from '@/lib/profiles/actions'
 import { USERNAME_MIN, USERNAME_MAX } from '@/lib/profiles/validation'
 import { FormError, inputClass } from '@/components/ui/form'
+import { useT } from '#i18n'
+import type { PlainMessage } from '@/lib/i18n/translate'
 
 // Liste IANA complète (le <select> natif est searchable au clavier).
 const TIME_ZONES = Intl.supportedValuesOf('timeZone')
@@ -23,13 +25,14 @@ export function AccountForm({
   avatarUrl: string | null
   timezone: string
 }) {
+  const t = useT()
   const router = useRouter()
   const [state, formAction, pending] = useActionState<ProfileState, FormData>(updateProfile, null)
   const usernameError = state !== null && 'error' in state ? state.error : null
   const ok = state !== null && 'ok' in state
 
   const [currentAvatar, setCurrentAvatar] = useState<string | null>(avatarUrl)
-  const [avatarError, setAvatarError] = useState<string | null>(null)
+  const [avatarError, setAvatarError] = useState<PlainMessage | null>(null)
   const [avatarPending, startAvatar] = useTransition()
 
   function handleCropped(blob: Blob) {
@@ -63,20 +66,20 @@ export function AccountForm({
           size={64}
         />
         <div className="space-y-1.5">
-          <p className="text-sm font-medium">Avatar</p>
+          <p className="text-sm font-medium">{t('Avatar')}</p>
           <AvatarCropper onCropped={handleCropped} />
           <p className="text-muted-foreground text-xs">
-            {avatarPending ? 'Saving…' : 'PNG, JPEG or WebP, up to 2 MB · saved instantly.'}
+            {avatarPending ? t('Saving…') : t('PNG, JPEG or WebP, up to 2 MB · saved instantly.')}
           </p>
         </div>
       </div>
 
-      {avatarError && <FormError>{avatarError}</FormError>}
+      {avatarError && <FormError>{t(avatarError)}</FormError>}
 
       <form action={formAction} className="border-border space-y-5 border-t pt-6">
         <div className="space-y-1.5">
           <label htmlFor="username" className="text-sm font-medium">
-            Username
+            {t('Username')}
           </label>
           <input
             id="username"
@@ -91,13 +94,16 @@ export function AccountForm({
             className={inputClass}
           />
           <p className="text-muted-foreground text-xs">
-            {USERNAME_MIN}–{USERNAME_MAX} characters · letters, numbers and underscores.
+            {t('{min}–{max} characters · letters, numbers and underscores.', {
+              min: USERNAME_MIN,
+              max: USERNAME_MAX,
+            })}
           </p>
         </div>
 
         <div className="space-y-1.5">
           <label htmlFor="timezone" className="text-sm font-medium">
-            Timezone
+            {t('Timezone')}
           </label>
           <select id="timezone" name="timezone" defaultValue={timezone} className={inputClass}>
             {TIME_ZONES.map((tz) => (
@@ -107,13 +113,13 @@ export function AccountForm({
             ))}
           </select>
           <p className="text-muted-foreground text-xs">
-            Times, D-days and your calendar are shown in this timezone.
+            {t('Times, D-days and your calendar are shown in this timezone.')}
           </p>
         </div>
 
         <div className="space-y-1.5">
           <label htmlFor="email" className="text-sm font-medium">
-            Email
+            {t('Email')}
           </label>
           <input
             id="email"
@@ -124,15 +130,15 @@ export function AccountForm({
           />
         </div>
 
-        {usernameError && <FormError>{usernameError}</FormError>}
+        {usernameError && <FormError>{t(usernameError)}</FormError>}
         {ok && (
           <p role="status" className="text-teal text-sm">
-            Changes saved.
+            {t('Changes saved.')}
           </p>
         )}
 
         <Button type="submit" disabled={pending} className="w-full">
-          {pending ? 'Saving…' : 'Save changes'}
+          {pending ? t('Saving…') : t('Save changes')}
         </Button>
       </form>
     </div>

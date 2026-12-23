@@ -10,10 +10,15 @@ import { getNotificationPrefs } from '@/lib/notifications/queries'
 import { getProfile } from '@/lib/profiles/queries'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { SITE_URL } from '@/lib/site'
+import { getT } from '@/lib/i18n/server'
 
-export const metadata = { title: 'Account settings' }
+export async function generateMetadata() {
+  const t = await getT()
+  return { title: t('Account settings') }
+}
 
 export default async function AccountPage() {
+  const t = await getT()
   const supabase = await createClient()
   const {
     data: { user },
@@ -35,9 +40,11 @@ export default async function AccountPage() {
     <div className="mx-auto w-full max-w-2xl px-4 py-6">
       <div className="space-y-6">
         <div className="space-y-1">
-          <h1 className="font-heading text-2xl font-bold tracking-tight">Account settings</h1>
+          <h1 className="font-heading text-2xl font-bold tracking-tight">
+            {t('Account settings')}
+          </h1>
           <p className="text-muted-foreground text-sm">
-            Your username and avatar appear on your profile page.
+            {t('Your username and avatar appear on your profile page.')}
           </p>
         </div>
         <AccountForm
@@ -48,7 +55,9 @@ export default async function AccountPage() {
         />
 
         <section id="notifications" className="scroll-mt-20 space-y-3">
-          <h2 className="font-heading text-lg font-semibold tracking-tight">Notifications</h2>
+          <h2 className="font-heading text-lg font-semibold tracking-tight">
+            {t('Notifications')}
+          </h2>
           <InstallPrompt />
           <PushToggle />
           <NotificationPrefs initial={notificationPrefs} />

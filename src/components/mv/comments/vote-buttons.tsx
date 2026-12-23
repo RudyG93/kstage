@@ -4,6 +4,7 @@ import { useOptimistic, useState, useTransition } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { voteComment } from '@/lib/comments/actions'
+import { useT } from '#i18n'
 
 interface Props {
   commentId: string
@@ -33,6 +34,7 @@ export function VoteButtons({
   isAuthed,
   isOwn = false,
 }: Props) {
+  const t = useT()
   const [, startTransition] = useTransition()
   const [opt, setOpt] = useOptimistic<OptimisticState, -1 | 1>(
     { score: initialScore, userVote: initialUserVote },
@@ -69,7 +71,10 @@ export function VoteButtons({
   // — proposer une action que la base refuse ne rend service a personne.
   if (isOwn) {
     return (
-      <span className="text-muted-foreground tabular text-xs" aria-label={`Score ${opt.score}`}>
+      <span
+        className="text-muted-foreground tabular text-xs"
+        aria-label={t('Score {n}', { n: opt.score })}
+      >
         {opt.score}
       </span>
     )
@@ -78,14 +83,14 @@ export function VoteButtons({
   return (
     <div
       className="text-muted-foreground flex items-center gap-0.5 text-xs"
-      aria-label={`Score ${opt.score}`}
+      aria-label={t('Score {n}', { n: opt.score })}
     >
       <button
         type="button"
         onClick={() => submit(1)}
         disabled={!isAuthed}
         aria-pressed={opt.userVote === 1}
-        aria-label="Upvote"
+        aria-label={t('Upvote')}
         className={cn(
           'focus-visible:ring-primary/50 flex min-h-6 min-w-6 items-center justify-center rounded outline-none focus-visible:ring-2',
           opt.userVote === 1 ? 'text-teal' : 'hover:text-foreground',
@@ -110,7 +115,7 @@ export function VoteButtons({
         onClick={() => submit(-1)}
         disabled={!isAuthed}
         aria-pressed={opt.userVote === -1}
-        aria-label="Downvote"
+        aria-label={t('Downvote')}
         className={cn(
           'focus-visible:ring-primary/50 flex min-h-6 min-w-6 items-center justify-center rounded outline-none focus-visible:ring-2',
           opt.userVote === -1 ? 'text-destructive' : 'hover:text-foreground',

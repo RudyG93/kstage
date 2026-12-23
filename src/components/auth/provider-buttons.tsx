@@ -3,6 +3,7 @@ import { SiDiscord, SiGoogle, SiX } from '@icons-pack/react-simple-icons'
 import { buttonVariants } from '@/components/ui/button'
 import { getEnabledProviders, type OAuthProviderId } from '@/lib/auth/providers'
 import { cn } from '@/lib/utils'
+import { getT } from '@/lib/i18n/server'
 
 const ICONS: Record<OAuthProviderId, ComponentType<{ className?: string }>> = {
   google: SiGoogle,
@@ -12,6 +13,7 @@ const ICONS: Record<OAuthProviderId, ComponentType<{ className?: string }>> = {
 
 /** Boutons « Continue with … » — rien si aucun service n'est activé. */
 export async function ProviderButtons({ next = null }: { next?: string | null }) {
+  const t = await getT()
   const providers = await getEnabledProviders()
   if (providers.length === 0) return null
   const query = next ? `?next=${encodeURIComponent(next)}` : ''
@@ -31,14 +33,14 @@ export async function ProviderButtons({ next = null }: { next?: string | null })
               className={cn(buttonVariants({ variant: 'outline' }), 'h-10 w-full gap-2')}
             >
               <Icon className="size-4" aria-hidden />
-              Continue with {label}
+              {t('Continue with {service}', { service: label })}
             </a>
           )
         })}
       </div>
       <div className="text-muted-foreground flex items-center gap-3 text-xs">
         <span className="bg-border h-px flex-1" aria-hidden />
-        or with email
+        {t('or with email')}
         <span className="bg-border h-px flex-1" aria-hidden />
       </div>
     </div>

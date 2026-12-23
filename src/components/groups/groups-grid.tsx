@@ -6,6 +6,7 @@ import type { Route } from 'next'
 import { GroupCard, type GroupCardData, type NextEventInfo } from '@/components/groups/group-card'
 import type { ActivityStatus } from '@/lib/groups/activity'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 export type GroupGridItem = {
   group: GroupCardData
@@ -41,6 +42,7 @@ export function GroupsGrid({
   /** N premières tuiles au-dessus de la fold → images priority (LCP). */
   priorityCount?: number
 }) {
+  const t = useT()
   const [q, setQ] = useState('')
   const deferredQ = useDeferredValue(q)
   const [visible, setVisible] = useState(INITIAL_WINDOW)
@@ -83,14 +85,16 @@ export function GroupsGrid({
           type="search"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          placeholder="Search groups…"
-          aria-label="Search groups"
+          placeholder={t('Search groups…')}
+          aria-label={t('Search groups')}
           className="border-input bg-background focus-visible:ring-ring/50 h-10 w-full rounded-lg border pr-3 pl-9 text-sm outline-none focus-visible:ring-2"
         />
       </div>
 
       {filtered.length === 0 ? (
-        <p className="text-muted-foreground py-12 text-center text-sm">No group matches “{q}”.</p>
+        <p className="text-muted-foreground py-12 text-center text-sm">
+          {t('No group matches “{query}”.', { query: q })}
+        </p>
       ) : (
         <div className="grid grid-cols-2 gap-[9px] md:grid-cols-3">
           {windowed.map((it, i) => (

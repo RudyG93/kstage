@@ -12,6 +12,8 @@ import { eventHref } from '@/lib/events/href'
 import { relativeTime, shortDate } from '@/lib/events/date'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { CommentsRealtime } from '@/components/home/comments-realtime'
+import { getT } from '@/lib/i18n/server'
+import { useT } from '#i18n'
 
 // Blocs communauté/perso des rails contextuels (Lot 6 peaufinage 2026-08-20).
 
@@ -21,6 +23,7 @@ const DISCUSSIONS_MIN = 3
 const TOP_RATED_MIN = 3
 
 function DiscussionLine({ row }: { row: CommentedEvent }) {
+  const t = useT()
   const count = row.commentCount
   return (
     <li>
@@ -50,7 +53,7 @@ function DiscussionLine({ row }: { row: CommentedEvent }) {
             {displaySongTitle(row.title, row.groups?.name)}
           </p>
           <p className="text-muted-foreground text-xs">
-            {count} comment{count === 1 ? '' : 's'} · {relativeTime(row.lastCommentAt)}
+            {t.count(count, '{n} comment', '{n} comments')} · {relativeTime(row.lastCommentAt, t)}
           </p>
         </div>
       </Link>
@@ -74,6 +77,7 @@ function DiscussionLine({ row }: { row: CommentedEvent }) {
  * préservée — le bloc peut apparaître sans rechargement quand le 3ᵉ arrive.
  */
 export async function DiscussionsBlock() {
+  const t = await getT()
   const discussions = await getRecentlyCommentedEvents(12)
   return (
     <>
@@ -81,7 +85,7 @@ export async function DiscussionsBlock() {
       {discussions.length >= DISCUSSIONS_MIN && (
         <section className="bg-card rounded-lg border p-4">
           <div className="mb-3">
-            <span className="label-data">Recent discussions</span>
+            <span className="label-data">{t('Recent discussions')}</span>
           </div>
           <ul className="space-y-1">
             {discussions.map((row) => (
@@ -98,6 +102,7 @@ export async function DiscussionsBlock() {
     nulle part ; le chart complet vit au centre de /mvs, jamais dupliqué ici
     en entier : top 5 + lien). */
 export async function TopRatedBlock() {
+  const t = await getT()
   const periods = await getTopRatedByPeriods(5)
   const monthly = periods.month.length >= TOP_RATED_MIN
   const items = monthly ? periods.month : periods.alltime
@@ -105,7 +110,7 @@ export async function TopRatedBlock() {
   return (
     <section className="bg-card rounded-lg border p-4">
       <div className="mb-3">
-        <span className="label-data">{monthly ? 'Top rated this month' : 'Top rated'}</span>
+        <span className="label-data">{monthly ? t('Top rated this month') : t('Top rated')}</span>
       </div>
       <ol className="space-y-1">
         {items.map((item, i) => (
@@ -154,7 +159,7 @@ export async function TopRatedBlock() {
         href="/mvs"
         className="text-primary mt-3 inline-block text-xs underline-offset-2 hover:underline"
       >
-        Full chart →
+        {t('Full chart →')}
       </Link>
     </section>
   )
@@ -168,6 +173,7 @@ const BIRTHDAYS_MAX = 5
  * semaine en moyenne sur tout le roster, d'où le plafond.
  */
 export async function BirthdaysBlock() {
+  const t = await getT()
   const [followedIds, timeZone] = await Promise.all([getFollowedGroupIds(), getViewerTimeZone()])
   const annivs = (await getUpcomingAnniversariesAll(7, timeZone))
     .filter((a) => !followedIds.has(a.group_id))
@@ -176,7 +182,7 @@ export async function BirthdaysBlock() {
   return (
     <section className="bg-card rounded-lg border p-4">
       <div className="mb-3">
-        <span className="label-data">Birthdays this week</span>
+        <span className="label-data">{t('Birthdays this week')}</span>
       </div>
       <ul className="space-y-1">
         {annivs.map((a) => (
@@ -193,7 +199,7 @@ export async function BirthdaysBlock() {
                 </span>
               </span>
               <span className="tabular text-muted-foreground shrink-0 text-[11px]">
-                {shortDate(a.start_at)}
+                {shortDate(a.start_at, t.locale)}
               </span>
             </Link>
           </li>

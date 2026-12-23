@@ -15,6 +15,8 @@ import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { monthYear, relativeTime } from '@/lib/events/date'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { groupHref } from '@/lib/events/href'
+import { getT } from '@/lib/i18n/server'
+import { useT } from '#i18n'
 
 // Blocs découverte des rails contextuels (Lot 6 peaufinage 2026-08-20).
 
@@ -22,12 +24,13 @@ import { groupHref } from '@/lib/events/href'
     la couverture qui grandit (les solos passent par le redirect /groups→
     /artists déjà en place). */
 export async function NewGroupsBlock() {
+  const t = await getT()
   const newest = await getNewestGroupsCached(6)
   if (newest.length === 0) return null
   return (
     <section className="bg-card rounded-lg border p-4">
       <div className="mb-3">
-        <span className="label-data">New on KStage</span>
+        <span className="label-data">{t('New on KStage')}</span>
       </div>
       <ul className="space-y-1">
         {newest.map((g) => (
@@ -57,7 +60,8 @@ export async function NewGroupsBlock() {
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-semibold">{g.name}</span>
                 <span className="text-muted-foreground block truncate text-[11px]">
-                  {g.is_solo ? 'Soloist' : 'Group'} · added {relativeTime(g.created_at)}
+                  {g.is_solo ? t('Soloist') : t('Group')} ·{' '}
+                  {t('added {when}', { when: relativeTime(g.created_at, t) })}
                 </span>
               </span>
             </Link>
@@ -81,12 +85,13 @@ export async function NewGroupsBlock() {
  * (/calendar, /show/[show]/[day]) : le rail ne doit pas redire le centre.
  */
 export async function PromotingNowBlock() {
+  const t = await getT()
   const groups = await getPromotingGroupsCached(6)
   if (groups.length === 0) return null
   return (
     <section className="bg-card rounded-lg border p-4">
       <div className="mb-3">
-        <span className="label-data">On music shows · 30 days</span>
+        <span className="label-data">{t('On music shows · 30 days')}</span>
       </div>
       <ul className="space-y-1">
         {groups.map((g) => (
@@ -115,7 +120,7 @@ export async function PromotingNowBlock() {
               )}
               <span className="min-w-0 flex-1 truncate text-xs font-semibold">{g.name}</span>
               <span className="tabular text-muted-foreground shrink-0 text-[11px]">
-                {g.stages} stage{g.stages === 1 ? '' : 's'}
+                {t.count(g.stages, '{n} stage', '{n} stages')}
               </span>
             </Link>
           </li>
@@ -129,6 +134,7 @@ export async function PromotingNowBlock() {
     rail des pages détail groupe/artiste. `excludeSlug` écarte l'artiste de
     la page courante (règle : jamais de lien vers soi-même). */
 export async function SpotlightBlock({ excludeSlug }: { excludeSlug?: string }) {
+  const t = await getT()
   const [groups, followedIds, followCounts, nextEvents, recentReleases, timeZone] =
     await Promise.all([
       getGroupsCached(),
@@ -141,7 +147,7 @@ export async function SpotlightBlock({ excludeSlug }: { excludeSlug?: string }) 
   const pool = excludeSlug ? groups.filter((g) => g.slug !== excludeSlug) : groups
   const popOf = (id: string) => followCounts.get(id) ?? 0
   // nowMs = undefined → défaut Date.now() DANS la lib (purity lint RSC).
-  const trending = pickTrending(pool, nextEvents, recentReleases, popOf, 5, undefined, timeZone)
+  const trending = pickTrending(pool, nextEvents, recentReleases, popOf, t, 5, undefined, timeZone)
   if (trending.length === 0) return null
   const entries: TrendingEntry[] = trending.map(({ item, reason }) => ({
     group: item,
@@ -152,6 +158,7 @@ export async function SpotlightBlock({ excludeSlug }: { excludeSlug?: string }) 
 }
 
 function CohortLine({ g }: { g: CohortGroup }) {
+  const { locale } = useT()
   return (
     <li>
       <Link
@@ -178,7 +185,7 @@ function CohortLine({ g }: { g: CohortGroup }) {
         )}
         <span className="min-w-0 flex-1 truncate text-xs font-semibold">{g.name}</span>
         <span className="tabular text-muted-foreground shrink-0 text-[11px]">
-          {monthYear(g.debut_date)}
+          {monthYear(g.debut_date, locale)}
         </span>
       </Link>
     </li>
@@ -203,11 +210,14 @@ export async function DebutClassBlock({
   if (!debutDate || !excludeId) return null
   const cohort = await getDebutClassCached(debutDate, excludeId, 6)
   if (!cohort) return null
+  const t = await getT()
   return (
     <section className="bg-card rounded-lg border p-4">
       <div className="mb-3">
         <span className="label-data">
-          {cohort.exactYear ? `Debut class of ${cohort.year}` : `Debuted around ${cohort.year}`}
+          {cohort.exactYear
+            ? t('Debut class of {year}', { year: cohort.year })
+            : t('Debuted around {year}', { year: cohort.year })}
         </span>
       </div>
       <ul className="space-y-1">
@@ -227,12 +237,13 @@ export async function DebutClassBlock({
  * KStage » (ajouts au roster) — les deux se ressembleraient de trop près.
  */
 export async function RookiesBlock() {
+  const t = await getT()
   const rookies = await getRookiesCached(6)
   if (rookies.length === 0) return null
   return (
     <section className="bg-card rounded-lg border p-4">
       <div className="mb-3">
-        <span className="label-data">Rookies · debuted this year</span>
+        <span className="label-data">{t('Rookies · debuted this year')}</span>
       </div>
       <ul className="space-y-1">
         {rookies.map((g) => (
@@ -243,7 +254,7 @@ export async function RookiesBlock() {
         href="/groups"
         className="text-primary mt-3 inline-block text-xs underline-offset-2 hover:underline"
       >
-        All groups →
+        {t('All groups →')}
       </Link>
     </section>
   )

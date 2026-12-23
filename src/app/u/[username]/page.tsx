@@ -29,6 +29,7 @@ import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { displaySongTitle } from '@/lib/events/title'
 import { isAdmin } from '@/lib/auth/admin'
 import { getPendingSuggestionsCount } from '@/lib/suggestions/queries'
+import { getT } from '@/lib/i18n/server'
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v)
 
@@ -56,6 +57,7 @@ async function HeaderAvatar({ profile }: { profile: Profile }) {
 /** Actions owner du header (Admin, cloche push, réglages) — dépendent du
  * viewer, streamées dans leur slot (fallback null, Lot G). */
 async function OwnerActions({ profile }: { profile: Profile }) {
+  const t = await getT()
   const { user } = await getViewer()
   if (user?.id !== profile.id) return null
   const admin = isAdmin(user.email)
@@ -70,7 +72,7 @@ async function OwnerActions({ profile }: { profile: Profile }) {
       <PushBell />
       <Link
         href="/account"
-        aria-label="Account settings"
+        aria-label={t('Account settings')}
         className="text-muted-foreground hover:text-foreground hover:bg-hover focus-visible:ring-ring/50 inline-flex size-9 items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-2"
       >
         <Settings className="size-5" aria-hidden />
@@ -92,6 +94,7 @@ function ProfileBodySkeleton() {
 /** Corps du profil (stats, pickers, notes, liked MVs, followed groups) —
  * streamé après le header (Lot G). */
 async function ProfileBody({ profile }: { profile: Profile }) {
+  const t = await getT()
   const { user } = await getViewer()
   const isOwner = user?.id === profile.id
 
@@ -146,13 +149,13 @@ async function ProfileBody({ profile }: { profile: Profile }) {
       {isOwner && (
         <div className="flex gap-3">
           <ProfilePicker
-            label="Bias"
+            label={t('Bias')}
             current={bias ? { name: bias.stage_name, avatar: bias.photo_url } : null}
             items={memberItems}
             onSelect={setBias}
           />
           <ProfilePicker
-            label="Favorite"
+            label={t('Favorite')}
             current={favorite ? { name: favorite.name, avatar: favorite.image_url } : null}
             items={groupItems}
             onSelect={setFavoriteGroup}
@@ -163,7 +166,7 @@ async function ProfileBody({ profile }: { profile: Profile }) {
       {/* Dernières notes (§7.8.4). */}
       {userRatings.recent.length > 0 && (
         <Panel>
-          <PanelHeader label={isOwner ? 'Your recent ratings' : 'Recent ratings'} />
+          <PanelHeader label={isOwner ? t('Your recent ratings') : t('Recent ratings')} />
           <div className="divide-y">
             {userRatings.recent.map((r, i) => {
               const videoId = extractYouTubeId(r.sourceUrl)
@@ -192,7 +195,7 @@ async function ProfileBody({ profile }: { profile: Profile }) {
                       {displaySongTitle(r.eventTitle, r.groupName ?? undefined)}
                     </span>
                     <span className="text-muted-foreground block truncate text-[11px]">
-                      {r.groupName} · {shortDate(r.createdAt, 'UTC')}
+                      {r.groupName} · {shortDate(r.createdAt, t.locale, 'UTC')}
                     </span>
                   </span>
                   <span className="tabular bg-amber/15 text-amber shrink-0 rounded-[4px] px-1.5 py-0.5 text-xs font-bold">
@@ -207,16 +210,16 @@ async function ProfileBody({ profile }: { profile: Profile }) {
 
       {/* Ordre voulu (retour Rudy 2026-07-17) : ratings → Liked MVs → Followed groups. */}
       <section className="space-y-2">
-        <h2 className="label-data">Liked MVs</h2>
+        <h2 className="label-data">{t('Liked MVs')}</h2>
         {likedMvs.length === 0 ? (
           <EmptyState
-            title="No liked MVs yet"
+            title={t('No liked MVs yet')}
             description={
               isOwner
-                ? 'Tap the heart on a music video to keep it here.'
-                : "This user hasn't liked any MV yet."
+                ? t('Tap the heart on a music video to keep it here.')
+                : t('This user hasn’t liked any MV yet.')
             }
-            action={isOwner ? { label: 'Explore MVs', href: '/mvs' } : undefined}
+            action={isOwner ? { label: t('Explore MVs'), href: '/mvs' } : undefined}
           />
         ) : (
           <MvsGrid mvs={likedMvs} ratings={ratings} timeZone={timeZone} />
@@ -225,7 +228,7 @@ async function ProfileBody({ profile }: { profile: Profile }) {
 
       {isOwner && followedGroups.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-data">Followed groups ({followedGroups.length})</h2>
+          <h2 className="label-data">{t('Followed groups ({n})', { n: followedGroups.length })}</h2>
           <div className="grid grid-cols-3 gap-[9px] sm:grid-cols-4">
             {followedGroups.map((g) => (
               <GroupCard key={g.id} group={g} isFollowing timeZone={timeZone} />
@@ -260,6 +263,7 @@ export async function generateMetadata({
 }
 
 export default async function ProfilePage({ params }: { params: Promise<{ username: string }> }) {
+  const t = await getT()
   const { username } = await params
   // Lot G — invariant soft-404 : le SEUL await bloquant est ce check
   // d'existence. notFound() tombe AVANT tout streaming.
@@ -292,10 +296,10 @@ export default async function ProfilePage({ params }: { params: Promise<{ userna
           </div>
           <div className="min-w-0 flex-1">
             <h1 className="font-heading truncate text-xl font-extrabold tracking-[-0.01em]">
-              {profile.username ?? 'User'}
+              {profile.username ?? t('User')}
             </h1>
             <p className="text-muted-foreground mt-0.5 text-xs">
-              Fan since {monthYear(profile.created_at)}
+              {t('Fan since {date}', { date: monthYear(profile.created_at, t.locale) })}
             </p>
           </div>
           <Suspense fallback={null}>

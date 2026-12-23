@@ -5,8 +5,9 @@ import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { parseCommentInput, parseCommentId, parseEditInput, parseVoteInput } from './validation'
 import { getCommentEditHistory, type CommentEdit } from './queries'
+import type { PlainMessage } from '@/lib/i18n/translate'
 
-export type CommentState = { error: string } | { ok: true; commentId?: string } | null
+export type CommentState = { error: PlainMessage } | { ok: true; commentId?: string } | null
 
 // Rate-limit anti-spam : max 5 commentaires par fenêtre de 60 s par user.
 // Check atomique côté DB (RPC consume_rate_limit, advisory lock) — un burst
@@ -221,7 +222,7 @@ export async function fetchEditHistory(commentId: string): Promise<CommentEdit[]
 export async function reportComment(
   commentId: string,
   reason: string,
-): Promise<{ error: string } | { ok: true }> {
+): Promise<{ error: PlainMessage } | { ok: true }> {
   const supabase = await createClient()
   const {
     data: { user },
