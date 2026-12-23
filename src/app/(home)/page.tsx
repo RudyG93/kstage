@@ -45,29 +45,36 @@ export default async function Home({
   const { user } = await getViewer()
 
   if (!user) {
-    const [groups, previewRaw, eventsCount, sourcesStatus, subscriberCounts, anonTimeZone] =
-      await Promise.all([
-        getGroupsCached(),
-        // limit 12 puis groupement : un épisode multi-groupes ne doit pas manger
-        // les 4 slots du preview avant de se replier en 1 carte.
-        getUpcomingEvents({ limit: 12 }),
-        getEventsCount(),
-        getSourcesStatus(),
-        getGroupSubscriberCounts(),
-        getViewerTimeZone(),
-      ])
+    const [
+      groups,
+      previewRaw,
+      recentMvs,
+      eventsCount,
+      sourcesStatus,
+      subscriberCounts,
+      anonTimeZone,
+    ] = await Promise.all([
+      getGroupsCached(),
+      // limit 12 puis groupement : un épisode multi-groupes ne doit pas manger
+      // les 4 slots du preview avant de se replier en 1 carte.
+      getUpcomingEvents({ limit: 12 }),
+      getAllMvs({ limit: 4 }),
+      getEventsCount(),
+      getSourcesStatus(),
+      getGroupSubscriberCounts(),
+      getViewerTimeZone(),
+    ])
     const previewEvents = groupMusicShowEpisodes(previewRaw)
     return (
-      <div className="mx-auto w-full max-w-2xl px-4 py-6">
-        <Landing
-          groups={groups}
-          previewEvents={previewEvents}
-          eventsCount={eventsCount}
-          sourcesStatus={sourcesStatus}
-          subscriberCounts={subscriberCounts}
-          timeZone={anonTimeZone}
-        />
-      </div>
+      <Landing
+        groups={groups}
+        previewEvents={previewEvents}
+        recentMvs={recentMvs}
+        eventsCount={eventsCount}
+        sourcesStatus={sourcesStatus}
+        subscriberCounts={subscriberCounts}
+        timeZone={anonTimeZone}
+      />
     )
   }
 

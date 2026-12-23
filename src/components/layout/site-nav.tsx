@@ -14,6 +14,13 @@ const ITEMS = [
   { href: '/groups', label: 'Groups', Icon: UsersIcon, fab: false },
 ] as const
 
+// Desktop : la barre de recherche est déjà dans le header, « Search » y faisait
+// doublon. Sa place va aux music shows, qui n'étaient liés que dans le footer.
+const HEADER_ITEMS = [
+  ...ITEMS.filter((item) => !item.fab),
+  { href: '/shows', label: 'Shows' },
+] as const
+
 function isActive(pathname: string, href: string) {
   if (href === '/') return pathname === '/'
   return pathname === href || pathname.startsWith(`${href}/`)
@@ -28,7 +35,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
   if (variant === 'header') {
     return (
       <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-        {ITEMS.map(({ href, label }) => {
+        {HEADER_ITEMS.map(({ href, label }) => {
           const active = isActive(pathname, href)
           return (
             <Link

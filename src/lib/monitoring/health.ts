@@ -33,6 +33,7 @@ export const MONITORED_SOURCES: readonly SourceSpec[] = [
   { source: 'kpopofficial', label: 'Comebacks (kpopofficial)', cadenceHours: 24, critical: true },
   { source: 'youtube', label: 'YouTube MVs', cadenceHours: 24, critical: true },
   { source: 'wikipedia', label: 'Comebacks (Wikipedia)', cadenceHours: 24, critical: false },
+  { source: 'dbkpop', label: 'Comebacks (dbkpop)', cadenceHours: 24, critical: false },
   { source: 'fandom_debuts', label: 'Debuts (fandom)', cadenceHours: 24, critical: false },
   { source: 'roster_watch', label: 'Roster watch (pre-debuts)', cadenceHours: 24, critical: false },
   { source: 'refresh_images', label: 'Images', cadenceHours: 24, critical: false },

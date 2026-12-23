@@ -12,10 +12,19 @@
 
 ## Reprise 2026-12-23 — à traiter
 
+- **Activer Google et Discord** (Rudy) : identifiants à créer, puis Supabase → Authentication → Providers. Laisser X éteint (payant).
+- **SMTP Gmail dans Supabase** (Rudy) : rétablit l'inscription par email sans domaine.
+- **Search Console** (Rudy) : déclarer `https://kstage.vercel.app/`, envoyer `sitemap.xml`.
+- **Contrôler dbkpop** après le cron du 24/12 (12:30 JST) : `scrape_log` source `dbkpop`, `inserted` > 0.
+- **Pages mensuelles** `/calendar/2027-01` rendues côté serveur (recherche « january 2027 kpop comebacks »).
+- **Afficher la source** de chaque date sur le calendrier (confiance ; déjà fait par kpopcomebacks.com).
+- **Concerts** : évaluer l'API Ticketmaster (conditions d'affichage, couverture Corée/Japon) avant tout code.
+- **Retour après connexion** (`?next=`) : exercice n° 6 du `CODE_GUIDE.md`.
+- **Preuve sociale** : masquer « N followers » et « Be the first to rate » sous un seuil.
 - **Contrôler la source carrd à la reprise des shows** (Music Bank 08/01, Inkigayo 10/01) : `/admin/health`, ou `scrape_log` source `music_shows` — `fallbacks_used` ne doit plus contenir les 5 shows.
 - **Pauses des autres shows** : le carrd les annonce (section Notices) mais elles ne sont pas lues ; seul Inkigayo est automatique. Les autres se saisissent dans `show_preemptions`.
 - ⚖️ **Décision Rudy — KBS et SBS** : la prospection du 2026-08-25 a noté leur `robots.txt` fermé, or `kbs-music-bank` et `sbs-inkigayo` tournent toujours en secours. Les retirer, ou assumer l'écart à la règle de `CLAUDE.md`.
-- **Emails** : `RESEND_FROM` et le SMTP Supabase utilisaient `@kstage.app`. Sans domaine à soi, pas d'inscription par code.
+- **Emails** : `RESEND_FROM` et le SMTP Supabase utilisaient `@kstage.app`. Sans domaine à soi, pas d'inscription par code — sauf SMTP Gmail (ci-dessus). Le mail de bienvenue passe par l'API Resend : toujours inopérant (sans conséquence, il est facultatif).
 - **GitHub coupe les workflows planifiés d'un dépôt public après 60 jours sans activité** : pousser un commit au moins tous les deux mois, sinon les crons s'arrêtent.
 
 ## P0 — Data : tenir la promesse du calendrier
