@@ -331,8 +331,6 @@ export const fr = {
   Like: 'J’aime',
   Unlike: 'Je n’aime plus',
   'Couldn’t update like — please try again.': 'Ça n’a pas marché, réessaie.',
-  'Recent comebacks': 'Derniers comebacks',
-  'All drops →': 'Tous les clips →',
   'Full calendar →': 'Tout le calendrier →',
 
   // ── Émissions musicales ────────────────────────────────────────────────────
@@ -460,7 +458,6 @@ export const fr = {
   'Enter your email/username and password.': 'Entre ton e-mail ou ton pseudo, et ton mot de passe.',
   'Invalid email/username or password.': 'E-mail, pseudo ou mot de passe incorrect.',
   'Enter a valid email address.': 'Entre une adresse e-mail valide.',
-  'Enter your password.': 'Entre ton mot de passe.',
   'Password must be at least 15 characters.': 'Le mot de passe doit faire au moins 15 caractères.',
   'This password has appeared in a data breach. Please choose a different one.':
     'Ce mot de passe a déjà fuité quelque part. Choisis-en un autre.',

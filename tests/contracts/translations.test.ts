@@ -18,11 +18,11 @@ describe('français', () => {
   })
 
   it('ne garde aucun texte que le site n’affiche plus', () => {
-    // Les textes composés d'un nombre fixe (« 15 characters ») sont écrits avec
-    // une constante dans le code : on cherche alors ce qui suit le nombre.
-    const unused = Object.keys(fr).filter(
-      (text) => !code.includes(text) && !code.includes(text.split(/\d+/).at(-1)!.slice(0, 40)),
-    )
+    // « 15 characters » est écrit avec une constante dans le code : on cherche
+    // alors ce qui suit le nombre.
+    const isUsed = (text: string) =>
+      code.includes(`'${text}'`) || (/\d/.test(text) && code.includes(text.split(/\d+/).at(-1)!))
+    const unused = Object.keys(fr).filter((text) => !isUsed(text))
     expect(unused).toEqual([])
   })
 })
