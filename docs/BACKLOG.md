@@ -10,6 +10,14 @@
 
 ---
 
+## Reprise 2026-12-23 — à traiter
+
+- **Contrôler la source carrd à la reprise des shows** (Music Bank 08/01, Inkigayo 10/01) : `/admin/health`, ou `scrape_log` source `music_shows` — `fallbacks_used` ne doit plus contenir les 5 shows.
+- **Pauses des autres shows** : le carrd les annonce (section Notices) mais elles ne sont pas lues ; seul Inkigayo est automatique. Les autres se saisissent dans `show_preemptions`.
+- ⚖️ **Décision Rudy — KBS et SBS** : la prospection du 2026-08-25 a noté leur `robots.txt` fermé, or `kbs-music-bank` et `sbs-inkigayo` tournent toujours en secours. Les retirer, ou assumer l'écart à la règle de `CLAUDE.md`.
+- **Emails** : `RESEND_FROM` et le SMTP Supabase utilisaient `@kstage.app`. Sans domaine à soi, pas d'inscription par code.
+- **GitHub coupe les workflows planifiés d'un dépôt public après 60 jours sans activité** : pousser un commit au moins tous les deux mois, sinon les crons s'arrêtent.
+
 ## P0 — Data : tenir la promesse du calendrier
 
 > Constat (audit §2) : 8 events futurs dans toute l'app, 82 % des groupes sans aucun event, 100 % du futur dépend de kpopofficial. C'est LE chantier — un calendrier vide ne retient personne, quelle que soit l'UX.
