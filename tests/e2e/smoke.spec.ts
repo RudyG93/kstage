@@ -118,3 +118,20 @@ test.describe('Calendar', () => {
     await expect(pager).toHaveText(initial) // retour au mois de départ
   })
 })
+
+test.describe('En français', () => {
+  test.use({ locale: 'fr-FR' })
+
+  test('la langue suit le navigateur, puis le choix du visiteur', async ({ page }) => {
+    await page.goto('/')
+    await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Ne rate plus')
+
+    await page.getByRole('button', { name: 'English', exact: true }).click()
+    await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Never miss')
+
+    await page.goto('/calendar')
+    await expect(page.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible()
+  })
+})
