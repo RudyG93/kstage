@@ -131,7 +131,7 @@ async function GroupFollow({ group }: { group: Group }) {
 
 function GroupBodySkeleton() {
   return (
-    <div className="space-y-3" aria-hidden>
+    <div className="min-h-svh space-y-3" aria-hidden>
       <Skeleton className="h-14 w-full rounded-lg" />
       <Skeleton className="h-28 w-full rounded-lg" />
       <Skeleton className="h-40 w-full rounded-lg" />

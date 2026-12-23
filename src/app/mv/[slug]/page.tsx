@@ -119,7 +119,7 @@ async function MvRail({
 
 function MvBodySkeleton() {
   return (
-    <div className="space-y-3" aria-hidden>
+    <div className="min-h-svh space-y-3" aria-hidden>
       <Skeleton className="h-7 w-2/3" />
       <Skeleton className="h-4 w-44" />
       <Skeleton className="h-36 w-full rounded-lg" />
