@@ -4,9 +4,12 @@ import type { Route } from 'next'
 import { ExternalLink, Play } from 'lucide-react'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { episodeHref } from '@/lib/events/href'
-import { dayMonthYear } from '@/lib/events/date'
+import { dayMonthYear, isOlderThanDays } from '@/lib/events/date'
 import { SHOW_ICON_BY_TITLE } from '@/lib/scrapers/music-shows/types'
 import type { GroupStage } from '@/lib/events/queries'
+
+/** Les diffuseurs postent une scène dans la semaine, ou jamais. */
+const VIDEO_WAIT_DAYS = 7
 
 /**
  * Vignette « passage en music show » — même langage visuel que MvCard
@@ -78,7 +81,7 @@ export function StageCard({ stage }: { stage: GroupStage }) {
       ) : (
         // Sans vidéo : dire l'attente plutôt que promettre une lecture.
         <span className="label-data-inline text-muted-foreground pointer-events-none absolute inset-0 m-auto flex items-center justify-center text-[11px]">
-          Video soon
+          {isOlderThanDays(stage.start_at, VIDEO_WAIT_DAYS) ? 'No video' : 'Video soon'}
         </span>
       )}
     </div>

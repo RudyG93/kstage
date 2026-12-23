@@ -18,7 +18,9 @@ export const maxDuration = 300
 
 /** Fenêtre de rattrapage par défaut : couvre 4 semaines de diffusions. */
 const DEFAULT_SINCE_DAYS = 28
-const DEFAULT_PAGES = 5
+/** Assez pour couvrir la fenêtre : MBC poste jusqu'à 40 vidéos par jour. La lecture
+ * s'arrête dès qu'elle atteint la borne ; au pire 150 unités sur 10 000 par jour. */
+const DEFAULT_PAGES = 25
 
 export async function GET(req: Request) {
   if (!isAuthorizedCron(req)) {

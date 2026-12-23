@@ -50,6 +50,11 @@ export function getMonthRangeInZone(year: number, month: number, timeZone: strin
   return { startISO: bound(year, month - 1), endISO: bound(year, month) }
 }
 
+/** L'instant date-t-il de plus de `days` jours ? */
+export function isOlderThanDays(iso: string, days: number, nowMs = Date.now()): boolean {
+  return nowMs - Date.parse(iso) > days * 86_400_000
+}
+
 /** Date ISO strictement future ? (nowMs injectable — purity lint des RSC.) */
 export function isFutureDate(iso: string | null | undefined, nowMs = Date.now()): boolean {
   return !!iso && Date.parse(iso) > nowMs
