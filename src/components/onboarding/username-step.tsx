@@ -2,6 +2,7 @@
 
 import { useActionState } from 'react'
 import { Button } from '@/components/ui/button'
+import { FormError, inputClass } from '@/components/ui/form'
 import { updateProfile, type ProfileState } from '@/lib/profiles/actions'
 import { USERNAME_MAX, USERNAME_MIN } from '@/lib/profiles/validation'
 
@@ -31,17 +32,13 @@ export function UsernameStep() {
           maxLength={USERNAME_MAX}
           pattern="[A-Za-z0-9_]+"
           aria-describedby="username-hint"
-          className="bg-background focus-visible:ring-ring/50 h-9 w-full rounded-lg border px-3 text-base outline-none focus-visible:ring-3 md:text-sm"
+          className={inputClass}
         />
         <p id="username-hint" className="text-muted-foreground text-xs">
           {USERNAME_MIN}–{USERNAME_MAX} letters, numbers or underscores.
         </p>
       </div>
-      {state && 'error' in state && (
-        <p role="alert" className="text-destructive text-sm">
-          {state.error}
-        </p>
-      )}
+      {state && 'error' in state && <FormError>{state.error}</FormError>}
       <Button type="submit" disabled={pending} className="w-full">
         Continue
       </Button>
