@@ -38,6 +38,8 @@
 - Les groupes suivis deviennent une rangée de portraits. Un anneau signale ceux qui ont quelque chose cette semaine.
 - Pages de groupe et de soliste : même affiche en tête. Le clip à l'affiche n'est pas répété dans la grille.
 
+**Correctif** (`fix/affiche-immediate`) : le texte de l'affiche est visible dès le premier affichage. Il apparaissait en fondu, donc une demi-seconde trop tard.
+
 **Retiré de l'accueil** : bandeau défilant, « Just announced » (reste sur le calendrier), anniversaires des autres groupes, mini-calendrier de sept cases, créneaux d'émissions sans programme. Un passage en music show ne prend plus la place du comeback.
 
 **Vérification** : téléphone et ordinateur, deux thèmes, les trois variantes de l'affiche, accessibilité sans défaut, décalage de page ≤ 0,006.

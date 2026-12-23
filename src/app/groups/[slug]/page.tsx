@@ -219,7 +219,7 @@ async function GroupBody({ group }: { group: Group }) {
     stats.push({ value: monthYear(lastDrop, t.locale, timeZone), label: t('Last drop') })
   if (avgScore !== null) stats.push({ value: avgScore.toFixed(1), label: t('Avg score') })
   if (followers >= MIN_FOLLOWERS_SHOWN)
-    stats.push({ value: compactNumber(followers), label: t('Followers') })
+    stats.push({ value: compactNumber(followers, t.locale), label: t('Followers') })
 
   return (
     <div className="space-y-3 px-3 md:px-0">

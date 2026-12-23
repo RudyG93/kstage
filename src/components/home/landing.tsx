@@ -102,7 +102,7 @@ export function Landing({
           </p>
           <p className="text-faint text-center text-xs">
             {t('{events} events from {groups} groups and soloists, refreshed daily.', {
-              events: compactNumber(eventsCount),
+              events: compactNumber(eventsCount, t.locale),
               groups: groups.length,
             })}
           </p>
