@@ -517,6 +517,8 @@ const getNextEventPairsCached = unstable_cache(
       .from('events')
       .select('group_id, type, start_at, title')
       .eq('hidden', false)
+      // Sinon un groupe en tournée afficherait « Concert » au lieu de son comeback.
+      .neq('type', 'concert')
       .gte('start_at', new Date().toISOString())
       .or(isMainOrNonMv)
       .order('start_at', { ascending: true })
