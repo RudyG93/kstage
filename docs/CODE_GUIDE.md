@@ -1,0 +1,87 @@
+# Guide du code — s'y retrouver dans KStage
+
+> Pour relire, comprendre et modifier le projet. Le « quoi » produit est dans `PROJECT.md`, les pièges de scraping dans `SCRAPING.md`.
+
+## 1. La règle à retenir
+
+```
+src/app  →  src/components  →  src/lib  →  Supabase
+(pages)     (interface)        (logique)    (données)
+```
+
+Les imports vont **toujours vers la droite**. `lib` ne connaît ni `components` ni `app` : ESLint le refuse. Un fichier dans `lib` se comprend donc sans rien savoir de l'écran.
+
+| Je veux changer…                          | Je vais dans…                                          |
+| ----------------------------------------- | ------------------------------------------------------ |
+| ce qu'affiche une page                    | `src/app/<route>/page.tsx`                             |
+| l'aspect d'un bloc                        | `src/components/<domaine>/`                            |
+| une couleur, une police                   | `src/app/globals.css` (tokens)                         |
+| une lecture en base                       | `src/lib/<domaine>/queries.ts`                         |
+| une écriture (follow, note, compte)       | `src/lib/<domaine>/actions.ts`                         |
+| une source de données                     | `src/lib/scrapers/`, puis `src/app/api/cron/`          |
+| l'heure d'un cron                         | `.github/workflows/crons.yml`                          |
+| une table, une règle d'accès              | une **nouvelle** migration dans `supabase/migrations/` |
+| un contrôle de qualité de `/admin/health` | `src/lib/health/checks/`                               |
+
+`queries.ts` lit, `actions.ts` écrit, `validation.ts` vérifie les entrées. Cette convention vaut dans tous les domaines.
+
+## 2. Trois parcours à suivre une fois
+
+Ouvre les fichiers dans l'ordre : c'est la façon la plus rapide de comprendre l'ensemble.
+
+**Afficher le calendrier**
+
+1. `app/calendar/page.tsx` — composant serveur : lit le fuseau, les groupes, le mois.
+2. `lib/events/calendar-month.ts` — assemble événements, anniversaires et créneaux de shows.
+3. `components/calendar/calendar-filters.tsx` — composant client : filtres et changement de mois, sans recharger la page.
+4. `components/calendar/calendar-month.tsx` — dessine la grille.
+
+**Suivre un groupe**
+
+1. `components/follow-button.tsx` — le cœur change tout de suite (`useOptimistic`), puis appelle l'action.
+2. `lib/follows/actions.ts` — `toggleFollow` tourne sur le serveur, vérifie l'utilisateur, écrit.
+3. La RLS de `user_follows` (dans les migrations) refuse d'écrire pour quelqu'un d'autre, même si le code se trompe.
+4. `revalidatePath` demande à Next de recalculer les pages concernées.
+
+**Récupérer les comebacks**
+
+1. `.github/workflows/crons.yml` appelle `/api/cron/scrape-comebacks` chaque jour.
+2. `app/api/cron/scrape-comebacks/route.ts` vérifie `CRON_SECRET` et enchaîne les sources.
+3. `lib/scrapers/kpopofficial.ts` — une fonction **pure** (`parseComebacks`) transforme le HTML en objets : c'est elle qui est testée.
+4. `lib/scrapers/comeback-ingest.ts` — associe au bon groupe, évite les doublons, écrit.
+5. `scrape_log` garde la trace du passage, lue par `/admin/health`.
+
+## 3. Trois clients Supabase, trois pouvoirs
+
+| Fichier                   | Agit comme                       | Où                             |
+| ------------------------- | -------------------------------- | ------------------------------ |
+| `lib/supabase/server.ts`  | l'utilisateur connecté           | pages, actions                 |
+| `lib/supabase/browser.ts` | l'utilisateur connecté           | composants client (temps réel) |
+| `lib/supabase/service.ts` | **tout-puissant**, ignore la RLS | crons, admin — jamais ailleurs |
+
+Dans le doute : `server.ts`.
+
+## 4. Avant de pousser
+
+```bash
+npm run typecheck && npm run lint && npm run test
+```
+
+Une branche par sujet, une PR vers `main`, puis vérifier que la CI est verte.
+
+## 5. Exercices sur le vrai code
+
+Du plus simple au plus formateur. Une branche et une PR chacun ; fais-les **sans** demander la solution d'abord.
+
+1. **Déconnexion locale** (15 min) — `signOut` dans `lib/auth/actions.ts` déconnecte tous les appareils. Trouve dans la doc Supabase l'option `scope` et limite-la à l'appareil courant.
+2. **Ajouter un contrôle** (30 min) — dans `lib/health/checks/members.ts`, compte les membres actifs sans date de naissance, puis ajoute la fonction à la liste `CHECKS`.
+3. **Le dernier avertissement ESLint** (1 h) — `calendar-filters.tsx`, dépendance `fetchMonth`. Comprends pourquoi l'ajouter naïvement relancerait l'effet, puis corrige.
+4. **`FollowButton`** (2 h) — quatre apparences × connecté ou non = huit blocs JSX presque identiques. Ramène-les à un seul rendu piloté par un tableau de styles. Les tests e2e te protègent.
+5. **`search/page.tsx`** (2 h) — une fonction de 290 lignes. Sors une section par type de résultat dans `components/search/`.
+6. **Retour après connexion** (une demi-journée) — cliquer « Follow » sans compte mène à `/login`, puis à l'accueil : le groupe est perdu. Ajoute `?next=`. Piège à trouver : n'accepter que des chemins internes (_open redirect_).
+
+## 6. Dette connue
+
+Fonctions encore trop longues, par ordre d'intérêt : `createFromPayload` (`scrapers/debuts/ingest.ts`), `refreshMemberPhotos` (`images/refresh.ts`), `GET` de `scrape-music-shows`, `scrapeGroup` (`scrapers/youtube.ts`). **Ne pas y toucher avant le 10 janvier 2027** : les scrapers de shows viennent d'être corrigés et doivent d'abord faire leurs preuves à la reprise des émissions.
+
+La méthode qui a servi pour `health/checks` : garder l'ancienne version à côté, faire tourner les deux sur les mêmes données factices, comparer, puis supprimer l'ancienne.
