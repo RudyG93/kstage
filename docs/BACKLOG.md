@@ -20,7 +20,8 @@
 - **Contrôler Kpop Wiki** après le premier passage du cron : `scrape_log` sources `kpop_wiki` et `kpop_wiki_concerts`, `inserted` > 0, pas de 403.
 - **User-agent des anciens modules Fandom** : `debuts/fandom.ts`, `fandom-discography.ts` et `images/refresh.ts` se présentent comme un navigateur Chrome. Les passer à `KStageBot`, comme `kpop-wiki/client.ts`, une fois celui-ci validé en prod.
 - **Retour après connexion** (`?next=`) : exercice n° 6 du `CODE_GUIDE.md`.
-- **Preuve sociale** : masquer « N followers » et « Be the first to rate » sous un seuil.
+- ✅ **Preuve sociale** : followers à partir de 50, « Be the first to rate » retiré (2026-12-23).
+- ⚖️ **Décision Rudy — couleur de marque** : garder le violet `#7d7aff` ou en changer (`--primary` dans `globals.css`, plus l'icône).
 - **Contrôler la source carrd à la reprise des shows** (Music Bank 08/01, Inkigayo 10/01) : `/admin/health`, ou `scrape_log` source `music_shows` — `fallbacks_used` ne doit plus contenir les 5 shows.
 - **Pauses des autres shows** : le carrd les annonce (section Notices) mais elles ne sont pas lues ; seul Inkigayo est automatique. Les autres se saisissent dans `show_preemptions`.
 - ⚖️ **Décision Rudy — KBS et SBS** : la prospection du 2026-08-25 a noté leur `robots.txt` fermé, or `kbs-music-bank` et `sbs-inkigayo` tournent toujours en secours. Les retirer, ou assumer l'écart à la règle de `CLAUDE.md`.

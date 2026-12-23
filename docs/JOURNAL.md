@@ -4,6 +4,25 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-23 (nuit) — Passe design : lisible d'abord, moins « gabarit »
+
+**Branche** : `feat/design-pass` (empilée sur `feat/comebacks-concerts`).
+
+**Constat** : responsive sain, mais 38 textes de 9 px sur `/mvs`, des petites capitales espacées partout, et les tics des sites générés : dégradé violet → turquoise, halo, ombre lumineuse, pastille clignotante, mot en italique coloré.
+
+**Quoi**
+
+- **Typographie** : casse normale, 11 px minimum, titres de section à 13 px. Deux familles (Bricolage pour les titres, Geist pour le reste) au lieu de cinq.
+- **Couleur** : pleine. Le dégradé n'existe plus ; un groupe sans photo a une initiale neutre.
+- **Agenda du calendrier** : sorties, puis shows et concerts ; les anniversaires tiennent sur une ligne.
+- **Lignes d'event** : sur téléphone, le type passe sous le titre, qui n'est plus tronqué. `EventCard` et `EventList` supprimés, une seule ligne partout.
+- **Preuve sociale** : followers affichés à partir de 50, « Be the first to rate » retiré.
+- **Vitesse perçue** : le pied de page sautait à l'arrivée du contenu (CLS 0,28 → 0,00 sur mobile).
+
+**Vérification** : 1 048 tests, typage, lint, build. Captures 375, 820 et 1440 px en thème sombre et clair. axe (WCAG 2.2 AA) sans violation sur 7 pages, deux thèmes, deux largeurs.
+
+**Décision ouverte** : la couleur de marque (violet `#7d7aff`) reste celle de beaucoup de sites générés. Choix de Rudy.
+
 ## 2026-12-23 (nuit) — Kpop Wiki, concerts, comebacks par mois
 
 **Branche** : `feat/comebacks-concerts`. Migration **0078** à appliquer **avant** le merge.
