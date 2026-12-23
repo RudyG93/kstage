@@ -4,6 +4,24 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — L'accueil en trois blocs, et l'affiche
+
+**Branche** : `feat/accueil`.
+
+**Pourquoi** : l'accueil empilait huit blocs au même format (petite image, une ligne de texte). L'impression de vide venait de là, pas d'un manque de contenu.
+
+**Quoi**
+
+- **L'affiche** (`components/events/poster.tsx`) : une grande image et le « D-18 » du fandom en très gros. Le jour même, il devient une horloge. Image : le teaser de la sortie, sinon le dernier clip du groupe. Rien d'annoncé : le dernier clip des groupes suivis prend la place, l'affiche n'est donc jamais vide.
+- **Your week** : les 7 prochains jours, date en grand. Une semaine creuse est complétée par la suite.
+- **Fresh drops** : les derniers clips, ceux des groupes suivis d'abord.
+- Les groupes suivis deviennent une rangée de portraits. Un anneau signale ceux qui ont quelque chose cette semaine.
+- Pages de groupe et de soliste : même affiche en tête. Le clip à l'affiche n'est pas répété dans la grille.
+
+**Retiré de l'accueil** : bandeau défilant, « Just announced » (reste sur le calendrier), anniversaires des autres groupes, mini-calendrier de sept cases, créneaux d'émissions sans programme. Un passage en music show ne prend plus la place du comeback.
+
+**Vérification** : téléphone et ordinateur, deux thèmes, les trois variantes de l'affiche, accessibilité sans défaut, décalage de page ≤ 0,006.
+
 ## 2026-12-24 — Les teasers annoncent les sorties
 
 **Branche** : `feat/teasers`.
