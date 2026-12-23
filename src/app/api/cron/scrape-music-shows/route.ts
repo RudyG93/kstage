@@ -16,7 +16,7 @@ import {
   type UnmatchedCollector,
 } from '@/lib/scrapers/music-shows/unmatched'
 import { enrichStageLinks } from '@/lib/scrapers/music-shows/stage-links'
-import { syncSbsPreemptions } from '@/lib/scrapers/music-shows/preemptions'
+import { dropPreempted, syncSbsPreemptions } from '@/lib/scrapers/music-shows/preemptions'
 import {
   SHOW_DESCRIPTORS,
   type ShowDescriptor,
@@ -162,6 +162,22 @@ export async function GET(req: Request) {
   const startedAt = new Date().toISOString()
   const aggregateResult = await aggregateLineups()
 
+  // Préemptions 결방 (2026-08-19) : synchronise les avis officiels du board SBS
+  // AVANT l'ingestion et le check J-1 — best-effort, un échec de sync ne touche
+  // pas le run.
+  const todayKst = kstDayKey(startedAt)
+  let preemptions: { upserted: number; errors: string[] }
+  try {
+    preemptions = await syncSbsPreemptions(supabase, todayKst)
+  } catch (e) {
+    preemptions = { upserted: 0, errors: [String(e)] }
+  }
+  const { data: preemptedDays } = await supabase
+    .from('show_preemptions')
+    .select('show_title, kst_day')
+    .gte('kst_day', todayKst)
+  const lineups = dropPreempted(aggregateResult.lineups, preemptedDays ?? [])
+
   let created = 0
   let matchedTotal = 0
   const unmatched: string[] = []
@@ -172,7 +188,7 @@ export async function GET(req: Request) {
   > = {}
 
   let reconciled = 0
-  for (const lineup of aggregateResult.lineups) {
+  for (const lineup of lineups) {
     const showStats = (byShow[lineup.show] ??= { matched: 0, created: 0, skipped: 0, updated: 0 })
     const showLabel = SHOW_DISPLAY_NAME[lineup.show]
     const matchedIds: string[] = []
@@ -379,15 +395,6 @@ export async function GET(req: Request) {
     }
   }
 
-  // Préemptions 결방 (2026-08-19) : synchronise les avis officiels des boards
-  // SBS AVANT le check J-1 — best-effort, un échec de sync ne touche pas le run.
-  let preemptions: { upserted: number; errors: string[] }
-  try {
-    preemptions = await syncSbsPreemptions(supabase, kstDayKey(new Date().toISOString()))
-  } catch (e) {
-    preemptions = { upserted: 0, errors: [String(e)] }
-  }
-
   // Alerte J-1 (R4-D) : un show qui diffuse dans < 36 h doit avoir soit un
   // lineup fetché ce run, soit une row en base pour ce jour KST. Sinon la
   // chaîne source de CE show est périmée — signal qui manquait quand le carrd
@@ -418,7 +425,7 @@ export async function GET(req: Request) {
   }
 
   // P0.3 observabilité (SCRAPING.md §6) : statut explicite + ligne scrape_log,
-  // 500 si primary ET les 6 fallbacks n'ont rien donné (avant : 200 {ok:true}
+  // 500 si primary ET les 5 fallbacks n'ont rien donné (avant : 200 {ok:true}
   // avec lineups_fetched:0, et last_scraped_at rafraîchi quand même).
   const status =
     aggregateResult.lineups.length === 0
