@@ -47,7 +47,7 @@ test.describe('Search', () => {
       'true',
     )
     // Retour « all » : le param seg disparaît.
-    await scope.getByRole('link', { name: 'all', exact: true }).click()
+    await scope.getByRole('link', { name: 'All', exact: true }).click()
     await expect(page).not.toHaveURL(/[?&]seg=/)
   })
 
