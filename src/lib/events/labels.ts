@@ -19,7 +19,7 @@ export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   release: 'Release',
   music_show: 'Music Show',
   live: 'Live',
-  anniversary: 'Anniversary',
+  anniversary: 'Birthday',
   concert: 'Concert',
   other: 'Other',
 }

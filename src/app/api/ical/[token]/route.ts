@@ -81,7 +81,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
       supabase
         .from('groups')
         .select(
-          'id, slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo',
+          'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo',
         )
         .in('id', groupIds),
       fetchActiveMembersWithBirthday(supabase, groupIds),

@@ -48,14 +48,13 @@ function DayPanel({ events, timeZone }: { events: readonly UpcomingEvent[]; time
             key={event.id}
             event={event}
             timeZone={timeZone}
-            showThumb
             withCountdown
             lineupDisplay="full"
           />
         ))}
         {birthdays.length > 0 && (
           <div className="flex items-start gap-2.5 px-3 py-2.5">
-            <Cake className="text-faint mt-1 size-4 shrink-0" aria-label="Birthdays" />
+            <Cake className="text-amber mt-1 size-4 shrink-0" aria-label="Birthdays" />
             <ul className="flex flex-wrap gap-x-4">
               {birthdays.map((b) => (
                 <li key={b.id}>
@@ -64,7 +63,9 @@ function DayPanel({ events, timeZone }: { events: readonly UpcomingEvent[]; time
                     className="text-muted-foreground hover:text-foreground inline-flex min-h-6 items-center text-xs transition-colors"
                   >
                     <span className="text-foreground font-medium">{b.title}</span>
-                    {b.groups?.name && <span>&nbsp;· {b.groups.name}</span>}
+                    {b.groups?.name && !b.title.startsWith(b.groups.name) && (
+                      <span>&nbsp;· {b.groups.name}</span>
+                    )}
                   </Link>
                 </li>
               ))}

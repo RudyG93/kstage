@@ -340,7 +340,7 @@ export default async function SearchPage({
                 <PanelHeader label="Events" />
                 <div className="divide-y">
                   {groupMusicShowEpisodes(events).map((event) => (
-                    <QueueRow key={event.id} event={event} timeZone={timeZone} showThumb />
+                    <QueueRow key={event.id} event={event} timeZone={timeZone} />
                   ))}
                 </div>
               </Panel>

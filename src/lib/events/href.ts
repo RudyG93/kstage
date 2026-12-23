@@ -8,7 +8,8 @@
  *   passage reste accessible DANS la page épisode) ; repli stage_url YouTube
  *   puis page du groupe pour un show inconnu du descripteur.
  * - `concert` → bloc « Tour dates » de la page du groupe.
- * - `release` / `anniversary` / `live` / `other` → page du groupe.
+ * - `anniversary` → page du membre fêté.
+ * - `release` / `live` / `other` → page du groupe.
  */
 import { kstDayKey } from './date'
 import { SHOW_ID_BY_TITLE } from '@/lib/scrapers/music-shows/types'
@@ -41,6 +42,7 @@ export function eventHref(event: {
     if (episode) return episode
     if (event.stage_url && YOUTUBE_RE.test(event.stage_url)) return event.stage_url
   }
+  if (event.type === 'anniversary' && event.slug) return `/artists/${event.slug}`
   const href = groupHref(event.groups ?? {})
   return event.type === 'concert' ? `${href}#tour-dates` : href
 }

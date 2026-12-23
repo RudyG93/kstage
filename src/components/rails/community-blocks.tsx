@@ -1,9 +1,10 @@
 import type { Route } from 'next'
 import Image from 'next/image'
+import { EventThumb } from '@/components/events/event-thumb'
 import Link from 'next/link'
 import { getRecentlyCommentedEvents, type CommentedEvent } from '@/lib/events/queries'
 import { getTopRatedByPeriods } from '@/lib/events/top-rated'
-import { getUpcomingAnniversaries, getUpcomingAnniversariesAll } from '@/lib/events/anniversaries'
+import { getUpcomingAnniversariesAll } from '@/lib/events/anniversaries'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { displaySongTitle } from '@/lib/events/title'
@@ -159,41 +160,23 @@ export async function TopRatedBlock() {
   )
 }
 
-/**
- * Anniversaires des 7 prochains jours.
- *
- * Les groupes SUIVIS d'abord — c'est le signal le plus fort quand il existe.
- * À défaut, le roster entier plutôt que rien : le bloc ne se montrait qu'aux
- * comptes ayant au moins un follow, sur la seule surface qui le monte (la home
- * connectée), donc en pratique il était invisible.
- *
- * L'objection d'origine (« ~20 par semaine, ce serait du bruit ») décrivait le
- * pire cas. Mesuré le 2026-08-23 sur 604 personnes datées : **11,4 par semaine
- * en moyenne**, minimum 1, 7 sur les 7 prochains jours. Plafonné à 5 lignes,
- * c'est un bloc ordinaire.
- *
- * Le titre dit LAQUELLE des deux listes est affichée — un fan qui suit
- * 5 groupes ne doit pas croire que ce sont les siens.
- */
 const BIRTHDAYS_MAX = 5
 
+/**
+ * Anniversaires de la semaine chez les AUTRES artistes : ceux des groupes suivis
+ * sont déjà dans la file « Upcoming », juste à côté. Mesuré le 2026-08-23 : 11 par
+ * semaine en moyenne sur tout le roster, d'où le plafond.
+ */
 export async function BirthdaysBlock() {
-  const followedIds = await getFollowedGroupIds()
-  const timeZone = await getViewerTimeZone()
-  const followed =
-    followedIds.size > 0 ? await getUpcomingAnniversaries([...followedIds], 7, timeZone) : []
-  const scoped = followed.length > 0
-  const annivs = (scoped ? followed : await getUpcomingAnniversariesAll(7, timeZone)).slice(
-    0,
-    BIRTHDAYS_MAX,
-  )
+  const [followedIds, timeZone] = await Promise.all([getFollowedGroupIds(), getViewerTimeZone()])
+  const annivs = (await getUpcomingAnniversariesAll(7, timeZone))
+    .filter((a) => !followedIds.has(a.group_id))
+    .slice(0, BIRTHDAYS_MAX)
   if (annivs.length === 0) return null
   return (
     <section className="bg-card rounded-lg border p-4">
       <div className="mb-3">
-        <span className="label-data">
-          {scoped ? 'Birthdays this week' : 'Birthdays this week · all artists'}
-        </span>
+        <span className="label-data">Birthdays this week</span>
       </div>
       <ul className="space-y-1">
         {annivs.map((a) => (
@@ -202,28 +185,11 @@ export async function BirthdaysBlock() {
               href={eventHref(a) as Route}
               className="hover:bg-hover -mx-2 flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors"
             >
-              {a.groups?.image_url ? (
-                <Image
-                  src={faceCrop(a.groups.image_url, 64, 64)}
-                  alt=""
-                  width={32}
-                  height={32}
-                  unoptimized
-                  className="size-8 shrink-0 rounded-[7px] object-cover"
-                  aria-hidden
-                />
-              ) : (
-                <span
-                  className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold"
-                  aria-hidden
-                >
-                  {a.groups?.name?.[0] ?? '?'}
-                </span>
-              )}
+              <EventThumb event={a} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-semibold">{a.title}</span>
                 <span className="text-muted-foreground block truncate text-[11px]">
-                  {a.groups?.name}
+                  {a.groups.name}
                 </span>
               </span>
               <span className="tabular text-muted-foreground shrink-0 text-[11px]">
