@@ -112,6 +112,8 @@ const SITE_DESCRIPTION =
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  // Google Search Console : à garder, Google revérifie la balise régulièrement.
+  verification: { google: 'C_EqN6nUm2Yh3mgjtPk2EK4D9cPKOQtAcZkFroZ_y80' },
   title: { default: 'KStage — your k-pop calendar', template: '%s · KStage' },
   description: SITE_DESCRIPTION,
   manifest: '/manifest.webmanifest',
