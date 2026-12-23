@@ -167,9 +167,14 @@ async function selfHostGroupImage(
     if (!buckets?.some((b) => b.name === GROUP_PHOTO_BUCKET)) {
       await supabase.storage.createBucket(GROUP_PHOTO_BUCKET, { public: true })
     }
-    const res = await fetch(imageUrl, { headers: { 'User-Agent': 'Mozilla/5.0' } })
+    const res = await fetch(imageUrl, {
+      headers: { 'User-Agent': 'KStageBot/0.1 (+https://kstage.vercel.app)' },
+    })
     const type = res.headers.get('content-type')?.split(';')[0].trim() ?? ''
-    if (!res.ok || !type.startsWith('image/')) return null
+    if (!res.ok || !type.startsWith('image/')) {
+      console.error(`debuts image ${slug}: HTTP ${res.status} ${type}`)
+      return null
+    }
     const bytes = await res.arrayBuffer()
     if (bytes.byteLength < 1024) return null
     // Normalisation systématique (≤800 px, webp) : les originaux fandom
