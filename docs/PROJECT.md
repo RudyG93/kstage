@@ -140,7 +140,7 @@ Principe : **découvrir largement, ne garantir que ce qui est vérifié.** L'aut
 - **kpopofficial.com** (scraping) : calendrier comeback mensuel, frais et précis (dates + heures KST), `robots.txt` permissif, couvre nos 4 groupes. Page par mois `/kpop-comeback-schedule-<mois>-<année>/` — **cible étape 7**
 - **Comptes Twitter/X officiels** (backup, plus tard) : `@aespa_official`, `@ILLIT_official`, `@YG_BABYMONSTER`, `@G_I_DLE`
 
-> **dbkpop.com** : écarté le 2026-05-26 (plus maintenu), repris le 2026-12-23 en simple renfort — il a republié un article mensuel. **kpopping.com** écarté aussi (`robots.txt` bloque ClaudeBot/GPTBot + 403 anti-bot).
+> **Kpop Wiki** (kpop.fandom.com) : sorties et concerts depuis le 2026-12-23, licence CC BY-SA, lien obligatoire. **dbkpop.com** : écarté, il refuse les robots (403). **kpopping.com** écarté aussi (`robots.txt` bloque ClaudeBot/GPTBot + 403 anti-bot).
 
 ### Music shows
 
@@ -229,7 +229,7 @@ Principe : **découvrir largement, ne garantir que ce qui est vérifié.** L'aut
 
 ### État au 2026-12-23
 
-Projet repris après quatre mois de pause (développement arrêté le 2026-08-26). Contrainte actuelle : **zéro abonnement**, donc pas de domaine ni d'email d'envoi. Adresse unique : https://kstage.vercel.app. Environ 350 groupes, 1 500 membres, 6 510 events ; 1 021 tests unitaires. Connexion Google/Discord codée, à activer. Priorités : `docs/AUDIT_2026-12-23.md`. Détail : `docs/JOURNAL.md`.
+Projet repris après quatre mois de pause (développement arrêté le 2026-08-26). Contrainte actuelle : **zéro abonnement**, donc pas de domaine ni d'email d'envoi. Adresse unique : https://kstage.vercel.app. Environ 350 groupes, 1 500 membres, 6 510 events ; 1 049 tests unitaires. Connexion Google et Discord active. Priorités : `docs/AUDIT_2026-12-23.md`. Détail : `docs/JOURNAL.md`.
 
 ### État au 2026-07-18
 
@@ -243,7 +243,7 @@ Projet repris après quatre mois de pause (développement arrêté le 2026-08-26
 
 **Chiffres prod (2026-07-18)** : **192 groupes** (156 groupes + 36 solistes), **2 471 MVs visibles**, **33 épisodes** de music-show numérotés par autorité Wikipedia, **1 011 membres dont 96 % avec photo** (normalisées ≤800px webp), **727 tests unitaires (758 avec contrats CI) + 28 E2E**, bannières YT 2560px, **722 tests unitaires + 28 E2E** (✅ job e2e GitHub **activé + vert** depuis le 2026-07-15 : variables montées au niveau repo + `ci.yml` lit `vars.*` ; run `78266ee` success. Reste conseillé : un compte test dédié — `E2E_AUTH_EMAIL` = compte perso de Rudy). **Tier premium neutralisé** (2026-07-14) : surface inerte retirée de l'UI, socle DB `profiles.tier` conservé pour un futur round Stripe. **Socle scraping activé** (R10.1) : crons GitHub Actions opérationnels (music-shows 2×/j, youtube, comebacks, images). App : https://kstage.vercel.app/
 
-**Pages live** : `/` (landing / home 8 modules), `/calendar`, `/mvs`, `/mv/[slug]` (ratings + comments), `/show/[show]/[day]` (**épisode music-show** : logo, n°, lineup, stages YouTube, discussion), `/groups` (+tab solo, switch 100 % client), `/groups/[slug]`, `/artists/[slug]`, `/search`, `/u/[username]`, `/account` (notifs par type + calendar feed), `/admin/*`, `/api/ical/[token]`.
+**Pages live** : `/` (landing / home 8 modules), `/calendar`, `/mvs`, `/mv/[slug]` (ratings + comments), `/comebacks/[month]`, `/concerts` et `/concerts/[country]`, `/show/[show]/[day]` (**épisode music-show** : logo, n°, lineup, stages YouTube, discussion), `/groups` (+tab solo, switch 100 % client), `/groups/[slug]`, `/artists/[slug]`, `/search`, `/u/[username]`, `/account` (notifs par type + calendar feed), `/admin/*`, `/api/ical/[token]`.
 
 **Stack livrée** : Next.js 16 (Turbopack) + React 19 + TS strict + Tailwind v4 + shadcn/Base UI ; Supabase (RLS 100 %) ; **crons via GitHub Actions** (`.github/workflows/crons.yml`, 7 schedules — Vercel Hobby plafonnait le nombre de crons) ; push Web Push complet ; CI lint/tsc/vitest/build + e2e prod-build.
 

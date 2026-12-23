@@ -72,6 +72,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
         .in('group_id', groupIds)
         .gte('start_at', since)
         .neq('status', 'cancelled')
+        // Une tournée mondiale remplirait l'agenda perso de dates inaccessibles.
+        .neq('type', 'concert')
         .or(isMainOrNonMv)
         .eq('hidden', false)
         .order('start_at', { ascending: true })

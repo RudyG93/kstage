@@ -7,7 +7,8 @@
  *   2026-07-17 — évolution du ledger « stage links » : la vidéo YouTube du
  *   passage reste accessible DANS la page épisode) ; repli stage_url YouTube
  *   puis page du groupe pour un show inconnu du descripteur.
- * - `release` / `anniversary` / `live` / `concert` / `other` → page du groupe.
+ * - `concert` → bloc « Tour dates » de la page du groupe.
+ * - `release` / `anniversary` / `live` / `other` → page du groupe.
  */
 import { kstDayKey } from './date'
 import { SHOW_ID_BY_TITLE } from '@/lib/scrapers/music-shows/types'
@@ -40,7 +41,8 @@ export function eventHref(event: {
     if (episode) return episode
     if (event.stage_url && YOUTUBE_RE.test(event.stage_url)) return event.stage_url
   }
-  return groupHref(event.groups ?? {})
+  const href = groupHref(event.groups ?? {})
+  return event.type === 'concert' ? `${href}#tour-dates` : href
 }
 
 /** Un href externe (http[s]) doit s'ouvrir dans un nouvel onglet. */

@@ -4,6 +4,23 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-23 (nuit) — Kpop Wiki, concerts, comebacks par mois
+
+**Branche** : `feat/comebacks-concerts`. Migration **0078** à appliquer **avant** le merge.
+
+**Quoi**
+
+- **Source** : Kpop Wiki remplace dbkpop, qui a répondu 403 à notre robot au premier passage réel. Une sortie reportée suit désormais sa source.
+- **`/concerts`** et **`/concerts/[pays]`** : dates, salles, par mois. Bloc « Tour dates » sur les pages groupe et soliste, type « Concert » dans le calendrier.
+- **`/comebacks/[mois]`** : sorties et clips du mois, album et clip fondus en une ligne, mois vide non indexé.
+- **Source affichée** à côté de chaque date de ces pages.
+
+**Pourquoi** : 2 sorties à venir seulement en base, et « kpop comebacks january 2027 » est la recherche que nos concurrents captent.
+
+**Vérification** : 1 049 tests, typage, lint, build. Parsers exécutés sur les vraies pages du wiki. Captures 375, 820 et 1440 px sur données factices. **Pas encore vérifié** : la lecture du wiki depuis Vercel.
+
+**Décisions** : concerts exclus de l'accueil, du digest et de l'iCal (une tournée = 25 dates). Lien vers le wiki malgré la règle « jamais de lien vers une source » : sa licence l'exige ; Kpop Official reste nommé sans lien.
+
 ## 2026-12-23 (soir) — Audit complet, connexion Google/Discord, code rangé, calendrier rempli
 
 **Branches** : `feat/oauth-login` → `refactor/lisibilite` → `feat/attractivite` (empilées, à merger dans cet ordre). Constats et priorités : `docs/AUDIT_2026-12-23.md`.

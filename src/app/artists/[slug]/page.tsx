@@ -10,6 +10,7 @@ import { LinksBar } from '@/components/group/links-bar'
 import { MvCard } from '@/components/group/mv-card'
 import { MembersGrid } from '@/components/member/members-grid'
 import { PageRails } from '@/components/layout/page-rails'
+import { TourDates } from '@/components/concerts/tour-dates'
 import { EventList } from '@/components/events/event-list'
 import { EmptyState } from '@/components/ui/empty-state'
 import { FollowButton } from '@/components/follow-button'
@@ -207,6 +208,10 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
           }
         />
       </section>
+
+      <Suspense fallback={null}>
+        <TourDates groupId={group.id} />
+      </Suspense>
 
       {mvs.length > 0 && (
         <section className="space-y-3">

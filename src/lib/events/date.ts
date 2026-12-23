@@ -145,6 +145,7 @@ export function groupEventsByKstDay<T extends { start_at: string }>(
  *   convention de stockage, pas un horaire. La lire dans le fuseau du viewer
  *   la faisait glisser à J-1 à l'ouest de Séoul — même bug que les
  *   anniversaires, resté ouvert pour cette famille (47 events en base).
+ * - `concert` = DATE PURE, le jour civil dans la ville du concert.
  * - tout le reste = instant réel → jour local du viewer (cohérent avec l'heure
  *   locale mise en avant et le day_of des push).
  */
@@ -152,7 +153,7 @@ export function eventZone(
   event: { type?: string | null; status?: string | null; start_at?: string | null },
   timeZone: string,
 ): string {
-  const pureDate = event.type === 'anniversary' || isTimeTBA(event)
+  const pureDate = event.type === 'anniversary' || event.type === 'concert' || isTimeTBA(event)
   return pureDate ? 'Asia/Seoul' : timeZone
 }
 
@@ -280,4 +281,13 @@ function ddayFromKeys(eventKey: string, todayKey: string): string {
   const days = Math.round((Date.parse(eventKey) - Date.parse(todayKey)) / 86_400_000)
   if (days === 0) return 'D-DAY'
   return days > 0 ? `D-${days}` : `D+${-days}`
+}
+
+/** « Jan 16–17 », « Jan 31 – Feb 1 », « Feb 27 ». */
+export function dayRange(startIso: string, endIso: string | null): string {
+  const start = formatKst(startIso, { month: 'short', day: 'numeric' })
+  const end = endIso ? formatKst(endIso, { month: 'short', day: 'numeric' }) : start
+  if (start === end) return start
+  const sameMonth = start.split(' ')[0] === end.split(' ')[0]
+  return sameMonth ? `${start}–${end.split(' ')[1]}` : `${start} – ${end}`
 }

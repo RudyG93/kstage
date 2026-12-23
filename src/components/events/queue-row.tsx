@@ -3,7 +3,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { ExternalLink } from 'lucide-react'
 import { Countdown } from '@/components/home/countdown'
-import { eventDDay, eventDayKey, kstTime24h, isTimeTBA } from '@/lib/events/date'
+import { dayRange, eventDDay, eventDayKey, kstTime24h, isTimeTBA } from '@/lib/events/date'
 import { EVENT_TYPE_COLORS, EVENT_TYPE_LABELS, eventTypeTint } from '@/lib/events/labels'
 import { displayEventTitle } from '@/lib/events/title'
 import { episodeHref, eventHref, isExternalHref } from '@/lib/events/href'
@@ -54,9 +54,10 @@ export function QueueRow({
       : eventHref(event)
   const external = isExternalHref(href)
   const dday = eventDDay(event, timeZone)
-  // Anniversaire = date pure : aucune heure à afficher (le « 00:00 KST » de
-  // l'ancrage technique n'est pas une heure d'événement).
-  const allDay = event.type === 'anniversary'
+  // Dates pures : aucune heure à afficher (le « 00:00 KST » de l'ancrage
+  // technique n'est pas une heure d'événement).
+  const isConcert = event.type === 'concert'
+  const allDay = event.type === 'anniversary' || isConcert
 
   return (
     <Link
@@ -136,6 +137,11 @@ export function QueueRow({
       <span className="flex shrink-0 flex-col items-end gap-0.5">
         {/* Heure LOCALE en avant (R5), KST en référence dessous — aligné sur
             event-card (décision « heure locale en avant »). */}
+        {isConcert && (
+          <span className="tabular text-muted-foreground text-[11px]">
+            {dayRange(event.start_at, event.end_at)}
+          </span>
+        )}
         {allDay ? null : isTimeTBA(event) ? (
           <span className="tabular text-muted-foreground text-[10px]">Time TBA</span>
         ) : (

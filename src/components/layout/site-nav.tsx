@@ -15,10 +15,11 @@ const ITEMS = [
 ] as const
 
 // Desktop : la barre de recherche est déjà dans le header, « Search » y faisait
-// doublon. Sa place va aux music shows, qui n'étaient liés que dans le footer.
+// doublon. Sa place va aux music shows et aux concerts.
 const HEADER_ITEMS = [
   ...ITEMS.filter((item) => !item.fab),
   { href: '/shows', label: 'Shows' },
+  { href: '/concerts', label: 'Concerts' },
 ] as const
 
 function isActive(pathname: string, href: string) {

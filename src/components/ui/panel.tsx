@@ -6,9 +6,17 @@ import { cn } from '@/lib/utils'
 // Panneau Data Desk : carte hairline rayon 10px, header interne avec label
 // condensé + action optionnelle (« ALL → », « CALENDAR → »). Utilisé par tous
 // les modules d'écran (§7).
-export function Panel({ className, children }: { className?: string; children: ReactNode }) {
+export function Panel({
+  id,
+  className,
+  children,
+}: {
+  id?: string
+  className?: string
+  children: ReactNode
+}) {
   return (
-    <section className={cn('bg-card overflow-hidden rounded-lg border', className)}>
+    <section id={id} className={cn('bg-card overflow-hidden rounded-lg border', className)}>
       {children}
     </section>
   )

@@ -7,6 +7,7 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { FollowButton } from '@/components/follow-button'
+import { TourDates } from '@/components/concerts/tour-dates'
 import { QueueRow } from '@/components/events/queue-row'
 import { ArtistHero } from '@/components/group/artist-hero'
 import { StatsStrip, type StatCell } from '@/components/group/stats-strip'
@@ -287,6 +288,10 @@ async function GroupBody({ group }: { group: Group }) {
           </div>
         )}
       </Panel>
+
+      <Suspense fallback={null}>
+        <TourDates groupId={group.id} />
+      </Suspense>
 
       {/* MVs : grille complète (fin du rail horizontal + « See more » —
           la place existe, autant tout montrer ; retour Rudy 2026-07-12). */}

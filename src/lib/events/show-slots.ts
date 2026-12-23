@@ -86,6 +86,7 @@ export function generateShowSlots(opts: {
         episode_number: null,
         source_url: null,
         stage_url: null,
+        end_at: null,
         groups: null,
       } as unknown as UpcomingEvent)
     }
