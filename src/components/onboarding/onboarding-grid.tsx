@@ -13,10 +13,22 @@ import { followMany } from '@/lib/follows/actions'
 import { cn } from '@/lib/utils'
 import { filterGroups, type OnboardingGroup } from './filter-groups'
 
-export function OnboardingGrid({ groups }: { groups: OnboardingGroup[] }) {
+export function OnboardingGrid({
+  groups,
+  followedCount = 0,
+  next = null,
+}: {
+  groups: OnboardingGroup[]
+  /** Groupes déjà suivis en arrivant : on passe alors la grille. */
+  followedCount?: number
+  /** Page que le visiteur regardait avant de créer son compte. */
+  next?: Route | null
+}) {
   const router = useRouter()
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const [step, setStep] = useState<'grid' | 'notifications' | 'done'>('grid')
+  const [step, setStep] = useState<'grid' | 'notifications' | 'done'>(
+    followedCount > 0 ? 'notifications' : 'grid',
+  )
   const [query, setQuery] = useState('')
   const [pending, startTransition] = useTransition()
 
@@ -33,7 +45,7 @@ export function OnboardingGrid({ groups }: { groups: OnboardingGroup[] }) {
     })
   }
 
-  function exit(to: Route = '/') {
+  function exit(to: Route = next ?? '/') {
     router.push(to)
     router.refresh()
   }
@@ -63,6 +75,7 @@ export function OnboardingGrid({ groups }: { groups: OnboardingGroup[] }) {
   // sur le chemin avec follows — décision Rudy : la home reste la sortie
   // secondaire, /calendar devient le CTA explicite.
   if (step === 'done') {
+    const count = selected.size || followedCount
     return (
       <div className="space-y-6 text-center">
         <div className="space-y-2">
@@ -74,8 +87,8 @@ export function OnboardingGrid({ groups }: { groups: OnboardingGroup[] }) {
           </span>
           <h1 className="text-2xl font-bold tracking-tight">Your calendar is ready</h1>
           <p className="text-muted-foreground text-sm">
-            {selected.size} group{selected.size > 1 ? 's' : ''} followed — every comeback, MV and
-            music show now shows up in your calendar.
+            {count} group{count > 1 ? 's' : ''} followed — every comeback, MV and music show now
+            shows up in your calendar.
           </p>
         </div>
         <div className="flex flex-col items-center gap-3">
@@ -85,10 +98,10 @@ export function OnboardingGrid({ groups }: { groups: OnboardingGroup[] }) {
           </Button>
           <button
             type="button"
-            onClick={() => exit('/')}
+            onClick={() => exit()}
             className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4"
           >
-            Go to your home feed
+            {next ? 'Back to where you were' : 'Go to your home feed'}
           </button>
         </div>
       </div>

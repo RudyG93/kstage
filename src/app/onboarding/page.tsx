@@ -6,6 +6,7 @@ import {
   getSoloArtistsCached,
 } from '@/lib/groups/queries'
 import { getGroupEventCounts } from '@/lib/events/queries'
+import { recallNext } from '@/lib/auth/next-cookie'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getProfile } from '@/lib/profiles/queries'
 import { OnboardingGrid } from '@/components/onboarding/onboarding-grid'
@@ -35,9 +36,11 @@ export default async function OnboardingPage() {
     )
   }
 
-  // Déjà des follows → onboarding inutile, on passe.
-  const followed = await getFollowedGroupIds()
-  if (followed.size > 0) redirect('/')
+  // Des groupes déjà suivis → la grille est inutile, on ouvre directement
+  // l'étape suivante. ⚠️ Ne PAS rediriger ici : enregistrer les choix recharge
+  // cette page, et une redirection vers l'accueil sautait l'étape « activer les
+  // notifications » pour tout le monde (0 abonné, constaté le 2026-12-23).
+  const [followed, next] = await Promise.all([getFollowedGroupIds(), recallNext()])
 
   // Solistes INCLUS (2026-08-23) : la grille n'appelait que les groupes, or
   // l'onboarding est l'unique entonnoir à follows de l'app et il se saute dès
@@ -75,7 +78,7 @@ export default async function OnboardingPage() {
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-10">
       <TrackView event="onboarding_started" />
-      <OnboardingGrid groups={all} />
+      <OnboardingGrid groups={all} followedCount={followed.size} next={next} />
     </div>
   )
 }

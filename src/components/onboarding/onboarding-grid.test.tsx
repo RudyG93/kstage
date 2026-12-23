@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
+import type { Route } from 'next'
 
 // vi.hoisted : les factories de vi.mock s'exécutent pendant la phase d'import,
 // avant les const du corps du module (TDZ sinon).
@@ -78,6 +79,20 @@ describe('OnboardingGrid', () => {
       target: { value: 'Group 35' },
     })
     expect(screen.getByRole('button', { name: /^Group 35$/ })).toBeInTheDocument()
+  })
+
+  it('groupes déjà suivis → ouvre directement l’étape notifications', () => {
+    render(<OnboardingGrid groups={groups} followedCount={4} />)
+    expect(screen.getByText('Never miss a drop')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    expect(screen.getByText(/4 groups followed/)).toBeInTheDocument()
+  })
+
+  it('une fois fini, propose de revenir à la page de départ', () => {
+    render(<OnboardingGrid groups={groups} followedCount={1} next={'/groups/aespa' as Route} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Back to where you were' }))
+    expect(pushMock).toHaveBeenCalledWith('/groups/aespa')
   })
 
   it('skip → sortie home sans follow', () => {
