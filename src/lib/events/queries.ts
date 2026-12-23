@@ -1,6 +1,8 @@
 import { songTitleKey } from '@/lib/scrapers/song-key'
 import { unstable_cache } from 'next/cache'
+import { COMMUNITY_OPEN } from '@/lib/features'
 import { createPublicClient } from '@/lib/supabase/public'
+import { pickNearest } from './nearest'
 import { createClient } from '@/lib/supabase/server'
 import { getMonthRangeInZone, localDayKey } from './date'
 import type { Database } from '@/types/database'
@@ -202,6 +204,10 @@ export async function getOtherVersions(mv: {
   return (data ?? []).filter((v) => v.slug && songTitleKey(v.title, mv.groupName) === song)
 }
 
+// groups!inner requis : PostgREST ne filtre sur `groups.slug` que si la relation
+// est EMBARQUÉE dans le select (PGRST200 sinon).
+const STAGE_SELECT = 'id, title, start_at, episode_number, stage_url, image_url, groups!inner(slug)'
+
 /**
  * Passages music-show PASSÉS d'un groupe.
  *
@@ -235,11 +241,7 @@ export async function getGroupStages(slug: string, limit = 24) {
   const supabase = await createClient()
   const { data, error, count } = await supabase
     .from('events')
-    // groups!inner requis : PostgREST ne filtre sur `groups.slug` que si la
-    // relation est EMBARQUÉE dans le select (PGRST200 sinon).
-    .select('id, title, start_at, episode_number, stage_url, image_url, groups!inner(slug)', {
-      count: 'exact',
-    })
+    .select(STAGE_SELECT, { count: 'exact' })
     .eq('groups.slug', slug)
     .eq('type', 'music_show')
     .eq('hidden', false)
@@ -255,6 +257,66 @@ export async function getGroupStages(slug: string, limit = 24) {
 }
 
 export type GroupStage = Awaited<ReturnType<typeof getGroupStages>>['rows'][number]
+
+const DAY_MS = 86_400_000
+const daysFrom = (iso: string, days: number) =>
+  new Date(Date.parse(iso) + days * DAY_MS).toISOString()
+
+/** Les scènes de la promotion d'un clip : celles du mois qui suit, à regarder. */
+export async function getStagesAfterRelease(groupId: string, releasedAt: string, limit = 8) {
+  const supabase = createPublicClient()
+  const { data, error } = await supabase
+    .from('events')
+    .select(STAGE_SELECT)
+    .eq('group_id', groupId)
+    .eq('type', 'music_show')
+    .eq('hidden', false)
+    .not('stage_url', 'is', null)
+    // Deux jours avant : certains groupes chantent le titre la veille du clip.
+    .gte('start_at', daysFrom(releasedAt, -2))
+    .lt('start_at', daysFrom(releasedAt, 30))
+    .order('start_at', { ascending: true })
+    .limit(limit)
+  if (error) throw error
+  return data ?? []
+}
+
+/** Au-delà, « sorti au même moment » serait faux. */
+const SAME_TIME_DAYS = 60
+
+/**
+ * Clips d'autres groupes sortis au même moment, les plus proches d'abord, un par
+ * groupe. Le catalogue est moins dense avant 2020 : on élargit autour de la date
+ * plutôt que de fixer une semaine qui serait souvent vide.
+ */
+export async function getMvsReleasedAround(
+  mv: { group_id: string; start_at: string },
+  limit = 4,
+): Promise<MvEvent[]> {
+  const supabase = createPublicClient()
+  const others = () =>
+    supabase
+      .from('events')
+      .select(MV_SELECT)
+      .eq('type', 'mv')
+      .eq('mv_kind', 'main')
+      .eq('hidden', false)
+      .neq('group_id', mv.group_id)
+      .limit(limit * 3)
+  const [before, after] = await Promise.all([
+    others()
+      .lte('start_at', mv.start_at)
+      .gte('start_at', daysFrom(mv.start_at, -SAME_TIME_DAYS))
+      .order('start_at', { ascending: false }),
+    others()
+      .gt('start_at', mv.start_at)
+      .lte('start_at', daysFrom(mv.start_at, SAME_TIME_DAYS))
+      .order('start_at', { ascending: true }),
+  ])
+  if (before.error) throw before.error
+  if (after.error) throw after.error
+  return pickNearest([...before.data, ...after.data], mv.start_at, limit)
+}
 
 /**
  * MVs SOLO d'un membre (mv_kind='member', member_id) — surfacés sur sa page
@@ -749,6 +811,7 @@ export async function getLikedMvs(userId: string, limit = 30): Promise<MvEvent[]
  * évite un RPC dédié. Les commentaires vivent sur les pages MV → liens internes.
  */
 export async function getRecentlyCommentedEvents(limit = 12) {
+  if (!COMMUNITY_OPEN) return []
   const supabase = await createClient()
   const { data: recent, error } = await supabase
     .from('comments')

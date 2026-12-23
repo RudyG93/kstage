@@ -8,6 +8,7 @@ import { ExternalLink } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { getViewer } from '@/lib/supabase/viewer'
 import { getCommentsForTarget } from '@/lib/comments/queries'
+import { COMMUNITY_OPEN } from '@/lib/features'
 import { buildCommentThreads, sortThreads } from '@/lib/comments/tree'
 import { kstDayBounds, kstTime24h, formatKst } from '@/lib/events/date'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
@@ -59,7 +60,7 @@ export async function generateMetadata({
     : episode.show_title
   return {
     title: label,
-    description: `${label} — lineup, stages and discussion on KStage.`,
+    description: `${label} — lineup, winner and stages on KStage.`,
   }
 }
 
@@ -311,14 +312,16 @@ async function EpisodeBody({ episode, path }: { episode: Episode; path: string }
           </div>
         )}
       </Panel>
-      <CommentSection
-        episodeId={episode.id}
-        path={path}
-        isAuthed={!!user}
-        viewerId={viewerId}
-        threads={commentThreads}
-        initialSort="top"
-      />
+      {COMMUNITY_OPEN && (
+        <CommentSection
+          episodeId={episode.id}
+          path={path}
+          isAuthed={!!user}
+          viewerId={viewerId}
+          threads={commentThreads}
+          initialSort="top"
+        />
+      )}
     </>
   )
 }

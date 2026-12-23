@@ -37,8 +37,7 @@ export default async function AccountPage() {
         <div className="space-y-1">
           <h1 className="font-heading text-2xl font-bold tracking-tight">Account settings</h1>
           <p className="text-muted-foreground text-sm">
-            Choose how you appear across KStage — your username and avatar show up on the reviews
-            and comments you post.
+            Your username and avatar appear on your profile page.
           </p>
         </div>
         <AccountForm

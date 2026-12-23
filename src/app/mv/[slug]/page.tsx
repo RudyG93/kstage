@@ -14,7 +14,13 @@ import {
 } from '@/lib/events/community'
 import { getCommentsForEvent } from '@/lib/comments/queries'
 import { buildCommentThreads, sortThreads, type SortMode } from '@/lib/comments/tree'
-import { getGroupMvs, getOtherVersions } from '@/lib/events/queries'
+import {
+  getGroupMvs,
+  getMvsReleasedAround,
+  getOtherVersions,
+  getStagesAfterRelease,
+} from '@/lib/events/queries'
+import { COMMUNITY_OPEN } from '@/lib/features'
 import { OtherVersions } from '@/components/mv/other-versions'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { dayMonthYear } from '@/lib/events/date'
@@ -30,6 +36,7 @@ import { RatingSlider } from '@/components/mv/rating-slider'
 import { RatingHistogram } from '@/components/mv/rating-histogram'
 import { LikeButton } from '@/components/mv/like-button'
 import { MvCard } from '@/components/group/mv-card'
+import { StageCard } from '@/components/group/stage-card'
 import { MIN_RATINGS_SHOWN } from '@/lib/events/labels'
 import { MvRightRail } from '@/components/mv/mv-right-rail'
 import { PageRails } from '@/components/layout/page-rails'
@@ -58,7 +65,7 @@ export async function generateMetadata({
   const title = displaySongTitle(event.title, group?.name)
   // Pas la description YouTube : elle est faite de liens et de hashtags, c'est
   // ce que Google affichait sous le résultat.
-  const description = `Watch ${title}${group ? ` by ${group.name}` : ''}, released ${dayMonthYear(event.start_at)}. Fan ratings, discussion and more MVs on KStage.`
+  const description = `Watch ${title}${group ? ` by ${group.name}` : ''}, released ${dayMonthYear(event.start_at)}. Live stages, other versions and more MVs on KStage.`
   return {
     title: `${title} — ${group?.name ?? 'KStage'}`,
     description,
@@ -153,26 +160,29 @@ async function MvBody({
   const viewerId = viewer?.id ?? null
   const isAuthed = viewer != null
 
-  const [rating, like, flatComments, timeZone, railData, versions] = await Promise.all([
-    getEventRatingSummary(event.id),
-    getLikeSummary(event.id, viewerId),
-    getCommentsForEvent(event.id, viewerId),
-    getViewerTimeZone(),
-    group?.slug
-      ? getRailData(group.slug, event.id)
-      : Promise.resolve({
-          railMvs: [],
-          ratings: new Map<string, { avg: number; count: number }>(),
-        }),
-    group
-      ? getOtherVersions({
-          id: event.id,
-          group_id: event.group_id,
-          title: event.title,
-          groupName: group.name,
-        })
-      : Promise.resolve([]),
-  ])
+  const [rating, like, flatComments, timeZone, railData, versions, stages, around] =
+    await Promise.all([
+      getEventRatingSummary(event.id),
+      getLikeSummary(event.id, viewerId),
+      getCommentsForEvent(event.id, viewerId),
+      getViewerTimeZone(),
+      group?.slug
+        ? getRailData(group.slug, event.id)
+        : Promise.resolve({
+            railMvs: [],
+            ratings: new Map<string, { avg: number; count: number }>(),
+          }),
+      group
+        ? getOtherVersions({
+            id: event.id,
+            group_id: event.group_id,
+            title: event.title,
+            groupName: group.name,
+          })
+        : Promise.resolve([]),
+      getStagesAfterRelease(event.group_id, event.start_at),
+      getMvsReleasedAround(event),
+    ])
   const commentThreads = sortThreads(buildCommentThreads(flatComments), sort)
   // « More from {group} » : grille mobile (le rail droit couvre le desktop).
   const moreFromGroup = railData.railMvs.slice(0, 4)
@@ -200,7 +210,7 @@ async function MvBody({
             '@context': 'https://schema.org',
             '@type': 'VideoObject', // seul type vidéo éligible aux rich results
             name: title,
-            description: `${title} — music video${group?.name ? ` by ${group.name}` : ''}, rated by the KStage community.`,
+            description: `${title} — music video${group?.name ? ` by ${group.name}` : ''}, with its live stages and other versions.`,
             thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
             uploadDate: event.start_at,
             embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
@@ -260,32 +270,45 @@ async function MvBody({
           vides s'affichaient sur les 3 173 pages MV : un score absent présenté
           comme un score, et une anti-preuve sociale sur tout le catalogue. Le
           slider, lui, reste toujours là — c'est l'appel à l'action. */}
-      <Panel>
-        {rating.count >= MIN_RATINGS_SHOWN ? (
-          <div className="flex items-center justify-between gap-4 p-3.5">
-            <div>
-              <div className="flex items-baseline gap-1">
-                <span className="tabular text-[32px] leading-none font-bold">
-                  {rating.avg!.toFixed(1)}
-                </span>
-                <span className="text-muted-foreground text-xs">/ 10</span>
+      {COMMUNITY_OPEN && (
+        <Panel>
+          {rating.count >= MIN_RATINGS_SHOWN ? (
+            <div className="flex items-center justify-between gap-4 p-3.5">
+              <div>
+                <div className="flex items-baseline gap-1">
+                  <span className="tabular text-[32px] leading-none font-bold">
+                    {rating.avg!.toFixed(1)}
+                  </span>
+                  <span className="text-muted-foreground text-xs">/ 10</span>
+                </div>
+                <p className="tabular text-muted-foreground mt-1 text-[11px]">
+                  {rating.count} rating{rating.count === 1 ? '' : 's'}
+                </p>
               </div>
-              <p className="tabular text-muted-foreground mt-1 text-[11px]">
-                {rating.count} rating{rating.count === 1 ? '' : 's'}
-              </p>
+              <RatingHistogram scores={rating.scores} />
             </div>
-            <RatingHistogram scores={rating.scores} />
+          ) : null}
+          <div className={rating.count >= MIN_RATINGS_SHOWN ? 'border-t p-3.5' : 'p-3.5'}>
+            <RatingSlider
+              eventId={event.id}
+              slug={event.slug as string}
+              initialScore={rating.userScore}
+              isAuthed={isAuthed}
+            />
           </div>
-        ) : null}
-        <div className={rating.count >= MIN_RATINGS_SHOWN ? 'border-t p-3.5' : 'p-3.5'}>
-          <RatingSlider
-            eventId={event.id}
-            slug={event.slug as string}
-            initialScore={rating.userScore}
-            isAuthed={isAuthed}
-          />
-        </div>
-      </Panel>
+        </Panel>
+      )}
+
+      {stages.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="label-data">On music shows ({stages.length})</h2>
+          <div className="grid grid-cols-2 gap-[9px] sm:grid-cols-4">
+            {stages.map((stage) => (
+              <StageCard key={stage.id} stage={stage} />
+            ))}
+          </div>
+        </section>
+      )}
 
       <OtherVersions versions={versions} timeZone={timeZone} />
 
@@ -314,15 +337,28 @@ async function MvBody({
         </section>
       )}
 
-      <CommentSection
-        eventId={event.id}
-        slug={event.slug as string}
-        isAuthed={isAuthed}
-        viewerId={viewerId}
-        threads={commentThreads}
-        initialSort={sort}
-        ratingsByUser={rating.scoreByUser}
-      />
+      {around.length > 0 && (
+        <section className="space-y-2">
+          <h2 className="label-data">Released around the same time</h2>
+          <div className="grid grid-cols-2 gap-[9px] sm:grid-cols-4">
+            {around.map((mv) => (
+              <MvCard key={mv.id} mv={mv} timeZone={timeZone} />
+            ))}
+          </div>
+        </section>
+      )}
+
+      {COMMUNITY_OPEN && (
+        <CommentSection
+          eventId={event.id}
+          slug={event.slug as string}
+          isAuthed={isAuthed}
+          viewerId={viewerId}
+          threads={commentThreads}
+          initialSort={sort}
+          ratingsByUser={rating.scoreByUser}
+        />
+      )}
     </>
   )
 }

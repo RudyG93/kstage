@@ -12,8 +12,8 @@ export default function AboutPage() {
       </p>
       <p>
         It started as a personal project by a fan who wanted a single, clean place to keep up with
-        the constant stream of releases. Follow your favorite groups, get reminders, rate and like
-        music videos, and discuss them with other fans.
+        the constant stream of releases. Follow your favorite groups, get reminders, and keep the
+        music videos you like in one place.
       </p>
       <h2>Where the data comes from</h2>
       <p>

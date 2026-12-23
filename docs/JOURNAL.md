@@ -4,6 +4,21 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Commentaires et notes cachés
+
+**Branche** : `feat/sans-communaute`.
+
+**Pourquoi** : 0 commentaire et 3 notes en base. Une zone de discussion vide donne l'impression d'un site abandonné. Décision de Rudy : on rouvrira quand il y aura du passage.
+
+**Quoi** : un seul interrupteur, `COMMUNITY_OPEN` dans `src/lib/features.ts`. Fermé, les requêtes ne partent plus et les blocs disparaissent (page du clip, épisodes, Drops, accueil, profil). Aucune suppression, ni code ni données. Les likes restent : ils servent à retrouver ses clips.
+
+**À la place, sur la page d'un clip**
+
+- « On music shows » : les scènes du mois qui suit la sortie. 45 % des clips des six derniers mois en ont.
+- « Released around the same time » : quatre clips d'autres groupes, les plus proches en date.
+
+**Décidé aussi** : les music shows restent en ligne et le robot continue, mais on n'y ajoute plus rien. Si une source meurt, on accepte le trou.
+
 ## 2026-12-24 — Changements de page et recherche instantanés
 
 **Branche** : `perf/navigation`.
