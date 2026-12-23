@@ -257,11 +257,11 @@ function Cta({ className }: { className?: string }) {
     <div className={cn('w-full space-y-3 sm:max-w-sm', className)}>
       <TrackedLink
         event="landing_cta_clicked"
-        eventProps={{ cta: 'signup' }}
-        href="/signup"
+        eventProps={{ cta: 'pick_groups' }}
+        href="/onboarding"
         className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring/50 flex h-11 w-full items-center justify-center gap-1.5 rounded-lg text-sm font-bold transition-colors outline-none focus-visible:ring-2"
       >
-        Create your free calendar
+        Pick your groups
       </TrackedLink>
       <TrackedLink
         event="landing_cta_clicked"

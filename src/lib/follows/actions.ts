@@ -1,16 +1,29 @@
 'use server'
 
-import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { trackFollowMilestones } from '@/lib/analytics/milestones'
+import { GUEST_FOLLOWS_MAX, readGuestFollows, writeGuestFollows } from './guest'
 
-export async function toggleFollow(groupId: string, isFollowing: boolean) {
+/** `guestTotal` : nombre de groupes gardés dans ce navigateur, faute de compte. */
+export type FollowResult = { error: string } | { guestTotal: number | null }
+
+const GUEST_LIMIT_ERROR = `You can follow ${GUEST_FOLLOWS_MAX} groups without an account. Sign up to add more.`
+
+export async function toggleFollow(groupId: string, isFollowing: boolean): Promise<FollowResult> {
   const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+
+  if (!user) {
+    const current = await readGuestFollows()
+    if (!isFollowing && current.length >= GUEST_FOLLOWS_MAX) return { error: GUEST_LIMIT_ERROR }
+    const kept = await writeGuestFollows(
+      isFollowing ? current.filter((id) => id !== groupId) : [...current, groupId],
+    )
+    return { guestTotal: kept.length }
+  }
 
   if (isFollowing) {
     const { error } = await supabase
@@ -30,16 +43,22 @@ export async function toggleFollow(groupId: string, isFollowing: boolean) {
 
   revalidatePath('/')
   revalidatePath('/groups')
+  return { guestTotal: null }
 }
 
 /** Suit plusieurs groupes d'un coup (onboarding). Idempotent (ignore les doublons). */
-export async function followMany(groupIds: string[]) {
-  if (groupIds.length === 0) return
+export async function followMany(groupIds: string[]): Promise<FollowResult> {
+  if (groupIds.length === 0) return { guestTotal: null }
   const supabase = await createClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+
+  if (!user) {
+    const wanted = new Set([...(await readGuestFollows()), ...groupIds])
+    if (wanted.size > GUEST_FOLLOWS_MAX) return { error: GUEST_LIMIT_ERROR }
+    return { guestTotal: (await writeGuestFollows([...wanted])).length }
+  }
 
   const rows = groupIds.map((group_id) => ({ user_id: user.id, group_id }))
   const { error } = await supabase
@@ -50,4 +69,5 @@ export async function followMany(groupIds: string[]) {
 
   revalidatePath('/')
   revalidatePath('/groups')
+  return { guestTotal: null }
 }

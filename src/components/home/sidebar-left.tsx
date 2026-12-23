@@ -28,14 +28,15 @@ export async function SidebarLeft({
   const groups = await getGroups()
   // « +X more » pointe vers le profil (où vit la liste des groupes suivis).
   // getViewer() réutilise l'aller-retour auth déjà payé par le layout.
-  const { profile } = await getViewer()
+  const { user, profile } = await getViewer()
   const timeZone = await getViewerTimeZone()
   const [followCount, counts, annivCounts] = await Promise.all([
     getGroupFollowCounts(),
     getUpcomingEventCountsByGroup([...followedIds]),
     getUpcomingAnniversaryCountsByGroup([...followedIds], 90, timeZone),
   ])
-  const profileHref = (profile?.username ? `/u/${profile.username}` : '/account') as Route
+  // Sans compte, pas de profil : la liste complète vit en tête de /groups.
+  const profileHref = (profile?.username ? `/u/${profile.username}` : '/groups') as Route
   const followed = groups
     .filter((g) => followedIds.has(g.id))
     .sort(
@@ -73,9 +74,14 @@ export async function SidebarLeft({
         </div>
         {followed.length === 0 ? (
           <div className="space-y-2">
-            <p className="text-muted-foreground text-sm">You don&apos;t follow any groups yet.</p>
-            <Link href="/groups" className="text-foreground text-sm underline underline-offset-4">
-              Browse groups
+            <p className="text-muted-foreground text-sm">
+              Pick a few and this becomes your calendar.{!user && ' No account needed.'}
+            </p>
+            <Link
+              href="/onboarding"
+              className="text-foreground text-sm underline underline-offset-4"
+            >
+              Pick your groups
             </Link>
           </div>
         ) : (
@@ -127,9 +133,11 @@ export async function SidebarLeft({
         )}
       </section>
 
-      <p className="tabular text-muted-foreground px-2 text-xs">
-        {followed.length} groups · {totalUpcoming} upcoming
-      </p>
+      {followed.length > 0 && (
+        <p className="tabular text-muted-foreground px-2 text-xs">
+          {followed.length} {followed.length === 1 ? 'group' : 'groups'} · {totalUpcoming} upcoming
+        </p>
+      )}
     </div>
   )
 }

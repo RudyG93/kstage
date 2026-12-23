@@ -15,7 +15,7 @@ export async function HeaderViewer() {
     <>
       {user && (
         <Link
-          href="/account"
+          href="/account#notifications"
           aria-label="Notification settings"
           className="text-muted-foreground hover:text-foreground relative shrink-0 p-1 transition-colors"
         >

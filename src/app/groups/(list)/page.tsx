@@ -20,7 +20,6 @@ import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { activityStatus, ACTIVITY_RANK } from '@/lib/groups/activity'
 import { pickTrending } from '@/lib/groups/trending'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
-import { getViewer } from '@/lib/supabase/viewer'
 
 export const metadata = { title: 'Groups' }
 
@@ -50,8 +49,7 @@ export default async function GroupsPage({
   // Requêtes publiques (listes, next event, releases récentes) servies par le
   // data cache partagé (audit perf 2026-08-20) — seuls viewer/follows/fuseau
   // restent par-requête.
-  const [{ user }, groupItems, soloItems, followedIds, followCount, timeZone] = await Promise.all([
-    getViewer(),
+  const [groupItems, soloItems, followedIds, followCount, timeZone] = await Promise.all([
     getNonSoloGroupsCached(),
     getSoloArtistsCached(),
     getFollowedGroupIds(),
@@ -136,16 +134,13 @@ export default async function GroupsPage({
   return (
     <div className="mx-auto w-full max-w-[1400px] px-3 py-4 md:px-4 md:py-6">
       <div className="flex flex-col gap-6 lg:flex-row">
-        <Suspense fallback={null}>
-          <LeftRail className="order-2 shrink-0 lg:order-1 lg:w-60" />
-        </Suspense>
+        <LeftRail className="order-2 shrink-0 lg:order-1 lg:w-60" invite />
 
         <div className="order-1 min-w-0 flex-1 lg:order-2">
           <GroupsTabs
             initialTab={initialTab}
             sort={activeSort}
             timeZone={timeZone}
-            isAuthed={!!user}
             followedIds={[...followedIds]}
             tabs={tabs}
           />

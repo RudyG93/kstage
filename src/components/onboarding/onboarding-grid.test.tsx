@@ -44,7 +44,7 @@ describe('OnboardingGrid', () => {
   })
 
   it('séquence complète : sélection → follow → notifications → done → /calendar', async () => {
-    followManyMock.mockResolvedValue(undefined)
+    followManyMock.mockResolvedValue({ guestTotal: null })
     render(<OnboardingGrid groups={groups} />)
 
     // Objectif visible, compteur à 0.
@@ -93,6 +93,16 @@ describe('OnboardingGrid', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }))
     fireEvent.click(screen.getByRole('button', { name: 'Back to where you were' }))
     expect(pushMock).toHaveBeenCalledWith('/groups/aespa')
+  })
+
+  it('sans compte : choix → son calendrier, sans étape notifications', async () => {
+    followManyMock.mockResolvedValue({ guestTotal: 1 })
+    render(<OnboardingGrid groups={groups} isGuest />)
+    expect(screen.getByText(/No account needed/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /^Group 0$/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'See my calendar' }))
+    await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/'))
+    expect(screen.queryByText('Never miss a drop')).not.toBeInTheDocument()
   })
 
   it('skip → sortie home sans follow', () => {

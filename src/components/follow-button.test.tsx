@@ -4,11 +4,11 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/lib/follows/actions', () => ({ toggleFollow: vi.fn() }))
-vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
+vi.mock('sonner', () => ({ toast: Object.assign(vi.fn(), { error: vi.fn() }) }))
 
-import { toggleFollow } from '@/lib/follows/actions'
+import { toggleFollow, type FollowResult } from '@/lib/follows/actions'
 import { toast } from 'sonner'
-import { NotifyCta } from './notify-cta'
+import { FollowButton } from './follow-button'
 
 const toggleFollowMock = vi.mocked(toggleFollow)
 const toastErrorMock = vi.mocked(toast.error)
@@ -23,19 +23,36 @@ function deferred<T>() {
   return { promise, resolve, reject }
 }
 
-describe('NotifyCta', () => {
+describe('FollowButton', () => {
   beforeEach(() => {
     toggleFollowMock.mockReset()
     toastErrorMock.mockReset()
+    vi.mocked(toast).mockClear()
   })
 
-  it('sends signed-out users to login with truthful copy', () => {
-    render(<NotifyCta groupId="g1" initialFollowing={false} isAuthed={false} />)
+  it('sans compte : suit quand même, et dit une fois où c’est gardé', async () => {
+    toggleFollowMock.mockResolvedValueOnce({ guestTotal: 1 })
+    const user = userEvent.setup()
+    render(<FollowButton groupId="g1" initialFollowing={false} pill />)
 
-    const link = screen.getByRole('link', { name: 'Follow' })
-    expect(link).toHaveAttribute('href', '/login')
-    expect(link.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
-    expect(screen.queryByText(/notify/i)).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Follow' }))
+    expect(toggleFollowMock).toHaveBeenCalledWith('g1', false)
+    await waitFor(() =>
+      expect(toast).toHaveBeenCalledWith('Saved in this browser', expect.anything()),
+    )
+
+    toggleFollowMock.mockResolvedValueOnce({ guestTotal: 2 })
+    await user.click(screen.getByRole('button', { name: 'Follow' }))
+    await waitFor(() => expect(toggleFollowMock).toHaveBeenCalledTimes(2))
+    expect(toast).toHaveBeenCalledTimes(1)
+  })
+
+  it('affiche la limite sans compte', async () => {
+    toggleFollowMock.mockResolvedValueOnce({ error: 'Too many groups.' })
+    const user = userEvent.setup()
+    render(<FollowButton groupId="g1" initialFollowing={false} pill />)
+    await user.click(screen.getByRole('button', { name: 'Follow' }))
+    await waitFor(() => expect(toastErrorMock).toHaveBeenCalledWith('Too many groups.'))
   })
 
   it.each([
@@ -54,10 +71,10 @@ describe('NotifyCta', () => {
   ])(
     'toggles from $initialLabel with the current-state action argument',
     async ({ initialFollowing, initialLabel, optimisticLabel, optimisticPressed }) => {
-      const request = deferred<void>()
+      const request = deferred<FollowResult>()
       toggleFollowMock.mockReturnValueOnce(request.promise)
       const user = userEvent.setup()
-      render(<NotifyCta groupId="g1" initialFollowing={initialFollowing} isAuthed />)
+      render(<FollowButton groupId="g1" initialFollowing={initialFollowing} pill />)
 
       const initialButton = screen.getByRole('button', { name: initialLabel })
       expect(initialButton).toHaveAttribute('aria-pressed', String(initialFollowing))
@@ -74,23 +91,23 @@ describe('NotifyCta', () => {
       expect(toggleFollowMock).toHaveBeenCalledTimes(1)
 
       await act(async () => {
-        request.resolve(undefined)
+        request.resolve({ guestTotal: null })
         await request.promise
       })
     },
   )
 
   it('keeps the newly confirmed state after server reconciliation', async () => {
-    const request = deferred<void>()
+    const request = deferred<FollowResult>()
     toggleFollowMock.mockReturnValueOnce(request.promise)
     const user = userEvent.setup()
-    const { rerender } = render(<NotifyCta groupId="g1" initialFollowing={false} isAuthed />)
+    const { rerender } = render(<FollowButton groupId="g1" initialFollowing={false} pill />)
 
     await user.click(screen.getByRole('button', { name: 'Follow' }))
-    rerender(<NotifyCta groupId="g1" initialFollowing isAuthed />)
+    rerender(<FollowButton groupId="g1" initialFollowing pill />)
 
     await act(async () => {
-      request.resolve(undefined)
+      request.resolve({ guestTotal: null })
       await request.promise
     })
 
@@ -102,10 +119,10 @@ describe('NotifyCta', () => {
   })
 
   it('rolls back and reports a generic error when the mutation fails', async () => {
-    const request = deferred<void>()
+    const request = deferred<FollowResult>()
     toggleFollowMock.mockReturnValueOnce(request.promise)
     const user = userEvent.setup()
-    render(<NotifyCta groupId="g1" initialFollowing={false} isAuthed />)
+    render(<FollowButton groupId="g1" initialFollowing={false} pill />)
 
     await user.click(screen.getByRole('button', { name: 'Follow' }))
     expect(screen.getByRole('button', { name: 'Following' })).toBeDisabled()

@@ -31,7 +31,6 @@ import { faceCrop } from '@/lib/images/cloudinary'
 import { groupBannerSrc } from '@/lib/groups/banner'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
-import { getViewer } from '@/lib/supabase/viewer'
 import { RailStack } from '@/components/rails/rail-stack'
 import { DebutClassBlock, SpotlightBlock } from '@/components/rails/discovery-blocks'
 import { groupHref } from '@/lib/events/href'
@@ -139,15 +138,9 @@ type ArtistGroup = {
 
 /** Bouton Follow du hero solo — dépend du viewer, streamé dans le slot (Lot G). */
 async function SoloFollow({ group }: { group: ArtistGroup }) {
-  const [{ user }, followedIds] = await Promise.all([getViewer(), getFollowedGroupIds()])
+  const followedIds = await getFollowedGroupIds()
   return (
-    <FollowButton
-      groupId={group.id}
-      initialFollowing={followedIds.has(group.id)}
-      isAuthed={!!user}
-      iconOnly
-      large
-    />
+    <FollowButton groupId={group.id} initialFollowing={followedIds.has(group.id)} iconOnly large />
   )
 }
 

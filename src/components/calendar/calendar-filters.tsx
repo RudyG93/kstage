@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from 'react'
 import { CalendarMonth } from '@/components/calendar/calendar-month'
@@ -46,12 +47,30 @@ interface CalendarFilterState {
   monthLoading: boolean
 }
 
-const Ctx = createContext<CalendarFilterState | null>(null)
+type CalendarFilterContext = CalendarFilterState & {
+  /** Sélection utilisée pour le HTML envoyé par le serveur. */
+  serverSlugs: ReadonlySet<string>
+}
 
+const Ctx = createContext<CalendarFilterContext | null>(null)
+
+const noop = () => () => {}
+
+/**
+ * La colonne de gauche arrive après le reste (Suspense) : quand React la
+ * branche, la sélection mémorisée a déjà remplacé celle du serveur, et le HTML
+ * reçu ne correspond plus. `useSyncExternalStore` rend `false` pendant ce
+ * branchement, puis `true` juste après : on répond d'abord comme le serveur.
+ */
 export function useCalendarFilters(): CalendarFilterState {
   const ctx = useContext(Ctx)
+  const hydrated = useSyncExternalStore(
+    noop,
+    () => true,
+    () => false,
+  )
   if (!ctx) throw new Error('useCalendarFilters outside CalendarFilterProvider')
-  return ctx
+  return hydrated ? ctx : { ...ctx, selectedSlugs: ctx.serverSlugs }
 }
 
 const monthKey = (y: number, m: number) => `${y}-${String(m).padStart(2, '0')}`
@@ -78,7 +97,9 @@ export function CalendarFilterProvider({
   timeZone: string
   children: ReactNode
 }) {
-  const [selected, setSelected] = useState<ReadonlySet<string>>(() => new Set(initialSlugs ?? []))
+  // Sélection présente dans le HTML du serveur (cf. useCalendarFilters).
+  const [serverSlugs] = useState<ReadonlySet<string>>(() => new Set(initialSlugs ?? followedSlugs))
+  const [selected, setSelected] = useState(serverSlugs)
   const [activeTypes, setActiveTypes] = useState<readonly string[]>([])
   const hydratedFromStorage = useRef(false)
 
@@ -146,22 +167,16 @@ export function CalendarFilterProvider({
 
   // Précédence au montage (reprise de l'ancien GroupFilter §3.2) : deep-link
   // URL > dernier choix mémorisé > groupes suivis. '' mémorisé = « All
-  // groups » explicite.
+  // groups » explicite. Les deux autres cas sont déjà dans l'état initial, donc
+  // dans le HTML du serveur : la page n'affiche plus « tout » puis « mes groupes ».
   useEffect(() => {
     if (hydratedFromStorage.current) return
     hydratedFromStorage.current = true
     if (initialSlugs && initialSlugs.length > 0) return
-    // setState-in-effect assumé : lire localStorage pendant le render SSR est
-    // impossible, et l'initialiser côté client seulement créerait un mismatch
-    // d'hydratation. One-shot gardé par ref (pattern react-19 documenté).
+    // Le serveur ne peut pas lire localStorage : on corrige après coup.
     const stored = window.localStorage.getItem(STORAGE_KEY)
-    if (stored !== null) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (stored !== '') setSelected(new Set(stored.split(',').filter(Boolean)))
-      return
-    }
-
-    if (followedSlugs.length > 0) setSelected(new Set(followedSlugs))
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (stored !== null) setSelected(new Set(stored.split(',').filter(Boolean)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
@@ -170,7 +185,8 @@ export function CalendarFilterProvider({
     setSelected(next)
   }
 
-  const value: CalendarFilterState = {
+  const value: CalendarFilterContext = {
+    serverSlugs,
     selectedSlugs: selected,
     followedSlugs,
     allGroups,
@@ -181,7 +197,12 @@ export function CalendarFilterProvider({
       persist(next)
     },
     reset: () => persist(new Set()),
-    selectMyGroups: () => persist(new Set(followedSlugs)),
+    // Rien de mémorisé = « mes groupes », quels qu'ils soient ce jour-là. Écrire
+    // la liste la figeait : un groupe suivi ensuite n'apparaissait jamais.
+    selectMyGroups: () => {
+      window.localStorage.removeItem(STORAGE_KEY)
+      setSelected(new Set(followedSlugs))
+    },
     activeTypes,
     toggleType: (type) => {
       if (type === null) return setActiveTypes([])

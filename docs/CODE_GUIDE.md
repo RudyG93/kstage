@@ -39,9 +39,10 @@ Ouvre les fichiers dans l'ordre : c'est la façon la plus rapide de comprendre l
 **Suivre un groupe**
 
 1. `components/follow-button.tsx` — le cœur change tout de suite (`useOptimistic`), puis appelle l'action.
-2. `lib/follows/actions.ts` — `toggleFollow` tourne sur le serveur, vérifie l'utilisateur, écrit.
+2. `lib/follows/actions.ts` — `toggleFollow` tourne sur le serveur. Avec un compte, il écrit dans `user_follows` ; sans compte, dans un cookie (`lib/follows/guest.ts`).
 3. La RLS de `user_follows` (dans les migrations) refuse d'écrire pour quelqu'un d'autre, même si le code se trompe.
 4. `revalidatePath` demande à Next de recalculer les pages concernées.
+5. `lib/follows/queries.ts` — `getFollowedGroupIds` lit le bon endroit. Toutes les pages passent par lui : c'est pour ça que le calendrier personnel marche aussi sans compte.
 
 **Récupérer les comebacks**
 
@@ -76,7 +77,7 @@ Du plus simple au plus formateur. Une branche et une PR chacun ; fais-les **sans
 1. **Déconnexion locale** (15 min) — `signOut` dans `lib/auth/actions.ts` déconnecte tous les appareils. Trouve dans la doc Supabase l'option `scope` et limite-la à l'appareil courant.
 2. **Ajouter un contrôle** (30 min) — dans `lib/health/checks/members.ts`, compte les membres actifs sans date de naissance, puis ajoute la fonction à la liste `CHECKS`.
 3. **Le dernier avertissement ESLint** (1 h) — `calendar-filters.tsx`, dépendance `fetchMonth`. Comprends pourquoi l'ajouter naïvement relancerait l'effet, puis corrige.
-4. **`FollowButton`** (2 h) — quatre apparences × connecté ou non = huit blocs JSX presque identiques. Ramène-les à un seul rendu piloté par un tableau de styles. Les tests e2e te protègent.
+4. **`FollowButton`** (2 h) — quatre apparences = quatre blocs JSX presque identiques. Ramène-les à un seul rendu piloté par un tableau de styles. Les tests e2e te protègent.
 5. **`search/page.tsx`** (2 h) — une fonction de 290 lignes. Sors une section par type de résultat dans `components/search/`.
 6. **Retour après connexion, filtres compris** (2 h) — `AuthLink` (`components/auth/auth-link.tsx`) retient la page mais pas ses paramètres : depuis `/calendar?month=2027-01`, on revient sur le mois en cours. Ajoute-les avec `useSearchParams`. Piège à trouver : ce que Next exige autour de ce hook. À lire avant : `lib/auth/next-path.ts`, qui bloque les redirections vers un autre site.
 

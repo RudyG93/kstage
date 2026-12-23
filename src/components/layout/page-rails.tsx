@@ -2,6 +2,7 @@ import { Suspense, type ReactNode } from 'react'
 import { SidebarLeft } from '@/components/home/sidebar-left'
 import { SidebarRight } from '@/components/home/sidebar-right'
 import { RailSkeleton } from '@/components/ui/rail-skeleton'
+import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getViewer } from '@/lib/supabase/viewer'
 
 /**
@@ -25,6 +26,11 @@ import { getViewer } from '@/lib/supabase/viewer'
  * visible aussi en mobile puisque leur aside n'est pas `hidden`. Le gate doit
  * POSSÉDER l'aside, sinon la colonne réserve sa largeur pour du vide.
  *
+ * Depuis le 2026-12-23 on suit des groupes sans compte : la colonne apparaît
+ * dès qu'il y en a un. `invite` la garde même vide, sur les pages où l'on
+ * choisit (/groups, /calendar, /mvs) : elle propose alors de commencer, et la
+ * grille ne se décale pas au premier cœur cliqué.
+ *
  * `className` reste paramétrable : les pages hub gardent leur ordre mobile
  * (`order-2 lg:order-1`), les pages détail leur variante desktop-only.
  */
@@ -32,16 +38,24 @@ export async function LeftRail({
   className = 'hidden shrink-0 lg:block lg:w-60',
   groupFilter,
   showFilters = false,
+  invite = false,
 }: {
   className?: string
   groupFilter?: ReactNode
   showFilters?: boolean
+  invite?: boolean
 }) {
-  const { user } = await getViewer()
-  if (!user) return null
+  if (!invite) {
+    const { user } = await getViewer()
+    if (!user && (await getFollowedGroupIds()).size === 0) return null
+  }
   return (
     <aside className={className}>
-      <SidebarLeft groupFilter={groupFilter} showFilters={showFilters} />
+      {/* Suspense DANS l'aside : la colonne prend sa place tout de suite, le
+          contenu central ne se décale plus quand la liste arrive. */}
+      <Suspense fallback={<RailSkeleton />}>
+        <SidebarLeft groupFilter={groupFilter} showFilters={showFilters} />
+      </Suspense>
     </aside>
   )
 }

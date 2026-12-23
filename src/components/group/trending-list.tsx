@@ -26,13 +26,7 @@ export interface TrendingEntry {
 // — l'avis d'un compte, présenté comme de la popularité. Les follows servent
 // toujours de départage dans `pickTrending`, invisiblement ; la ligne porte
 // déjà sa vraie raison en sous-titre (« Music show · D-2 »).
-export function TrendingList({
-  entries,
-  isAuthed,
-}: {
-  entries: TrendingEntry[]
-  isAuthed: boolean
-}) {
+export function TrendingList({ entries }: { entries: TrendingEntry[] }) {
   if (entries.length === 0) return null
   return (
     <Panel>
@@ -79,12 +73,7 @@ export function TrendingList({
               </span>
             </Link>
             <div className="absolute top-1/2 right-2 -translate-y-1/2">
-              <FollowButton
-                groupId={group.id}
-                initialFollowing={isFollowing}
-                isAuthed={isAuthed}
-                subtle
-              />
+              <FollowButton groupId={group.id} initialFollowing={isFollowing} subtle />
             </div>
           </li>
         ))}

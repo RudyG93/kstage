@@ -6,6 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { sendWelcomeEmail } from '@/lib/email/resend'
 import { trackEvent } from '@/lib/analytics/track'
 import { validateSignup, validatePassword } from './validation'
+import { claimGuestFollows } from '@/lib/follows/guest'
 import { isLeakedPassword } from './leaked-password'
 import { rememberNext } from './next-cookie'
 import { safeNextPath } from './next-path'
@@ -68,8 +69,9 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
   }
 
   const supabase = await createClient()
-  const { error } = await supabase.auth.signInWithPassword({ email, password })
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password })
   if (error) return refuse('Invalid email/username or password.')
+  await claimGuestFollows(supabase, data.user.id)
 
   redirect(safeNextPath(formData.get('next')) ?? '/')
 }
@@ -122,6 +124,7 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
       userId: data.session.user.id,
       anonId: await analyticsAnonId(),
     })
+    await claimGuestFollows(supabase, data.session.user.id)
     redirect(next ?? '/')
   }
   await rememberNext(next)
@@ -139,8 +142,9 @@ export async function verifySignupOtp(_prev: AuthState, formData: FormData): Pro
   const supabase = await createClient()
   // Saisie d'un code ({{ .Token }}) → type 'email' (le 'signup' est réservé au
   // flux par lien token_hash). Cf. doc Supabase Email Templates.
-  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' })
+  const { data, error } = await supabase.auth.verifyOtp({ email, token, type: 'email' })
   if (error) return { error: 'Invalid or expired code.' }
+  if (data.user) await claimGuestFollows(supabase, data.user.id)
 
   // Mail de bienvenue (§1.5) — best-effort : un échec d'envoi ne doit jamais
   // empêcher la finalisation de l'inscription. verifyOtp a ouvert la session,

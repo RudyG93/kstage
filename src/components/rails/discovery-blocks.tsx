@@ -12,7 +12,6 @@ import { getDebutClassCached, getRookiesCached, type CohortGroup } from '@/lib/g
 import { getPromotingGroupsCached } from '@/lib/groups/promoting'
 import { pickTrending } from '@/lib/groups/trending'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
-import { getViewer } from '@/lib/supabase/viewer'
 import { monthYear, relativeTime } from '@/lib/events/date'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { groupHref } from '@/lib/events/href'
@@ -130,9 +129,8 @@ export async function PromotingNowBlock() {
     rail des pages détail groupe/artiste. `excludeSlug` écarte l'artiste de
     la page courante (règle : jamais de lien vers soi-même). */
 export async function SpotlightBlock({ excludeSlug }: { excludeSlug?: string }) {
-  const [{ user }, groups, followedIds, followCounts, nextEvents, recentReleases, timeZone] =
+  const [groups, followedIds, followCounts, nextEvents, recentReleases, timeZone] =
     await Promise.all([
-      getViewer(),
       getGroupsCached(),
       getFollowedGroupIds(),
       getGroupFollowCounts(),
@@ -150,7 +148,7 @@ export async function SpotlightBlock({ excludeSlug }: { excludeSlug?: string }) 
     isFollowing: followedIds.has(item.id),
     reason,
   }))
-  return <TrendingList entries={entries} isAuthed={!!user} />
+  return <TrendingList entries={entries} />
 }
 
 function CohortLine({ g }: { g: CohortGroup }) {

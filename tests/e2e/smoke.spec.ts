@@ -16,9 +16,7 @@ test.describe('Landing (logged out)', () => {
     await expect(page.getByText(/events from \d+ groups/i).first()).toBeVisible()
     // .first() : le CTA est rendu DEUX fois depuis P2 Lot 2 (2ᵉ écran + pied
     // de page longue, audit §8.3) → strict mode violation sans .first().
-    await expect(
-      page.getByRole('link', { name: /create your free calendar/i }).first(),
-    ).toBeVisible()
+    await expect(page.getByRole('link', { name: /pick your groups/i }).first()).toBeVisible()
     await expect(
       page.getByRole('link', { name: /browse the calendar first/i }).first(),
     ).toBeVisible()
@@ -32,13 +30,15 @@ test.describe('Landing (logged out)', () => {
     await expect(page.getByText(/groups & soloists/i).first()).toBeVisible()
   })
 
-  test('CTA principal navigue vers /signup, CTA secondaire vers /calendar', async ({ page }) => {
+  test('CTA principal navigue vers le choix des groupes, CTA secondaire vers /calendar', async ({
+    page,
+  }) => {
     await page.goto('/')
     await page
-      .getByRole('link', { name: /create your free calendar/i })
+      .getByRole('link', { name: /pick your groups/i })
       .first()
       .click()
-    await expect(page).toHaveURL(/\/signup$/)
+    await expect(page).toHaveURL(/\/onboarding$/)
 
     await page.goto('/')
     await page
@@ -46,6 +46,23 @@ test.describe('Landing (logged out)', () => {
       .first()
       .click()
     await expect(page).toHaveURL(/\/calendar$/)
+  })
+})
+
+// Sans compte de bout en bout : rien n'est écrit en base, tout tient dans un cookie.
+test.describe('Sans compte', () => {
+  test('choisir un groupe donne un accueil personnel', async ({ page }) => {
+    await page.goto('/onboarding')
+    await page.locator('main button[aria-pressed="false"]').first().click()
+    await page.getByRole('button', { name: 'See my calendar' }).click()
+
+    await expect(page).toHaveURL(/\/$/)
+    await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible()
+    await expect(page.getByText('My groups')).toBeVisible()
+
+    // Toujours là après un rechargement complet.
+    await page.reload()
+    await expect(page.getByRole('link', { name: 'Create account' })).toBeVisible()
   })
 })
 
