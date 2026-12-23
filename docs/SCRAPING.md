@@ -410,7 +410,8 @@ Configurée dans `src/lib/events/queries.ts` :
 | Surface                                                                     | Filtre `mv_kind`                                                |
 | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | `/` (Upcoming), `/calendar`, `/my`, `/mvs` global, sidebar Recent comebacks | `main` uniquement (les non-MV passent via `OR mv_kind IS NULL`) |
-| `/groups/[slug]` section MVs                                                | `main` + `performance` (versions de groupe utiles)              |
+| `/groups/[slug]` section MVs                                                | `main` (depuis le 2026-12-23 : une chanson, une vignette)       |
+| `/mv/[slug]` bloc « Other versions »                                        | `main` + `performance` + `other_version` de la même chanson     |
 | `/artists/[slug]` (PR-C futur) via `getMemberMvs(memberId)`                 | tout MV où `member_id` = membre courant                         |
 
 ### Invariant DB

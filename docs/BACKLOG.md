@@ -25,7 +25,8 @@
 - ✅ **Suivre des groupes sans compte** : cookie `kstage_follows`, versé dans le compte à l'inscription (2026-12-23).
 - **Mesurer** en janvier : clics « Pick your groups » (`landing_cta_clicked`), ouvertures du calendrier sans compte (`calendar_opened` avec `user_id` vide), abonnés push (0 au 2026-12-23).
 - ✅ **Retour après connexion** (`?next=`), inscription à 3 champs, mots de passe compromis refusés (2026-12-23).
-- **Règles majuscule + chiffre du mot de passe** : le NIST déconseille ce genre de règles depuis 2025 et préfère la longueur. À assouplir ici ET dans Supabase (Authentication → Email) en même temps, sinon Supabase refusera ce que le site accepte.
+- ✅ **Mots de passe** : 15 caractères, sans majuscule ni chiffre obligatoires (2026-12-23). **Rudy** : même réglage dans Supabase (Authentication → Sign In / Providers → Email).
+- **Groupes non publiés faute d'image** (Cluez, Aura, Bliss, Nebula) : le robot leur en cherche une chaque jour. Migration 0079.
 - ✅ **Preuve sociale** : followers à partir de 50, « Be the first to rate » retiré (2026-12-23).
 - ⚖️ **Décision Rudy — couleur de marque** : garder le violet `#7d7aff` ou en changer (`--primary` dans `globals.css`, plus l'icône).
 - **Contrôler la source carrd à la reprise des shows** (Music Bank 08/01, Inkigayo 10/01) : `/admin/health`, ou `scrape_log` source `music_shows` — `fallbacks_used` ne doit plus contenir les 5 shows.

@@ -4,6 +4,30 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-23 (nuit) — Premiers retours de Rudy sur téléphone
+
+**Branche** : `fix/retours-rudy`.
+
+**Clips en double** : la page d'un groupe montrait le clip ET sa Performance Video sous le même titre, et les remix à part (aespa « LEMONADE » : 4 vignettes). Désormais une chanson = une vignette ; les autres vidéos sont sous « Other versions » sur la page du clip. 151 clips reclassés. À l'inverse, 37 chansons n'apparaissaient nulle part, toutes leurs vidéos étant des « Korean Ver. » (EXO « Growl », NCT 127 « Regular », SEVENTEEN « Blue ») : elles reviennent. L'accueil mobile montrait aussi les mêmes clips deux fois (« Fresh drops » puis « Recent comebacks ») : le second bloc devient « Just announced ».
+
+**Artistes sans image** : règle posée dans la base (migration 0079, RLS) : pas d'image, pas de publication. 8 groupes ont reçu l'avatar de leur chaîne YouTube officielle, 4 sont masqués en attendant. Le robot pose et suit ces avatars. Un membre sans photo s'affiche par son nom, plus par une case vide.
+
+**Zoom sur iPhone** : iOS zoome sur tout champ de moins de 16 px et reste zoomé. Une règle globale pour les écrans tactiles.
+
+**Anniversaires** : même ligne partout, avec le visage du membre, le gâteau et la date. Le clic mène à sa page.
+
+**Mots de passe** : 15 caractères, plus de majuscule ni de chiffre obligatoires (NIST SP 800-63B-4).
+
+## 2026-12-23 (nuit) — 258 passages de music show avaient disparu
+
+**Branche** : `fix/passages-disparus`.
+
+**Cause** : le robot relisait les 250 dernières vidéos de chaque chaîne. Quand un épisode sortait de cette fenêtre, ses passages perdaient leur preuve et devenaient « non confirmés », donc invisibles sur les pages. Tous avaient pourtant leur vidéo en base (TWICE, Music Core du 28/11).
+
+**Quoi** : une preuve ne se perd plus (`nextLineupState`), on ne conclut qu'après avoir lu l'épisode en entier, et la lecture couvre les 28 jours. Une émission sans aucune vidéo après 3 jours n'affiche plus « Video soon ». Données corrigées.
+
+**Music Core du 19/12** : bilan de l'année fait d'archives, pas de nouvelle scène ([Nate](https://news.nate.com/view/20261219n05933)). Ses 16 passages sont masqués.
+
 ## 2026-12-23 (soir) — Un calendrier personnel sans créer de compte
 
 **Branche** : `feat/suivre-sans-compte`.
