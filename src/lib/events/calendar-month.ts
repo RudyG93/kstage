@@ -56,6 +56,7 @@ function slimForCalendar(e: UpcomingEvent): UpcomingEvent {
   return {
     ...e,
     source_url: null,
+    teaser_url: null,
     groups: e.groups
       ? { ...e.groups, color_hex: null, image_landscape: null, banner_url: null }
       : e.groups,

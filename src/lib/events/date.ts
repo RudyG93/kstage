@@ -42,12 +42,26 @@ function zoneOffsetMs(utcMs: number, timeZone: string): number {
  * @param month 1-12
  */
 export function getMonthRangeInZone(year: number, month: number, timeZone: string) {
-  const bound = (y: number, m: number) => {
-    const wall = Date.UTC(y, m, 1)
-    const utc = wall - zoneOffsetMs(wall, timeZone)
-    return new Date(wall - zoneOffsetMs(utc, timeZone)).toISOString()
+  return {
+    startISO: zonedToUtcISO(year, month, 1, 0, 0, timeZone),
+    endISO: zonedToUtcISO(year, month + 1, 1, 0, 0, timeZone),
   }
-  return { startISO: bound(year, month - 1), endISO: bound(year, month) }
+}
+
+/** Une horloge murale (« 18 janvier, 13:00 à New York ») en UTC ISO. `month` : 1-12. */
+export function zonedToUtcISO(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+  timeZone: string,
+): string {
+  const wall = Date.UTC(year, month - 1, day, hour, minute)
+  // Relu après la première estimation : autour d'un changement d'heure, le
+  // décalage de l'horloge murale n'est pas celui de l'instant réel.
+  const utc = wall - zoneOffsetMs(wall, timeZone)
+  return new Date(wall - zoneOffsetMs(utc, timeZone)).toISOString()
 }
 
 /** L'instant date-t-il de plus de `days` jours ? */

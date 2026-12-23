@@ -36,6 +36,15 @@ Le scraper (`src/lib/scrapers/youtube.ts:scrapeGroup`) enchaîne :
 4. **`videos.list`** batché sur les seuls candidats survivants (1 unit / 50 ids) — apporte `liveBroadcastContent` + `liveStreamingDetails.scheduledStartTime` : une **premiere programmée devient un event daté dans le futur** (`pickStartAt`), le seul futur que YouTube puisse fournir.
 5. Idempotence **batchée** (un seul `IN` sur les source_url candidats), dédup cross-chaînes (§3.9), slug, `mv_kind`, insert.
 
+### Teasers : annoncer les sorties (2026-12-24)
+
+Les vidéos du scan servent aussi à remplir le futur, sans unité de plus.
+
+1. `teasers.ts` : garde les teasers de sortie du groupe (mots entiers, `mentionsArtist`), écarte émissions, objets et concerts, lit le nom entre guillemets ou crochets et la **première** date de sortie de la description. Formats relevés à la main sur 60 vidéos de 30 chaînes : environ 6 sur 10 sont datées. Sans fuseau écrit, l'heure est coréenne.
+2. `teaser-ingest.ts` : un teaser daté passe par `ingestComebacks` (fusion à ±3 jours avec les autres sources). Tout teaser est ensuite relié à la sortie dont il parle (`events.teaser_url`, migration 0080).
+
+SM, IVE et CRAVITY n'écrivent pas la date : leurs teasers ne servent qu'au lien. Le résultat est dans `scrape_log.details.teasers` (`dated`, `inserted`, `linked`).
+
 ### Quota
 
 **~3-4 units / source / run** (vérifié en réel le 2026-06-13 : 8 sources = 27-28 units) contre **200 avant** (2× `search.list` à 100 units/call). Free tier = 10 000 units/jour → des centaines de sources possibles en quotidien. Le 403 `quotaExceeded` est géré : `QuotaExceededError` → la route arrête les sources restantes proprement et `scrape_log` porte la raison.

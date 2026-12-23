@@ -5,6 +5,8 @@ import { decodeHtmlEntities } from './html-entities'
 import { isOfficialMvTitle } from './is-official-mv'
 import { detectMvVersion, type MemberRef } from './mv-version'
 import { mvKindForSecondary, songTitleKey } from './song-key'
+import { parseTeaser, type Teaser } from './teasers'
+import { isOlderThanDays } from '@/lib/events/date'
 import type { ServiceClient } from '@/lib/supabase/service'
 
 type EventType = Database['public']['Enums']['event_type']
@@ -67,7 +69,12 @@ interface ScrapeResult {
   premieres: number
   /** Unités de quota YouTube consommées par ce run. */
   units: number
+  /** Teasers récents vus au passage (cf. teaser-ingest.ts). */
+  teasers: Teaser[]
 }
+
+/** Un teaser plus vieux parle d'une sortie déjà passée. */
+const TEASER_MAX_AGE_DAYS = 45
 
 // Contenu dérivé d'un MV (teasers, behinds, makings, reactions…) qu'on ne veut
 // PAS classer comme 'mv' : sinon la page /mv/[slug] et la section "MV of the
@@ -546,6 +553,12 @@ export async function scrapeGroup(
     opts.pageCache?.set(channel!.uploadsPlaylistId, items)
   }
 
+  const teasers = group
+    ? items
+        .filter((item) => !isOlderThanDays(item.publishedAt, TEASER_MAX_AGE_DAYS))
+        .flatMap((item) => parseTeaser(item, { ...group, aliases: groupAliases, members }) ?? [])
+    : []
+
   let skipped = 0
 
   // Gates titre (gratuits) AVANT le videos.list payant : on ne paie le détail
@@ -746,5 +759,5 @@ export async function scrapeGroup(
       .eq('id', source.id)
   }
 
-  return { inserted, skipped, premieres, units }
+  return { inserted, skipped, premieres, units, teasers }
 }
