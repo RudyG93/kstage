@@ -356,3 +356,18 @@ describe('displaySongTitle — classes du balayage du 2026-08-23 (3 465 events p
     })
   })
 })
+
+describe('displaySongTitle — nom coréen resté en tête (relevé en prod le 2026-12-23)', () => {
+  it.each([
+    ['[MV] COLDE 콜드 - 쿨한척 (Feat. RAF SANDOU)', 'Colde', '쿨한척 (Feat. RAF SANDOU)'],
+    ['ASTRO 아스트로 문빈&산하 - Bad Idea M/V', 'ASTRO', 'Bad Idea'],
+    ['[Special Clip] Dreamcatcher(드림캐쳐) 시연 - Faded', 'Dreamcatcher', 'Faded'],
+    ['[MV] 프로미스나인 (fromis_9) - LOVE BOMB', 'fromis_9', 'LOVE BOMB'],
+    ['김지웅(KIM JI WOONG) (ZEROBASEONE) - NOISE MV', 'Kim Ji Woong', 'NOISE'],
+  ])('%s', (title, group, song) => {
+    expect(displaySongTitle(title, group)).toBe(song)
+  })
+  it('ne touche pas à une chanson en coréen', () => {
+    expect(displaySongTitle('B:DAWN(비던) - 유월의 날씨 M/V', 'B:DAWN')).toBe('유월의 날씨')
+  })
+})

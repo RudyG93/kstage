@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { scrapeGroup, resolveChannelsBatch, QuotaExceededError } from '@/lib/scrapers/youtube'
 import type { ChannelMeta } from '@/lib/scrapers/youtube'
+import { reconcileRecentMvs } from '@/lib/scrapers/mv-reconcile'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -107,6 +108,13 @@ export async function GET(req: Request) {
     }
   }
 
+  // Clips en double ou mal rangés parmi les sorties récentes. Un échec ici ne
+  // doit pas faire échouer la lecture des chaînes, déjà faite.
+  const reconciled = await reconcileRecentMvs(supabase).catch((e: unknown) => {
+    console.error(String(e))
+    return null
+  })
+
   // P0.3 observabilité (SCRAPING.md §6) : avant, la route renvoyait 200
   // {ok:true} même avec les 8 sources en échec — invisible pour le dashboard
   // Vercel Crons (qui ne signale que les non-2xx) et pour scrape_log (0 ligne).
@@ -142,7 +150,7 @@ export async function GET(req: Request) {
           : quotaExhausted
             ? `quota exceeded after ${sourceIds.length}/${(sources ?? []).length} sources`
             : `${failed.length}/${sourceIds.length} sources failed`,
-    details: { results, totalUnits, quotaExhausted, failedSources: failed },
+    details: { results, totalUnits, quotaExhausted, failedSources: failed, reconciled },
   })
   if (status === 'error') {
     return NextResponse.json({ ok: false, results }, { status: 500 })

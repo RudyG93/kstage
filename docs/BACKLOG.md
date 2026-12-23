@@ -18,6 +18,7 @@
 - ✅ **Pages mensuelles** `/comebacks/january-2027`, source affichée sur chaque date (2026-12-23).
 - ✅ **Concerts** : `/concerts` et `/concerts/[pays]`, lus sur Kpop Wiki. Ticketmaster inutile (2026-12-23).
 - **Contrôler Kpop Wiki** après le premier passage du cron : `scrape_log` sources `kpop_wiki` et `kpop_wiki_concerts`, `inserted` > 0, pas de 403.
+- **188 membres avec une photo de groupe** en guise de portrait (Treasure, NCT 127, SF9…) : vider `photo_url` et `photo_source_key` une fois les téléchargements réparés, ils repasseront en tête de file.
 - **Photos gelées depuis le 12/09** : contrôler `refresh-images` après `fix/photos-gelees` (`photos.updated` > 0, sinon lire `photos.firstError`).
 - **142 groupes sans lien Spotify** : leur photo carrée est posée à la création et jamais rafraîchie. À traiter une fois les téléchargements réparés.
 - **User-agent des anciens modules Fandom** : `debuts/fandom.ts`, `fandom-discography.ts` et `images/refresh.ts` se présentent comme un navigateur Chrome. Les passer à `KStageBot`, comme `kpop-wiki/client.ts`, une fois celui-ci validé en prod.
@@ -26,6 +27,7 @@
 - ⚖️ **Décision Rudy — couleur de marque** : garder le violet `#7d7aff` ou en changer (`--primary` dans `globals.css`, plus l'icône).
 - **Contrôler la source carrd à la reprise des shows** (Music Bank 08/01, Inkigayo 10/01) : `/admin/health`, ou `scrape_log` source `music_shows` — `fallbacks_used` ne doit plus contenir les 5 shows.
 - **Pauses des autres shows** : le carrd les annonce (section Notices) mais elles ne sont pas lues ; seul Inkigayo est automatique. Les autres se saisissent dans `show_preemptions`.
+- **KBS et SBS** : les garder jusqu'à la reprise de janvier — ce sont eux qui ont porté les music shows de septembre à décembre, carrd muet. Les retirer dès que le carrd a tenu deux semaines.
 - ⚖️ **Décision Rudy — KBS et SBS** : la prospection du 2026-08-25 a noté leur `robots.txt` fermé, or `kbs-music-bank` et `sbs-inkigayo` tournent toujours en secours. Les retirer, ou assumer l'écart à la règle de `CLAUDE.md`.
 - **Emails** : `RESEND_FROM` et le SMTP Supabase utilisaient `@kstage.app`. Sans domaine à soi, pas d'inscription par code — sauf SMTP Gmail (ci-dessus). Le mail de bienvenue passe par l'API Resend : toujours inopérant (sans conséquence, il est facultatif).
 - **GitHub coupe les workflows planifiés d'un dépôt public après 60 jours sans activité** : pousser un commit au moins tous les deux mois, sinon les crons s'arrêtent.

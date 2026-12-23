@@ -1,3 +1,5 @@
+import { displaySongTitle } from '@/lib/events/title'
+
 /**
  * Clé de CHANSON depuis un titre de vidéo k-pop (retour Rudy 2026-08-21).
  *
@@ -26,9 +28,11 @@ const QUOTED_RE = new RegExp(
 const VARIANT_SUFFIX_RE =
   /\(\s*(?:side\s*[ab]|korean|japanese|english|chinese|inst\.?|remix)[^)]*\)/gi
 
-export function songTitleKey(videoTitle: string): string {
+/** Sans guillemets (« KARD - ICKY _ M/V »), on retire l'artiste et les étiquettes
+ * de format : sinon le MV et son « Performance Video » n'ont pas la même clé. */
+export function songTitleKey(videoTitle: string, groupName?: string | null): string {
   const quoted = QUOTED_RE.exec(videoTitle)
-  const raw = quoted ? quoted[1] : videoTitle
+  const raw = quoted ? quoted[1] : displaySongTitle(videoTitle, groupName)
   return raw
     .replace(VARIANT_SUFFIX_RE, ' ')
     .normalize('NFKD')

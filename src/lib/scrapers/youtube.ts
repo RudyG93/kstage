@@ -503,7 +503,9 @@ export async function scrapeGroup(
   // chanson (OURBIRTHDAY « HUNGRY », qui n'a pas de MV) ou une déclinaison
   // (KISS OF LIFE « Bad News », qui en a un).
   const mainSongKeys = new Set(
-    (existingMvs ?? []).filter((e) => e.mv_kind === 'main').map((e) => songTitleKey(e.title)),
+    (existingMvs ?? [])
+      .filter((e) => e.mv_kind === 'main')
+      .map((e) => songTitleKey(e.title, groupName)),
   )
 
   // Uploads paginés (récents → anciens), borné par maxPages. Le pageCache
@@ -693,7 +695,7 @@ export async function scrapeGroup(
     // Format secondaire (Performance/Special Video) : `main` seulement si sa
     // chanson n'a aucun clip principal connu. `detectMvVersion` prime quand il
     // a identifié une version de membre ou une autre déclinaison.
-    const songKey = songTitleKey(item.title)
+    const songKey = songTitleKey(item.title, groupName)
     const mvKind =
       secondaryIds.has(item.videoId) && version.kind === 'main'
         ? mvKindForSecondary(songKey, mainSongKeys)

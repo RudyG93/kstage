@@ -39,7 +39,7 @@ export interface ParsedShowChampion {
 /**
  * Pure : extrait le lineup le plus récent depuis le markdown brut imbc.
  *
- * Renvoie null si aucun épisode reconnaissable. Si la 1ʳᵉ entrée ne porte
+ * Renvoie null si aucun épisode reconnaissable, ou si c'est un « best of ». Si la 1ʳᵉ entrée ne porte
  * que les headliners (cas Ep 596 du fixture), on retombe sur ceux-là.
  */
 export function parseShowChampion(markdown: string): ParsedShowChampion | null {
@@ -89,6 +89,10 @@ export function parseShowChampion(markdown: string): ParsedShowChampion | null {
       .filter((s) => s.length > 0)
 
     if (artistsRaw.length === 0) continue
+    // « 하이라이트 » seul = émission « best of », pas un passage du groupe Highlight
+    // (4 faux passages entre octobre et décembre 2026). Dans une vraie liste, à
+    // côté d'autres artistes, c'est bien le groupe.
+    if (artistsRaw.length === 1 && /^(하이라이트|highlight)/i.test(artistsRaw[0])) return null
 
     return { artistsRaw, episodeNumber, broadcastDate }
   }
