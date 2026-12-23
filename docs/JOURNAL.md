@@ -4,6 +4,20 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-23 (soir) — Un calendrier personnel sans créer de compte
+
+**Branche** : `feat/suivre-sans-compte`.
+
+**Pourquoi** : tout cœur cliqué sans compte menait à `/login`. Le visiteur devait s'inscrire avant de voir à quoi sert l'app.
+
+**Quoi** : la landing mène au choix des groupes, puis directement à l'accueil personnel. Les groupes vivent dans un cookie (60 maximum), lu par le serveur. À l'inscription ou à la connexion, ils sont versés dans le compte. Sur l'accueil, une carte propose l'étape suivante : créer un compte, puis activer les rappels ; « Not now » la range un mois. Sur iPhone, elle explique l'installation. La cloche mène droit aux réglages de notifications.
+
+**Un cookie, pas `localStorage`** : le serveur doit connaître les groupes pour construire la page. Contenu revalidé à chaque lecture, puisque modifiable par le visiteur.
+
+**Corrigé au passage** : « My groups » du calendrier figeait la liste du jour, un groupe suivi ensuite n'y apparaissait pas. Erreur d'hydratation du filtre quand un choix était mémorisé. La colonne de gauche décalait la page en arrivant (CLS 0,12 → 0). Sur ordinateur, le filtre par groupe manquait aux visiteurs sans compte.
+
+**Vérification** : parcours complet au navigateur (mobile et ordinateur, build de prod, faux backend), cookie trafiqué, axe WCAG 2.2 AA sur 8 pages × 2 thèmes × 2 largeurs, avec et sans groupes.
+
 ## 2026-12-23 (soir) — Inscription plus courte, mots de passe mieux protégés
 
 **Branche** : `feat/inscription-courte`.
