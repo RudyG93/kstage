@@ -1,7 +1,7 @@
 import type { Route } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
-import { ArrowRight, BellRing, CalendarPlus, HeartIcon } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
 import { Countdown } from '@/components/home/countdown'
 import { TrackedLink } from '@/components/analytics/tracked-link'
 import { isTimeTBA, shortDate } from '@/lib/events/date'
@@ -18,26 +18,20 @@ import { groupHref } from '@/lib/events/href'
 
 const STEPS = [
   {
-    icon: HeartIcon,
     title: 'Follow your groups',
-    desc: 'One tap — everything else filters itself out.',
+    desc: 'One tap, and everything else filters itself out.',
   },
   {
-    icon: BellRing,
-    title: 'Get pinged at the right time',
     // Copie alignée sur le comportement réel : le push announced a été coupé
     // (Phase 1 Lot 4) — J-1 + jour J, l'annonce vit dans le digest.
-    desc: 'Day before and day of every drop — in your timezone.',
+    title: 'Get a reminder in time',
+    desc: 'The day before and the day of every drop, in your timezone.',
   },
   {
-    icon: CalendarPlus,
-    // L'étape 3 promettait « The Letterboxd of k-pop: score it, discuss it » —
-    // avec 2 notes et 6 commentaires en base, une promesse que le produit ne
-    // tient pas encore. Le feed iCal, lui, est livré et ne demande aucune
-    // permission navigateur ni PWA installée. (D'autres sites en ont un depuis
-    // 2026 ; ce qui reste propre à KStage : il ne contient que TES groupes.)
+    // Le feed iCal ne demande ni permission navigateur ni PWA installée, et ne
+    // contient que TES groupes.
     title: 'Sync it to your calendar',
-    desc: 'One URL — your groups land in Google or Apple Calendar, always up to date.',
+    desc: 'One link puts your groups in Google or Apple Calendar, always up to date.',
   },
 ] as const
 
@@ -72,36 +66,18 @@ export function Landing({
   timeZone: string
 }) {
   return (
-    <div className="relative overflow-hidden">
-      {/* Halo pleine largeur : borné à la colonne, il se coupait net. */}
-      <div
-        className="pointer-events-none absolute inset-x-0 top-0 h-[640px]"
-        aria-hidden
-        style={{
-          background:
-            'radial-gradient(720px 420px at 82% -8%, color-mix(in srgb, var(--primary) 20%, transparent), transparent 68%), radial-gradient(520px 340px at 4% 6%, color-mix(in srgb, var(--teal) 9%, transparent), transparent 64%)',
-        }}
-      />
-      <div className="relative mx-auto w-full max-w-6xl space-y-12 px-4 py-8 lg:space-y-16 lg:py-14">
+    <div>
+      <div className="mx-auto w-full max-w-6xl space-y-12 px-4 py-8 lg:space-y-16 lg:py-14">
         <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-[minmax(0,1fr)_440px] lg:gap-14">
           <section className="space-y-6 sm:text-center lg:text-left">
             <div>
-              <p className="flex items-center gap-2 sm:justify-center lg:justify-start">
-                <span
-                  className="bg-teal animate-upcoming-pulse size-[6px] rounded-full"
-                  aria-hidden
-                />
-                <span className="label-data-inline text-teal text-[9px] tracking-[0.2em]">
-                  {compactNumber(eventsCount)}+ events tracked live
-                </span>
-              </p>
-              <h1 className="font-heading mt-3 text-[32px] leading-[1.06] font-extrabold tracking-[-0.028em] sm:text-5xl lg:text-6xl">
+              <h1 className="font-heading text-4xl leading-[1.04] font-extrabold tracking-[-0.03em] sm:text-5xl lg:text-6xl">
                 Never miss a<br />
-                comeback <span className="text-primary font-serif font-normal italic">again.</span>
+                comeback again.
               </h1>
               <p className="text-muted-foreground mt-4 max-w-md text-sm leading-relaxed sm:mx-auto lg:mx-0 lg:text-base">
-                The personal calendar for k-pop fans. Follow your groups and get notified the moment
-                something drops — wherever you are.
+                The personal calendar for k-pop fans. Follow your groups and see every release,
+                concert and music show in one place.
               </p>
             </div>
             <Cta className="sm:mx-auto lg:mx-0" />
@@ -111,29 +87,23 @@ export function Landing({
 
         <GroupWall groups={groups} subscriberCounts={subscriberCounts} />
 
-        <section className="grid gap-4 lg:grid-cols-3">
-          {STEPS.map(({ icon: Icon, title, desc }, i) => (
-            <div key={title} className="flex items-center gap-3 lg:rounded-lg lg:border lg:p-4">
-              <span className="bg-primary/14 text-primary tabular flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold">
-                {i + 1}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="text-sm font-semibold">{title}</p>
-                <p className="text-muted-foreground text-xs">{desc}</p>
-              </div>
-              <Icon className="text-rose size-4 shrink-0" aria-hidden />
-            </div>
+        <ol className="grid gap-6 border-t pt-8 lg:grid-cols-3 lg:gap-10">
+          {STEPS.map(({ title, desc }) => (
+            <li key={title}>
+              <p className="font-heading text-lg font-bold">{title}</p>
+              <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{desc}</p>
+            </li>
           ))}
-        </section>
+        </ol>
 
         <div className="space-y-4">
           <Cta className="mx-auto" />
           <p className="text-muted-foreground text-center text-xs">
             Add it to your home screen from your browser — no app store needed.
           </p>
-          <p className="tabular text-faint text-center text-[9px] font-semibold tracking-[0.18em] uppercase">
-            {compactNumber(eventsCount)} events · {groups.length} groups
-            {sourcesStatus ? ` · ${sourcesStatus.count} sources` : ''} · daily refresh
+          <p className="text-faint text-center text-xs">
+            {compactNumber(eventsCount)} events from {groups.length} groups and soloists
+            {sourcesStatus ? `, ${sourcesStatus.count} sources` : ''}, refreshed daily.
           </p>
         </div>
       </div>
@@ -289,10 +259,9 @@ function Cta({ className }: { className?: string }) {
         event="landing_cta_clicked"
         eventProps={{ cta: 'signup' }}
         href="/signup"
-        className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring/50 flex h-11 w-full items-center justify-center gap-1.5 rounded-lg text-sm font-bold shadow-[0_8px_20px_rgba(125,122,255,.3)] transition-colors outline-none focus-visible:ring-2"
+        className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring/50 flex h-11 w-full items-center justify-center gap-1.5 rounded-lg text-sm font-bold transition-colors outline-none focus-visible:ring-2"
       >
-        Create your calendar — free
-        <ArrowRight className="size-4" aria-hidden />
+        Create your free calendar
       </TrackedLink>
       <TrackedLink
         event="landing_cta_clicked"
@@ -301,7 +270,7 @@ function Cta({ className }: { className?: string }) {
         className="text-muted-foreground hover:text-foreground flex items-center justify-center gap-1 text-xs font-semibold transition-colors"
       >
         Browse the calendar first
-        <ArrowRight className="text-primary size-3.5" aria-hidden />
+        <ArrowRight className="size-3.5" aria-hidden />
       </TrackedLink>
     </div>
   )

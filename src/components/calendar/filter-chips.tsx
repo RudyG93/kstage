@@ -20,7 +20,7 @@ export function FilterChips() {
   // min-h-6 : cible ≥ 24px (WCAG 2.5.8 AA) — le conteneur overflow-x-auto
   // clipperait une extension ::after (.tap-target), on garantit par la hauteur.
   const chipBase =
-    'label-data-inline inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-[9px] transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 cursor-pointer'
+    'label-data-inline inline-flex min-h-6 shrink-0 items-center gap-1.5 rounded-sm px-2.5 py-1.5 text-xs transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50 cursor-pointer'
 
   return (
     <div className="space-y-2">
@@ -69,7 +69,7 @@ export function FilterChips() {
             </button>
           )
         })}
-        <span className="label-data-inline text-faint tabular my-auto ml-auto shrink-0 text-[9px]">
+        <span className="label-data-inline text-faint tabular my-auto ml-auto shrink-0 text-[11px]">
           {events.length} events
         </span>
       </div>

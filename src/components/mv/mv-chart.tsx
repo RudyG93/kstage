@@ -12,7 +12,7 @@ import type { TopRatedItem, TopRatedPeriod } from '@/lib/events/top-rated'
 
 function DeltaBadge({ delta }: { delta: TopRatedItem['delta'] }) {
   if (delta.kind === 'new')
-    return <span className="label-data-inline text-amber w-7 text-right text-[9px]">New</span>
+    return <span className="label-data-inline text-amber w-7 text-right text-[11px]">New</span>
   // « same » ne rend rien (retour Rudy 2026-07-12 : le tiret ne disait rien) —
   // seul « New » (sortie < 7 j) porte un signal.
   if (delta.kind === 'same') return null
@@ -20,7 +20,7 @@ function DeltaBadge({ delta }: { delta: TopRatedItem['delta'] }) {
   return (
     <span
       className={cn(
-        'tabular w-7 text-right text-[10px] font-semibold',
+        'tabular w-7 text-right text-[11px] font-semibold',
         up ? 'text-teal' : 'text-rose',
       )}
     >
@@ -75,7 +75,7 @@ export function MvChart({
                 onClick={() => setActive(key)}
                 aria-pressed={active === key}
                 className={cn(
-                  'label-data-inline tap-target rounded-sm px-2 py-1 text-[9px] transition-colors',
+                  'label-data-inline tap-target rounded-sm px-2 py-1 text-xs transition-colors',
                   active === key
                     ? 'bg-foreground text-background'
                     : 'text-muted-foreground hover:text-foreground',
@@ -117,7 +117,7 @@ export function MvChart({
                   />
                 ) : (
                   <span
-                    className="gradient-signature flex size-6 shrink-0 items-center justify-center rounded-sm text-[10px] font-bold text-white"
+                    className="bg-hover text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-sm text-[11px] font-bold"
                     aria-hidden
                   >
                     {item.groupName?.[0] ?? '?'}
@@ -131,13 +131,13 @@ export function MvChart({
                   </span>
                   {/* Date de sortie plutôt que le nb de ratings (R6), format
                       mois-année sans apostrophe (R7). */}
-                  <span className="text-muted-foreground block truncate text-[10px]">
+                  <span className="text-muted-foreground block truncate text-[11px]">
                     {item.groupName} · {monthYear(item.releaseAt, timeZone)}
                   </span>
                 </span>
                 <span className="bg-foreground/8 h-[4px] w-16 shrink-0 overflow-hidden rounded-full">
                   <span
-                    className="gradient-signature block h-full rounded-full"
+                    className="bg-primary block h-full rounded-full"
                     style={{ width: `${item.avg * 10}%` }}
                   />
                 </span>
@@ -146,7 +146,7 @@ export function MvChart({
                 </span>
                 {/* Nb de votes visible (audit §8.7 — cumul avec la date R6 :
                     la date reste en sous-titre, le volume qualifie le score). */}
-                <span className="tabular text-faint shrink-0 text-[10px]">({item.count})</span>
+                <span className="tabular text-faint shrink-0 text-[11px]">({item.count})</span>
                 <DeltaBadge delta={item.delta} />
               </Link>
             </li>

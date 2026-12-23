@@ -17,18 +17,6 @@ export interface CohortGroup {
   debut_date: string
 }
 
-/**
- * « MAR 2024 » — `debut_date` est une DATE PURE : on l'ancre à minuit UTC et on
- * la formate en UTC. Sans les deux, un fuseau à l'ouest de Greenwich reculerait
- * la date d'un jour, et un debut du 1er du mois s'afficherait dans le mois
- * précédent.
- */
-export function monthYear(date: string): string {
-  return new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric', timeZone: 'UTC' })
-    .format(new Date(`${date.slice(0, 10)}T00:00:00Z`))
-    .toUpperCase()
-}
-
 const FIELDS = 'id, slug, name, image_url, is_solo, debut_date'
 /** En dessous, le bloc ne vaut pas la place qu'il prend. */
 const MIN_PEERS = 3

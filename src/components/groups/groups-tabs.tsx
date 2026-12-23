@@ -101,7 +101,7 @@ export function GroupsTabs({
 
       {followedItems.length > 0 && (
         <section className="space-y-2">
-          <span className="label-data">Following — {followedItems.length}</span>
+          <span className="label-data">Following ({followedItems.length})</span>
           <div className="grid grid-cols-2 gap-[9px] md:grid-cols-3">
             {followedItems.map((item, i) => (
               <GroupCard
@@ -121,7 +121,7 @@ export function GroupsTabs({
 
       <section className="space-y-2">
         <span className="label-data">
-          All {data.countNoun} — {data.items.length}
+          All {data.countNoun} ({data.items.length})
         </span>
         {/* Sans section « Following » au-dessus, les 1res tuiles de la grille
             sont la LCP → priority sur les 8 premières. */}
@@ -152,7 +152,7 @@ function SegmentButton({
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'label-data-inline focus-visible:ring-ring/50 cursor-pointer rounded-sm px-2.5 py-1.5 text-[9px] transition-colors outline-none focus-visible:ring-2',
+        'label-data-inline focus-visible:ring-ring/50 cursor-pointer rounded-sm px-2.5 py-1.5 text-xs transition-colors outline-none focus-visible:ring-2',
         active ? 'bg-foreground text-background' : 'text-muted-foreground hover:text-foreground',
       )}
     >

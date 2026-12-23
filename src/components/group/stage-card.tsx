@@ -77,7 +77,7 @@ export function StageCard({ stage }: { stage: GroupStage }) {
         </>
       ) : (
         // Sans vidéo : dire l'attente plutôt que promettre une lecture.
-        <span className="label-data-inline text-muted-foreground pointer-events-none absolute inset-0 m-auto flex items-center justify-center text-[9px]">
+        <span className="label-data-inline text-muted-foreground pointer-events-none absolute inset-0 m-auto flex items-center justify-center text-[11px]">
           Video soon
         </span>
       )}
@@ -99,7 +99,7 @@ export function StageCard({ stage }: { stage: GroupStage }) {
       )}
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[12px] leading-snug font-semibold">{title}</span>
-        <span className="label-data-inline text-muted-foreground mt-0.5 block text-[9px]">
+        <span className="label-data-inline text-muted-foreground mt-0.5 block text-[11px]">
           {dayMonthYear(stage.start_at, 'Asia/Seoul')}
         </span>
       </span>

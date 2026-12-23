@@ -35,6 +35,13 @@ export const metadata: Metadata = {
 
 type Segment = 'all' | 'groups' | 'artists' | 'mvs' | 'events'
 const SEGMENTS: Segment[] = ['all', 'groups', 'artists', 'mvs', 'events']
+const SEGMENT_LABELS: Record<Segment, string> = {
+  all: 'All',
+  groups: 'Groups',
+  artists: 'Artists',
+  mvs: 'MVs',
+  events: 'Events',
+}
 
 // Recherche globale (§7.3) : groupes + MVs + events — le gap « findabilité »
 // de l'audit UX. Server component sur ?q=&seg=, saisie debouncée côté client.
@@ -105,13 +112,13 @@ export default async function SearchPage({
                 href={segHref(s) as Route}
                 aria-current={seg === s ? 'true' : undefined}
                 className={cn(
-                  'label-data-inline rounded-sm px-2.5 py-1.5 text-[9px] transition-colors',
+                  'label-data-inline rounded-sm px-2.5 py-1.5 text-xs transition-colors',
                   seg === s
                     ? 'bg-primary text-primary-foreground'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                {s === 'mvs' ? 'MVs' : s}
+                {SEGMENT_LABELS[s]}
               </Link>
             ))}
           </nav>
@@ -171,7 +178,7 @@ export default async function SearchPage({
                       />
                     ) : (
                       <span
-                        className="gradient-signature flex size-[46px] shrink-0 items-center justify-center rounded-lg text-lg font-bold text-white"
+                        className="bg-hover text-muted-foreground flex size-[46px] shrink-0 items-center justify-center rounded-lg text-lg font-bold"
                         aria-hidden
                       >
                         {topResult.name[0]}
@@ -179,7 +186,7 @@ export default async function SearchPage({
                     )}
                     <span className="min-w-0">
                       <span className="block truncate text-sm font-semibold">{topResult.name}</span>
-                      <span className="text-muted-foreground block truncate text-[10px]">
+                      <span className="text-muted-foreground block truncate text-[11px]">
                         {topResult.is_solo ? 'Solo' : 'Group'}
                         {topResult.agency ? ` · ${topResult.agency}` : ''}
                       </span>
@@ -221,7 +228,7 @@ export default async function SearchPage({
                         />
                       ) : (
                         <span
-                          className="gradient-signature flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold text-white"
+                          className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold"
                           aria-hidden
                         >
                           {g.name[0]}
@@ -229,7 +236,7 @@ export default async function SearchPage({
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-semibold">{g.name}</span>
-                        <span className="text-muted-foreground block truncate text-[10px]">
+                        <span className="text-muted-foreground block truncate text-[11px]">
                           {g.is_solo ? 'Solo' : 'Group'}
                           {g.agency ? ` · ${g.agency}` : ''}
                         </span>
@@ -262,7 +269,7 @@ export default async function SearchPage({
                         />
                       ) : (
                         <span
-                          className="gradient-signature flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+                          className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold"
                           aria-hidden
                         >
                           {m.stage_name[0]}
@@ -270,7 +277,7 @@ export default async function SearchPage({
                       )}
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-xs font-semibold">{m.stage_name}</span>
-                        <span className="text-muted-foreground block truncate text-[10px]">
+                        <span className="text-muted-foreground block truncate text-[11px]">
                           {m.groups?.name}
                         </span>
                       </span>
@@ -310,7 +317,7 @@ export default async function SearchPage({
                           <span className="block truncate text-xs font-semibold">
                             {displaySongTitle(mv.title, mv.groups?.name)}
                           </span>
-                          <span className="text-muted-foreground block truncate text-[10px]">
+                          <span className="text-muted-foreground block truncate text-[11px]">
                             {mv.groups?.name}
                           </span>
                         </span>
@@ -343,7 +350,7 @@ export default async function SearchPage({
         )}
 
         {q && hasResults && (
-          <p className="text-faint pt-2 text-center text-[10px]">
+          <p className="text-faint pt-2 text-center text-[11px]">
             Search covers groups, artists, MVs and events — one box for everything.
           </p>
         )}

@@ -79,7 +79,7 @@ export async function ShowWinsBlock({ variant = 'rail' }: { variant?: 'rail' | '
                 <span className="block truncate text-xs font-semibold">
                   {group?.name ?? w.winner_name}
                 </span>
-                <span className="text-muted-foreground block truncate text-[10px]">
+                <span className="text-muted-foreground block truncate text-[11px]">
                   {w.show_title}
                   {w.winner_song ? ` · ${w.winner_song}` : ''}
                 </span>
@@ -163,7 +163,7 @@ export async function OnThisDayBlock() {
                   />
                 ) : (
                   <span
-                    className="gradient-signature flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold text-white"
+                    className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold"
                     aria-hidden
                   >
                     {mv.groups?.name?.[0] ?? '?'}
@@ -173,7 +173,7 @@ export async function OnThisDayBlock() {
                   <span className="block truncate text-xs font-semibold">
                     {displaySongTitle(mv.title, mv.groups?.name)}
                   </span>
-                  <span className="text-muted-foreground block truncate text-[10px]">
+                  <span className="text-muted-foreground block truncate text-[11px]">
                     {mv.groups?.name} · {monthYear(mv.start_at, timeZone)}
                   </span>
                 </span>

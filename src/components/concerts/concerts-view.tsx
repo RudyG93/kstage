@@ -25,7 +25,7 @@ export function ConcertsView({
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-6">
       <header className="space-y-1">
-        <h1 className="font-heading text-2xl font-bold tracking-tight">
+        <h1 className="font-heading text-2xl font-bold tracking-tight text-balance">
           {country ? `K-pop concerts in ${country.name}` : 'K-pop concerts'}
         </h1>
         <p className="text-muted-foreground text-sm">

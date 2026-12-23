@@ -52,7 +52,7 @@ export function CommentSection({
             « Discussion — 0 » juste au-dessus de « No comments yet » disait
             deux fois la même absence, sur 3 173 pages MV et 64 épisodes. */}
         <h2 id="comments-heading" className="label-data">
-          Discussion{count > 0 ? ` — ${count}` : ''}
+          Discussion{count > 0 ? ` (${count})` : ''}
         </h2>
         {/* Trier deux commentaires n'a pas de sens : le contrôle n'apparaît
             qu'à partir du moment où il change quelque chose. */}

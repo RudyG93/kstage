@@ -96,7 +96,7 @@ export function NextDropCard({
               />
             ) : (
               <div
-                className="gradient-signature flex size-[62px] shrink-0 items-center justify-center rounded-lg text-xl font-bold text-white"
+                className="bg-hover text-muted-foreground flex size-[62px] shrink-0 items-center justify-center rounded-lg text-xl font-bold"
                 aria-hidden
               >
                 {group?.name?.[0] ?? '?'}
@@ -104,10 +104,10 @@ export function NextDropCard({
             )}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="label-data-inline bg-page/50 rounded-[4px] px-1.5 py-0.5 text-[9px] backdrop-blur-sm">
+                <span className="label-data-inline bg-page/50 rounded-[4px] px-1.5 py-0.5 text-[11px] backdrop-blur-sm">
                   {EVENT_TYPE_LABELS[event.type]}
                 </span>
-                <span className="label-data-inline bg-page/50 text-primary rounded-[4px] px-1.5 py-0.5 text-[9px] backdrop-blur-sm">
+                <span className="label-data-inline bg-page/50 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px] backdrop-blur-sm">
                   {eventDDay(event, timeZone)}
                 </span>
               </div>

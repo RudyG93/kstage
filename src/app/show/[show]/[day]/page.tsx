@@ -154,7 +154,7 @@ async function EpisodeNav({ showId, episode }: { showId: string; episode: Episod
   const label = (e: { kst_day: string; episode_number: number | null }) =>
     e.episode_number ? `#${e.episode_number}` : e.kst_day
   const cls =
-    'label-data-inline text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-sm px-2 py-1 text-[10px] font-semibold transition-colors outline-none focus-visible:ring-2'
+    'label-data-inline text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-sm px-2 py-1 text-xs font-semibold transition-colors outline-none focus-visible:ring-2'
   return (
     <nav aria-label="Episode navigation" className="flex items-center justify-between gap-2">
       {prev ? (
@@ -213,8 +213,8 @@ async function EpisodeBody({ episode, path }: { episode: Episode; path: string }
         <PanelHeader
           label={
             nonDiffuses > 0
-              ? `Stages — ${lineup.length - nonDiffuses} · ${nonDiffuses} announced, not aired`
-              : `Stages — ${lineup.length}`
+              ? `Stages (${lineup.length - nonDiffuses}), ${nonDiffuses} announced but not aired`
+              : `Stages (${lineup.length})`
           }
         />
         {lineup.length === 0 ? (
@@ -248,7 +248,7 @@ async function EpisodeBody({ episode, path }: { episode: Episode; path: string }
                     />
                   ) : (
                     <span
-                      className="gradient-signature flex size-9 shrink-0 items-center justify-center rounded-md text-sm font-bold text-white"
+                      className="bg-hover text-muted-foreground flex size-9 shrink-0 items-center justify-center rounded-md text-sm font-bold"
                       aria-hidden
                     >
                       {e.groups?.name?.[0] ?? '?'}

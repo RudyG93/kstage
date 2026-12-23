@@ -75,14 +75,10 @@ export function MvCard({
         {/* Une seule ligne « Groupe · Mois Année » qui PASSE À LA LIGNE au lieu
             de tronquer (R7) : un nom long (DAILY:DIRECTION) garde son nom entier
             ET sa date, jamais coupés. Mois-année sans jour ni apostrophe. */}
-        <p className="label-data-inline text-muted-foreground mt-0.5 line-clamp-2 text-[9px]">
+        <p className="label-data-inline text-muted-foreground mt-0.5 line-clamp-2 text-[11px]">
           {group?.name} · {monthYear(mv.start_at, timeZone)}
         </p>
-        {rating !== undefined && (
-          <div className="mt-1.5 flex items-center gap-1">
-            <RatingLabel r={rating} />
-          </div>
-        )}
+        <RatingLabel r={rating} />
       </div>
     </Link>
   )
@@ -91,12 +87,9 @@ export function MvCard({
 /** Même seuil que la page MV : une vignette qui annonce « ★ 8.5 · 1 » et qui
     ouvre une page sans aucune note fait mentir les deux. */
 function RatingLabel({ r }: { r?: Rating }) {
-  const hasVotes = r && r.count >= MIN_RATINGS_SHOWN
-  if (!hasVotes) {
-    return <span className="text-muted-foreground text-[10px]">Be the first to rate</span>
-  }
+  if (!r || r.count < MIN_RATINGS_SHOWN) return null
   return (
-    <span className="inline-flex items-center gap-1">
+    <span className="mt-1.5 flex items-center gap-1">
       <Star className="fill-amber text-amber size-3.5" strokeWidth={1.5} aria-hidden />
       <span
         className="tabular text-xs font-semibold"
@@ -104,7 +97,7 @@ function RatingLabel({ r }: { r?: Rating }) {
       >
         {r.avg.toFixed(1)}
       </span>
-      <span className="text-muted-foreground text-[10px]">· {r.count}</span>
+      <span className="text-muted-foreground text-[11px]">· {r.count}</span>
     </span>
   )
 }

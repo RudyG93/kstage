@@ -81,19 +81,19 @@ export function RatingSlider({ eventId, slug, initialScore, isAuthed }: Props) {
       >
         <Slider.Control className="flex h-6 w-full items-center">
           <Slider.Track className="bg-foreground/9 relative h-[6px] w-full rounded-full">
-            <Slider.Indicator className="gradient-signature rounded-full" />
-            <Slider.Thumb className="bg-foreground focus-visible:ring-ring/60 size-4 rounded-full shadow-[0_2px_8px_rgba(0,0,0,.5)] outline-none focus-visible:ring-2" />
+            <Slider.Indicator className="bg-primary rounded-full" />
+            <Slider.Thumb className="bg-foreground focus-visible:ring-ring/60 size-4 rounded-full shadow-sm outline-none focus-visible:ring-2" />
           </Slider.Track>
         </Slider.Control>
       </Slider.Root>
 
       <div className="flex items-center justify-between">
-        <span className="tabular text-muted-foreground text-[10px]">0 — 10 · step 0.5</span>
+        <span className="tabular text-muted-foreground text-[11px]">0 — 10 · step 0.5</span>
         <button
           type="button"
           onClick={save}
           disabled={pending || !dirty}
-          className="label-data-inline bg-primary text-primary-foreground focus-visible:ring-ring/50 rounded-sm px-3 py-1.5 text-[9px] transition-opacity outline-none focus-visible:ring-2 disabled:opacity-40"
+          className="label-data-inline bg-primary text-primary-foreground focus-visible:ring-ring/50 rounded-sm px-3 py-1.5 text-xs transition-opacity outline-none focus-visible:ring-2 disabled:opacity-40"
         >
           {pending ? 'Saving…' : savedScore !== null && !dirty ? 'Saved' : 'Save'}
         </button>

@@ -40,14 +40,14 @@ test.describe('Search', () => {
   test('segments : groups → URL seg= + aria-current', async ({ page }) => {
     await page.goto('/search?q=aespa')
     const scope = page.getByRole('navigation', { name: 'Search scope' })
-    await scope.getByRole('link', { name: 'groups', exact: true }).click()
+    await scope.getByRole('link', { name: 'Groups', exact: true }).click()
     await expect(page).toHaveURL(/[?&]seg=groups/)
-    await expect(scope.getByRole('link', { name: 'groups', exact: true })).toHaveAttribute(
+    await expect(scope.getByRole('link', { name: 'Groups', exact: true })).toHaveAttribute(
       'aria-current',
       'true',
     )
     // Retour « all » : le param seg disparaît.
-    await scope.getByRole('link', { name: 'all', exact: true }).click()
+    await scope.getByRole('link', { name: 'All', exact: true }).click()
     await expect(page).not.toHaveURL(/[?&]seg=/)
   })
 

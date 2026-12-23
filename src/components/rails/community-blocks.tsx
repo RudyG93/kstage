@@ -38,7 +38,7 @@ function DiscussionLine({ row }: { row: CommentedEvent }) {
           />
         ) : (
           <div
-            className="gradient-signature flex size-10 shrink-0 items-center justify-center rounded-md text-xs font-semibold text-white"
+            className="bg-hover text-muted-foreground flex size-10 shrink-0 items-center justify-center rounded-md text-xs font-semibold"
             aria-hidden
           >
             {row.groups?.name?.[0] ?? '?'}
@@ -128,7 +128,7 @@ export async function TopRatedBlock() {
                 />
               ) : (
                 <span
-                  className="gradient-signature flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold text-white"
+                  className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold"
                   aria-hidden
                 >
                   {item.groupName?.[0] ?? '?'}
@@ -138,7 +138,7 @@ export async function TopRatedBlock() {
                 <span className="block truncate text-xs font-semibold">
                   {displaySongTitle(item.title, item.groupName ?? undefined)}
                 </span>
-                <span className="text-muted-foreground block truncate text-[10px]">
+                <span className="text-muted-foreground block truncate text-[11px]">
                   {item.groupName}
                 </span>
               </span>
@@ -214,7 +214,7 @@ export async function BirthdaysBlock() {
                 />
               ) : (
                 <span
-                  className="gradient-signature flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold text-white"
+                  className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold"
                   aria-hidden
                 >
                   {a.groups?.name?.[0] ?? '?'}
@@ -222,7 +222,7 @@ export async function BirthdaysBlock() {
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-semibold">{a.title}</span>
-                <span className="text-muted-foreground block truncate text-[10px]">
+                <span className="text-muted-foreground block truncate text-[11px]">
                   {a.groups?.name}
                 </span>
               </span>

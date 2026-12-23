@@ -12,7 +12,7 @@ export function TourDates({ concerts }: { concerts: readonly Concert[] }) {
   return (
     <Panel id="tour-dates" className="scroll-mt-20">
       <PanelHeader
-        label={`Tour dates — ${concerts.length}`}
+        label={`Tour dates (${concerts.length})`}
         action={{ label: 'All concerts', href: '/concerts' }}
       />
       <ConcertRows concerts={concerts.slice(0, SHOWN)} showGroup={false} />

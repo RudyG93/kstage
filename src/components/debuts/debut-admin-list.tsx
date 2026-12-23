@@ -121,7 +121,7 @@ export function DebutAdminList({ items }: { items: DebutCandidateRow[] }) {
           type="button"
           disabled={pending || selected.size === 0}
           onClick={createSelected}
-          className="label-data-inline bg-primary text-primary-foreground cursor-pointer rounded-sm px-3 py-1.5 text-[9px] disabled:opacity-50"
+          className="label-data-inline bg-primary text-primary-foreground cursor-pointer rounded-sm px-3 py-1.5 text-xs disabled:opacity-50"
         >
           Create selected ({selected.size})
         </button>
@@ -129,7 +129,7 @@ export function DebutAdminList({ items }: { items: DebutCandidateRow[] }) {
           type="button"
           disabled={pending || selected.size === 0}
           onClick={dismissSelected}
-          className="label-data-inline bg-secondary text-muted-foreground hover:text-foreground cursor-pointer rounded-sm px-3 py-1.5 text-[9px] disabled:opacity-50"
+          className="label-data-inline bg-secondary text-muted-foreground hover:text-foreground cursor-pointer rounded-sm px-3 py-1.5 text-xs disabled:opacity-50"
         >
           Dismiss selected ({selected.size})
         </button>
@@ -137,7 +137,7 @@ export function DebutAdminList({ items }: { items: DebutCandidateRow[] }) {
           type="button"
           disabled={pending}
           onClick={dismissStale}
-          className="label-data-inline bg-secondary text-muted-foreground hover:text-foreground cursor-pointer rounded-sm px-3 py-1.5 text-[9px] disabled:opacity-50"
+          className="label-data-inline bg-secondary text-muted-foreground hover:text-foreground cursor-pointer rounded-sm px-3 py-1.5 text-xs disabled:opacity-50"
         >
           Auto-écarter ≥30 j (toute la file)
         </button>
@@ -152,7 +152,7 @@ export function DebutAdminList({ items }: { items: DebutCandidateRow[] }) {
                   : new Set(pendingRows.map((r) => r.id)),
               )
             }
-            className="label-data-inline text-faint hover:text-foreground ml-auto cursor-pointer text-[9px]"
+            className="label-data-inline text-faint hover:text-foreground ml-auto cursor-pointer text-xs"
           >
             {selected.size === pendingRows.length ? 'Clear' : `Select all (${pendingRows.length})`}
           </button>
@@ -178,14 +178,14 @@ export function DebutAdminList({ items }: { items: DebutCandidateRow[] }) {
                         className="accent-primary size-3.5 cursor-pointer"
                       />
                     )}
-                    <span className="label-data-inline bg-secondary rounded-sm px-1.5 py-0.5 text-[9px]">
+                    <span className="label-data-inline bg-secondary rounded-sm px-1.5 py-0.5 text-[11px]">
                       {c.status}
                     </span>
                     {/* Tier de confiance du groupe créé (Phase 3 Lot 2, interne). */}
                     {c.group_confidence && (
                       <span
                         className={cn(
-                          'label-data-inline rounded-sm px-1.5 py-0.5 text-[9px]',
+                          'label-data-inline rounded-sm px-1.5 py-0.5 text-[11px]',
                           c.group_confidence === 'candidate'
                             ? 'bg-amber/15 text-amber'
                             : 'bg-teal/15 text-teal',
@@ -196,14 +196,14 @@ export function DebutAdminList({ items }: { items: DebutCandidateRow[] }) {
                     )}
                     <span className="text-xs font-semibold">{payload?.name ?? c.page_title}</span>
                     {payload?.debutDate && (
-                      <span className="tabular text-primary text-[10px]">
+                      <span className="tabular text-primary text-[11px]">
                         debut {payload.debutDate}
                       </span>
                     )}
                     {payload?.label && (
-                      <span className="text-muted-foreground text-[10px]">{payload.label}</span>
+                      <span className="text-muted-foreground text-[11px]">{payload.label}</span>
                     )}
-                    <span className="tabular text-faint ml-auto text-[10px]">
+                    <span className="tabular text-faint ml-auto text-[11px]">
                       {when(c.detected_at)}
                     </span>
                   </div>
@@ -234,7 +234,7 @@ export function DebutAdminList({ items }: { items: DebutCandidateRow[] }) {
                         type="button"
                         disabled={pending}
                         onClick={() => decide(c.id, 'create')}
-                        className="label-data-inline bg-primary text-primary-foreground cursor-pointer rounded-sm px-3 py-1.5 text-[9px] disabled:opacity-50"
+                        className="label-data-inline bg-primary text-primary-foreground cursor-pointer rounded-sm px-3 py-1.5 text-xs disabled:opacity-50"
                       >
                         Create
                       </button>
@@ -242,7 +242,7 @@ export function DebutAdminList({ items }: { items: DebutCandidateRow[] }) {
                         type="button"
                         disabled={pending}
                         onClick={() => decide(c.id, 'dismiss')}
-                        className="label-data-inline bg-secondary text-muted-foreground hover:text-foreground cursor-pointer rounded-sm px-3 py-1.5 text-[9px] disabled:opacity-50"
+                        className="label-data-inline bg-secondary text-muted-foreground hover:text-foreground cursor-pointer rounded-sm px-3 py-1.5 text-xs disabled:opacity-50"
                       >
                         Dismiss
                       </button>

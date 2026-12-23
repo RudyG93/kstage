@@ -119,7 +119,7 @@ async function MvRail({
 
 function MvBodySkeleton() {
   return (
-    <div className="space-y-3" aria-hidden>
+    <div className="min-h-svh space-y-3" aria-hidden>
       <Skeleton className="h-7 w-2/3" />
       <Skeleton className="h-4 w-44" />
       <Skeleton className="h-36 w-full rounded-lg" />
@@ -216,7 +216,7 @@ async function MvBody({
           <h1 className="font-heading text-xl font-extrabold tracking-[-0.02em] text-balance">
             {title}
           </h1>
-          <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-[10px]">
+          <p className="text-muted-foreground mt-1 flex items-center gap-1.5 text-[11px]">
             <Link
               href={groupHref(group ?? {}) as Route}
               className="hover:text-foreground inline-flex items-center gap-1.5 font-medium"
@@ -261,7 +261,7 @@ async function MvBody({
                 </span>
                 <span className="text-muted-foreground text-xs">/ 10</span>
               </div>
-              <p className="tabular text-muted-foreground mt-1 text-[10px]">
+              <p className="tabular text-muted-foreground mt-1 text-[11px]">
                 {rating.count} rating{rating.count === 1 ? '' : 's'}
               </p>
             </div>
@@ -285,7 +285,7 @@ async function MvBody({
             <h2 className="label-data">More from {group?.name}</h2>
             <Link
               href={groupHref(group ?? {}) as Route}
-              className="label-data-inline text-primary hover:text-primary/80 text-[10px] font-semibold transition-colors"
+              className="label-data-inline text-primary hover:text-primary/80 text-xs font-semibold transition-colors"
             >
               All MVs →
             </Link>

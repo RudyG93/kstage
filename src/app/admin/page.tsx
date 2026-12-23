@@ -94,7 +94,7 @@ export default async function AdminHub() {
               <li key={c.source} className="flex flex-wrap items-center gap-2 text-sm">
                 <span
                   className={cn(
-                    'tabular rounded-[4px] px-1.5 py-0.5 text-[10px] font-semibold uppercase',
+                    'tabular rounded-[4px] px-1.5 py-0.5 text-[11px] font-semibold uppercase',
                     STATUS_STYLE[c.lastStatus ?? ''] ?? 'bg-muted text-muted-foreground',
                   )}
                 >

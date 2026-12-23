@@ -13,11 +13,11 @@ test.describe('Landing (logged out)', () => {
     // .first() : le badge existe en double dans le DOM (variantes responsive /
     // duplication marquee) → strict mode violation sinon, surtout en prod où
     // l'hydratation est assez rapide pour monter le doublon avant l'assertion.
-    await expect(page.getByText(/events tracked live/i).first()).toBeVisible()
+    await expect(page.getByText(/events from \d+ groups/i).first()).toBeVisible()
     // .first() : le CTA est rendu DEUX fois depuis P2 Lot 2 (2ᵉ écran + pied
     // de page longue, audit §8.3) → strict mode violation sans .first().
     await expect(
-      page.getByRole('link', { name: /create your calendar — free/i }).first(),
+      page.getByRole('link', { name: /create your free calendar/i }).first(),
     ).toBeVisible()
     await expect(
       page.getByRole('link', { name: /browse the calendar first/i }).first(),
@@ -35,7 +35,7 @@ test.describe('Landing (logged out)', () => {
   test('CTA principal navigue vers /signup, CTA secondaire vers /calendar', async ({ page }) => {
     await page.goto('/')
     await page
-      .getByRole('link', { name: /create your calendar — free/i })
+      .getByRole('link', { name: /create your free calendar/i })
       .first()
       .click()
     await expect(page).toHaveURL(/\/signup$/)
@@ -50,7 +50,7 @@ test.describe('Landing (logged out)', () => {
 })
 
 test.describe('Calendar', () => {
-  const MONTH_PAGER = /\b(JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC)\s+\d{4}\b/
+  const MONTH_PAGER = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}\b/
   // Scopé au pager : les blocs de rail (« Rookies ») affichent eux aussi des
   // « MOIS AAAA », et un getByText global part en strict-mode violation.
   const monthPager = (page: Page) =>
@@ -58,7 +58,7 @@ test.describe('Calendar', () => {
 
   test('month grid renders + has next/prev navigation', async ({ page }) => {
     await page.goto('/calendar')
-    // h1 « Calendar » (Data Desk) + pager de mois « ‹ JUL 2026 › ».
+    // h1 « Calendar » (Data Desk) + pager de mois « ‹ Jul 2026 › ».
     await expect(page.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible()
     await expect(monthPager(page)).toBeVisible()
     // Boutons (plus des liens) depuis la nav de mois 100 % client (2026-07-18).

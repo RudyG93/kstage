@@ -47,13 +47,13 @@ export function PanelHeader({
     <div className={cn('flex items-center justify-between border-b px-3 py-2', className)}>
       <Heading className="label-data">
         {label}
-        {note && <span className="label-data-inline text-faint ml-2 text-[9px]">{note}</span>}
+        {note && <span className="label-data-inline text-faint ml-2 text-[11px]">{note}</span>}
       </Heading>
       {right}
       {!right && action && (
         <Link
           href={action.href}
-          className="label-data-inline text-primary hover:text-primary/80 text-[10px] font-semibold transition-colors"
+          className="label-data-inline text-primary hover:text-primary/80 text-xs font-semibold transition-colors"
         >
           {action.label} →
         </Link>

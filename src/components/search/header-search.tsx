@@ -236,14 +236,14 @@ export function HeaderSearch() {
                     />
                   ) : (
                     <span
-                      className="gradient-signature flex size-6 shrink-0 items-center justify-center rounded-sm text-[10px] font-bold text-white"
+                      className="bg-hover text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-sm text-[11px] font-bold"
                       aria-hidden
                     >
                       {g.name[0]}
                     </span>
                   )}
                   <span className="min-w-0 flex-1 truncate text-xs font-semibold">{g.name}</span>
-                  <span className="label-data-inline text-faint text-[9px]">
+                  <span className="label-data-inline text-faint text-[11px]">
                     {g.isSolo ? 'Solo' : 'Group'}
                   </span>
                 </Link>
@@ -274,7 +274,7 @@ export function HeaderSearch() {
                       />
                     ) : (
                       <span
-                        className="gradient-signature flex size-6 shrink-0 items-center justify-center rounded-full text-[10px] font-bold text-white"
+                        className="bg-hover text-muted-foreground flex size-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold"
                         aria-hidden
                       >
                         {m.name[0]}
@@ -284,7 +284,7 @@ export function HeaderSearch() {
                       {m.name}
                       {m.group && <span className="text-faint font-normal"> · {m.group}</span>}
                     </span>
-                    <span className="label-data-inline text-faint text-[9px]">Artist</span>
+                    <span className="label-data-inline text-faint text-[11px]">Artist</span>
                   </Link>
                 ))}
               {mvResults.map((m, i) => (
@@ -313,7 +313,7 @@ export function HeaderSearch() {
                   <span className="min-w-0 flex-1 truncate text-xs">
                     {displaySongTitle(m.title, m.group ?? undefined)}
                   </span>
-                  <span className="label-data-inline text-faint text-[9px]">MV</span>
+                  <span className="label-data-inline text-faint text-[11px]">MV</span>
                 </Link>
               ))}
               <button
@@ -322,7 +322,7 @@ export function HeaderSearch() {
                 role="option"
                 aria-selected={false}
                 onClick={submit}
-                className="label-data-inline text-primary hover:bg-secondary/60 w-full border-t px-3 py-2 text-left text-[9px] transition-colors"
+                className="label-data-inline text-primary hover:bg-secondary/60 w-full border-t px-3 py-2 text-left text-xs transition-colors"
               >
                 All results for “{q.trim()}” →
               </button>

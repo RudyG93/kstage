@@ -54,7 +54,7 @@ export function WinnerBanner({
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="label-data-inline text-amber block text-[9px]">Winner</span>
+        <span className="label-data-inline text-amber block text-[11px]">Winner</span>
         <span className="block truncate text-sm font-semibold">
           {name}
           {song && <span className="text-muted-foreground font-normal"> — {song}</span>}

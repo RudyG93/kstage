@@ -57,8 +57,8 @@ export function GroupCard({
   const statusColor = nextEvent ? EVENT_TYPE_COLORS[nextEvent.type] : null
   const statusLabel = nextEvent
     ? nextEvent.type === 'mv' || nextEvent.type === 'release'
-      ? `COMEBACK ${formatDDay(nextEvent.start_at, timeZone)}`
-      : `${EVENT_TYPE_LABELS[nextEvent.type].toUpperCase()} ${formatDDay(nextEvent.start_at, timeZone)}`
+      ? `Comeback ${formatDDay(nextEvent.start_at, timeZone)}`
+      : `${EVENT_TYPE_LABELS[nextEvent.type]} ${formatDDay(nextEvent.start_at, timeZone)}`
     : null
 
   return (
@@ -88,7 +88,7 @@ export function GroupCard({
           }
           aria-hidden
         >
-          {!group.color_hex && <span className="gradient-signature absolute inset-0" aria-hidden />}
+          {!group.color_hex && <span className="bg-hover absolute inset-0" aria-hidden />}
           <span className="font-heading relative">{group.name[0]}</span>
         </div>
       )}
@@ -119,7 +119,7 @@ export function GroupCard({
         </p>
         {!statusLabel && activityLabel(activity ?? 'active') && (
           <p className="mt-0.5">
-            <span className="label-data-inline text-faint text-[9px]">
+            <span className="label-data-inline text-faint text-[11px]">
               {activityLabel(activity ?? 'active')}
             </span>
           </p>
@@ -131,7 +131,7 @@ export function GroupCard({
               style={{ backgroundColor: statusColor }}
               aria-hidden
             />
-            <span className="tabular text-[10px] font-semibold" style={{ color: statusColor }}>
+            <span className="tabular text-[11px] font-semibold" style={{ color: statusColor }}>
               {statusLabel}
             </span>
           </p>

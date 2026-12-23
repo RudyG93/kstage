@@ -4,10 +4,11 @@ import { useState } from 'react'
 import type { Route } from 'next'
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
-import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
+import { Cake, ChevronLeftIcon, ChevronRightIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { groupEventsByEventDay, localDayKey } from '@/lib/events/date'
 import { clusterByGroup } from '@/lib/events/grouping'
+import { eventHref } from '@/lib/events/href'
 import { EVENT_TYPE_COLORS } from '@/lib/events/labels'
 import { Panel } from '@/components/ui/panel'
 import { QueueRow } from '@/components/events/queue-row'
@@ -22,6 +23,57 @@ const MAX_DOTS = 3
 
 function pad(n: number) {
   return String(n).padStart(2, '0')
+}
+
+/** Rang dans l'agenda du jour. MV et sortie à égalité : le tri est stable, ceux
+ * d'un même groupe restent donc côte à côte (`clusterByGroup`). */
+const agendaRank = (type: DotType) =>
+  type === 'mv' || type === 'release' ? 0 : type === 'music_show' ? 1 : 2
+
+/**
+ * Un jour de l'agenda : les sorties, puis les shows et les concerts. Les
+ * anniversaires suivent sur une ligne : ils sont là presque chaque jour, à
+ * plusieurs, et repoussaient la seule sortie du jour en bas de liste.
+ */
+function DayPanel({ events, timeZone }: { events: readonly UpcomingEvent[]; timeZone: string }) {
+  const birthdays = events.filter((e) => e.type === 'anniversary')
+  const rows = events
+    .filter((e) => e.type !== 'anniversary')
+    .sort((a, b) => agendaRank(a.type) - agendaRank(b.type))
+  return (
+    <Panel>
+      <div className="divide-y">
+        {rows.map((event) => (
+          <QueueRow
+            key={event.id}
+            event={event}
+            timeZone={timeZone}
+            showThumb
+            withCountdown
+            lineupDisplay="full"
+          />
+        ))}
+        {birthdays.length > 0 && (
+          <div className="flex items-start gap-2.5 px-3 py-2.5">
+            <Cake className="text-faint mt-1 size-4 shrink-0" aria-label="Birthdays" />
+            <ul className="flex flex-wrap gap-x-4">
+              {birthdays.map((b) => (
+                <li key={b.id}>
+                  <Link
+                    href={eventHref(b) as Route}
+                    className="text-muted-foreground hover:text-foreground inline-flex min-h-6 items-center text-xs transition-colors"
+                  >
+                    <span className="text-foreground font-medium">{b.title}</span>
+                    {b.groups?.name && <span>&nbsp;· {b.groups.name}</span>}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </div>
+    </Panel>
+  )
 }
 
 // Calendrier Data Desk (§7.2) : pager panneau ‹ JUL 2026 ›, cellules 44px
@@ -77,9 +129,9 @@ export function CalendarMonth({
     ...Array.from({ length: trailing }, (_, i) => ({ day: i + 1, inMonth: false })),
   ]
 
-  const monthShort = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' })
-    .format(new Date(Date.UTC(year, month - 1, 1)))
-    .toUpperCase()
+  const monthShort = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' }).format(
+    new Date(Date.UTC(year, month - 1, 1)),
+  )
 
   function monthHref(targetYear: number, targetMonth: number) {
     const params = new URLSearchParams(searchParams.toString())
@@ -104,10 +156,8 @@ export function CalendarMonth({
       month: 'short',
       day: 'numeric',
       timeZone: 'UTC',
-    })
-      .format(new Date(`${key}T00:00:00Z`))
-      .toUpperCase()
-    return key === todayKey ? `${label} — TODAY` : label
+    }).format(new Date(`${key}T00:00:00Z`))
+    return key === todayKey ? `Today, ${label}` : label
   }
 
   const arrowClass =
@@ -166,7 +216,7 @@ export function CalendarMonth({
       <Panel>
         <div className="grid grid-cols-7 gap-1 p-2.5">
           {WEEKDAYS.map((w) => (
-            <div key={w} className="label-data-inline text-faint py-1 text-center text-[9px]">
+            <div key={w} className="label-data-inline text-faint py-1 text-center text-[11px]">
               {w}
             </div>
           ))}
@@ -241,7 +291,7 @@ export function CalendarMonth({
               <div key={key} className="space-y-1.5">
                 <div className="flex items-baseline justify-between px-1">
                   <span className="label-data">{dayTitle(key)}</span>
-                  <span className="label-data-inline text-faint text-[9px]">0 events</span>
+                  <span className="label-data-inline text-faint text-[11px]">0 events</span>
                 </div>
                 <div className="text-muted-foreground rounded-lg border border-dashed px-6 py-8 text-center text-sm">
                   No events this day.
@@ -253,24 +303,11 @@ export function CalendarMonth({
             <div key={key} className="space-y-1.5">
               <div className="flex items-baseline justify-between px-1">
                 <span className="label-data">{dayTitle(key)}</span>
-                <span className="label-data-inline text-faint tabular text-[9px]">
+                <span className="label-data-inline text-faint tabular text-[11px]">
                   {dayEvents.length} event{dayEvents.length === 1 ? '' : 's'}
                 </span>
               </div>
-              <Panel>
-                <div className="divide-y">
-                  {dayEvents.map((event) => (
-                    <QueueRow
-                      key={event.id}
-                      event={event}
-                      timeZone={timeZone}
-                      showThumb
-                      withCountdown
-                      lineupDisplay="full"
-                    />
-                  ))}
-                </div>
-              </Panel>
+              <DayPanel events={dayEvents} timeZone={timeZone} />
             </div>
           )
         })

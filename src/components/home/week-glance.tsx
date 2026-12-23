@@ -52,9 +52,7 @@ export function WeekGlance({
     }
   })
 
-  const monthLabel = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone })
-    .format(now)
-    .toUpperCase()
+  const monthLabel = new Intl.DateTimeFormat('en-US', { month: 'long', timeZone }).format(now)
   const selectedEvents = selectedKey ? (eventsByDay.get(selectedKey) ?? []) : []
 
   return (
@@ -84,7 +82,7 @@ export function WeekGlance({
             >
               <span
                 className={cn(
-                  'label-data-inline text-[9px]',
+                  'label-data-inline text-[11px]',
                   day.isToday ? 'text-primary' : 'text-muted-foreground',
                 )}
               >

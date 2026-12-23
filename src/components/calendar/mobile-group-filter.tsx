@@ -25,7 +25,7 @@ export function MobileGroupFilter({ children }: { children: ReactNode }) {
 
   const chip = (active: boolean) =>
     cn(
-      'label-data-inline cursor-pointer rounded-sm px-2.5 py-1.5 text-[9px] transition-colors',
+      'label-data-inline cursor-pointer rounded-sm px-2.5 py-1.5 text-xs transition-colors',
       active
         ? 'bg-foreground text-background'
         : 'bg-secondary text-muted-foreground hover:text-foreground',
@@ -44,14 +44,22 @@ export function MobileGroupFilter({ children }: { children: ReactNode }) {
             My groups
           </button>
         )}
-        <button type="button" onClick={reset} aria-pressed={allActive} className={chip(allActive)}>
-          All
-        </button>
+        {/* Sans suivi ni sélection, « All » n'avait rien à remettre à zéro. */}
+        {(followedSlugs.length > 0 || !allActive) && (
+          <button
+            type="button"
+            onClick={reset}
+            aria-pressed={allActive}
+            className={chip(allActive)}
+          >
+            All groups
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="label-data-inline text-muted-foreground hover:text-foreground ml-auto flex cursor-pointer items-center gap-1 rounded-sm px-2 py-1.5 text-[9px]"
+          className="label-data-inline text-muted-foreground hover:text-foreground ml-auto flex cursor-pointer items-center gap-1 rounded-sm px-2 py-1.5 text-xs"
         >
           Filter groups{selectedSlugs.size > 0 ? ` (${selectedSlugs.size})` : ''}
           <ChevronDown className={cn('size-3 transition-transform', open && 'rotate-180')} />

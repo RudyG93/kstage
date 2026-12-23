@@ -18,8 +18,9 @@ const ITEMS = [
 // doublon. Sa place va aux music shows et aux concerts.
 const HEADER_ITEMS = [
   ...ITEMS.filter((item) => !item.fab),
-  { href: '/shows', label: 'Shows' },
-  { href: '/concerts', label: 'Concerts' },
+  // `wide` : à partir de 1024 px. Sur tablette, six entrées écrasaient la recherche.
+  { href: '/shows', label: 'Shows', wide: true },
+  { href: '/concerts', label: 'Concerts', wide: true },
 ] as const
 
 function isActive(pathname: string, href: string) {
@@ -36,7 +37,8 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
   if (variant === 'header') {
     return (
       <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-        {HEADER_ITEMS.map(({ href, label }) => {
+        {HEADER_ITEMS.map((item) => {
+          const { href, label } = item
           const active = isActive(pathname, href)
           return (
             <Link
@@ -44,7 +46,8 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
               href={href}
               aria-current={active ? 'page' : undefined}
               className={cn(
-                'label-data-inline rounded-lg px-3 py-2 text-[10px] transition-colors',
+                'rounded-lg px-3 py-2 text-[13px] font-medium transition-colors',
+                'wide' in item && 'hidden lg:block',
                 active
                   ? 'bg-accent text-accent-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -73,7 +76,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
                 href={href}
                 aria-label={label}
                 aria-current={active ? 'page' : undefined}
-                className="bg-primary text-primary-foreground flex size-[46px] -translate-y-[14px] items-center justify-center rounded-2xl shadow-[0_8px_20px_rgba(125,122,255,.4)] transition-opacity hover:opacity-90"
+                className="bg-primary text-primary-foreground flex size-[46px] -translate-y-[14px] items-center justify-center rounded-2xl transition-opacity hover:opacity-90"
               >
                 <SearchIcon className="size-5" />
               </Link>
@@ -91,7 +94,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
             )}
           >
             <Icon className="size-5" />
-            <span className="label-data-inline text-[9px]">{label}</span>
+            <span className="text-[11px] font-medium">{label}</span>
           </Link>
         )
       })}

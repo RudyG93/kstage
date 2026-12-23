@@ -7,10 +7,13 @@ import { Skeleton } from '@/components/ui/skeleton'
  * shell et fige le statut HTTP à 200 avant le lookup → soft-404 (les slugs
  * inexistants répondaient 200 sur tout le site tant que le loading était à la
  * racine, audit 2026-07-10).
+ *
+ * `min-h-svh` : garde le pied de page hors écran pendant le chargement. Visible,
+ * il était repoussé d'un coup à l'arrivée du contenu (CLS mesuré 0,28).
  */
 export function PageSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-3xl px-3 py-4 md:px-4 md:py-6">
+    <div className="mx-auto min-h-svh w-full max-w-3xl px-3 py-4 md:px-4 md:py-6">
       <div className="space-y-3">
         <Skeleton className="h-6 w-32 rounded-[7px]" />
         <div className="bg-card overflow-hidden rounded-lg border">
