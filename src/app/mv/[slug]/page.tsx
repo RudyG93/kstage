@@ -16,6 +16,7 @@ import { getCommentsForEvent } from '@/lib/comments/queries'
 import { buildCommentThreads, sortThreads, type SortMode } from '@/lib/comments/tree'
 import { getGroupMvs } from '@/lib/events/queries'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
+import { dayMonthYear } from '@/lib/events/date'
 import { displaySongTitle } from '@/lib/events/title'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { BackButton } from '@/components/layout/back-button'
@@ -54,7 +55,9 @@ export async function generateMetadata({
   if (!event) return { title: 'MV not found · KStage' }
   const group = event.groups
   const title = displaySongTitle(event.title, group?.name)
-  const description = event.description ?? `${group?.name} music video.`
+  // Pas la description YouTube : elle est faite de liens et de hashtags, c'est
+  // ce que Google affichait sous le résultat.
+  const description = `Watch ${title}${group ? ` by ${group.name}` : ''}, released ${dayMonthYear(event.start_at)}. Fan ratings, discussion and more MVs on KStage.`
   return {
     title: `${title} — ${group?.name ?? 'KStage'}`,
     description,
