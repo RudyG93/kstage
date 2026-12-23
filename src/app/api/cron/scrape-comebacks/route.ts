@@ -1,12 +1,70 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { scrapeComebacks } from '@/lib/scrapers/kpopofficial'
+import type { GroupRef } from '@/lib/scrapers/comeback-ingest'
+import { scrapeDbkpop } from '@/lib/scrapers/dbkpop'
 import { scrapeWikipediaReleases } from '@/lib/scrapers/wikipedia-releases'
 import { ingestDebuts } from '@/lib/scrapers/debuts/ingest'
 import { refreshRecentRosters } from '@/lib/scrapers/debuts/roster-watch'
 import { sweepStaleReviewQueues } from '@/lib/debuts/stale'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
-import { createServiceClient } from '@/lib/supabase/service'
+import { createServiceClient, type ServiceClient } from '@/lib/supabase/service'
+
+type BackupResult = { pagesFetched: number; parsed: number; fetchErrors: string[] }
+
+/** Lance une source de renfort et trace son run. `null` = source pas seedée. */
+async function runBackupSource(
+  supabase: ServiceClient,
+  groups: readonly GroupRef[],
+  type: 'wikipedia' | 'dbkpop',
+  scrape: (
+    source: { id: string },
+    groups: readonly GroupRef[],
+    supabase: ServiceClient,
+  ) => Promise<BackupResult>,
+): Promise<BackupResult | { error: string } | null> {
+  const { data: source } = await supabase
+    .from('sources')
+    .select('id')
+    .eq('type', type)
+    .maybeSingle()
+  if (!source) return null
+
+  const startedAt = new Date().toISOString()
+  try {
+    const result = await scrape(source, groups, supabase)
+    // Rien à lire ET aucune erreur = l'article du mois n'est pas encore publié.
+    const status =
+      result.pagesFetched === 0
+        ? result.fetchErrors.length > 0
+          ? 'error'
+          : 'ok'
+        : result.parsed === 0
+          ? 'partial'
+          : 'ok'
+    await logScrapeRun(supabase, {
+      source: type,
+      status,
+      startedAt,
+      errorMsg:
+        status === 'error'
+          ? result.fetchErrors.join(' ; ')
+          : status === 'partial'
+            ? 'page fetched but 0 entries parsed — markup change?'
+            : null,
+      details: { ...result },
+    })
+    return result
+  } catch (err) {
+    await logScrapeRun(supabase, {
+      source: type,
+      status: 'error',
+      startedAt,
+      errorMsg: String(err),
+    })
+    return { error: String(err) }
+  }
+}
 
 // Vercel Cron déclenche en GET et ajoute l'en-tête Authorization: Bearer ${CRON_SECRET}.
 export async function GET(req: Request) {
@@ -62,45 +120,15 @@ export async function GET(req: Request) {
     })
   }
 
-  // --- Source secondaire : Wikipedia (P0.7, casse le SPOF) — optionnelle ---
-  // Tant qu'elle n'est pas seedée, on saute sans bruit. Son échec n'invalide pas
-  // le run (la primaire porte le gros) mais reste tracé dans scrape_log.
-  const { data: wikiSource } = await supabase
-    .from('sources')
-    .select('id')
-    .eq('type', 'wikipedia')
-    .maybeSingle()
-
-  let wikiResult: unknown = null
-  if (wikiSource) {
-    const startedWiki = new Date().toISOString()
-    try {
-      const result = await scrapeWikipediaReleases(wikiSource, groupList, supabase)
-      wikiResult = result
-      const wikiStatus =
-        result.pagesFetched === 0 ? 'error' : result.parsed === 0 ? 'partial' : 'ok'
-      await logScrapeRun(supabase, {
-        source: 'wikipedia',
-        status: wikiStatus,
-        startedAt: startedWiki,
-        errorMsg:
-          wikiStatus === 'error'
-            ? result.fetchErrors.join(' ; ')
-            : wikiStatus === 'partial'
-              ? 'wikitext fetched but 0 entries parsed — markup change?'
-              : null,
-        details: { ...result },
-      })
-    } catch (err) {
-      wikiResult = { error: String(err) }
-      await logScrapeRun(supabase, {
-        source: 'wikipedia',
-        status: 'error',
-        startedAt: startedWiki,
-        errorMsg: String(err),
-      })
-    }
-  }
+  // --- Renforts : optionnels. Pas seedés → sautés sans bruit ; en échec → tracés
+  // dans scrape_log sans invalider le run (la primaire porte le gros).
+  const wikiResult = await runBackupSource(
+    supabase,
+    groupList,
+    'wikipedia',
+    scrapeWikipediaReleases,
+  )
+  const dbkpopResult = await runBackupSource(supabase, groupList, 'dbkpop', scrapeDbkpop)
 
   // --- Étage 3 : auto-découverte des debuts (R4-I) — optionnel, best-effort.
   // Détecte les nouveaux groupes sur kpop.fandom, auto-crée ceux qui passent
@@ -175,16 +203,20 @@ export async function GET(req: Request) {
   }
 
   // Le cron échoue (500, visible dans Vercel Crons) uniquement si la primaire est
-  // inexploitable. Wikipedia et les debuts sont des filets : leur état vit dans
+  // inexploitable. Les renforts et les debuts sont des filets : leur état vit dans
   // scrape_log.
   if (primaryStatus === 'error') {
-    return NextResponse.json({ ok: false, kpopResult, wikiResult, debutResult }, { status: 500 })
+    return NextResponse.json(
+      { ok: false, kpopResult, wikiResult, dbkpopResult, debutResult },
+      { status: 500 },
+    )
   }
   return NextResponse.json({
     ok: true,
     primaryStatus,
     kpopResult,
     wikiResult,
+    dbkpopResult,
     debutResult,
     rosterResult,
     staleSweep,
