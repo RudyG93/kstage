@@ -1,11 +1,10 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { fetchActiveMembersWithBirthday, generateAnniversaries } from '@/lib/events/anniversaries'
 import { kstDayKey } from '@/lib/events/date'
 import { isMainOrNonMv } from '@/lib/events/queries'
 import { buildCalendarFeed } from '@/lib/ical/feed'
 import { SITE_URL } from '@/lib/site'
+import { createServiceClient } from '@/lib/supabase/service'
 
 // Feed iCal perso par token-capability (R3). Public par design : le token
 // uuid (122 bits) EST l'authentification — guard de forme + 404 uniforme
@@ -39,10 +38,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   const token = (await params).token.replace(/\.ics$/i, '').toLowerCase()
   if (!UUID_RE.test(token)) return notFound()
 
-  const supabase = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const supabase = createServiceClient()
 
   const { data: feed, error: feedErr } = await supabase
     .from('calendar_feeds')

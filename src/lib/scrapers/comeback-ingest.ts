@@ -2,12 +2,10 @@
 // matching nom→groupe + insert idempotent en `type='release'`. Extrait de
 // kpopofficial.ts (P0.7) pour qu'une 2ᵉ source (Wikipedia) le réutilise sans
 // dupliquer la logique ni risquer une dérive de taxonomie.
-import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
-import { isPlaceholderTitle } from '@/lib/health/checks'
+import type { ServiceClient } from '@/lib/supabase/service'
 
 type EventStatus = Database['public']['Enums']['event_status']
-type SupabaseClient = ReturnType<typeof createClient<Database>>
 
 export interface GroupRef {
   id: string
@@ -157,6 +155,11 @@ export function isUntitledRelease(title: string): boolean {
   return FORMAT_TAIL_RE.test(bare)
 }
 
+/** Titre d'event générique posé par l'ingest debuts (« {groupe} debut »). */
+export function isPlaceholderTitle(title: string, groupName: string): boolean {
+  return title.trim().toLowerCase() === `${groupName.trim().toLowerCase()} debut`
+}
+
 /** Placeholder au sens large : « {groupe} debut » OU descripteur de format. */
 export function isPlaceholderRelease(title: string, groupName: string): boolean {
   return isPlaceholderTitle(title, groupName) || isUntitledRelease(title)
@@ -203,7 +206,7 @@ export async function ingestComebacks(
   entries: readonly ParsedComeback[],
   sourceId: string,
   groups: readonly GroupRef[],
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   opts: { crossSourceDedupeDays?: number } = {},
 ): Promise<{ matched: number; inserted: number; skipped: number; upgraded: number }> {
   let matched = 0

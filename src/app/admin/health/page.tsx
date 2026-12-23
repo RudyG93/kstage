@@ -1,11 +1,10 @@
 import type { Route } from 'next'
 import Link from 'next/link'
 import { requireAdminPage } from '@/lib/auth/require-admin'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { runDataHealthChecks } from '@/lib/health/checks'
 import { REMEDIES } from '@/lib/health/remedies'
 import { RemedyButton } from '@/components/admin/remedy-button'
-import type { Database } from '@/types/database'
+import { createServiceClient } from '@/lib/supabase/service'
 
 export const metadata = { title: 'Data health' }
 
@@ -18,10 +17,7 @@ export default async function AdminHealthPage() {
 
   // Les checks lisent des tables sans policy publique (lineup_unmatched,
   // scrape_log) + Storage → service role, APRÈS la garde admin.
-  const service = createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const service = createServiceClient()
   const report = await runDataHealthChecks(service)
   const warns = report.checks.filter((c) => c.severity === 'warn')
   const infos = report.checks.filter((c) => c.severity === 'info')

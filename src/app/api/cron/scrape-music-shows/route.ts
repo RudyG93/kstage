@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { fetchAllRows } from '@/lib/supabase/paginate'
-import { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import {
   aggregateLineups,
   PRIMARY_SOURCE,
@@ -27,6 +25,7 @@ import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 // la copie locale ASCII-only les ratait (DRY, audit 2026-07-03).
 import { normalize, withinOneEdit } from '@/lib/scrapers/group-match'
 import { kstDayBounds, kstDayKey } from '@/lib/events/date'
+import { createServiceClient } from '@/lib/supabase/service'
 
 // Vercel Cron déclenche en GET et ajoute l'en-tête Authorization: Bearer ${CRON_SECRET}.
 
@@ -95,10 +94,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const supabase = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const supabase = createServiceClient()
 
   const { data: source, error: sourceError } = await supabase
     .from('sources')

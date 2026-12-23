@@ -1,5 +1,5 @@
 import { deletePushSubscription, savePushSubscription } from './actions'
-import { sendProductEvent } from '@/components/analytics/beacon'
+import { sendProductEvent } from '@/lib/analytics/beacon'
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
 

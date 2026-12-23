@@ -1,8 +1,8 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { GroupCard } from '@/components/group-card'
-import { GroupsGrid, type GroupGridItem } from '@/components/groups-grid'
+import { GroupCard } from '@/components/groups/group-card'
+import { GroupsGrid, type GroupGridItem } from '@/components/groups/groups-grid'
 import { GroupSort } from '@/components/home/group-sort'
 import { TrendingList, type TrendingEntry } from '@/components/group/trending-list'
 import { cn } from '@/lib/utils'

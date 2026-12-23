@@ -1,12 +1,7 @@
-import { createClient as createServiceClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
-
+import { createServiceClient } from '@/lib/supabase/service'
 /** Toutes les suggestions en attente (service_role) — appelé uniquement depuis la page admin gardée. */
 export async function getPendingSuggestions() {
-  const admin = createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const admin = createServiceClient()
   const { data, error } = await admin
     .from('event_suggestions')
     .select(
@@ -20,10 +15,7 @@ export async function getPendingSuggestions() {
 
 /** Suggestions d'artiste en attente (service_role) — page admin. */
 export async function getPendingArtistSuggestions() {
-  const admin = createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const admin = createServiceClient()
   const { data, error } = await admin
     .from('artist_suggestions')
     .select(
@@ -37,10 +29,7 @@ export async function getPendingArtistSuggestions() {
 
 /** Nombre de suggestions en attente (service_role) — pour le badge admin. */
 export async function getPendingSuggestionsCount(): Promise<number> {
-  const admin = createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const admin = createServiceClient()
   const { count, error } = await admin
     .from('event_suggestions')
     .select('id', { count: 'exact', head: true })

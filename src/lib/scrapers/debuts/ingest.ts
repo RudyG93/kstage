@@ -12,8 +12,7 @@
  *      release « {name} debut » — les crons existants (kpopofficial,
  *      wikipedia, refresh-images) enrichissent ensuite tout seuls.
  */
-import type { createClient } from '@supabase/supabase-js'
-import type { Database, Json } from '@/types/database'
+import type { Json } from '@/types/database'
 import { kstToUtcISO } from '@/lib/events/date'
 import { optimizeImageBuffer } from '@/lib/images/optimize'
 import { uploadWebpVerified } from '@/lib/images/upload'
@@ -26,8 +25,7 @@ import { fetchMemberBirthday } from './fandom-birthdays'
 import { fetchWikipediaDebutNames, normalizeDebutName } from './wikipedia-debuts'
 import { discoverChannelsForGroup, seedAndBackfillChannel } from '@/lib/scrapers/channel-discovery'
 import { scrapeGroup } from '@/lib/scrapers/youtube'
-
-type SupabaseClient = ReturnType<typeof createClient<Database>>
+import type { ServiceClient } from '@/lib/supabase/service'
 
 // Bornes de run : la catégorie fandom contient ~100+ pages au premier scan —
 // on avale le stock en quelques jours sans faire déborder le cron (parse =
@@ -160,7 +158,7 @@ async function verifyYouTubeHandle(
 
 /** Self-host de l'image fandom (hotlink static.wikia interdit de fait). */
 async function selfHostGroupImage(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   slug: string,
   imageUrl: string,
 ): Promise<string | null> {
@@ -199,7 +197,7 @@ async function selfHostGroupImage(
  * Les échecs d'étapes remontent dans `stepErrors` (visibles en scrape_log).
  */
 export async function createFromPayload(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   payload: DebutCandidatePayload,
 ): Promise<{ groupId: string; resumed: boolean; stepErrors: string[] } | { error: string }> {
   if (!payload.name) return { error: 'payload sans nom' }
@@ -548,7 +546,7 @@ export async function createFromPayload(
  * members + source YT + event debut). Non-destructif (skip si déjà en base).
  */
 export async function ingestNamedGroups(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   names: string[],
   opts: { youtubeKey?: string } = {},
 ): Promise<{ created: string[]; skipped: { name: string; reason: string }[] }> {
@@ -611,7 +609,7 @@ export async function ingestNamedGroups(
 }
 
 export async function ingestDebuts(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   opts: { youtubeKey?: string; nowMs?: number } = {},
 ): Promise<DebutIngestResult> {
   const nowMs = opts.nowMs ?? Date.now()
@@ -767,7 +765,7 @@ export async function ingestDebuts(
  *   que le cron discover : ≥2 MVs title-matchés, anti-homonyme).
  */
 export async function enrichNewGroupMedia(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   groupId: string,
   apiKey: string,
 ): Promise<{ inserted: number; seeded: boolean; units: number; notes: string[] }> {

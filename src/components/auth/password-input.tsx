@@ -2,9 +2,8 @@
 
 import { useState } from 'react'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
-
-const inputClass =
-  'h-9 w-full rounded-lg border bg-background pl-3 pr-9 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
+import { inputClass } from '@/components/ui/form'
+import { cn } from '@/lib/utils'
 
 /**
  * Champ mot de passe avec toggle voir/cacher (§1.1). Chaque instance gère sa
@@ -33,7 +32,7 @@ export function PasswordInput({
         autoComplete={autoComplete}
         required={required}
         minLength={minLength}
-        className={inputClass}
+        className={cn(inputClass, 'pr-9')}
       />
       <button
         type="button"

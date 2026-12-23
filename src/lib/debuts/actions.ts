@@ -6,8 +6,6 @@
 
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { after } from 'next/server'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/auth/admin'
 import {
@@ -18,6 +16,7 @@ import {
 } from '@/lib/scrapers/debuts/ingest'
 import { normalizeDebutName } from '@/lib/scrapers/debuts/wikipedia-debuts'
 import { sweepStaleReviewQueues } from './stale'
+import { createServiceClient } from '@/lib/supabase/service'
 
 // Création admin → le nouveau groupe doit apparaître PARTOUT tout de suite :
 // purge du data cache public (listes /groups, next-event — Lot 4) + MVs
@@ -29,7 +28,7 @@ function afterCreateGroup(groupId: string) {
   if (!apiKey) return
   after(async () => {
     try {
-      const res = await enrichNewGroupMedia(serviceClient(), groupId, apiKey)
+      const res = await enrichNewGroupMedia(createServiceClient(), groupId, apiKey)
       console.log(`[admin-debuts] enrich ${groupId}:`, JSON.stringify(res))
       revalidateTag('events', { expire: 0 })
       revalidateTag('groups', { expire: 0 })
@@ -42,13 +41,6 @@ function afterCreateGroup(groupId: string) {
 // Garde-fou des actions groupées : la page n'affiche qu'une page de rows,
 // aucune sélection légitime ne dépasse ça.
 const BULK_MAX = 200
-
-function serviceClient() {
-  return createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
-}
 
 async function requireAdmin(): Promise<boolean> {
   const supabase = await createClient()
@@ -88,7 +80,7 @@ export async function getDebutCandidates(): Promise<{
   // « 100 en attente » — le plafond — pendant que le badge de la nav juste
   // au-dessus, lui compté correctement, en annonçait 306. 281 rows en file
   // au 2026-08-22.
-  const { data, count } = await serviceClient()
+  const { data, count } = await createServiceClient()
     .from('debut_candidates')
     .select('id, page_title, status, detected_at, payload, groups(confidence)', { count: 'exact' })
     .eq('status', 'pending')
@@ -104,7 +96,7 @@ export async function getDebutCandidates(): Promise<{
 
 export async function approveDebutCandidate(id: string): Promise<{ error?: string }> {
   if (!(await requireAdmin())) return { error: 'Unauthorized' }
-  const supabase = serviceClient()
+  const supabase = createServiceClient()
   const { data: row } = await supabase
     .from('debut_candidates')
     .select('id, status, payload')
@@ -143,7 +135,7 @@ export async function approveDebutCandidatesBulk(
   if (ids.length === 0) return { created: 0, errors: [] }
   if (ids.length > BULK_CREATE_MAX)
     return { error: `Maximum ${BULK_CREATE_MAX} créations à la fois (dossiers complets).` }
-  const supabase = serviceClient()
+  const supabase = createServiceClient()
   const errors: string[] = []
   let created = 0
   const startedAt = Date.now()
@@ -182,7 +174,7 @@ export async function approveDebutCandidatesBulk(
 
 export async function dismissDebutCandidate(id: string): Promise<{ error?: string }> {
   if (!(await requireAdmin())) return { error: 'Unauthorized' }
-  await serviceClient()
+  await createServiceClient()
     .from('debut_candidates')
     .update({ status: 'dismissed', decided_at: new Date().toISOString() })
     .eq('id', id)
@@ -197,7 +189,7 @@ export async function dismissDebutCandidatesBulk(
 ): Promise<{ dismissed?: number; error?: string }> {
   if (!(await requireAdmin())) return { error: 'Unauthorized' }
   if (ids.length === 0) return { dismissed: 0 }
-  const { data, error } = await serviceClient()
+  const { data, error } = await createServiceClient()
     .from('debut_candidates')
     .update({ status: 'dismissed', decided_at: new Date().toISOString() })
     .in('id', ids.slice(0, BULK_MAX))
@@ -216,7 +208,7 @@ export async function dismissStaleReviewQueues(): Promise<{
   error?: string
 }> {
   if (!(await requireAdmin())) return { error: 'Unauthorized' }
-  const res = await sweepStaleReviewQueues(serviceClient())
+  const res = await sweepStaleReviewQueues(createServiceClient())
   if (res.error) return { error: res.error }
   revalidatePath('/admin/debuts')
   return { dismissed: res.dismissed, ignored: res.ignored }
@@ -236,7 +228,7 @@ export interface LineupUnmatchedRow {
 
 export async function getLineupUnmatched(): Promise<LineupUnmatchedRow[]> {
   if (!(await requireAdmin())) return []
-  const { data } = await serviceClient()
+  const { data } = await createServiceClient()
     .from('lineup_unmatched')
     .select('name_norm, display_name, shows, occurrences, last_seen')
     .eq('status', 'pending')
@@ -248,7 +240,7 @@ export async function getLineupUnmatched(): Promise<LineupUnmatchedRow[]> {
 
 export async function createLineupArtist(nameNorm: string): Promise<{ error?: string }> {
   if (!(await requireAdmin())) return { error: 'Unauthorized' }
-  const supabase = serviceClient()
+  const supabase = createServiceClient()
   const { data: row } = await supabase
     .from('lineup_unmatched')
     .select('name_norm, display_name, status')
@@ -295,7 +287,7 @@ export async function createLineupArtistsBulk(
   if (names.length === 0) return { created: 0, errors: [] }
   if (names.length > BULK_CREATE_MAX)
     return { error: `Maximum ${BULK_CREATE_MAX} créations à la fois (dossiers complets).` }
-  const supabase = serviceClient()
+  const supabase = createServiceClient()
   const { data: rows } = await supabase
     .from('lineup_unmatched')
     .select('name_norm, display_name, status')
@@ -344,7 +336,7 @@ export async function createLineupArtistsBulk(
 
 export async function ignoreLineupUnmatched(nameNorm: string): Promise<{ error?: string }> {
   if (!(await requireAdmin())) return { error: 'Unauthorized' }
-  await serviceClient()
+  await createServiceClient()
     .from('lineup_unmatched')
     .update({ status: 'ignored' })
     .eq('name_norm', nameNorm)
@@ -359,7 +351,7 @@ export async function ignoreLineupUnmatchedBulk(
 ): Promise<{ ignored?: number; error?: string }> {
   if (!(await requireAdmin())) return { error: 'Unauthorized' }
   if (names.length === 0) return { ignored: 0 }
-  const { data, error } = await serviceClient()
+  const { data, error } = await createServiceClient()
     .from('lineup_unmatched')
     .update({ status: 'ignored' })
     .in('name_norm', names.slice(0, BULK_MAX))

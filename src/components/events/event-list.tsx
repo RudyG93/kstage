@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { EventCard } from '@/components/event-card'
+import { EventCard } from '@/components/events/event-card'
 import type { UpcomingEvent } from '@/lib/events/queries'
 
 export function EventList({

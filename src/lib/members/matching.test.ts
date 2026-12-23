@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findCanonicalMatch, type PersonEvidence } from './matching'
+import { findCanonicalMatch, normalizeName, type PersonEvidence } from './matching'
 
 const person = (over: Partial<PersonEvidence> & Pick<PersonEvidence, 'id' | 'group_id'>) => ({
   stage_name: 'X',
@@ -87,5 +87,12 @@ describe('findCanonicalMatch', () => {
   it('ignore les rows du meme groupe', () => {
     const twin = { ...dreamcatcherSua, id: 'dc-twin' }
     expect(findCanonicalMatch(twin, [dreamcatcherSua])).toBeNull()
+  })
+})
+
+describe('normalizeName', () => {
+  it('gomme casse, espaces, tirets, apostrophes', () => {
+    expect(normalizeName("Kim Bo-ra's")).toBe(normalizeName('kimboras'))
+    expect(normalizeName(null)).toBe('')
   })
 })

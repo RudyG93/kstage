@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
-import { createClient } from '@supabase/supabase-js'
 import webpush from 'web-push'
-import type { Database } from '@/types/database'
 import {
   buildComebackNotifications,
   type ComebackEvent,
@@ -15,6 +13,7 @@ import { eventHref } from '@/lib/events/href'
 import { displayEventTitle } from '@/lib/events/title'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { isValidTimeZone } from '@/lib/profiles/timezone'
+import { createServiceClient } from '@/lib/supabase/service'
 
 // Push datés par comeback (§7) : « J-1 / jour J » pour les groupes suivis
 // (le kind `announced` a été coupé — budget notifs, Lot 4). Le cron déclenche
@@ -36,10 +35,7 @@ export async function GET(req: Request) {
   }
   webpush.setVapidDetails(subject, publicKey, privateKey)
 
-  const supabase = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const supabase = createServiceClient()
 
   const now = new Date()
   const EVENT_FIELDS =

@@ -1,8 +1,6 @@
 import { revalidateTag } from 'next/cache'
-import type { createClient } from '@supabase/supabase-js'
-import type { Database, Json } from '@/types/database'
-
-type SupabaseClient = ReturnType<typeof createClient<Database>>
+import type { Json } from '@/types/database'
+import type { ServiceClient } from '@/lib/supabase/service'
 
 export type ScrapeStatus = 'ok' | 'partial' | 'error'
 
@@ -22,7 +20,7 @@ export type ScrapeStatus = 'ok' | 'partial' | 'error'
  * sain.
  */
 export async function logScrapeRun(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   entry: {
     source: string
     status: ScrapeStatus

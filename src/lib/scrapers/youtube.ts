@@ -1,4 +1,3 @@
-import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { buildEventSlug, generateUniqueSlug } from '@/lib/events/slug'
 import { matchesGroup } from './group-match'
@@ -6,9 +5,9 @@ import { decodeHtmlEntities } from './html-entities'
 import { isOfficialMvTitle } from './is-official-mv'
 import { detectMvVersion, type MemberRef } from './mv-version'
 import { mvKindForSecondary, songTitleKey } from './song-key'
+import type { ServiceClient } from '@/lib/supabase/service'
 
 type EventType = Database['public']['Enums']['event_type']
-type SupabaseClient = ReturnType<typeof createClient<Database>>
 
 // P0.4 (2026-06-12) : pipeline `playlistItems.list` (1 unit/page de 50) au lieu
 // de 2× `search.list` (100 units/call). Coût par source : 1 (channels.list) +
@@ -416,7 +415,7 @@ export function pageCouvreLeConnu(
 export async function scrapeGroup(
   source: { id: string; url: string; group_id: string },
   apiKey: string,
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   opts: {
     maxPages?: number
     pageCache?: Map<string, UploadItem[]>

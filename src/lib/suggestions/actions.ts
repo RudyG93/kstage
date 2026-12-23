@@ -2,20 +2,12 @@
 
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
-import type { Database } from '@/types/database'
 import { isAdmin } from '@/lib/auth/admin'
 import { buildEventSlug, generateUniqueSlug, slugify } from '@/lib/events/slug'
+import { createServiceClient } from '@/lib/supabase/service'
 
 type ActionResult = { error: string } | { ok: true }
-
-function serviceClient() {
-  return createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
-}
 
 async function requireAdminUser() {
   const supabase = await createClient()
@@ -29,7 +21,7 @@ async function requireAdminUser() {
 
 export async function approveSuggestion(id: string): Promise<ActionResult> {
   const user = await requireAdminUser()
-  const admin = serviceClient()
+  const admin = createServiceClient()
 
   const { data: suggestion, error: readErr } = await admin
     .from('event_suggestions')
@@ -92,7 +84,7 @@ export async function approveSuggestion(id: string): Promise<ActionResult> {
 
 export async function rejectSuggestion(id: string): Promise<ActionResult> {
   const user = await requireAdminUser()
-  const admin = serviceClient()
+  const admin = createServiceClient()
 
   const { error } = await admin
     .from('event_suggestions')
@@ -109,7 +101,7 @@ export async function rejectSuggestion(id: string): Promise<ActionResult> {
 /** Marque un fix comme traité (lecture seule : pas d'insertion d'event). */
 export async function markSuggestionHandled(id: string): Promise<ActionResult> {
   const user = await requireAdminUser()
-  const admin = serviceClient()
+  const admin = createServiceClient()
   const { error } = await admin
     .from('event_suggestions')
     .update({ status: 'approved', reviewed_by: user.id, reviewed_at: new Date().toISOString() })
@@ -123,7 +115,7 @@ export async function markSuggestionHandled(id: string): Promise<ActionResult> {
 /** Approuve une suggestion d'artiste : crée le groupe (+membres) puis clôt. */
 export async function approveArtistSuggestion(id: string): Promise<ActionResult> {
   const user = await requireAdminUser()
-  const admin = serviceClient()
+  const admin = createServiceClient()
 
   const { data: s, error: readErr } = await admin
     .from('artist_suggestions')
@@ -190,7 +182,7 @@ export async function approveArtistSuggestion(id: string): Promise<ActionResult>
 /** Rejette une suggestion d'artiste. */
 export async function rejectArtistSuggestion(id: string): Promise<ActionResult> {
   const user = await requireAdminUser()
-  const admin = serviceClient()
+  const admin = createServiceClient()
   const { error } = await admin
     .from('artist_suggestions')
     .update({ status: 'rejected', reviewed_by: user.id, reviewed_at: new Date().toISOString() })

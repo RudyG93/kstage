@@ -2,12 +2,11 @@
 
 import { redirect } from 'next/navigation'
 import { cookies } from 'next/headers'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { sendWelcomeEmail } from '@/lib/email/resend'
 import { trackEvent } from '@/lib/analytics/track'
 import { validateSignup, validatePassword } from './validation'
-import type { Database } from '@/types/database'
+import { createServiceClient } from '@/lib/supabase/service'
 
 // Cookie analytics first-party posé par /api/e (id anonyme opaque) : permet de
 // relier le clic CTA anonyme au signup du même navigateur. Absent = null.
@@ -23,13 +22,6 @@ export type AuthResult = { error: string } | { ok: true } | null
 // pas casser si "Email OTP Length" change (8 en prod).
 const OTP_RE = /^\d{6,10}$/
 
-function serviceClient() {
-  return createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
-}
-
 export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const identifier = String(formData.get('email') ?? '').trim()
   const password = String(formData.get('password') ?? '')
@@ -42,7 +34,7 @@ export async function signIn(_prev: AuthState, formData: FormData): Promise<Auth
   // fuite username→email côté client.
   let email = identifier
   if (!identifier.includes('@')) {
-    const admin = serviceClient()
+    const admin = createServiceClient()
     const { data: profile } = await admin
       .from('profiles')
       .select('id')

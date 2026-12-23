@@ -1,0 +1,191 @@
+// Catalogue : MV manquants ou suspects, titres provisoires, agences.
+import { activityStatus } from '@/lib/groups/activity'
+import { isOfficialMvTitle } from '@/lib/scrapers/is-official-mv'
+import { isPlaceholderRelease } from '@/lib/scrapers/comeback-ingest'
+import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
+
+// Catalogue MV « maigre » : sous ce seuil, une page groupe paraît vide.
+export const THIN_MV_THRESHOLD = 5
+
+// Catalogues MV maigres (groupes actifs non dissous, ≤ THIN_MV_THRESHOLD).
+// Les débuts < 90 j sont SÉPARÉS (info) : leur catalogue fin est légitime —
+// mélangés, le compteur montait mécaniquement à chaque vague de debuts et
+// masquait le vrai retard (audit 2026-08-20 : 16/109 étaient des rookies).
+export function thinMvCatalogs({ now, groups, mvRows }: HealthContext): HealthCheck[] {
+  const checks: HealthCheck[] = []
+  const countByGroup = new Map<string, number>()
+  for (const r of mvRows) {
+    if (r.group_id && r.type === 'mv')
+      countByGroup.set(r.group_id, (countByGroup.get(r.group_id) ?? 0) + 1)
+  }
+  const recentDebutCutoff = new Date(now.getTime() - 90 * 86_400_000).toISOString().slice(0, 10)
+  // Les groupes DORMANTS (aucune sortie depuis > 24 mois) sortent du compteur
+  // « catalogue maigre » (2026-08-21) : un artiste en pause depuis trois ans
+  // avec 2 MV n'est pas un défaut de scraping, c'est son catalogue réel. Les
+  // y compter gonflait l'alerte et noyait les vrais retards.
+  const lastReleaseByGroup = new Map<string, string>()
+  for (const r of mvRows) {
+    if (!r.group_id) continue
+    const cur = lastReleaseByGroup.get(r.group_id)
+    if (!cur || r.start_at > cur) lastReleaseByGroup.set(r.group_id, r.start_at)
+  }
+  const isDormant = (id: string) =>
+    activityStatus(lastReleaseByGroup.get(id), now.getTime()) === 'dormant'
+
+  const allThin = groups
+    .filter((g) => !g.disbanded_on && !isDormant(g.id))
+    .map((g) => ({ g, n: countByGroup.get(g.id) ?? 0 }))
+    .filter(({ n }) => n <= THIN_MV_THRESHOLD)
+    .sort((a, b) => a.n - b.n)
+  const rookies = allThin.filter(({ g }) => g.debut_date && g.debut_date >= recentDebutCutoff)
+  const thin = allThin.filter(({ g }) => !(g.debut_date && g.debut_date >= recentDebutCutoff))
+  // Un rookie à catalogue fin est normal ; un groupe DÉJÀ DÉBUTÉ à ZÉRO MV
+  // ne l'est pas (retour Rudy 2026-08-21 : « un groupe qui a fait ses débuts
+  // a au moins un MV » — vrai, cas OURBIRTHDAY dont le MV vivait sur la
+  // chaîne JYP). Les pre-debut (date future) restent hors compte.
+  const today = now.toISOString().slice(0, 10)
+  const debutedNoMv = rookies.filter(({ g, n }) => n === 0 && g.debut_date && g.debut_date <= today)
+  const stillBuilding = rookies.filter((r) => !debutedNoMv.includes(r))
+  checks.push({
+    id: 'debuted_without_mv',
+    label: `Groupes DÉBUTÉS sans aucun MV — anormal (le MV est souvent sur la chaîne du label)`,
+    severity: 'warn',
+    count: debutedNoMv.length,
+    sample: debutedNoMv
+      .slice(0, SAMPLE_MAX)
+      .map(({ g }) => `${g.name} (${g.slug}) — debut ${g.debut_date}`),
+  })
+  checks.push({
+    id: 'thin_rookies',
+    label: `Rookies (< 90 j) avec 1+ MV — catalogue en construction, normal`,
+    severity: 'info',
+    count: stillBuilding.length,
+    sample: stillBuilding.slice(0, SAMPLE_MAX).map(({ g, n }) => `${g.name} (${g.slug}) — ${n} MV`),
+  })
+  checks.push({
+    id: 'thin_mv_catalogs',
+    label: `Groupes à catalogue MV maigre (≤${THIN_MV_THRESHOLD}, hors debuts < 90 j)`,
+    severity: 'warn',
+    count: thin.length,
+    sample: thin.slice(0, SAMPLE_MAX).map(({ g, n }) => `${g.name} (${g.slug}) — ${n} MV`),
+  })
+  return checks
+}
+
+// MV publiés dont le TITRE ne passe plus le filtre courant.
+//
+// Le gate ne s'applique qu'à l'ingestion : tout ce qui est entré sous une
+// version antérieure y reste. C'est ainsi que « [Beh!nd Un!corn] … MV
+// shooting » s'affichait comme un clip (retour Rudy 2026-08-21) — le « i »
+// de Behind est un « ! », la règle ne le voyait pas. Ce check rend visible
+// le résidu à chaque renforcement du filtre, au lieu d'attendre qu'un
+// utilisateur tombe dessus.
+export async function rejectedMvTitles({ supabase }: HealthContext): Promise<HealthCheck[]> {
+  const suspects: string[] = []
+  let scanned = 0
+  for (let from = 0; ; from += 1000) {
+    const { data: page } = await supabase
+      .from('events')
+      .select('title, slug, groups!inner(name)')
+      .eq('type', 'mv')
+      .eq('hidden', false)
+      .range(from, from + 999)
+    if (!page || page.length === 0) break
+    scanned += page.length
+    for (const e of page) {
+      const check = isOfficialMvTitle(e.title)
+      if (check.official) continue
+      suspects.push(
+        `${(e.groups as { name: string }).name} — ${check.reason} — ${e.title.slice(0, 70)}`,
+      )
+    }
+    if (page.length < 1000) break
+  }
+  return [
+    {
+      id: 'mv_title_rejected',
+      label: `MV publiés que le filtre de titre rejette (${scanned} scannés)`,
+      severity: 'warn',
+      count: suspects.length,
+      sample: suspects.slice(0, SAMPLE_MAX),
+    },
+  ]
+}
+
+// Titres placeholder « X debut » proches de leur date (fenêtre ±30 j) :
+// le vrai nom du single est probablement annoncé, l'upgrade n'a pas suivi.
+export async function placeholderTitles({ supabase, now }: HealthContext): Promise<HealthCheck[]> {
+  const since = new Date(now.getTime() - 30 * 86_400_000).toISOString()
+  const until = new Date(now.getTime() + 30 * 86_400_000).toISOString()
+  const { data: releases } = await supabase
+    .from('events')
+    .select('title, start_at, groups!inner(name)')
+    .eq('type', 'release')
+    .eq('hidden', false)
+    .gte('start_at', since)
+    .lte('start_at', until)
+  // Deux formes de placeholder : « {groupe} debut » (ingest debuts) ET le
+  // descripteur de format de kpopofficial, « NCT 127 7th Full Album (2026) »,
+  // qui attend que le label revele le nom (retour Rudy 2026-08-22).
+  const placeholders = (releases ?? []).filter((e) =>
+    isPlaceholderRelease(e.title, (e.groups as { name: string }).name),
+  )
+  return [
+    {
+      id: 'placeholder_titles',
+      label: 'Releases sans vrai titre (placeholder ou descripteur de format, ±30 j)',
+      severity: 'warn',
+      count: placeholders.length,
+      sample: placeholders
+        .slice(0, SAMPLE_MAX)
+        .map((e) => `${e.title} — ${e.start_at.slice(0, 10)}`),
+    },
+  ]
+}
+
+export async function agencyWikitext({ supabase }: HealthContext): Promise<HealthCheck[]> {
+  const { data: badAgencies } = await supabase
+    .from('groups')
+    .select('slug, agency')
+    .like('agency', "%'''%")
+    .limit(100)
+  return [
+    {
+      id: 'agency_wikitext_residue',
+      label: 'Agences avec wikitext résiduel (parsing fandom)',
+      severity: 'warn',
+      count: (badAgencies ?? []).length,
+      sample: (badAgencies ?? []).slice(0, SAMPLE_MAX).map((g) => `${g.slug} — ${g.agency}`),
+    },
+  ]
+}
+
+// Couverture des métadonnées de groupe (2026-08-23).
+//
+// `agency` vient du scraper de debuts, qui ne visite QUE les nouveaux
+// groupes : la couverture était à l'envers (97/106 rookies contre 5/41
+// vétérans). Sans ce check, elle re-pourrit au fil des ajouts manuels et
+// personne ne le voit — la page d'un groupe culte affiche « debut 2013 » nu
+// pendant qu'un rookie inconnu affiche son agence.
+// `info` : c'est un backlog de complétude, pas un incident.
+export async function groupsWithoutAgency({ supabase }: HealthContext): Promise<HealthCheck[]> {
+  const { data: metaRows } = await supabase
+    .from('groups')
+    .select('name, agency, fandom_name, debut_date')
+    .eq('is_solo', false)
+    .is('disbanded_on', null)
+    .neq('confidence', 'candidate')
+  const rows = metaRows ?? []
+  const missing = rows.filter((g) => !g.agency?.trim())
+  return [
+    {
+      id: 'group_meta_coverage',
+      label: 'Groupes sans agence',
+      severity: 'info',
+      count: missing.length,
+      sample: missing
+        .slice(0, SAMPLE_MAX)
+        .map((g) => `${g.name}${g.debut_date ? ` (debut ${g.debut_date.slice(0, 4)})` : ''}`),
+    },
+  ]
+}

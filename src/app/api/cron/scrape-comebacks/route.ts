@@ -1,13 +1,12 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
-import { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { scrapeComebacks } from '@/lib/scrapers/kpopofficial'
 import { scrapeWikipediaReleases } from '@/lib/scrapers/wikipedia-releases'
 import { ingestDebuts } from '@/lib/scrapers/debuts/ingest'
 import { refreshRecentRosters } from '@/lib/scrapers/debuts/roster-watch'
 import { sweepStaleReviewQueues } from '@/lib/debuts/stale'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
+import { createServiceClient } from '@/lib/supabase/service'
 
 // Vercel Cron déclenche en GET et ajoute l'en-tête Authorization: Bearer ${CRON_SECRET}.
 export async function GET(req: Request) {
@@ -15,10 +14,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const supabase = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const supabase = createServiceClient()
 
   const { data: groups, error: groupsError } = await supabase
     .from('groups')

@@ -2,6 +2,12 @@ import { cache } from 'react'
 import { createClient } from '@/lib/supabase/server'
 import { getViewer } from '@/lib/supabase/viewer'
 
+/** Note moyenne d'un event, version légère pour les grilles. */
+export interface EventRating {
+  avg: number
+  count: number
+}
+
 export interface RatingSummary {
   avg: number | null // moyenne /10, null si aucun vote
   count: number
@@ -45,10 +51,8 @@ export async function getEventRatingSummary(eventId: string): Promise<RatingSumm
  *
  * Map vide renvoyée si la liste est vide (évite une query inutile).
  */
-export async function getRatingsForEvents(
-  eventIds: string[],
-): Promise<Map<string, { avg: number; count: number }>> {
-  const out = new Map<string, { avg: number; count: number }>()
+export async function getRatingsForEvents(eventIds: string[]): Promise<Map<string, EventRating>> {
+  const out = new Map<string, EventRating>()
   if (eventIds.length === 0) return out
   const supabase = await createClient()
   const { data } = await supabase

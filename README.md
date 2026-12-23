@@ -49,10 +49,10 @@ Supabase keys, YouTube Data API key, `CRON_SECRET`, VAPID push keys, and `ADMIN_
 src/app/         Routes (App Router), API cron routes, metadata routes (sitemap, robots, og)
 src/components/  UI primitives (ui/) + feature components (auth, home, notifications, suggestions, …)
 src/lib/         Domain logic by area: auth, events, follows, groups, notifications,
-                 scrapers, suggestions, mocks, and the Supabase clients
+                 scrapers, suggestions, and the Supabase clients. Never imports components/ or app/
 src/types/       Generated database types
 supabase/        SQL migrations + seed
-docs/            Product & planning docs
+docs/            Product & planning docs — start with CODE_GUIDE.md to read the code
 ```
 
 ## Data model & sources

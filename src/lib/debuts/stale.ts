@@ -5,15 +5,11 @@
 // lineups music-show, roster watch) → l'écarter est sans risque de perte.
 // Partagé entre l'action admin (bouton) et le cron quotidien scrape-comebacks.
 
-import type { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
-
-type SupabaseClient = ReturnType<typeof createClient<Database>>
-
+import type { ServiceClient } from '@/lib/supabase/service'
 export const STALE_REVIEW_DAYS = 30
 
 export async function sweepStaleReviewQueues(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
 ): Promise<{ dismissed: number; ignored: number; error: string | null }> {
   const cutoff = new Date(Date.now() - STALE_REVIEW_DAYS * 86_400_000).toISOString()
   const [candidates, lineup] = await Promise.all([

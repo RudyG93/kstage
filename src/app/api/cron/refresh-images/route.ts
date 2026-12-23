@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
-import { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { spotifyToken } from '@/lib/spotify'
 import { refreshGroupImages, refreshYtBanners, refreshMemberPhotos } from '@/lib/images/refresh'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
+import { createServiceClient } from '@/lib/supabase/service'
 
 // Fraîcheur des images (quotidien depuis R4-B — la rotation photos membres a
 // besoin du rythme journalier) : 3 phases, logique partagée dans
@@ -38,10 +37,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Spotify credentials missing or invalid' }, { status: 500 })
   }
 
-  const supabase = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const supabase = createServiceClient()
   const startedAt = new Date().toISOString()
   const url = new URL(req.url)
   const limit = Number(url.searchParams.get('limit') ?? '0') || SPOTIFY_PAR_RUN

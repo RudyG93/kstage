@@ -1,10 +1,9 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { requireAdmin } from '@/lib/auth/require-admin'
 import { selfHostImage } from '@/lib/images/self-host'
-import type { Database } from '@/types/database'
+import { createServiceClient } from '@/lib/supabase/service'
 
 /**
  * Remplace la photo d'un membre par une image distante (self-hostée), admin only.
@@ -24,10 +23,7 @@ export async function setMemberPhoto(
   const hosted = await selfHostImage(clean, 'member-photos', memberId)
   if ('error' in hosted) return hosted
 
-  const admin = createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const admin = createServiceClient()
   const { error } = await admin
     .from('members')
     .update({

@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { recoverMvsFromFandom } from '@/lib/scrapers/mv-recovery'
 import { QuotaExceededError } from '@/lib/scrapers/youtube'
 import { logScrapeRun, type ScrapeStatus } from '@/lib/scrapers/scrape-log'
-import type { Database } from '@/types/database'
+import { createServiceClient } from '@/lib/supabase/service'
 
 export const maxDuration = 300
 
@@ -44,10 +43,7 @@ export async function GET(req: Request) {
   const apiKey = process.env.YOUTUBE_API_KEY
   if (!apiKey) return NextResponse.json({ error: 'YOUTUBE_API_KEY not set' }, { status: 500 })
 
-  const supabase = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const supabase = createServiceClient()
   const startedAt = new Date().toISOString()
 
   // Groupes actifs à catalogue maigre, les plus démunis d'abord (un groupe à

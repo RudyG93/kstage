@@ -7,11 +7,9 @@ import { PasswordInput } from '@/components/auth/password-input'
 import { USERNAME_MIN, USERNAME_MAX } from '@/lib/profiles/validation'
 import { PASSWORD_MIN } from '@/lib/auth/validation'
 import type { AuthState } from '@/lib/auth/actions'
+import { inputClass } from '@/components/ui/form'
 
 type AuthAction = (state: AuthState, formData: FormData) => Promise<AuthState>
-
-const inputClass =
-  'h-9 w-full rounded-lg border bg-background px-3 text-base md:text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50'
 
 export function AuthForm({ mode, action }: { mode: 'login' | 'signup'; action: AuthAction }) {
   const [state, formAction, pending] = useActionState<AuthState, FormData>(action, null)

@@ -1,8 +1,5 @@
 import webpush from 'web-push'
-import type { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
-
-type ServiceClient = ReturnType<typeof createClient<Database>>
+import type { ServiceClient } from '@/lib/supabase/service'
 
 export type PushTarget = { endpoint: string; p256dh: string; auth: string }
 // Champs visuels/comportement optionnels (audit notifs 2026-08-20) : le SW

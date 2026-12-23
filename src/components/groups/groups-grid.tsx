@@ -3,7 +3,7 @@
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { Search } from 'lucide-react'
 import type { Route } from 'next'
-import { GroupCard, type GroupCardData, type NextEventInfo } from '@/components/group-card'
+import { GroupCard, type GroupCardData, type NextEventInfo } from '@/components/groups/group-card'
 import type { ActivityStatus } from '@/lib/groups/activity'
 
 export type GroupGridItem = {

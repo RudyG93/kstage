@@ -6,7 +6,7 @@ import { FollowButton } from '@/components/follow-button'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { groupHref } from '@/lib/events/href'
 import { cn } from '@/lib/utils'
-import type { GroupCardData } from '@/components/group-card'
+import type { GroupCardData } from '@/components/groups/group-card'
 
 export interface TrendingEntry {
   group: GroupCardData

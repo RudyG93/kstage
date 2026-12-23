@@ -2,20 +2,12 @@
 
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
-import type { Database } from '@/types/database'
 import { isAdmin } from '@/lib/auth/admin'
 import { SHOW_ID_BY_TITLE } from '@/lib/scrapers/music-shows/types'
+import { createServiceClient } from '@/lib/supabase/service'
 
 type ActionResult = { error: string } | { ok: true }
-
-function serviceClient() {
-  return createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
-}
 
 async function requireAdminUser() {
   const supabase = await createClient()
@@ -76,7 +68,7 @@ export async function getOpenReports(): Promise<OpenReport[]> {
   // en 1ʳᵉ ligne, comme resolveReport/dismissReport (sinon lecture de la file de
   // modération par n'importe qui).
   await requireAdminUser()
-  const admin = serviceClient()
+  const admin = createServiceClient()
   const { data, error } = await admin
     .from('comment_report')
     .select(
@@ -125,7 +117,7 @@ export async function getOpenReports(): Promise<OpenReport[]> {
 /** Résout un signalement : soft-delete le commentaire + clôt les reports ouverts. */
 export async function resolveReport(reportId: string): Promise<ActionResult> {
   const user = await requireAdminUser()
-  const admin = serviceClient()
+  const admin = createServiceClient()
 
   const { data: report } = await admin
     .from('comment_report')
@@ -159,7 +151,7 @@ export async function resolveReport(reportId: string): Promise<ActionResult> {
 /** Rejette un signalement (commentaire jugé légitime). */
 export async function dismissReport(reportId: string): Promise<ActionResult> {
   const user = await requireAdminUser()
-  const admin = serviceClient()
+  const admin = createServiceClient()
 
   const { error } = await admin
     .from('comment_report')

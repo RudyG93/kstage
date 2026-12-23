@@ -3,18 +3,10 @@
 // event_notifications et digest_log sont deny-all RLS). Volumes bêta → on
 // agrège en TS sur des fenêtres bornées plutôt que d'écrire des RPC SQL.
 
-import { createClient as createServiceClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/auth/admin'
 import type { ProductEvent } from './events'
-
-function serviceClient() {
-  return createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
-}
+import { createServiceClient } from '@/lib/supabase/service'
 
 async function requireAdmin(): Promise<boolean> {
   const supabase = await createClient()
@@ -61,7 +53,7 @@ function isoWeekStart(iso: string): string {
 
 export async function getActivationStats(): Promise<ActivationStats | null> {
   if (!(await requireAdmin())) return null
-  const svc = serviceClient()
+  const svc = createServiceClient()
   const now = Date.now()
   const since7 = new Date(now - 7 * 86_400_000).toISOString()
   const since30 = new Date(now - 30 * 86_400_000).toISOString()
@@ -158,7 +150,7 @@ export type KpiStats = {
 
 export async function getKpiStats(): Promise<KpiStats | null> {
   if (!(await requireAdmin())) return null
-  const admin = serviceClient()
+  const admin = createServiceClient()
   const nowIso = new Date().toISOString()
   const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString()
   const head = { count: 'exact' as const, head: true }

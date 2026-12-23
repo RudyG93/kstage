@@ -2,10 +2,9 @@
 // suivis »). La partie pure est testée ; le helper serveur compte puis track —
 // la dédup 'once' de product_events absorbe les répétitions et les races.
 
-import { createClient as createServiceClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { trackEvent } from './track'
 import type { ProductEvent } from './events'
+import { createServiceClient } from '@/lib/supabase/service'
 
 /** Jalons atteints pour un total de follows APRÈS l'action. */
 export function followMilestones(totalAfter: number): ProductEvent[] {
@@ -18,10 +17,7 @@ export function followMilestones(totalAfter: number): ProductEvent[] {
 /** Compte les follows du user et émet les jalons (best-effort, no-throw). */
 export async function trackFollowMilestones(userId: string): Promise<void> {
   try {
-    const supabase = createServiceClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.SUPABASE_SERVICE_ROLE_KEY!,
-    )
+    const supabase = createServiceClient()
     const { count, error } = await supabase
       .from('user_follows')
       .select('group_id', { count: 'exact', head: true })

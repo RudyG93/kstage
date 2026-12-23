@@ -6,7 +6,7 @@
 // (StrictMode) n'envoie qu'une fois.
 
 import { useEffect, useRef } from 'react'
-import { sendProductEvent } from './beacon'
+import { sendProductEvent } from '@/lib/analytics/beacon'
 import type { ProductEvent } from '@/lib/analytics/events'
 
 export function TrackView({
