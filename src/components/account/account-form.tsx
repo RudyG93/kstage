@@ -2,27 +2,12 @@
 
 import { useActionState, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { AlertCircle } from 'lucide-react'
 import { Avatar } from '@/components/avatar'
 import { Button } from '@/components/ui/button'
 import { AvatarCropper } from './avatar-cropper'
 import { updateProfile, updateAvatar, type ProfileState } from '@/lib/profiles/actions'
 import { USERNAME_MIN, USERNAME_MAX } from '@/lib/profiles/validation'
-
-const inputClass =
-  'h-9 w-full rounded-lg border bg-background px-3 text-base md:text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/30'
-
-function ErrorBanner({ children }: { children: string }) {
-  return (
-    <p
-      role="alert"
-      className="border-destructive/30 bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg border p-3 text-sm"
-    >
-      <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <span>{children}</span>
-    </p>
-  )
-}
+import { FormError, inputClass } from '@/components/ui/form'
 
 // Liste IANA complète (le <select> natif est searchable au clavier).
 const TIME_ZONES = Intl.supportedValuesOf('timeZone')
@@ -86,7 +71,7 @@ export function AccountForm({
         </div>
       </div>
 
-      {avatarError && <ErrorBanner>{avatarError}</ErrorBanner>}
+      {avatarError && <FormError>{avatarError}</FormError>}
 
       <form action={formAction} className="border-border space-y-5 border-t pt-6">
         <div className="space-y-1.5">
@@ -139,7 +124,7 @@ export function AccountForm({
           />
         </div>
 
-        {usernameError && <ErrorBanner>{usernameError}</ErrorBanner>}
+        {usernameError && <FormError>{usernameError}</FormError>}
         {ok && (
           <p role="status" className="text-teal text-sm">
             Changes saved.

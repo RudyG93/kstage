@@ -1,25 +1,10 @@
 'use client'
 
 import { useActionState } from 'react'
-import { AlertCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { updatePassword, type AuthResult } from '@/lib/auth/actions'
 import { PASSWORD_MIN } from '@/lib/auth/validation'
-
-const inputClass =
-  'h-9 w-full rounded-lg border bg-background px-3 text-base md:text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/30'
-
-function ErrorBanner({ children }: { children: string }) {
-  return (
-    <p
-      role="alert"
-      className="border-destructive/30 bg-destructive/10 text-destructive flex items-start gap-2 rounded-lg border p-3 text-sm"
-    >
-      <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
-      <span>{children}</span>
-    </p>
-  )
-}
+import { FormError, inputClass } from '@/components/ui/form'
 
 export function ChangePasswordForm() {
   const [state, formAction, pending] = useActionState<AuthResult, FormData>(updatePassword, null)
@@ -84,7 +69,7 @@ export function ChangePasswordForm() {
           />
         </div>
 
-        {error && <ErrorBanner>{error}</ErrorBanner>}
+        {error && <FormError>{error}</FormError>}
         {ok && (
           <p role="status" className="text-teal text-sm">
             Password updated.
