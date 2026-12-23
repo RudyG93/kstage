@@ -66,6 +66,23 @@ test.describe('Sans compte', () => {
   })
 })
 
+// iOS zoome sur tout champ de moins de 16 px, et la page reste zoomée ensuite.
+test('mobile : aucun champ ne déclenche le zoom de l’iPhone', async ({ page, isMobile }) => {
+  test.skip(!isMobile, 'Règle réservée aux écrans tactiles.')
+  for (const path of ['/search', '/groups', '/onboarding', '/signup']) {
+    await page.goto(path)
+    await expect(page.locator('main input:visible').first()).toBeVisible()
+    const tooSmall = await page
+      .locator('input:visible, select:visible, textarea:visible')
+      .evaluateAll((fields) =>
+        fields
+          .filter((f) => parseFloat(getComputedStyle(f).fontSize) < 16)
+          .map((f) => f.getAttribute('aria-label') ?? f.getAttribute('name')),
+      )
+    expect(tooSmall, path).toEqual([])
+  }
+})
+
 test.describe('Calendar', () => {
   const MONTH_PAGER = /\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+\d{4}\b/
   // Scopé au pager : les blocs de rail (« Rookies ») affichent eux aussi des
