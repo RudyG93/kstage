@@ -36,6 +36,17 @@ const eslintConfig = defineConfig([
       ],
     },
   },
+  // Un seul lien pour tout le site : le nôtre ne charge pas chaque page d'avance.
+  {
+    files: ['src/{app,components}/**/*.tsx'],
+    ignores: ['src/components/ui/link.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        { name: 'next/link', message: 'Utiliser @/components/ui/link.' },
+      ],
+    },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

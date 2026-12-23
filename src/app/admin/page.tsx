@@ -1,6 +1,6 @@
 import { requireAdminPage } from '@/lib/auth/require-admin'
 import type { Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { createServiceClient } from '@/lib/supabase/service'
 import { getSourceHealth } from '@/lib/monitoring/queries'
 import { getActivationStats } from '@/lib/analytics/admin'

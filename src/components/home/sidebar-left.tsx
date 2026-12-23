@@ -1,6 +1,6 @@
 import type { Route } from 'next'
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import Image from 'next/image'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { getGroupFollowCounts, getGroups } from '@/lib/groups/queries'

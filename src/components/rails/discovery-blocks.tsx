@@ -1,6 +1,6 @@
 import type { Route } from 'next'
 import Image from 'next/image'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { TrendingList, type TrendingEntry } from '@/components/group/trending-list'
 import { getGroupFollowCounts, getGroupsCached, getNewestGroupsCached } from '@/lib/groups/queries'
 import {

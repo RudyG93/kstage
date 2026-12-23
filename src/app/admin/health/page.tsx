@@ -1,5 +1,5 @@
 import type { Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { requireAdminPage } from '@/lib/auth/require-admin'
 import { runDataHealthChecks } from '@/lib/health/checks'
 import { CRON_LABELS, REMEDIES, TRIGGERABLE_CRONS } from '@/lib/health/remedies'

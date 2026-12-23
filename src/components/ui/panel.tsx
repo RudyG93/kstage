@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { cn } from '@/lib/utils'
 
 // Panneau Data Desk : carte hairline rayon 10px, header interne avec label

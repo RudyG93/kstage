@@ -1,7 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { Geist, Geist_Mono, Bricolage_Grotesque } from 'next/font/google'
 import { Suspense } from 'react'
-import Link from 'next/link'
+import { preconnect } from 'react-dom'
+import Link from '@/components/ui/link'
 import { SITE_URL } from '@/lib/site'
 import { SearchIcon } from 'lucide-react'
 import { Toaster } from 'sonner'
@@ -11,6 +12,7 @@ import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { SiteNav } from '@/components/layout/site-nav'
 import { HeaderSearch } from '@/components/search/header-search'
 import { Footer } from '@/components/layout/footer'
+import { InstantNavigation } from '@/components/layout/instant-navigation'
 import { TimezoneCookie } from '@/components/layout/timezone-cookie'
 import { NotificationOpenTracker } from '@/components/analytics/notification-open-tracker'
 import { Analytics } from '@vercel/analytics/next'
@@ -78,6 +80,10 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode
 }>) {
+  // Les photos et les vignettes viennent de là : on ouvre la connexion d'avance.
+  preconnect('https://res.cloudinary.com')
+  preconnect('https://i.ytimg.com')
+
   return (
     <html
       lang="en"
@@ -102,7 +108,7 @@ export default function RootLayout({
           >
             Skip to content
           </a>
-          <header className="bg-background/95 sticky top-0 z-30 border-b backdrop-blur">
+          <header className="bg-background sticky top-0 z-30 border-b">
             {/* Grid 3 zones (gauche/centre/droite) : la recherche est centrée au
                 lieu de pousser les groupes avec un flex-1 déséquilibré. */}
             <div className="mx-auto grid h-14 w-full max-w-[1400px] grid-cols-[auto_1fr_auto] items-center gap-3 px-3 md:px-4">
@@ -155,11 +161,13 @@ export default function RootLayout({
           >
             {children}
           </main>
-          {/* Barre mobile hors du header : son backdrop-filter piégerait le fixed. */}
           <SiteNav variant="bottom" />
           <Footer />
           <Toaster position="bottom-right" richColors closeButton />
           <TimezoneCookie />
+          <Suspense fallback={null}>
+            <InstantNavigation />
+          </Suspense>
           {/* Attribution des ouvertures de push (`?src=push`, audit §10.3). */}
           <NotificationOpenTracker />
         </ThemeProvider>

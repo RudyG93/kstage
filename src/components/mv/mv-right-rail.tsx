@@ -1,5 +1,5 @@
 import type { Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { groupHref } from '@/lib/events/href'
 import { MvCard } from '@/components/group/mv-card'
 import type { MvEvent } from '@/lib/events/queries'

@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { MemberCard } from './member-card'
 import type { MemberSummary } from '@/lib/members/queries'
 

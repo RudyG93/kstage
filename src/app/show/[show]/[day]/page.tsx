@@ -1,7 +1,7 @@
 import { cache, Suspense } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import type { Route } from 'next'
 import Image from 'next/image'
 import { ExternalLink } from 'lucide-react'

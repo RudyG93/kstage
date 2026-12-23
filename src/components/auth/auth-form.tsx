@@ -1,7 +1,7 @@
 'use client'
 
 import { useActionState } from 'react'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { Button } from '@/components/ui/button'
 import { PasswordInput } from '@/components/auth/password-input'
 import { USERNAME_MIN, USERNAME_MAX } from '@/lib/profiles/validation'

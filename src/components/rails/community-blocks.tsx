@@ -1,7 +1,7 @@
 import type { Route } from 'next'
 import Image from 'next/image'
 import { EventThumb } from '@/components/events/event-thumb'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { getRecentlyCommentedEvents, type CommentedEvent } from '@/lib/events/queries'
 import { getTopRatedByPeriods } from '@/lib/events/top-rated'
 import { getUpcomingAnniversariesAll } from '@/lib/events/anniversaries'

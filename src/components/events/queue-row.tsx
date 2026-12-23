@@ -1,5 +1,5 @@
 import type { Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { ExternalLink } from 'lucide-react'
 import { EventThumb } from '@/components/events/event-thumb'
 import { Countdown } from '@/components/home/countdown'

@@ -235,7 +235,34 @@
   }
 }
 
+/* Changement de page en cours (instant-navigation.tsx). Rien avant 150 ms : une
+   page déjà chargée s'affiche sans barre. S'efface seule si rien n'arrive. */
+@keyframes nav-progress {
+  from {
+    transform: scaleX(0);
+    opacity: 1;
+  }
+  90% {
+    transform: scaleX(0.95);
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(1);
+    opacity: 0;
+  }
+}
+
 @layer utilities {
+  .nav-progress {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 50;
+    height: 2px;
+    background-color: var(--primary);
+    transform: scaleX(0);
+    transform-origin: left;
+    animation: nav-progress 10s cubic-bezier(0.05, 0.7, 0.1, 1) 150ms forwards;
+  }
   .animate-marquee {
     animation: marquee 26s linear infinite;
   }

@@ -1,5 +1,5 @@
 import type { Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { ConcertRows } from '@/components/concerts/concert-rows'
 import { CountrySelect } from '@/components/concerts/country-select'
 import { EmptyState } from '@/components/ui/empty-state'

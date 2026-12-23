@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react'
 import type { Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { Button } from '@/components/ui/button'
 import { resolveReport, dismissReport, type OpenReport } from '@/lib/comments/moderation'
 

@@ -1,5 +1,5 @@
 import type { Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { groupHref } from '@/lib/events/href'
 import Image from 'next/image'
 import { Trophy } from 'lucide-react'
