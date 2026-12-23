@@ -45,6 +45,11 @@ export default function PrivacyPage() {
           <strong>Vercel</strong> hosts the app and provides anonymous, privacy-friendly analytics
           (no cookies, no personal identifiers).
         </li>
+        <li>
+          <strong>Have I Been Pwned</strong> tells us whether a new password already leaked
+          somewhere. It only receives the first five characters of a scrambled fingerprint — never
+          your password, email or username.
+        </li>
       </ul>
 
       <h2>Cookies</h2>
