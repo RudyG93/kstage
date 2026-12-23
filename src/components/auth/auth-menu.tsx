@@ -81,6 +81,9 @@ export function AuthMenu({
         <form action={signOut} className="contents">
           <DropdownMenuItem
             className="text-rose gap-2 rounded-[7px] px-2.5 py-2 text-xs"
+            // Base UI suppose qu'un item n'est PAS un <button> : le lui dire,
+            // sinon il journalise une erreur et double la gestion du clavier.
+            nativeButton
             render={<button type="submit" />}
           >
             <LogOut className="size-3.5" />
