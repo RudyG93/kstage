@@ -14,7 +14,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 //
 // Budget quota : ~205 unités/groupe (2 search.list) + backfill (~10/chaîne) →
 // MAX_GROUPS_PER_RUN = 3 ≈ 650 unités sur les 10 000/jour (le scrape quotidien
-// en consomme ~500). Hebdo (lundi 11:00 UTC) — cf. crons.yml.
+// en consomme ~500). Hebdo (lundi 14 h UTC) — cf. vercel.json.
 
 // Débit relevé 10→20 (audit 2026-08-20, APRÈS le fix du no-op « source déjà
 // présente » : l'élargir avant n'aurait que doublé le gaspillage) : cycle du

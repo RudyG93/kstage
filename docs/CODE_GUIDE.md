@@ -19,7 +19,7 @@ Les imports vont **toujours vers la droite**. `lib` ne connaît ni `components` 
 | une lecture en base                       | `src/lib/<domaine>/queries.ts`                         |
 | une écriture (follow, note, compte)       | `src/lib/<domaine>/actions.ts`                         |
 | une source de données                     | `src/lib/scrapers/`, puis `src/app/api/cron/`          |
-| l'heure d'un cron                         | `.github/workflows/crons.yml`                          |
+| l'heure d'une tâche planifiée             | `vercel.json`                                          |
 | une table, une règle d'accès              | une **nouvelle** migration dans `supabase/migrations/` |
 | un contrôle de qualité de `/admin/health` | `src/lib/health/checks/`                               |
 
@@ -45,7 +45,7 @@ Ouvre les fichiers dans l'ordre : c'est la façon la plus rapide de comprendre l
 
 **Récupérer les comebacks**
 
-1. `.github/workflows/crons.yml` appelle `/api/cron/scrape-comebacks` chaque jour.
+1. `vercel.json` fait appeler `/api/cron/scrape-comebacks` chaque jour.
 2. `app/api/cron/scrape-comebacks/route.ts` vérifie `CRON_SECRET` et enchaîne les sources.
 3. `lib/scrapers/kpopofficial.ts` — une fonction **pure** (`parseComebacks`) transforme le HTML en objets : c'est elle qui est testée.
 4. `lib/scrapers/comeback-ingest.ts` — associe au bon groupe, évite les doublons, écrit.

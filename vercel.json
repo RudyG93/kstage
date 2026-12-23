@@ -1,4 +1,18 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "regions": ["cdg1"],
-  "crons": []
+  "crons": [
+    { "path": "/api/cron/scrape-music-shows", "schedule": "0 1 * * *" },
+    { "path": "/api/cron/scrape-comebacks", "schedule": "0 3 * * *" },
+    { "path": "/api/cron/refresh-images", "schedule": "0 4 * * *" },
+    { "path": "/api/cron/scrape-youtube", "schedule": "0 10 * * *" },
+    { "path": "/api/cron/notify-comebacks", "schedule": "0 11 * * *" },
+    { "path": "/api/cron/send-digest", "schedule": "0 11 * * *" },
+    { "path": "/api/cron/aired-shows", "schedule": "0 12 * * *" },
+    { "path": "/api/cron/scrape-music-shows", "schedule": "0 13 * * *" },
+    { "path": "/api/cron/discover-channels", "schedule": "0 14 * * 1" },
+    { "path": "/api/cron/recover-mvs", "schedule": "0 15 * * *" },
+    { "path": "/api/cron/aired-shows", "schedule": "0 16 * * *" },
+    { "path": "/api/cron/aired-shows", "schedule": "0 21 * * *" }
+  ]
 }

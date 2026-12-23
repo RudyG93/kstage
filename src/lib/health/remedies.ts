@@ -21,6 +21,16 @@ export const TRIGGERABLE_CRONS = [
 ] as const
 export type TriggerableCron = (typeof TRIGGERABLE_CRONS)[number]
 
+export const CRON_LABELS: Record<TriggerableCron, string> = {
+  'refresh-images': 'Images des groupes et des membres',
+  'scrape-comebacks': 'Sorties, concerts et nouveaux groupes',
+  'recover-mvs': 'MV manquants',
+  'aired-shows': 'Music shows déjà diffusés',
+  'discover-channels': 'Chaînes YouTube des nouveaux groupes',
+  'scrape-youtube': 'Nouveaux MV',
+  'scrape-music-shows': 'Music shows à venir',
+}
+
 /**
  * Endpoint cron → `scrape_log.source` correspondant. Sert à RETROUVER le run
  * déclenché par un bouton et à en afficher le résultat réel (retour Rudy
@@ -105,6 +115,9 @@ export function summarizeRun(
     )
     const unconfirmed = num('unconfirmed_count')
     if (unconfirmed) parts.push(`${unconfirmed} passages non confirmés`)
+  } else if (source === 'kpopofficial') {
+    const inserted = num('inserted')
+    if (inserted !== null) parts.push(`${inserted} sorties ajoutées depuis Kpop Official`)
   } else if (source === 'channel_discovery') {
     const seeded = num('seeded')
     if (seeded !== null) parts.push(`${seeded} chaînes seedées`)

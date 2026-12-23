@@ -4,6 +4,16 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-23 (soir) — Les tâches automatiques ne tournaient plus à l'heure
+
+**Branche** : `fix/crons-a-l-heure`.
+
+**Constat** (mesuré dans `scrape_log`) : GitHub lançait nos tâches à l'heure jusqu'en octobre, puis avec 8 h de retard en moyenne en novembre et 11 h en décembre (jusqu'à 23 h). Le digest et les rappels « jour J » partaient donc le lendemain. Rien ne le signalait : chaque run finissait `ok`.
+
+**Quoi** : planification dans `vercel.json` (100 tâches par projet sur Hobby, contre 2 quand on l'avait quittée), GitHub gardé pour `monitor` et le lancement à la main. Bouton « Lancer une tâche » pour chaque scraper dans `/admin/health`. Test de contrat : route existante, une fois par jour au plus, notifications après YouTube.
+
+**À vérifier** le 2026-12-24 : `scrape_log` doit montrer des runs dans l'heure prévue.
+
 ## 2026-12-23 (soir) — Photos de membres gelées depuis le 12 septembre
 
 **Branche** : `fix/photos-gelees`.
