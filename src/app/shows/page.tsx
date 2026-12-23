@@ -2,6 +2,7 @@ import { Suspense } from 'react'
 import type { Metadata, Route } from 'next'
 import Link from 'next/link'
 import Image from 'next/image'
+import { Trophy } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
@@ -34,7 +35,7 @@ export default async function ShowsPage() {
   // avant longtemps (6 shows × ~1 épisode/semaine).
   const { data } = await supabase
     .from('show_episodes')
-    .select('show_title, kst_day, episode_number, start_at')
+    .select('show_title, kst_day, episode_number, start_at, winner_name, winner_song, groups(name)')
     .order('kst_day', { ascending: false })
 
   const byShow = new Map<string, NonNullable<typeof data>>()
@@ -95,12 +96,28 @@ export default async function ShowsPage() {
                   <li key={`${show.id}-${e.kst_day}`}>
                     <Link
                       href={`/show/${show.id}/${e.kst_day}` as Route}
-                      className="hover:bg-hover flex items-center justify-between gap-3 px-3 py-2 transition-colors"
+                      className="hover:bg-hover flex min-h-11 items-center gap-3 px-3 py-2 transition-colors"
                     >
-                      <span className="text-sm font-medium">
-                        {e.episode_number ? `#${e.episode_number}` : show.displayName}
+                      <span className="tabular w-12 shrink-0 text-sm font-medium">
+                        {e.episode_number ? `#${e.episode_number}` : '—'}
                       </span>
-                      <span className="tabular text-muted-foreground text-[11px]">
+                      {/* Le vainqueur d'abord : c'est ce qu'on vient chercher.
+                          Nom du roster s'il est connu, sinon celui de Wikipedia. */}
+                      <span className="min-w-0 flex-1 truncate text-sm">
+                        {e.winner_name && (
+                          <>
+                            <Trophy
+                              className="text-amber mr-1.5 inline size-3.5 align-[-2px]"
+                              aria-label="Winner"
+                            />
+                            <span className="font-medium">{e.groups?.name ?? e.winner_name}</span>
+                            {e.winner_song && (
+                              <span className="text-muted-foreground"> — {e.winner_song}</span>
+                            )}
+                          </>
+                        )}
+                      </span>
+                      <span className="tabular text-muted-foreground shrink-0 text-[11px]">
                         {formatKst(e.start_at, { month: 'short', day: 'numeric', year: 'numeric' })}
                       </span>
                     </Link>
