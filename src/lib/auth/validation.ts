@@ -30,7 +30,6 @@ export interface SignupInput {
   email: string
   username: string
   password: string
-  confirm: string
 }
 
 /** Valide un formulaire d'inscription complet. Renvoie le username normalisé. */
@@ -42,8 +41,6 @@ export function validateSignup(input: SignupInput): { error: string } | { userna
 
   const pwError = validatePassword(input.password)
   if (pwError) return { error: pwError }
-
-  if (input.password !== input.confirm) return { error: 'Passwords do not match.' }
 
   return { username: uname.value }
 }

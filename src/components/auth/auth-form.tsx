@@ -6,17 +6,28 @@ import { Button } from '@/components/ui/button'
 import { PasswordInput } from '@/components/auth/password-input'
 import { USERNAME_MIN, USERNAME_MAX } from '@/lib/profiles/validation'
 import { PASSWORD_MIN } from '@/lib/auth/validation'
-import type { AuthState } from '@/lib/auth/actions'
+import { withNext } from '@/lib/auth/next-path'
+import type { AuthFormState } from '@/lib/auth/actions'
 import { inputClass } from '@/components/ui/form'
 
-type AuthAction = (state: AuthState, formData: FormData) => Promise<AuthState>
+type AuthAction = (state: AuthFormState, formData: FormData) => Promise<AuthFormState>
 
-export function AuthForm({ mode, action }: { mode: 'login' | 'signup'; action: AuthAction }) {
-  const [state, formAction, pending] = useActionState<AuthState, FormData>(action, null)
+export function AuthForm({
+  mode,
+  action,
+  next = null,
+}: {
+  mode: 'login' | 'signup'
+  action: AuthAction
+  /** Page où revenir une fois connecté. */
+  next?: string | null
+}) {
+  const [state, formAction, pending] = useActionState<AuthFormState, FormData>(action, null)
   const isLogin = mode === 'login'
 
   return (
     <form action={formAction} className="space-y-4">
+      {next && <input type="hidden" name="next" value={next} />}
       {!isLogin && (
         <div className="space-y-1.5">
           <label htmlFor="username" className="text-sm font-medium">
@@ -31,6 +42,7 @@ export function AuthForm({ mode, action }: { mode: 'login' | 'signup'; action: A
             minLength={USERNAME_MIN}
             maxLength={USERNAME_MAX}
             pattern="[A-Za-z0-9_]+"
+            defaultValue={state?.values.username}
             className={inputClass}
           />
         </div>
@@ -46,6 +58,7 @@ export function AuthForm({ mode, action }: { mode: 'login' | 'signup'; action: A
           type={isLogin ? 'text' : 'email'}
           autoComplete={isLogin ? 'username' : 'email'}
           required
+          defaultValue={state?.values.email}
           className={inputClass}
         />
       </div>
@@ -77,21 +90,6 @@ export function AuthForm({ mode, action }: { mode: 'login' | 'signup'; action: A
         )}
       </div>
 
-      {!isLogin && (
-        <div className="space-y-1.5">
-          <label htmlFor="confirm" className="text-sm font-medium">
-            Confirm password
-          </label>
-          <PasswordInput
-            id="confirm"
-            name="confirm"
-            autoComplete="new-password"
-            required
-            minLength={PASSWORD_MIN}
-          />
-        </div>
-      )}
-
       {state?.error && (
         <p role="alert" className="text-destructive text-sm">
           {state.error}
@@ -106,14 +104,14 @@ export function AuthForm({ mode, action }: { mode: 'login' | 'signup'; action: A
         {isLogin ? (
           <>
             No account yet?{' '}
-            <Link href="/signup" className="text-foreground underline">
+            <Link href={withNext('/signup', next)} className="text-foreground underline">
               Sign up
             </Link>
           </>
         ) : (
           <>
             Already have an account?{' '}
-            <Link href="/login" className="text-foreground underline">
+            <Link href={withNext('/login', next)} className="text-foreground underline">
               Sign in
             </Link>
           </>

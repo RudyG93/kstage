@@ -1,10 +1,11 @@
 'use client'
 
 import { useActionState } from 'react'
+import { PasswordInput } from '@/components/auth/password-input'
 import { Button } from '@/components/ui/button'
 import { updatePassword, type AuthResult } from '@/lib/auth/actions'
 import { PASSWORD_MIN } from '@/lib/auth/validation'
-import { FormError, inputClass } from '@/components/ui/form'
+import { FormError } from '@/components/ui/form'
 
 export function ChangePasswordForm() {
   const [state, formAction, pending] = useActionState<AuthResult, FormData>(updatePassword, null)
@@ -16,7 +17,7 @@ export function ChangePasswordForm() {
       <div className="space-y-1">
         <h2 className="text-lg font-semibold">Password</h2>
         <p className="text-muted-foreground text-sm">
-          Change your password. You&apos;ll need your current one to confirm.
+          You&apos;ll need your current one. Changing it signs you out on every other device.
         </p>
       </div>
 
@@ -25,54 +26,29 @@ export function ChangePasswordForm() {
           <label htmlFor="current" className="text-sm font-medium">
             Current password
           </label>
-          <input
-            id="current"
-            name="current"
-            type="password"
-            autoComplete="current-password"
-            required
-            aria-invalid={error !== null || undefined}
-            className={inputClass}
-          />
+          <PasswordInput id="current" name="current" autoComplete="current-password" required />
         </div>
 
         <div className="space-y-1.5">
           <label htmlFor="password" className="text-sm font-medium">
             New password
           </label>
-          <input
+          <PasswordInput
             id="password"
             name="password"
-            type="password"
             autoComplete="new-password"
             required
             minLength={PASSWORD_MIN}
-            className={inputClass}
           />
           <p className="text-muted-foreground text-xs">
             At least {PASSWORD_MIN} characters, one uppercase letter and one digit.
           </p>
         </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="confirm" className="text-sm font-medium">
-            Confirm new password
-          </label>
-          <input
-            id="confirm"
-            name="confirm"
-            type="password"
-            autoComplete="new-password"
-            required
-            minLength={PASSWORD_MIN}
-            className={inputClass}
-          />
-        </div>
-
         {error && <FormError>{error}</FormError>}
         {ok && (
           <p role="status" className="text-teal text-sm">
-            Password updated.
+            Password updated — your other devices are signed out.
           </p>
         )}
 

@@ -1,6 +1,8 @@
 import type { Route } from 'next'
 import { redirect } from 'next/navigation'
 import type { NextRequest } from 'next/server'
+import { rememberNext } from '@/lib/auth/next-cookie'
+import { safeNextPath } from '@/lib/auth/next-path'
 import { isOAuthProvider } from '@/lib/auth/providers'
 import { createClient } from '@/lib/supabase/server'
 
@@ -18,6 +20,8 @@ export async function GET(
 ) {
   const { provider } = await params
   if (!isOAuthProvider(provider)) redirect('/login?error=oauth')
+
+  await rememberNext(safeNextPath(request.nextUrl.searchParams.get('next')))
 
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signInWithOAuth({

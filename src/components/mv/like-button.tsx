@@ -1,9 +1,9 @@
 'use client'
 
 import { useOptimistic, useTransition } from 'react'
-import Link from 'next/link'
 import { HeartIcon } from 'lucide-react'
 import { toast } from 'sonner'
+import { AuthLink } from '@/components/auth/auth-link'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { toggleLike } from '@/lib/events/like-actions'
 import { cn } from '@/lib/utils'
@@ -28,14 +28,14 @@ export function LikeButton({
   // Cœur seul + compteur (le mot « Like » était redondant). a11y via aria-label.
   if (!isAuthed) {
     return (
-      <Link
+      <AuthLink
         href="/login"
         aria-label="Like"
         className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}
       >
         <HeartIcon className="size-4" aria-hidden />
         {count > 0 ? count : ''}
-      </Link>
+      </AuthLink>
     )
   }
 
