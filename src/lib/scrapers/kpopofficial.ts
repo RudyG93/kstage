@@ -94,16 +94,20 @@ function titleYear(title: string): number | null {
   return m ? Number(m[1]) : null
 }
 
-// "May 4 (Mon) · 6 PM KST" → { startAt, status }. Heure absente → tentative.
+// "January 11, 2027 · Monday · 6 PM KST" → { startAt, status }. Heure absente →
+// tentative. L'année AFFICHÉE prime : une sortie de janvier listée sur la page de
+// décembre, sans « (2027) » au titre, était datée un an trop tôt. `fallbackYear`
+// ne sert qu'au format sans année ("May 4 (Mon) · 6 PM KST").
 function parseDate(
   dateMeta: string,
-  year: number,
+  fallbackYear: number,
 ): { startAt: string; status: EventStatus } | null {
-  const d = /^\s*([A-Za-z]+)\s+(\d{1,2})/.exec(dateMeta)
+  const d = /^\s*([A-Za-z]+)\s+(\d{1,2})(?:,\s*(\d{4}))?/.exec(dateMeta)
   if (!d) return null
   const monthIndex = MONTHS[d[1].toLowerCase()]
   if (monthIndex === undefined) return null
   const day = Number(d[2])
+  const year = d[3] ? Number(d[3]) : fallbackYear
 
   const t = /·\s*(\d{1,2})(?::(\d{2}))?\s*(AM|PM)\s*KST/i.exec(dateMeta)
   if (!t) return { startAt: kstToUtcISO(year, monthIndex, day), status: 'tentative' }
