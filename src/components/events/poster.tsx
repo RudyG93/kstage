@@ -72,7 +72,7 @@ export function Poster({
           />
         </div>
       )}
-      <div className="motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-bottom-3 space-y-3 p-4 pt-24 duration-500 md:p-7">
+      <div className="motion-safe:animate-in motion-safe:slide-in-from-bottom-3 space-y-3 p-4 pt-24 duration-500 md:p-7">
         {children}
       </div>
       {/* La couleur du groupe, en pied d'affiche. */}
