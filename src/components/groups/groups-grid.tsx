@@ -32,13 +32,11 @@ export function GroupsGrid({
   items,
   timeZone,
   followedIds,
-  isAuthed,
   priorityCount = 0,
 }: {
   items: GroupGridItem[]
   timeZone: string
   followedIds: ReadonlySet<string>
-  isAuthed: boolean
   /** N premières tuiles au-dessus de la fold → images priority (LCP). */
   priorityCount?: number
 }) {
@@ -107,7 +105,6 @@ export function GroupsGrid({
               <GroupCard
                 group={it.group}
                 isFollowing={followedIds.has(it.group.id)}
-                isAuthed={isAuthed}
                 timeZone={timeZone}
                 href={it.href}
                 nextEvent={it.nextEvent}

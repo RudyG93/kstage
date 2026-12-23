@@ -48,7 +48,7 @@ export default async function AccountPage() {
           timezone={await getViewerTimeZone()}
         />
 
-        <section className="space-y-3">
+        <section id="notifications" className="scroll-mt-20 space-y-3">
           <h2 className="font-heading text-lg font-semibold tracking-tight">Notifications</h2>
           <InstallPrompt />
           <PushToggle />

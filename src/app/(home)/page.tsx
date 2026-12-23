@@ -8,6 +8,7 @@ import { RailSkeleton } from '@/components/ui/rail-skeleton'
 import { NextDropCard } from '@/components/home/next-drop-card'
 import { WeekGlance } from '@/components/home/week-glance'
 import { FreshDrops } from '@/components/home/fresh-drops'
+import { ReminderSlot } from '@/components/home/reminder-slot'
 import { InstallPrompt } from '@/components/notifications/install-prompt'
 import { QueueRow } from '@/components/events/queue-row'
 import { Ticker } from '@/components/home/ticker'
@@ -42,9 +43,10 @@ export default async function Home({
 }: {
   searchParams: Promise<{ type?: string; src?: string }>
 }) {
-  const { user } = await getViewer()
+  const [{ user }, followedIds] = await Promise.all([getViewer(), getFollowedGroupIds()])
 
-  if (!user) {
+  // Sans compte mais avec des groupes choisis : même accueil qu'un compte.
+  if (!user && followedIds.size === 0) {
     const [
       groups,
       previewRaw,
@@ -82,9 +84,7 @@ export default async function Home({
   const types = parseTypesParam(sp.type)
   const wantAnniversaries = types.length === 0 || types.includes('anniversary')
 
-  // Indépendants (les deux ne dépendent que de user.id) : en parallèle plutôt
-  // que 2 allers-retours séquentiels sur la page connectée la plus chargée.
-  const [timeZone, followedIds] = await Promise.all([getViewerTimeZone(), getFollowedGroupIds()])
+  const timeZone = await getViewerTimeZone()
   const ids = [...followedIds]
   const [
     dbEvents,
@@ -237,12 +237,18 @@ export default async function Home({
             {nextDrop && (
               <NextDropCard
                 event={nextDrop}
-                isAuthed
                 isFollowing={nextDrop.group_id ? followedIds.has(nextDrop.group_id) : false}
                 latestMvImage={heroMvImage}
                 latestMvFallback={heroMvFallback}
                 timeZone={timeZone}
               />
+            )}
+            {/* Sous le hero : l'utilisateur vient de voir CE qu'un rappel lui
+                éviterait de manquer. */}
+            {followedIds.size > 0 && (
+              <Suspense fallback={null}>
+                <ReminderSlot />
+              </Suspense>
             )}
             {queueEvents.length > 0 && (
               <Panel>
@@ -260,9 +266,8 @@ export default async function Home({
             )}
             <WeekGlance events={weekEvents} timeZone={timeZone} note={globalFallback} />
             <FreshDrops mvs={freshMvs} ratings={ratings} timeZone={timeZone} note={dropsNote} />
-            {/* Safari iOS hors standalone uniquement (auto-gated) — fin de scroll,
-                l'user a déjà consommé sa valeur, zéro pollution du premier écran. */}
-            <InstallPrompt />
+            {/* Chrome et Android ; l'iPhone est expliqué dans ReminderSlot. */}
+            <InstallPrompt iosHint={false} />
           </div>
           {/* Recent comebacks + Recent discussions (retour Rudy 2026-07-03) :
               sidebar en desktop, sections empilées sous le centre en mobile. */}

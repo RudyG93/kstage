@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation'
 import type { NextRequest } from 'next/server'
 import { recallNext } from '@/lib/auth/next-cookie'
 import { trackEvent } from '@/lib/analytics/track'
+import { claimGuestFollows } from '@/lib/follows/guest'
 import { createClient } from '@/lib/supabase/server'
 
 /**
@@ -23,6 +24,8 @@ export async function GET(request: NextRequest) {
     console.error('[oauth-callback]', error.message)
     redirect('/login?error=oauth')
   }
+
+  await claimGuestFollows(supabase, data.user.id)
 
   const { data: profile } = await supabase
     .from('profiles')

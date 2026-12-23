@@ -1,5 +1,4 @@
-import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
+import { getViewer } from '@/lib/supabase/viewer'
 import {
   getGroupFollowCounts,
   getNonSoloGroupsCached,
@@ -8,27 +7,22 @@ import {
 import { getGroupEventCounts } from '@/lib/events/queries'
 import { recallNext } from '@/lib/auth/next-cookie'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
-import { getProfile } from '@/lib/profiles/queries'
 import { OnboardingGrid } from '@/components/onboarding/onboarding-grid'
 import { UsernameStep } from '@/components/onboarding/username-step'
 import { TrackView } from '@/components/analytics/track-view'
 
-export const metadata = { title: 'Welcome to KStage' }
+export const metadata = { title: 'Pick your groups' }
 
-// Onboarding « follow d'abord » : montré une fois, juste après la 1ʳᵉ connexion
-// (redirect depuis verifySignupOtp, ou /auth/callback pour un compte OAuth). Garde anti-vide : un nouveau compte suit
-// quelques groupes → sa home n'est jamais vide.
+// Le choix des groupes, qui remplit le calendrier. Deux publics :
+// - un visiteur sans compte (bouton de la landing) : grille, puis son calendrier ;
+// - un compte tout neuf (après le code par mail, ou /auth/callback) : pseudo si
+//   besoin, grille si aucun groupe, puis les notifications.
 export default async function OnboardingPage() {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+  const { user, profile } = await getViewer()
 
   // Compte créé via Google/Discord/X : le pseudo n'a pas encore été choisi.
   // Une fois enregistré, l'action revalide la page et la grille prend le relais.
-  const profile = await getProfile(user.id)
-  if (!profile?.username) {
+  if (user && !profile?.username) {
     return (
       <div className="mx-auto w-full max-w-sm px-4 py-10">
         <UsernameStep />
@@ -78,7 +72,7 @@ export default async function OnboardingPage() {
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-10">
       <TrackView event="onboarding_started" />
-      <OnboardingGrid groups={all} followedCount={followed.size} next={next} />
+      <OnboardingGrid groups={all} followedCount={followed.size} next={next} isGuest={!user} />
     </div>
   )
 }

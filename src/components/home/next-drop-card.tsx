@@ -3,7 +3,7 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import { Countdown } from './countdown'
 import { HeroBackdrop } from './hero-backdrop'
-import { NotifyCta } from './notify-cta'
+import { FollowButton } from '@/components/follow-button'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { displayEventTitle } from '@/lib/events/title'
 import { episodeHref, eventHref, isExternalHref } from '@/lib/events/href'
@@ -18,14 +18,12 @@ import { LocalTime } from '@/components/local-time'
 export function NextDropCard({
   event,
   isFollowing = false,
-  isAuthed = false,
   latestMvImage = null,
   latestMvFallback = null,
   timeZone,
 }: {
   event: GroupedUpcomingEvent | null
   isFollowing?: boolean
-  isAuthed?: boolean
   // Fuseau du viewer — requis (cf. QueueRow : plus de défaut KST silencieux).
   timeZone: string
   // Thumbnail maxres du dernier MV du groupe : le visuel le plus FRAIS
@@ -144,11 +142,7 @@ export function NextDropCard({
           <div className="flex flex-wrap items-end justify-between gap-3">
             {!isTimeTBA(event) && <Countdown targetIso={event.start_at} variant="cells" />}
             {event.group_id && (
-              <NotifyCta
-                groupId={event.group_id}
-                initialFollowing={isFollowing}
-                isAuthed={isAuthed}
-              />
+              <FollowButton groupId={event.group_id} initialFollowing={isFollowing} pill />
             )}
           </div>
         </div>

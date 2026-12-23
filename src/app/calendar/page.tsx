@@ -16,6 +16,7 @@ import { MobileGroupFilter } from '@/components/calendar/mobile-group-filter'
 import { CalendarFilterProvider, CalendarEvents } from '@/components/calendar/calendar-filters'
 import { getCalendarMonthEvents } from '@/lib/events/calendar-month'
 import { getGroupsCached } from '@/lib/groups/queries'
+import { SaveGroupsPrompt } from '@/components/home/save-groups-prompt'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { kstDayKey, isFutureDate } from '@/lib/events/date'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
@@ -40,12 +41,11 @@ export const metadata = {
 // lente ») : le serveur charge le mois ENTIER non filtré (events + anniv +
 // slots, ~50-130 rows) ; groupes/types se filtrent en mémoire dans
 // CalendarFilterProvider. L'URL ne porte plus que ?month (+ ?day deep-link).
-/** Bloc « Subscribe your groups » — gate connecté + au moins un follow. */
+/** « Subscribe your groups » avec un compte, sinon l'invitation à en créer un. */
 async function CalendarFeedRail() {
-  const { user } = await getViewer()
-  if (!user) return null
-  const followed = await getFollowedGroupIds()
+  const [{ user }, followed] = await Promise.all([getViewer(), getFollowedGroupIds()])
   if (followed.size === 0) return null
+  if (!user) return <SaveGroupsPrompt />
   const supabase = await createClient()
   const { data } = await supabase.from('calendar_feeds').select('token').maybeSingle()
   const feedUrl = data?.token ? `${SITE_URL}/api/ical/${data.token}` : null
@@ -100,15 +100,12 @@ export default async function CalendarPage({
       )}
       <div className="mx-auto w-full max-w-[1400px] px-3 py-4 md:px-4 md:py-6">
         <div className="flex flex-col gap-6 lg:flex-row">
-          <Suspense fallback={null}>
-            {/* Le filtre Group reste accessible aux deconnectes : MobileGroupFilter
-                le rend juste en dessous, sur toutes les tailles d'ecran. */}
-            <LeftRail
-              className="order-2 shrink-0 lg:order-1 lg:w-60"
-              groupFilter={<GroupFilter />}
-              showFilters
-            />
-          </Suspense>
+          <LeftRail
+            className="order-2 shrink-0 lg:order-1 lg:w-60"
+            groupFilter={<GroupFilter />}
+            showFilters
+            invite
+          />
           <div className="order-1 min-w-0 flex-1 space-y-3 lg:order-2">
             <MobileGroupFilter>
               <GroupFilter />

@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Download, ShareIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { iosNeedsInstall } from '@/lib/notifications/subscribe'
 
 /**
  * Invite à installer la PWA.
@@ -23,21 +24,17 @@ import { Button } from '@/components/ui/button'
  */
 const noop = () => () => {}
 
-/** iOS hors standalone : le seul cas qui n'a pas d'API et doit être expliqué. */
-function iosNeedsInstall(): boolean {
-  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
-  const standalone =
-    ('standalone' in navigator && Boolean((navigator as { standalone?: boolean }).standalone)) ||
-    window.matchMedia('(display-mode: standalone)').matches
-  return isIos && !standalone
-}
-
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
   userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
 }
 
-export function InstallPrompt() {
+export function InstallPrompt({
+  /** `false` quand la page explique déjà la marche à suivre sur iPhone. */
+  iosHint = true,
+}: {
+  iosHint?: boolean
+}) {
   const showIosHint = useSyncExternalStore(noop, iosNeedsInstall, () => false)
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
   const [installed, setInstalled] = useState(false)
@@ -85,7 +82,7 @@ export function InstallPrompt() {
     )
   }
 
-  if (!showIosHint) return null
+  if (!iosHint || !showIosHint) return null
 
   return (
     <div className="bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-lg border p-3 text-xs">

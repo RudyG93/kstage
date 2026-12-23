@@ -54,8 +54,9 @@ export default function PrivacyPage() {
 
       <h2>Cookies</h2>
       <p>
-        KStage uses only essential cookies needed to keep you signed in (your authentication
-        session). We do not use advertising or third-party tracking cookies.
+        KStage only sets its own cookies: your sign-in session, your timezone, the groups you follow
+        without an account, a few display choices, and a random ID used to count visits. None of
+        them are for advertising, and none come from third parties.
       </p>
 
       <h2>Your choices</h2>

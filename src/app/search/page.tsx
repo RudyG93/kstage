@@ -196,7 +196,6 @@ export default async function SearchPage({
                     <FollowButton
                       groupId={topResult.id}
                       initialFollowing={followedIds.has(topResult.id)}
-                      isAuthed={!!user}
                       pill
                     />
                   </div>

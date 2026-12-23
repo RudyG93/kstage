@@ -34,7 +34,6 @@ export type GroupCardData = Pick<
 export function GroupCard({
   group,
   isFollowing,
-  isAuthed,
   timeZone,
   href,
   nextEvent,
@@ -43,7 +42,6 @@ export function GroupCard({
 }: {
   group: GroupCardData
   isFollowing: boolean
-  isAuthed: boolean
   timeZone: string
   href?: Route
   nextEvent?: NextEventInfo | null
@@ -139,12 +137,7 @@ export function GroupCard({
       </div>
 
       <div className="absolute top-2 right-2 z-10">
-        <FollowButton
-          groupId={group.id}
-          initialFollowing={isFollowing}
-          isAuthed={isAuthed}
-          iconOnly
-        />
+        <FollowButton groupId={group.id} initialFollowing={isFollowing} iconOnly />
       </div>
     </div>
   )

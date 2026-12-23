@@ -1,17 +1,30 @@
 'use client'
 
 import { useOptimistic, useTransition } from 'react'
-import Link from 'next/link'
 import { HeartIcon } from 'lucide-react'
 import { toast } from 'sonner'
-import { Button, buttonVariants } from '@/components/ui/button'
+import { AuthLink } from '@/components/auth/auth-link'
+import { Button } from '@/components/ui/button'
 import { toggleFollow } from '@/lib/follows/actions'
 import { cn } from '@/lib/utils'
 
+/** Au premier groupe suivi sans compte : dire où il est gardé, une seule fois. */
+function announceGuestFollow() {
+  toast('Saved in this browser', {
+    description: 'Create a free account to keep your groups and get reminders.',
+    duration: 8000,
+    action: (
+      <AuthLink href="/signup" className="shrink-0 text-xs font-semibold underline">
+        Sign up
+      </AuthLink>
+    ),
+  })
+}
+
+/** Marche avec ou sans compte : c'est `toggleFollow` qui choisit où enregistrer. */
 export function FollowButton({
   groupId,
   initialFollowing,
-  isAuthed,
   className,
   iconOnly = false,
   large = false,
@@ -20,7 +33,6 @@ export function FollowButton({
 }: {
   groupId: string
   initialFollowing: boolean
-  isAuthed: boolean
   className?: string
   // Variante cœur-seul pour les cards en overlay sur image (§3.4).
   iconOnly?: boolean
@@ -55,44 +67,13 @@ export function FollowButton({
   const subtleClass =
     'flex size-7 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring/50 outline-none'
 
-  if (!isAuthed) {
-    if (pill) {
-      return (
-        <Link href="/login" className={cn(pillClass, className)}>
-          <HeartIcon className="size-3" aria-hidden />
-          Follow
-        </Link>
-      )
-    }
-    if (subtle) {
-      return (
-        <Link href="/login" aria-label="Follow" className={cn(subtleClass, className)}>
-          <HeartIcon className="text-muted-foreground size-3.5" aria-hidden />
-        </Link>
-      )
-    }
-    if (iconOnly) {
-      return (
-        <Link href="/login" aria-label="Follow" className={cn(iconClass, className)}>
-          <HeartIcon className={cn(heartSize, 'text-white')} aria-hidden />
-        </Link>
-      )
-    }
-    return (
-      <Link
-        href="/login"
-        className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), className)}
-      >
-        Follow
-      </Link>
-    )
-  }
-
   function onClick() {
     startTransition(async () => {
       setOptimistic(!optimistic)
       try {
-        await toggleFollow(groupId, optimistic)
+        const result = await toggleFollow(groupId, optimistic)
+        if ('error' in result) toast.error(result.error)
+        else if (!optimistic && result.guestTotal === 1) announceGuestFollow()
       } catch {
         // useOptimistic se réinitialise seul en fin de transition — sans ce
         // catch l'échec (réseau, RLS) était totalement silencieux : l'user

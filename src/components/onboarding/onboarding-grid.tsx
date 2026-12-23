@@ -17,17 +17,20 @@ export function OnboardingGrid({
   groups,
   followedCount = 0,
   next = null,
+  isGuest = false,
 }: {
   groups: OnboardingGroup[]
   /** Groupes déjà suivis en arrivant : on passe alors la grille. */
   followedCount?: number
   /** Page que le visiteur regardait avant de créer son compte. */
   next?: Route | null
+  /** Sans compte : les choix vont dans un cookie et mènent droit au calendrier. */
+  isGuest?: boolean
 }) {
   const router = useRouter()
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [step, setStep] = useState<'grid' | 'notifications' | 'done'>(
-    followedCount > 0 ? 'notifications' : 'grid',
+    followedCount > 0 && !isGuest ? 'notifications' : 'grid',
   )
   const [query, setQuery] = useState('')
   const [pending, startTransition] = useTransition()
@@ -54,7 +57,11 @@ export function OnboardingGrid({
     startTransition(async () => {
       if (follow && selected.size > 0) {
         try {
-          await followMany([...selected])
+          const result = await followMany([...selected])
+          if ('error' in result) {
+            toast.error(result.error)
+            return
+          }
         } catch {
           // Un throw non-catché dans startTransition remonte à l'error
           // boundary — écran d'erreur plein au moment le plus critique du
@@ -62,12 +69,17 @@ export function OnboardingGrid({
           toast.error("Couldn't save your follows — please try again.")
           return
         }
+        if (isGuest) {
+          exit('/')
+          return
+        }
         // Étape 2 : proposer le push maintenant que le calendrier a du contenu.
         // Skip / 0 follow → sortie directe (des notifs sans follows = vides).
         setStep('notifications')
         return
       }
-      exit()
+      // Sans groupe ni compte, l'accueil serait la page qu'il vient de quitter.
+      exit(isGuest ? '/calendar' : undefined)
     })
   }
 
@@ -113,11 +125,9 @@ export function OnboardingGrid({
   return (
     <div className="space-y-6">
       <div className="space-y-2 text-center">
-        <h1 className="text-2xl font-bold tracking-tight">Welcome to KStage</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Pick your groups</h1>
         <p className="text-muted-foreground text-sm">
-          Follow your groups · rate the comebacks · join the talk.
-          <br />
-          Pick at least 3 to fill your calendar.
+          Pick at least 3 to fill your calendar.{isGuest && ' No account needed.'}
         </p>
       </div>
 
@@ -187,14 +197,16 @@ export function OnboardingGrid({
         })}
       </div>
 
-      <div className="flex items-center justify-between gap-3">
+      {/* Toujours visible : la grille fait plusieurs écrans sur mobile. Le
+          décalage laisse passer la barre de navigation et son bouton rond. */}
+      <div className="bg-card sticky bottom-[calc(5.25rem+env(safe-area-inset-bottom))] z-10 flex items-center justify-between gap-3 rounded-lg border p-3 shadow-lg md:bottom-4">
         <button
           type="button"
           onClick={() => go(false)}
           disabled={pending}
           className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4"
         >
-          Skip for now
+          {isGuest ? 'See everything' : 'Skip for now'}
         </button>
         <div className="flex items-center gap-3">
           {/* Objectif visible « 3 pour un vrai calendrier » — jamais bloquant
@@ -212,7 +224,9 @@ export function OnboardingGrid({
             {pending
               ? 'Saving…'
               : selected.size > 0
-                ? `Follow ${selected.size} & continue`
+                ? isGuest
+                  ? 'See my calendar'
+                  : `Follow ${selected.size} & continue`
                 : 'Continue'}
           </Button>
         </div>

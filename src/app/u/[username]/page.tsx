@@ -228,7 +228,7 @@ async function ProfileBody({ profile }: { profile: Profile }) {
           <h2 className="label-data">Followed groups ({followedGroups.length})</h2>
           <div className="grid grid-cols-3 gap-[9px] sm:grid-cols-4">
             {followedGroups.map((g) => (
-              <GroupCard key={g.id} group={g} isFollowing isAuthed timeZone={timeZone} />
+              <GroupCard key={g.id} group={g} isFollowing timeZone={timeZone} />
             ))}
           </div>
         </section>

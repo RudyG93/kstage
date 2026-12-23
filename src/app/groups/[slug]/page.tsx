@@ -123,15 +123,8 @@ async function HeroMeta({ group, staticMeta }: { group: Group; staticMeta: strin
 
 /** Bouton Follow du hero — dépend du viewer, streamé dans le slot. */
 async function GroupFollow({ group }: { group: Group }) {
-  const [{ user }, followedIds] = await Promise.all([getViewer(), getFollowedGroupIds()])
-  return (
-    <FollowButton
-      groupId={group.id}
-      initialFollowing={followedIds.has(group.id)}
-      isAuthed={!!user}
-      pill
-    />
-  )
+  const followedIds = await getFollowedGroupIds()
+  return <FollowButton groupId={group.id} initialFollowing={followedIds.has(group.id)} pill />
 }
 
 function GroupBodySkeleton() {

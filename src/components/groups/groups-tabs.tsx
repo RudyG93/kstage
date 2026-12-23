@@ -34,14 +34,12 @@ export function GroupsTabs({
   initialTab,
   sort,
   timeZone,
-  isAuthed,
   followedIds,
   tabs,
 }: {
   initialTab: TabKey
   sort: string
   timeZone: string
-  isAuthed: boolean
   followedIds: string[]
   tabs: Record<TabKey, GroupsTabData>
 }) {
@@ -108,7 +106,6 @@ export function GroupsTabs({
                 key={item.group.slug}
                 {...item}
                 isFollowing
-                isAuthed={isAuthed}
                 timeZone={timeZone}
                 priority={i < 8}
               />
@@ -117,7 +114,7 @@ export function GroupsTabs({
         </section>
       )}
 
-      <TrendingList entries={trendingEntries} isAuthed={isAuthed} />
+      <TrendingList entries={trendingEntries} />
 
       <section className="space-y-2">
         <span className="label-data">
@@ -129,7 +126,6 @@ export function GroupsTabs({
           items={data.items}
           timeZone={timeZone}
           followedIds={followedSet}
-          isAuthed={isAuthed}
           priorityCount={followedItems.length === 0 ? 8 : 0}
         />
       </section>
