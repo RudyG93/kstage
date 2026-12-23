@@ -17,7 +17,7 @@ import { createServiceClient } from '@/lib/supabase/service'
  * 2026-08-20). Liste fermée (jamais les crons d'envoi de notifs), garde
  * admin, et le run part en `after()` : la réponse revient tout de suite,
  * le cron (jusqu'à 300 s) tourne après la réponse — même mécanique
- * d'autorisation que GitHub Actions (Bearer CRON_SECRET).
+ * d'autorisation que Vercel Cron (Bearer CRON_SECRET).
  */
 export async function triggerRemedyCron(
   cron: TriggerableCron,

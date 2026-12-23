@@ -24,7 +24,7 @@ export type ScrapeLogRow = {
 export type SourceSpec = {
   source: string // valeur écrite dans scrape_log.source
   label: string
-  cadenceHours: number // cadence attendue (crons.yml)
+  cadenceHours: number // cadence attendue (vercel.json)
   critical: boolean // périmé 2 cycles → alerte (sinon seule la règle 1 s'applique)
 }
 

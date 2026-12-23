@@ -548,7 +548,8 @@ WHERE title LIKE '%&#%' OR title LIKE '%&amp;%'
 
 ## 6. Triggers et cron
 
-- **Crons GitHub Actions** (`.github/workflows/crons.yml`, tous protégés par `Authorization: Bearer $CRON_SECRET` ; migrés depuis Vercel Cron qui plafonnait le **nombre** de crons sur le plan Hobby — R10.1) : `/api/cron/scrape-youtube` (10:00 UTC / 19:00 KST), `/api/cron/scrape-comebacks` (kpopofficial **+ Wikipedia**, 03:30 — cf. §10), `/api/cron/scrape-music-shows` **2×/jour** (01:00 + 13:00 UTC — lineups publiés tôt puis révisions du jour), plus 3 crons non-scraping (`refresh-images` 04:00, `send-digest` 05:45, `notify-comebacks` 08:30).
+- **Planification : `vercel.json`** depuis le 2026-12-23 (heures UTC, à n'importe quelle minute de l'heure sur Hobby ; 100 tâches, une fois par jour chacune). Vercel envoie `Authorization: Bearer $CRON_SECRET`. `.github/workflows/crons.yml` ne garde que `monitor` et le lancement à la main. **Pourquoi** : GitHub ne garantit pas l'heure — 11 h de retard moyen en décembre 2026, jusqu'à 23 h ; les rappels « jour J » partaient le lendemain.
+- **Lancer une tâche** : `/admin/health` → « Lancer une tâche ». Sinon GitHub → Actions → Scheduled scrapers → Run workflow.
 - **Observabilité (P0.3, 2026-06-12)** : chaque run de scraping écrit une ligne dans `scrape_log` (`source`, `status` ok/partial/error, `error_msg`, `details` jsonb avec les counts) via `src/lib/scrapers/scrape-log.ts`. Contrat d'échec : **HTTP 500 quand le run est inexploitable** (0 source/page/lineup OK) pour que le run ressorte en échec dans GitHub Actions (le step curl vérifie le code HTTP) ; `partial` (200) = sources en échec partiel, fallbacks utilisés, ou « pages 200 mais 0 entrée parsée » (signature d'un changement de markup). `last_scraped_at` n'est rafraîchi qu'en cas de récolte réelle.
 - **Diagnostic rapide** : `select source, status, error_msg, started_at from scrape_log order by started_at desc limit 10;`
 - **Trigger manuel** :
@@ -624,7 +625,7 @@ Helper partagé pour les 2-level SBS : `src/lib/scrapers/music-shows/sources/sbs
 
 ### Cron
 
-Cron GitHub Actions `/api/cron/scrape-music-shows` 2×/jour (01:00 + 13:00 UTC = 10:00 + 22:00 KST). Catche les lineups posted night-before (weekday) + 2-3 jours en avance (weekend).
+Cron `/api/cron/scrape-music-shows` 2×/jour (01:00 + 13:00 UTC = 10:00 + 22:00 KST). Catche les lineups posted night-before (weekday) + 2-3 jours en avance (weekend).
 
 **Horaires des 6 crons — logique complète (retunés R5, 2026-07-13, référence Paris été = UTC+2)** :
 

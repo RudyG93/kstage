@@ -2,7 +2,7 @@ import type { Route } from 'next'
 import Link from 'next/link'
 import { requireAdminPage } from '@/lib/auth/require-admin'
 import { runDataHealthChecks } from '@/lib/health/checks'
-import { REMEDIES } from '@/lib/health/remedies'
+import { CRON_LABELS, REMEDIES, TRIGGERABLE_CRONS } from '@/lib/health/remedies'
 import { RemedyButton } from '@/components/admin/remedy-button'
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -42,6 +42,21 @@ export default async function AdminHealthPage() {
             {report.generatedAt.slice(0, 16).replace('T', ' ')} UTC
           </p>
         </div>
+
+        <section className="space-y-2">
+          <h2 className="text-sm font-semibold">Lancer une tâche</h2>
+          <ul className="divide-y rounded-md border">
+            {TRIGGERABLE_CRONS.map((cron) => (
+              <li
+                key={cron}
+                className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
+              >
+                <span className="text-sm">{CRON_LABELS[cron]}</span>
+                <RemedyButton cron={cron} label="Lancer" />
+              </li>
+            ))}
+          </ul>
+        </section>
 
         {/* Résultat des crons — dont ceux déclenchés par les boutons 1-CLIC
             ci-dessous (rafraîchir la page ~1-2 min après un clic). */}
