@@ -1,4 +1,5 @@
 import { MIN_RATINGS_SHOWN } from '@/lib/events/labels'
+import { COMMUNITY_OPEN } from '@/lib/features'
 import { createClient } from '@/lib/supabase/server'
 
 // TOP RATED (§7.4.2, refonte périodes 2026-07-11) : agrégation en TS depuis
@@ -89,6 +90,7 @@ export function bucketByReleaseWindow(
 export async function getTopRatedByPeriods(
   limit = 5,
 ): Promise<Record<TopRatedPeriod, TopRatedItem[]>> {
+  if (!COMMUNITY_OPEN) return { month: [], year: [], alltime: [] }
   const supabase = await createClient()
   const { data } = await supabase
     .from('event_ratings')

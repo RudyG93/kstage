@@ -31,7 +31,7 @@ export default async function OpengraphImage({
 
   let title = descriptor?.displayName ?? 'Music show'
   let dateLine = ''
-  let lineup = 'Lineup, stages & discussion'
+  let lineup = 'Lineup, winner & stages'
   if (descriptor && /^\d{4}-\d{2}-\d{2}$/.test(day)) {
     const { data: episode } = await supabase
       .from('show_episodes')

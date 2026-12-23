@@ -1,3 +1,4 @@
+import { COMMUNITY_OPEN } from '@/lib/features'
 import { createClient } from '@/lib/supabase/server'
 import type { FlatComment } from './tree'
 
@@ -47,6 +48,7 @@ export async function getCommentsForTarget(
   target: { eventId: string; episodeId?: never } | { episodeId: string; eventId?: never },
   viewerId: string | null,
 ): Promise<FlatComment[]> {
+  if (!COMMUNITY_OPEN) return []
   const supabase = await createClient()
   const base = supabase
     .from('comments')

@@ -1,4 +1,5 @@
 import { Panel, PanelHeader } from '@/components/ui/panel'
+import { COMMUNITY_OPEN } from '@/lib/features'
 import { cn } from '@/lib/utils'
 
 // Bloc stats du profil : panneau sobre, 4 stats. La ligne texte « Ult group …
@@ -18,10 +19,14 @@ export function ProfileStats({
   return (
     <Panel>
       <PanelHeader label="Stats" />
-      <div className="grid grid-cols-4 items-stretch divide-x">
+      <div className="grid auto-cols-fr grid-flow-col items-stretch divide-x">
         <Stat label="Following" value={String(following)} />
-        <Stat label="Rated" value={String(rated)} />
-        <Stat label="Avg" value={avg !== null ? avg.toFixed(1) : '—'} accent="text-amber" />
+        {COMMUNITY_OPEN && (
+          <>
+            <Stat label="Rated" value={String(rated)} />
+            <Stat label="Avg" value={avg !== null ? avg.toFixed(1) : '—'} accent="text-amber" />
+          </>
+        )}
         <Stat label="Likes" value={String(likes)} accent="text-rose" />
       </div>
     </Panel>

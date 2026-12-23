@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import { COMMUNITY_OPEN } from '@/lib/features'
 import { createClient } from '@/lib/supabase/server'
 import { getViewer } from '@/lib/supabase/viewer'
 
@@ -21,6 +22,7 @@ export interface RatingSummary {
  * du user courant s'il est connecté. SQL côté Postgres (une seule requête).
  */
 export async function getEventRatingSummary(eventId: string): Promise<RatingSummary> {
+  if (!COMMUNITY_OPEN) return { avg: null, count: 0, userScore: null, scores: [], scoreByUser: {} }
   const supabase = await createClient()
   const { user } = await getViewer()
 
@@ -53,7 +55,7 @@ export async function getEventRatingSummary(eventId: string): Promise<RatingSumm
  */
 export async function getRatingsForEvents(eventIds: string[]): Promise<Map<string, EventRating>> {
   const out = new Map<string, EventRating>()
-  if (eventIds.length === 0) return out
+  if (!COMMUNITY_OPEN || eventIds.length === 0) return out
   const supabase = await createClient()
   const { data } = await supabase
     .from('event_ratings')
@@ -107,6 +109,7 @@ export async function getUserRatings(
   userId: string,
   limit = 8,
 ): Promise<{ recent: UserRecentRating[]; avg: number | null }> {
+  if (!COMMUNITY_OPEN) return { recent: [], avg: null }
   const supabase = await createClient()
   const { data } = await supabase
     .from('event_ratings')

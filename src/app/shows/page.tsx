@@ -12,7 +12,7 @@ import { ShowWinsBlock } from '@/components/rails/recap-blocks'
 
 export const metadata: Metadata = {
   title: 'Music shows',
-  description: 'Every music show episode covered by KStage — lineups, stages and discussion.',
+  description: 'Every music show episode covered by KStage — lineups, winners and stages.',
   alternates: { canonical: '/shows' },
   openGraph: {
     title: 'Music shows — KStage',
