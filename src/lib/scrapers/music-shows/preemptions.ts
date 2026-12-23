@@ -7,14 +7,11 @@
 // n'ont pas de source de préemption branchée — leurs pauses se saisissent à la
 // main dans `show_preemptions`.
 
-import type { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { kstDayKey } from '@/lib/events/date'
 import { parseBoardPreemptions } from './sources/sbs-board'
 import { BOARD_URL as INKIGAYO_BOARD_URL } from './sources/sbs-inkigayo'
 import { SHOW_DESCRIPTORS, type ParsedLineup } from './types'
-
-type SupabaseClient = ReturnType<typeof createClient<Database>>
+import type { ServiceClient } from '@/lib/supabase/service'
 
 // show_title = displayName du descriptor (clé des slots ET de show_episodes).
 const BOARDS = [{ showTitle: 'Inkigayo', boardUrl: INKIGAYO_BOARD_URL }] as const
@@ -36,7 +33,7 @@ export function dropPreempted(
 }
 
 export async function syncSbsPreemptions(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   todayKstKey: string,
 ): Promise<{ upserted: number; errors: string[] }> {
   let upserted = 0

@@ -5,14 +5,11 @@
 // récent ou à venir, gardes strictes (diff par slug ET nom normalisé, max 5
 // ajouts/groupe/run, jamais de delete/update). Rattaché au cron quotidien
 // scrape-comebacks. Les nouveaux membres passent par le fill photo immédiat.
-import type { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { refreshMemberPhotos } from '@/lib/images/refresh'
 import { normalize } from '@/lib/scrapers/group-match'
 import { fetchInfobox, searchPageIds } from './fandom'
 import { slugify } from './ingest'
-
-type SupabaseClient = ReturnType<typeof createClient<Database>>
+import type { ServiceClient } from '@/lib/supabase/service'
 
 const MAX_ADDITIONS_PER_GROUP = 5
 
@@ -31,7 +28,7 @@ function cleanStage(raw: string): string {
 }
 
 export async function refreshRecentRosters(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   opts: { windowDays?: number; maxGroups?: number } = {},
 ): Promise<RosterWatchSummary> {
   const windowDays = opts.windowDays ?? 30

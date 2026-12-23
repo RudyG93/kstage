@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
-import { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { scrapeGroup, resolveChannelsBatch, QuotaExceededError } from '@/lib/scrapers/youtube'
 import type { ChannelMeta } from '@/lib/scrapers/youtube'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
+import { createServiceClient } from '@/lib/supabase/service'
 
 // P0.5 : la couverture est passée de 8 à ~90 sources. En séquentiel (~1-2 s/
 // source) le run dépasserait le timeout fonction → les dernières sources ne
@@ -25,10 +24,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const supabase = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const supabase = createServiceClient()
 
   const apiKey = process.env.YOUTUBE_API_KEY!
   if (!apiKey) return NextResponse.json({ error: 'YOUTUBE_API_KEY not set' }, { status: 500 })

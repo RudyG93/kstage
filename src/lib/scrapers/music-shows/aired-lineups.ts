@@ -20,8 +20,6 @@
  *   — les segments MC / teasers / compilations ne prouvent pas un passage.
  */
 
-import type { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { fetchUploadsPage, fetchVideoDetails, resolveChannel, type UploadItem } from '../youtube'
 import { needleInTitle, normalize, tokenIndex } from '../group-match'
 import {
@@ -34,8 +32,7 @@ import { harvestEpisodes, type HarvestedEpisode } from './broadcast-harvest'
 import { kstDateTimeToIso } from './slots'
 import { SHOW_DESCRIPTORS, type ShowId } from './types'
 import { SOURCE_URL } from './sources/live-show-updates'
-
-type SupabaseClient = ReturnType<typeof createClient<Database>>
+import type { ServiceClient } from '@/lib/supabase/service'
 
 /** Écritures où deux caractères portent assez d'information pour discriminer. */
 const CJK_RE = /[\p{Script=Hangul}\p{Script=Han}\p{Script=Katakana}\p{Script=Hiragana}]/u
@@ -109,7 +106,7 @@ async function fetchAll<T>(
   return out
 }
 
-export async function buildRosterIndex(supabase: SupabaseClient): Promise<RosterIndex> {
+export async function buildRosterIndex(supabase: ServiceClient): Promise<RosterIndex> {
   const groups = await fetchAll<{
     id: string
     name: string
@@ -180,7 +177,7 @@ function slotIso(showId: ShowId, kstDay: string): string {
 }
 
 export async function scanAiredShows(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   apiKey: string,
   opts: AiredScanOptions = {},
 ): Promise<AiredScanResult> {
@@ -282,7 +279,7 @@ export async function scanAiredShows(
  * de l'épisode, pas du passage : il se recopie, il ne se redécouvre pas.
  */
 export async function syncEventEpisodeNumbers(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   sinceKstDay: string,
 ): Promise<number> {
   const { data: episodes } = await supabase
@@ -315,7 +312,7 @@ export async function syncEventEpisodeNumbers(
 }
 
 async function applyEpisode(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   apiKey: string,
   ctx: {
     showId: ShowId

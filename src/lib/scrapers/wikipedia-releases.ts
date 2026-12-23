@@ -14,12 +14,9 @@
  * exhaustivité) ; (3) la page de l'année suivante n'est lue qu'à partir de
  * novembre (cf. `releasePageYears`).
  */
-import { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { kstToUtcISO } from '@/lib/events/date'
 import { ingestComebacks, type GroupRef, type ParsedComeback } from './comeback-ingest'
-
-type SupabaseClient = ReturnType<typeof createClient<Database>>
+import type { ServiceClient } from '@/lib/supabase/service'
 
 const MONTHS: Record<string, number> = {
   january: 0,
@@ -213,7 +210,7 @@ export interface WikipediaScrapeResult {
 export async function scrapeWikipediaReleases(
   source: { id: string },
   groups: readonly GroupRef[],
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   now: Date = new Date(),
 ): Promise<WikipediaScrapeResult> {
   const fetchErrors: string[] = []

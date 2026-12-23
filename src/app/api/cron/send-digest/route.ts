@@ -1,8 +1,6 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
-import { createClient } from '@supabase/supabase-js'
 import webpush from 'web-push'
-import type { Database } from '@/types/database'
 import {
   buildDigest,
   type DigestEdition,
@@ -17,6 +15,7 @@ import { displayEventTitle } from '@/lib/events/title'
 import { fetchActiveMembersWithBirthday, generateAnniversaries } from '@/lib/events/anniversaries'
 import { localDayKey } from '@/lib/events/date'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
+import { createServiceClient } from '@/lib/supabase/service'
 
 const DAILY_WINDOW_MS = 48 * 60 * 60 * 1000
 const WEEKLY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
@@ -36,10 +35,7 @@ export async function GET(req: Request) {
   }
   webpush.setVapidDetails(subject, publicKey, privateKey)
 
-  const supabase = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const supabase = createServiceClient()
 
   // Édition hebdo le lundi (« Your k-pop week », fenêtre 7 j) : elle REMPLACE
   // la quotidienne ce jour-là — même cron, contrainte Vercel Hobby 1×/jour.

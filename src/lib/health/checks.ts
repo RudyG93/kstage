@@ -11,8 +11,6 @@
 //   placeholder « X debut » (OURBIRTHDAY), groupes pre-debut incomplets,
 //   sources muettes, erreurs scrape_log, personnes dupliquées cross-groupe
 //   (SuA Dreamcatcher/UAU).
-import type { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { isConsistentRiffSize, isValidWebpHeader } from '@/lib/images/upload'
 import { isSamePerson, normalizeName } from '@/lib/members/matching'
 import { activityStatus } from '@/lib/groups/activity'
@@ -21,8 +19,7 @@ import { isOfficialMvTitle } from '@/lib/scrapers/is-official-mv'
 import { isPlaceholderRelease } from '@/lib/scrapers/comeback-ingest'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { kstDayKey } from '@/lib/events/date'
-
-type SupabaseClient = ReturnType<typeof createClient<Database>>
+import type { ServiceClient } from '@/lib/supabase/service'
 
 export type HealthCheck = {
   id: string
@@ -201,7 +198,7 @@ export function findDuplicatePersonCandidates(members: readonly MemberRow[]): st
 
 // MV **et** releases : le comptage « catalogue maigre » ne regarde que les mv,
 // mais la DERNIÈRE SORTIE (qui décide du statut d'activité) compte les deux.
-async function fetchAllMvEvents(supabase: SupabaseClient) {
+async function fetchAllMvEvents(supabase: ServiceClient) {
   const rows: { group_id: string | null; start_at: string; type: string }[] = []
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase
@@ -220,7 +217,7 @@ async function fetchAllMvEvents(supabase: SupabaseClient) {
 // members a franchi le cap PostgREST de 1000 rows (1162 au 2026-08-08) : sans
 // pagination, les ~160 derniers étaient absents des checks → le croisement
 // oversized comptait leurs photos comme orphelines (8 purgées à tort le 07/08).
-async function fetchAllMembers(supabase: SupabaseClient) {
+async function fetchAllMembers(supabase: ServiceClient) {
   const rows: {
     id: string
     slug: string | null
@@ -300,7 +297,7 @@ async function sampleDeadImageUrls(
   return results.filter((r): r is string => r !== null)
 }
 
-async function listBucketOversized(supabase: SupabaseClient, bucket: string) {
+async function listBucketOversized(supabase: ServiceClient, bucket: string) {
   const hits: { name: string; size: number }[] = []
   for (let offset = 0; ; offset += 1000) {
     const { data, error } = await supabase.storage.from(bucket).list('', { limit: 1000, offset })
@@ -316,7 +313,7 @@ async function listBucketOversized(supabase: SupabaseClient, bucket: string) {
 
 // ── Runner ──────────────────────────────────────────────────────────────────
 
-export async function runDataHealthChecks(supabase: SupabaseClient): Promise<DataHealthReport> {
+export async function runDataHealthChecks(supabase: ServiceClient): Promise<DataHealthReport> {
   const now = new Date()
   const nowIso = now.toISOString()
   const today = nowIso.slice(0, 10)

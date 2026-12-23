@@ -1,7 +1,6 @@
-import { createClient as createServiceClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { MAX_SOURCE_BYTES, optimizeImageBuffer } from '@/lib/images/optimize'
 import { uploadWebpVerified } from '@/lib/images/upload'
+import { createServiceClient } from '@/lib/supabase/service'
 
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
@@ -42,10 +41,7 @@ export async function selfHostImage(
     return { error: `Image could not be processed (${String(e)}).` }
   }
 
-  const admin = createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const admin = createServiceClient()
   const path = `${idBase}.webp`
   const up = await uploadWebpVerified(admin, bucket, path, optimized)
   if (!up.ok) return { error: up.error }

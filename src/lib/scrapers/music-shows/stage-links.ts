@@ -1,5 +1,3 @@
-import type { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import {
   resolveChannel,
   fetchUploadsPage,
@@ -9,8 +7,7 @@ import {
 } from '../youtube'
 import { matchesGroup, mentionsArtist } from '../group-match'
 import { SHOW_DESCRIPTORS, type ShowId } from './types'
-
-type SupabaseClient = ReturnType<typeof createClient<Database>>
+import type { ServiceClient } from '@/lib/supabase/service'
 
 // Enrichissement « stage links » (demande Rudy 2026-07-03) : après diffusion,
 // les chaînes officielles des diffuseurs postent la vidéo du passage de chaque
@@ -166,7 +163,7 @@ export interface StageLinkOptions {
  * show actif, seulement pour les shows ayant des events en attente.
  */
 export async function enrichStageLinks(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   apiKey: string,
   opts: StageLinkOptions = {},
 ): Promise<StageLinkResult> {

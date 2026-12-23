@@ -3,9 +3,7 @@
 // page /admin/*). Head-only counts en parallèle, service role — appelé par le
 // layout admin UNIQUEMENT (déjà derrière requireAdminPage).
 
-import { createClient as createServiceClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
-
+import { createServiceClient } from '@/lib/supabase/service'
 export type AdminNavCounts = {
   debuts: number
   suggestions: number
@@ -14,10 +12,7 @@ export type AdminNavCounts = {
 }
 
 export async function getAdminNavCounts(): Promise<AdminNavCounts> {
-  const admin = createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const admin = createServiceClient()
   const head = { count: 'exact' as const, head: true }
   const [debuts, lineup, sugg, artistSugg, feedback, reports] = await Promise.all([
     admin.from('debut_candidates').select('id', head).eq('status', 'pending'),

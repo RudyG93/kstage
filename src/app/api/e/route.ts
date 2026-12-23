@@ -12,11 +12,10 @@
 // - Répond TOUJOURS 204 (pas d'oracle sur le vocabulaire ni sur les limites).
 
 import { cookies } from 'next/headers'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
-import type { Database } from '@/types/database'
 import { CLIENT_ALLOWED_EVENTS, isProductEvent, sanitizeProps } from '@/lib/analytics/events'
 import { trackEvent } from '@/lib/analytics/track'
+import { createServiceClient } from '@/lib/supabase/service'
 
 const ANON_COOKIE = 'kstage_aid'
 const ANON_HOURLY_CAP = 60
@@ -69,10 +68,7 @@ export async function POST(req: Request) {
     })
   }
 
-  const service = createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const service = createServiceClient()
   const { count } = await service
     .from('product_events')
     .select('id', { count: 'exact', head: true })

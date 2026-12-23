@@ -2,16 +2,8 @@
 // deny-all RLS). Best-effort de bout en bout : l'analytics ne doit JAMAIS
 // casser un parcours (pas de throw, duplicate = dédup réussie, erreur = log).
 
-import { createClient as createServiceClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { DEDUPE_POLICY, type ProductEvent } from './events'
-
-function serviceClient() {
-  return createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
-}
+import { createServiceClient } from '@/lib/supabase/service'
 
 /** day_key selon la politique de dédup de l'event (null = pas de dédup). */
 export function dayKeyFor(event: ProductEvent, now: Date): string | null {
@@ -35,7 +27,7 @@ export async function trackEvent(
   // fantômes dans le funnel. GITHUB_ACTIONS n'existe jamais au runtime Vercel.
   if (process.env.GITHUB_ACTIONS) return
   try {
-    const { error } = await serviceClient()
+    const { error } = await createServiceClient()
       .from('product_events')
       .insert({
         event,

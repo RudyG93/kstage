@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { scanAiredShows } from '@/lib/scrapers/music-shows/aired-lineups'
 import { applyEpisodeAuthority } from '@/lib/scrapers/music-shows/episode-authority'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
-import type { Database } from '@/types/database'
+import { createServiceClient } from '@/lib/supabase/service'
 
 // Réconciliation post-diffusion des music shows (round 2026-08-21).
 //
@@ -30,10 +29,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'YOUTUBE_API_KEY missing' }, { status: 500 })
   }
 
-  const supabase = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const supabase = createServiceClient()
 
   const url = new URL(req.url)
   const pages = Number(url.searchParams.get('pages')) || DEFAULT_PAGES

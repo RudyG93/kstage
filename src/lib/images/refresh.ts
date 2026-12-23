@@ -12,14 +12,11 @@
 // (~2020), TheAudioDB sert des fanarts 2018-2021, le thumbnail MV hqdefault
 // est flou (480x360). Fandom expose un cache-buster `cb=` = clé de changement.
 
-import type { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { parseSpotifyArtistId, spotifyArtistById, spotifyNameMatches } from '@/lib/spotify'
 import { mentionsArtist } from '@/lib/scrapers/group-match'
 import { optimizeImageBuffer } from '@/lib/images/optimize'
 import { uploadWebpVerified } from '@/lib/images/upload'
-
-type SupabaseClient = ReturnType<typeof createClient<Database>>
+import type { ServiceClient } from '@/lib/supabase/service'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const norm = (s: string) =>
@@ -132,7 +129,7 @@ export interface GroupImagesSummary {
 }
 
 export async function refreshGroupImages(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   token: string,
   opts: { limit?: number } = {},
 ): Promise<GroupImagesSummary> {
@@ -246,7 +243,7 @@ interface BrandingItem {
 }
 
 export async function refreshYtBanners(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   apiKey: string,
 ): Promise<YtBannersSummary> {
   const { data: sources, error } = await supabase
@@ -377,7 +374,7 @@ interface PhotoOwner {
   nameKey: string
 }
 
-async function loadPhotoOwners(supabase: SupabaseClient): Promise<Map<string, PhotoOwner>> {
+async function loadPhotoOwners(supabase: ServiceClient): Promise<Map<string, PhotoOwner>> {
   const owners = new Map<string, PhotoOwner>()
   for (let from = 0; ; from += 1000) {
     const { data } = await supabase
@@ -412,7 +409,7 @@ function isSamePerson(owner: PhotoOwner, identity: string, nameKey: string): boo
 }
 
 /** Membres actifs SANS photo, les plus anciennement vérifiés d'abord. */
-async function selectPhotolessMembers(supabase: SupabaseClient, limit: number) {
+async function selectPhotolessMembers(supabase: ServiceClient, limit: number) {
   const { data, error } = await supabase
     .from('members')
     .select(
@@ -427,7 +424,7 @@ async function selectPhotolessMembers(supabase: SupabaseClient, limit: number) {
 }
 
 export async function refreshMemberPhotos(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   opts: { batch?: number; staleOnly?: boolean; groupId?: string } = {},
 ): Promise<MemberPhotosSummary> {
   const batchSize = opts.batch ?? 100

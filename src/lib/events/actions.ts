@@ -1,16 +1,8 @@
 'use server'
 
 import { revalidatePath } from 'next/cache'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { requireAdmin } from '@/lib/auth/require-admin'
-import type { Database } from '@/types/database'
-
-function serviceClient() {
-  return createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
-}
+import { createServiceClient } from '@/lib/supabase/service'
 
 /** Corrige le titre d'un event (admin only). `title` est NOT NULL — refus si vide. */
 export async function updateEventTitle(
@@ -23,7 +15,10 @@ export async function updateEventTitle(
   const clean = title.trim()
   if (!clean) return { error: 'Title cannot be empty.' }
 
-  const { error } = await serviceClient().from('events').update({ title: clean }).eq('id', eventId)
+  const { error } = await createServiceClient()
+    .from('events')
+    .update({ title: clean })
+    .eq('id', eventId)
   if (error) return { error: 'Could not update the title.' }
 
   revalidatePath('/', 'layout')
@@ -42,7 +37,7 @@ export async function setEventHidden(
   const gate = await requireAdmin()
   if ('error' in gate) return gate
 
-  const { error } = await serviceClient().from('events').update({ hidden }).eq('id', eventId)
+  const { error } = await createServiceClient().from('events').update({ hidden }).eq('id', eventId)
   if (error) return { error: 'Could not update visibility.' }
 
   revalidatePath('/', 'layout')

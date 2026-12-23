@@ -2,12 +2,11 @@
 // matching nom→groupe + insert idempotent en `type='release'`. Extrait de
 // kpopofficial.ts (P0.7) pour qu'une 2ᵉ source (Wikipedia) le réutilise sans
 // dupliquer la logique ni risquer une dérive de taxonomie.
-import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { isPlaceholderTitle } from '@/lib/health/checks'
+import type { ServiceClient } from '@/lib/supabase/service'
 
 type EventStatus = Database['public']['Enums']['event_status']
-type SupabaseClient = ReturnType<typeof createClient<Database>>
 
 export interface GroupRef {
   id: string
@@ -203,7 +202,7 @@ export async function ingestComebacks(
   entries: readonly ParsedComeback[],
   sourceId: string,
   groups: readonly GroupRef[],
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   opts: { crossSourceDedupeDays?: number } = {},
 ): Promise<{ matched: number; inserted: number; skipped: number; upgraded: number }> {
   let matched = 0

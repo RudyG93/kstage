@@ -11,13 +11,10 @@
  * trou. Une liste d'autorité incohérente n'est pas appliquée du tout.
  */
 
-import type { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { parseChartWinnersWikitext, validateAuthority } from './episode-numbers'
 import { parseChartWinners, type ChartWinner } from './chart-winners'
 import { normalize } from '@/lib/scrapers/group-match'
-
-type SupabaseClient = ReturnType<typeof createClient<Database>>
+import type { ServiceClient } from '@/lib/supabase/service'
 
 /** show_title DB → page « List of … Chart winners (YYYY) ». */
 export const WIKI_PAGES: Record<string, (year: number) => string> = {
@@ -87,7 +84,7 @@ function dayBounds(kstDay: string): { from: string; to: string } {
 }
 
 export async function applyEpisodeAuthority(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   opts: { apply?: boolean; sinceKstDay?: string } = {},
 ): Promise<AuthorityResult> {
   const apply = opts.apply ?? true

@@ -1,11 +1,8 @@
-import type { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { scanFandomDiscography } from './fandom-discography'
 import { searchPageIds, fetchInfobox } from './debuts/fandom'
 import { normalizeDebutName } from './debuts/wikipedia-debuts'
 import { fetchVideosAsUploads, scrapeGroup } from './youtube'
-
-type SupabaseClient = ReturnType<typeof createClient<Database>>
+import type { ServiceClient } from '@/lib/supabase/service'
 
 /**
  * Récupération des MV manquants d'un groupe par sa DISCOGRAPHIE fandom
@@ -117,7 +114,7 @@ function isUsableAlias(alias: string): boolean {
 export const __testables = { nettoyerAlias, isUsableAlias }
 
 async function syncGroupAliases(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   groupId: string,
   pageTitle: string,
   current: readonly string[],
@@ -145,7 +142,7 @@ async function syncGroupAliases(
 }
 
 export async function recoverMvsFromFandom(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   groupId: string,
   apiKey: string,
 ): Promise<MvRecoveryResult> {

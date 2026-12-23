@@ -2,7 +2,6 @@
 
 import { after } from 'next/server'
 import { headers } from 'next/headers'
-import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { requireAdmin } from '@/lib/auth/require-admin'
 import {
   CRON_LOG_SOURCE,
@@ -11,7 +10,7 @@ import {
   TRIGGERABLE_CRONS,
   type TriggerableCron,
 } from '@/lib/health/remedies'
-import type { Database } from '@/types/database'
+import { createServiceClient } from '@/lib/supabase/service'
 
 /**
  * Déclenche un cron RÉPARATEUR depuis /admin/health (Lot 5 peaufinage
@@ -74,10 +73,7 @@ export async function minutesAvantRejeu(cron: TriggerableCron): Promise<number> 
   const source = CRON_LOG_SOURCE[cron]
   const cooldown = REMEDY_COOLDOWN_MIN[cron]
   if (!source || !cooldown) return 0
-  const supabase = createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const supabase = createServiceClient()
   const { data } = await supabase
     .from('scrape_log')
     .select('started_at')
@@ -106,10 +102,7 @@ export async function getRemedyRunResult(
   const source = CRON_LOG_SOURCE[cron]
   if (!source) return { done: false, error: 'Cron inconnu.' }
 
-  const supabase = createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const supabase = createServiceClient()
   const { data } = await supabase
     .from('scrape_log')
     .select('source, status, started_at, ended_at, error_msg, details')

@@ -1,10 +1,9 @@
 'use server'
 
-import { createClient as createServiceClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/auth/admin'
 import { trackEvent } from '@/lib/analytics/track'
-import type { Database } from '@/types/database'
+import { createServiceClient } from '@/lib/supabase/service'
 
 export type FeedbackState = { error: string } | { ok: true } | null
 
@@ -14,13 +13,6 @@ export type FeedbackState = { error: string } | { ok: true } | null
 const DAILY_FEEDBACK_CAP = 2
 const BODY_MIN = 10
 const BODY_MAX = 500
-
-function serviceClient() {
-  return createServiceClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
-}
 
 export async function submitFeedback(
   _prev: FeedbackState,
@@ -75,7 +67,7 @@ export async function getFeedbackList(): Promise<FeedbackRow[]> {
   } = await supabase.auth.getUser()
   if (!user || !isAdmin(user.email)) return []
 
-  const svc = serviceClient()
+  const svc = createServiceClient()
   const { data } = await svc
     .from('feedback')
     .select('id, kind, body, page, status, created_at, user_id')
@@ -103,6 +95,9 @@ export async function markFeedbackRead(id: string): Promise<void> {
     data: { user },
   } = await supabase.auth.getUser()
   if (!user || !isAdmin(user.email)) return
-  const { error } = await serviceClient().from('feedback').update({ status: 'read' }).eq('id', id)
+  const { error } = await createServiceClient()
+    .from('feedback')
+    .update({ status: 'read' })
+    .eq('id', id)
   if (error) console.error(`markFeedbackRead(${id}) failed: ${error.message}`)
 }

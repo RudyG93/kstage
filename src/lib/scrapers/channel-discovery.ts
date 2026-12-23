@@ -14,12 +14,9 @@
 // Coût quota : ~100 unités par search.list → ~205/groupe (2 recherches +
 // channels.list + backfill). Le cron borne à MAX_GROUPS_PER_RUN.
 
-import type { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { matchesGroup, normalize } from './group-match'
 import { scrapeGroup, QuotaExceededError } from './youtube'
-
-type SupabaseClient = ReturnType<typeof createClient<Database>>
+import type { ServiceClient } from '@/lib/supabase/service'
 
 const MV_MARKER = /\bmv\b|\bm\/v\b|music video/i
 const DERIVATIVE = /teaser|behind|reaction|cover|dance practice|live|fancam|직캠|리액션/i
@@ -198,7 +195,7 @@ export type SeedResult =
  * + promotion candidate → monitored. Idempotent : source déjà présente = skip.
  */
 export async function seedAndBackfillChannel(
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   group: {
     id: string
     name: string

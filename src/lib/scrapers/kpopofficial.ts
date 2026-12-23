@@ -1,8 +1,8 @@
 import * as cheerio from 'cheerio'
-import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { kstToUtcISO } from '@/lib/events/date'
 import { ingestComebacks, type GroupRef, type ParsedComeback } from './comeback-ingest'
+import type { ServiceClient } from '@/lib/supabase/service'
 
 // Matching + types vivent dans comeback-ingest (partagés avec la source
 // Wikipedia, P0.7) ; réexportés ici pour la compat des imports/tests existants.
@@ -10,7 +10,6 @@ export { matchGroup, matchGroups } from './comeback-ingest'
 export type { GroupRef, ParsedComeback } from './comeback-ingest'
 
 type EventStatus = Database['public']['Enums']['event_status']
-type SupabaseClient = ReturnType<typeof createClient<Database>>
 
 interface ScrapeResult {
   matched: number
@@ -180,7 +179,7 @@ function monthPages(now: Date): { url: string; year: number }[] {
 export async function scrapeComebacks(
   source: { id: string },
   groups: readonly GroupRef[],
-  supabase: SupabaseClient,
+  supabase: ServiceClient,
   now: Date = new Date(),
 ): Promise<ScrapeResult> {
   let matched = 0

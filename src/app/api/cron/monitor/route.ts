@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { runDataHealthChecks, summarizeReport } from '@/lib/health/checks'
 import { evaluateSourceHealth } from '@/lib/monitoring/health'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
-import type { Database } from '@/types/database'
+import { createServiceClient } from '@/lib/supabase/service'
 
 // Monitoring actif (Phase 1 Lot 5, audit §6.3) : lit scrape_log et évalue le
 // contrat d'alerte (partial ×2 consécutifs, music show J-1 sans données,
@@ -18,10 +17,7 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  const supabase = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const supabase = createServiceClient()
 
   // 7 jours suffisent aux 3 règles (la plus large regarde 2 × 24 h) ; limit
   // large — ~10 runs/jour toutes sources confondues aujourd'hui.

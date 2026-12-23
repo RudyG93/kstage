@@ -1,10 +1,9 @@
 import { NextResponse } from 'next/server'
-import { createClient } from '@supabase/supabase-js'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { discoverChannelsForGroup, seedAndBackfillChannel } from '@/lib/scrapers/channel-discovery'
 import { QuotaExceededError, scrapeGroup } from '@/lib/scrapers/youtube'
 import { logScrapeRun, type ScrapeStatus } from '@/lib/scrapers/scrape-log'
-import type { Database } from '@/types/database'
+import { createServiceClient } from '@/lib/supabase/service'
 
 // Découverte hebdo de chaînes MV (Phase 3 Lot 3) : pour les groupes à
 // catalogue FIN (< 3 MVs) récents ou en quarantaine `candidate`, chercher la
@@ -41,10 +40,7 @@ export async function GET(req: Request) {
   const apiKey = process.env.YOUTUBE_API_KEY
   if (!apiKey) return NextResponse.json({ error: 'YOUTUBE_API_KEY not set' }, { status: 500 })
 
-  const supabase = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.SUPABASE_SERVICE_ROLE_KEY!,
-  )
+  const supabase = createServiceClient()
   const startedAt = new Date().toISOString()
 
   // Cibles : TOUT groupe à catalogue fin (élargi 2026-07-17 — le pool limité
