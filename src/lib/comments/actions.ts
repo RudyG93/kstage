@@ -45,6 +45,15 @@ export async function postComment(_prev: CommentState, formData: FormData): Prom
   })
   if ('error' in parsed) return { error: parsed.error }
 
+  // Compte OAuth qui a quitté l'onboarding avant de choisir son pseudo : son
+  // commentaire s'afficherait signé « unknown ».
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('username')
+    .eq('id', user.id)
+    .maybeSingle()
+  if (!profile?.username) return { error: 'Pick a username in Account settings before commenting.' }
+
   const { data: allowed, error: rateErr } = await supabase.rpc('consume_rate_limit', {
     p_action: 'comment',
     p_max: COMMENT_RATE_MAX,

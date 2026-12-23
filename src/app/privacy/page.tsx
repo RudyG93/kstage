@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: 'Privacy Policy' }
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy Policy" updated="June 2026">
+    <LegalPage title="Privacy Policy" updated="December 2026">
       <p>
         This policy explains what data KStage collects and how it is used. We aim to collect as
         little as possible to run the service.
@@ -16,6 +16,12 @@ export default function PrivacyPage() {
       <ul>
         <li>
           <strong>Account</strong>: email address, username, and (optionally) a profile picture.
+        </li>
+        <li>
+          <strong>Sign-in with Google, Discord or X</strong>: if you choose one of these, we receive
+          your email address and the basic profile that service shares (name, picture, account ID).
+          We use it only to sign you in — your name and picture are never shown on KStage. We never
+          get your password, and never access anything else in that account.
         </li>
         <li>
           <strong>Activity</strong>: the groups you follow, your comments, ratings, and likes, and
