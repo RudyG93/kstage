@@ -100,7 +100,8 @@
 
 - **Communauté en pause** : rouvrir avec `COMMUNITY_OPEN` (`src/lib/features.ts`) quand il y a du passage. Avant de rouvrir, relire `/admin/reports`.
 - **Music shows** : entretien seulement.
-- **Remplir le futur** : lire les teasers des chaînes officielles, déjà parcourues chaque jour, pour annoncer les comebacks. De juillet à novembre, environ 3 clips sur 10 étaient annoncés avant leur sortie.
+- ✅ **Remplir le futur** : les teasers officiels annoncent les sorties (`SCRAPING.md §2`). À suivre dans `scrape_log` : de juillet à novembre, environ 3 clips sur 10 étaient annoncés avant leur sortie.
+- ✅ **Accueil en trois blocs**, affiche en tête des pages de groupe.
 - **Langues** (demande de Rudy) : interface seulement, les titres et les noms restent tels quels. À faire après la refonte de l'accueil, sinon chaque texte retouché l'est dans toutes les langues.
 
 ## P2 — Habitude & surfaces (utile à n=1)
