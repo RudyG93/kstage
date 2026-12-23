@@ -23,19 +23,24 @@ import { getViewer } from '@/lib/supabase/viewer'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { trackEvent } from '@/lib/analytics/track'
 import { cn } from '@/lib/utils'
+import { getT } from '@/lib/i18n/server'
+import type { PlainMessage } from '@/lib/i18n/translate'
 
-export const metadata: Metadata = {
-  title: 'Search',
-  description: 'Search k-pop groups, artists, MVs and events on KStage.',
-  // Une seule URL canonique pour les 4 variantes `?seg=` et n'importe quel
-  // `?q=` reçu en backlink — sinon chaque requête indexée est une page mince
-  // de plus en concurrence avec les vraies.
-  alternates: { canonical: '/search' },
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Search'),
+    description: t('Search k-pop groups, artists, MVs and events on KStage.'),
+    // Une seule URL canonique pour les 4 variantes `?seg=` et n'importe quel
+    // `?q=` reçu en backlink — sinon chaque requête indexée est une page mince
+    // de plus en concurrence avec les vraies.
+    alternates: { canonical: '/search' },
+  }
 }
 
 type Segment = 'all' | 'groups' | 'artists' | 'mvs' | 'events'
 const SEGMENTS: Segment[] = ['all', 'groups', 'artists', 'mvs', 'events']
-const SEGMENT_LABELS: Record<Segment, string> = {
+const SEGMENT_LABELS: Record<Segment, PlainMessage> = {
   all: 'All',
   groups: 'Groups',
   artists: 'Artists',
@@ -50,6 +55,7 @@ export default async function SearchPage({
 }: {
   searchParams: Promise<{ q?: string; seg?: string }>
 }) {
+  const t = await getT()
   const sp = await searchParams
   const q = (sp.q ?? '').trim()
   const seg: Segment = SEGMENTS.includes(sp.seg as Segment) ? (sp.seg as Segment) : 'all'
@@ -98,7 +104,7 @@ export default async function SearchPage({
             arrivait sans savoir où il était, et c'est la destination du bouton
             central de la barre mobile. `sr-only` parce que le champ de saisie
             EST le titre visuel de cette page. */}
-        <h1 className="sr-only">Search</h1>
+        <h1 className="sr-only">{t('Search')}</h1>
         <SearchInput />
 
         {/* Réponses à la saisie PRÉCÉDENTE dès qu'on retape : cf. SearchInput. */}
@@ -107,7 +113,7 @@ export default async function SearchPage({
             rien et occupent le premier écran de la page la plus ouverte de
             l'app (le bouton central de la barre mobile pointe ici). */}
           {q && (
-            <nav aria-label="Search scope" className="flex gap-1">
+            <nav aria-label={t('Search scope')} className="flex gap-1">
               {SEGMENTS.map((s) => (
                 <Link
                   key={s}
@@ -120,7 +126,7 @@ export default async function SearchPage({
                       : 'text-muted-foreground hover:text-foreground',
                   )}
                 >
-                  {SEGMENT_LABELS[s]}
+                  {t(SEGMENT_LABELS[s])}
                 </Link>
               ))}
             </nav>
@@ -129,7 +135,7 @@ export default async function SearchPage({
           {!q ? (
             <>
               <p className="text-faint pt-2 text-center text-xs">
-                Search covers groups, artists, MVs and events — one box for everything.
+                {t('Search covers groups, artists, MVs and events — one box for everything.')}
               </p>
               {/* Une recherche vide rendait UNE phrase grise sur tout l'écran.
                 Ces trois blocs existent déjà, sont cachés et vivants en prod —
@@ -150,15 +156,15 @@ export default async function SearchPage({
             </>
           ) : !hasResults ? (
             <EmptyState
-              title={`No results for “${q}”`}
-              description="Try another spelling, or browse the full directory."
-              action={{ label: 'Browse groups', href: '/groups' }}
+              title={t('No results for “{query}”', { query: q })}
+              description={t('Try another spelling, or browse the full directory.')}
+              action={{ label: t('Browse groups'), href: '/groups' }}
             />
           ) : (
             <div className="space-y-3">
               {topResult && (
                 <Panel>
-                  <PanelHeader label="Top result" />
+                  <PanelHeader label={t('Top result')} />
                   <div className="relative">
                     <Link
                       href={
@@ -191,7 +197,7 @@ export default async function SearchPage({
                           {topResult.name}
                         </span>
                         <span className="text-muted-foreground block truncate text-[11px]">
-                          {topResult.is_solo ? 'Solo' : 'Group'}
+                          {topResult.is_solo ? t('Solo') : t('Group')}
                           {topResult.agency ? ` · ${topResult.agency}` : ''}
                         </span>
                       </span>
@@ -209,7 +215,7 @@ export default async function SearchPage({
 
               {groups.length > 1 && (
                 <Panel>
-                  <PanelHeader label="Groups" />
+                  <PanelHeader label={t('Groups')} />
                   <div className="divide-y">
                     {groups.slice(1).map((g) => (
                       <Link
@@ -242,7 +248,7 @@ export default async function SearchPage({
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-xs font-semibold">{g.name}</span>
                           <span className="text-muted-foreground block truncate text-[11px]">
-                            {g.is_solo ? 'Solo' : 'Group'}
+                            {g.is_solo ? t('Solo') : t('Group')}
                             {g.agency ? ` · ${g.agency}` : ''}
                           </span>
                         </span>
@@ -254,7 +260,7 @@ export default async function SearchPage({
 
               {artists.length > 0 && (
                 <Panel>
-                  <PanelHeader label="Artists" />
+                  <PanelHeader label={t('Artists')} />
                   <div className="divide-y">
                     {artists.map((m) => (
                       <Link
@@ -296,7 +302,7 @@ export default async function SearchPage({
 
               {mvs.length > 0 && (
                 <Panel>
-                  <PanelHeader label="MVs" />
+                  <PanelHeader label={t('MVs')} />
                   <div className="divide-y">
                     {mvs.map((mv) => {
                       const videoId = extractYouTubeId(mv.source_url)
@@ -347,7 +353,7 @@ export default async function SearchPage({
 
               {events.length > 0 && (
                 <Panel>
-                  <PanelHeader label="Events" />
+                  <PanelHeader label={t('Events')} />
                   <div className="divide-y">
                     {groupMusicShowEpisodes(events).map((event) => (
                       <QueueRow key={event.id} event={event} timeZone={timeZone} />
@@ -360,7 +366,7 @@ export default async function SearchPage({
 
           {q && hasResults && (
             <p className="text-faint pt-2 text-center text-[11px]">
-              Search covers groups, artists, MVs and events — one box for everything.
+              {t('Search covers groups, artists, MVs and events — one box for everything.')}
             </p>
           )}
         </div>

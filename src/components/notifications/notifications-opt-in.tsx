@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { InstallPrompt } from '@/components/notifications/install-prompt'
 import { pushSupported, subscribeToPush } from '@/lib/notifications/subscribe'
 import { sendProductEvent } from '@/lib/analytics/beacon'
+import { useT } from '#i18n'
 
 /**
  * Étape 2 de l'onboarding (juste après le follow) : le moment où l'intention
@@ -16,6 +17,7 @@ import { sendProductEvent } from '@/lib/analytics/beacon'
  * Ne SSR jamais (monté après interaction) → pushSupported() au render est sûr.
  */
 export function NotificationsOptIn({ onDone }: { onDone: () => void }) {
+  const t = useT()
   const [pending, startTransition] = useTransition()
   const [status, setStatus] = useState<'idle' | 'denied' | 'failed'>('idle')
   const supported = pushSupported()
@@ -39,7 +41,7 @@ export function NotificationsOptIn({ onDone }: { onDone: () => void }) {
           return
         }
         if (result === 'subscribed') {
-          toast.success("Notifications on — we'll ping you before every drop.")
+          toast.success(t('Notifications on — we’ll ping you before every drop.'))
         }
         onDone()
       } catch {
@@ -57,9 +59,11 @@ export function NotificationsOptIn({ onDone }: { onDone: () => void }) {
         >
           <BellIcon className="size-6" />
         </span>
-        <h1 className="text-2xl font-bold tracking-tight">Never miss a drop</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{t('Never miss a drop')}</h1>
         <p className="text-muted-foreground text-sm">
-          Get a push before every comeback, MV and music show of your groups — in your timezone.
+          {t(
+            'Get a push before every comeback, MV and music show of your groups — in your timezone.',
+          )}
         </p>
       </div>
 
@@ -67,19 +71,22 @@ export function NotificationsOptIn({ onDone }: { onDone: () => void }) {
         <div className="flex flex-col items-center gap-3">
           {status === 'denied' && (
             <p className="text-muted-foreground text-xs">
-              Notifications are blocked in your browser — you can enable them anytime from your
-              browser settings, then from your account page.
+              {t(
+                'Notifications are blocked in your browser — you can enable them anytime from your browser settings, then from your account page.',
+              )}
             </p>
           )}
           {status === 'failed' && (
             <p className="text-muted-foreground text-xs">
-              Could not enable notifications right now — you can retry later from your account page.
+              {t(
+                'Could not enable notifications right now — you can retry later from your account page.',
+              )}
             </p>
           )}
           {status === 'idle' ? (
             <>
               <Button type="button" onClick={enable} disabled={pending}>
-                {pending ? 'Enabling…' : 'Turn on notifications'}
+                {pending ? t('Enabling…') : t('Turn on notifications')}
               </Button>
               <button
                 type="button"
@@ -87,12 +94,12 @@ export function NotificationsOptIn({ onDone }: { onDone: () => void }) {
                 disabled={pending}
                 className="text-muted-foreground hover:text-foreground text-sm underline underline-offset-4"
               >
-                Later
+                {t('Later')}
               </button>
             </>
           ) : (
             <Button type="button" onClick={onDone}>
-              Continue
+              {t('Continue')}
             </Button>
           )}
         </div>
@@ -102,7 +109,7 @@ export function NotificationsOptIn({ onDone }: { onDone: () => void }) {
               Autres environnements non supportés : le hint ne rend rien. */}
           <InstallPrompt />
           <Button type="button" onClick={onDone}>
-            Continue
+            {t('Continue')}
           </Button>
         </div>
       )}

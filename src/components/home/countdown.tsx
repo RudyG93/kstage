@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 function partsMs(targetIso: string) {
   const diff = Math.max(0, new Date(targetIso).getTime() - Date.now())
@@ -30,18 +31,19 @@ export function Countdown({
   targetIso: string
   variant?: 'cells' | 'inline' | 'clock'
 }) {
+  const t = useT()
   const hydrated = useHydrated()
   const [, tick] = useState(0)
 
   useEffect(() => {
-    const id = setInterval(() => tick((t) => t + 1), 1000)
+    const id = setInterval(() => tick((n) => n + 1), 1000)
     return () => clearInterval(id)
   }, [])
 
   const p = partsMs(targetIso)
 
   if (variant === 'clock') {
-    if (!hydrated) return 'D-DAY'
+    if (!hydrated) return t('D-DAY')
     return `${pad(p.days * 24 + p.hours)}:${pad(p.min)}:${pad(p.sec)}`
   }
 
@@ -51,13 +53,15 @@ export function Countdown({
     const hoursTotal = p.days * 24 + p.hours
     return (
       <span className="tabular text-teal text-xs font-semibold">
-        {hydrated ? `in ${pad(hoursTotal)}:${pad(p.min)}:${pad(p.sec)}` : 'soon'}
+        {hydrated
+          ? t('in {time}', { time: `${pad(hoursTotal)}:${pad(p.min)}:${pad(p.sec)}` })
+          : t('soon')}
       </span>
     )
   }
 
   const cells = [
-    { value: p.days, label: 'D' },
+    { value: p.days, label: t('D') },
     { value: p.hours, label: 'H' },
     { value: p.min, label: 'M' },
     { value: p.sec, label: 'S', accent: true },

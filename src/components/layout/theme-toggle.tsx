@@ -4,10 +4,12 @@ import { MoonIcon, SunIcon } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 // Bascule en pilule à knob (maquette KStage Home) : soleil à gauche en Daylight,
 // lune à droite en Midnight, le knob glisse.
 export function ThemeToggle() {
+  const t = useT()
   const { resolvedTheme, setTheme } = useTheme()
   const hydrated = useHydrated()
 
@@ -16,7 +18,7 @@ export function ThemeToggle() {
   return (
     <button
       type="button"
-      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      aria-label={isDark ? t('Switch to light mode') : t('Switch to dark mode')}
       onClick={() => setTheme(isDark ? 'light' : 'dark')}
       className="border-border bg-muted focus-visible:ring-ring/50 relative h-7 w-13 shrink-0 cursor-pointer rounded-full border outline-none focus-visible:ring-3"
     >

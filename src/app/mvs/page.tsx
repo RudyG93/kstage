@@ -21,11 +21,15 @@ import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { displaySongTitle } from '@/lib/events/title'
 import { shortDate } from '@/lib/events/date'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
+import { getT } from '@/lib/i18n/server'
 
-export const metadata: Metadata = {
-  title: 'Drops',
-  description: 'Browse all k-pop music videos tracked on KStage.',
-  alternates: { canonical: '/mvs' },
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getT()
+  return {
+    title: t('Drops'),
+    description: t('Browse all k-pop music videos tracked on KStage.'),
+    alternates: { canonical: '/mvs' },
+  }
 }
 
 // « MV Desk » (R4-H) : hero = dernier drop, Top rated juste dessous, puis la
@@ -39,6 +43,7 @@ export default async function MvsPage({
 }: {
   searchParams: Promise<{ sort?: string; feed?: string }>
 }) {
+  const t = await getT()
   const sp = await searchParams
   const sort = sp.sort === 'top' ? 'top' : 'new'
   const followedIds = await getFollowedGroupIds()
@@ -75,11 +80,13 @@ export default async function MvsPage({
         <LeftRail className="order-2 shrink-0 lg:order-1 lg:w-60" invite />
 
         <div className="order-1 min-w-0 flex-1 space-y-4 lg:order-2">
-          <h1 className="font-heading text-[17px] font-extrabold tracking-[-0.01em]">Drops</h1>
+          <h1 className="font-heading text-[17px] font-extrabold tracking-[-0.01em]">
+            {t('Drops')}
+          </h1>
 
           {hero && heroGroup && (
             <Panel>
-              <PanelHeader label="Latest drop" />
+              <PanelHeader label={t('Latest drop')} />
               <Link
                 href={`/mv/${hero.slug}`}
                 className="focus-visible:ring-primary/40 group relative block overflow-hidden outline-none focus-visible:ring-2"
@@ -112,7 +119,7 @@ export default async function MvsPage({
                     )}
                     <div className="min-w-0 flex-1">
                       <p className="label-data-inline text-muted-foreground text-[11px]">
-                        {heroGroup.name} · {shortDate(hero.start_at, timeZone)}
+                        {heroGroup.name} · {shortDate(hero.start_at, t.locale, timeZone)}
                       </p>
                       <h2 className="font-heading group-hover:text-primary truncate text-lg leading-tight font-extrabold tracking-[-0.02em] transition-colors">
                         {displaySongTitle(hero.title, heroGroup.name)}

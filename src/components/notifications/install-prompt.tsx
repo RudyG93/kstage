@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import { Download, ShareIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { iosNeedsInstall } from '@/lib/notifications/subscribe'
+import { useT } from '#i18n'
 
 /**
  * Invite à installer la PWA.
@@ -35,6 +36,7 @@ export function InstallPrompt({
 }: {
   iosHint?: boolean
 }) {
+  const t = useT()
   const showIosHint = useSyncExternalStore(noop, iosNeedsInstall, () => false)
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
   const [installed, setInstalled] = useState(false)
@@ -64,7 +66,7 @@ export function InstallPrompt({
     return (
       <div className="bg-muted/50 flex items-center justify-between gap-3 rounded-lg border p-3">
         <p className="text-muted-foreground text-xs">
-          Install KStage for a full-screen calendar and instant launch.
+          {t('Install KStage for a full-screen calendar and instant launch.')}
         </p>
         <Button
           type="button"
@@ -76,7 +78,7 @@ export function InstallPrompt({
           }}
         >
           <Download aria-hidden />
-          Install
+          {t('Install')}
         </Button>
       </div>
     )
@@ -88,8 +90,9 @@ export function InstallPrompt({
     <div className="bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-lg border p-3 text-xs">
       <ShareIcon className="mt-0.5 size-4 shrink-0" aria-hidden />
       <span>
-        To get notifications on iPhone, add KStage to your Home Screen: tap the Share button, then
-        &ldquo;Add to Home Screen&rdquo;.
+        {t(
+          'To get notifications on iPhone, add KStage to your Home Screen: tap the Share button, then “Add to Home Screen”.',
+        )}
       </span>
     </div>
   )

@@ -4,12 +4,14 @@ import { FollowButton } from '@/components/follow-button'
 import { LocalTime } from '@/components/local-time'
 import { Countdown } from '@/components/home/countdown'
 import Link from '@/components/ui/link'
-import { eventDDay, eventZone, isTimeTBA, kstTime24h } from '@/lib/events/date'
+import { eventDDay, eventZone, isEventToday, isTimeTBA, kstTime24h } from '@/lib/events/date'
 import { groupHref } from '@/lib/events/href'
 import { displayEventTitle } from '@/lib/events/title'
 import type { UpcomingEvent } from '@/lib/events/queries'
 import { cn } from '@/lib/utils'
 import { Poster, videoPosterImage, type PosterImage } from './poster'
+import { useT } from '#i18n'
+import { INTL_LOCALES } from '@/lib/i18n/config'
 
 /** Le teaser d'abord : c'est l'image de CETTE sortie. */
 function comebackImage(
@@ -46,13 +48,13 @@ export function ComebackPoster({
   /** `undefined` : pas de bouton (la page du groupe a déjà le sien). */
   isFollowing?: boolean
 }) {
+  const t = useT()
   const group = event.groups
-  const dday = eventDDay(event, timeZone)
   const timeUnknown = isTimeTBA(event)
-  const isClock = dday === 'D-DAY' && !timeUnknown
+  const isClock = isEventToday(event, timeZone) && !timeUnknown
   const teaser = event.teaser_url
   // La date nomme le même jour que le D-day : cf. eventZone.
-  const date = new Intl.DateTimeFormat('en-US', {
+  const date = new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
     timeZone: eventZone(event, timeZone),
     weekday: 'long',
     month: 'long',
@@ -85,7 +87,11 @@ export function ComebackPoster({
           'leading-[0.8]',
         )}
       >
-        {isClock ? <Countdown targetIso={event.start_at} variant="clock" /> : dday}
+        {isClock ? (
+          <Countdown targetIso={event.start_at} variant="clock" />
+        ) : (
+          eventDDay(event, timeZone, t)
+        )}
       </p>
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-1">
         <div className="min-w-0 space-y-1">
@@ -99,15 +105,13 @@ export function ComebackPoster({
             {displayEventTitle(event.title, group?.name, null, event.type)}
           </h2>
           <p className="text-muted-foreground text-sm">
-            {date}
-            {timeUnknown ? (
-              ', time to be announced'
-            ) : (
-              <>
-                , <LocalTime iso={event.start_at} withZone={false} fallback="—" /> your time (
-                {kstTime24h(event.start_at)} KST)
-              </>
-            )}
+            {timeUnknown
+              ? t('{date}, time to be announced', { date })
+              : t.rich('{date}, {time} your time ({kst} KST)', {
+                  date,
+                  time: <LocalTime iso={event.start_at} withZone={false} fallback="—" />,
+                  kst: kstTime24h(event.start_at),
+                })}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -119,7 +123,7 @@ export function ComebackPoster({
               className="bg-foreground text-page focus-visible:ring-ring/60 inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold outline-none hover:opacity-90 focus-visible:ring-2"
             >
               <Play className="size-3 fill-current" aria-hidden />
-              Watch teaser
+              {t('Watch teaser')}
             </a>
           )}
           {isFollowing !== undefined && event.group_id && (

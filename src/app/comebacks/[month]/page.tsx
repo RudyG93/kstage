@@ -19,15 +19,18 @@ import {
 import { kstDayKey } from '@/lib/events/date'
 import { groupHref } from '@/lib/events/href'
 import { getEventsForMonth } from '@/lib/events/queries'
+import { useT } from '#i18n'
+import { getT } from '@/lib/i18n/server'
+import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
 
 const loadEntries = cache(async (year: number, month: number) =>
   buildComebackEntries(await getEventsForMonth({ year, month, types: ['release', 'mv'] })),
 )
 
 /** « ENHYPEN, IU and ATEEZ » : les premiers artistes du mois, sans doublon. */
-function leadArtists(entries: readonly ComebackEntry[]): string {
+function leadArtists(entries: readonly ComebackEntry[], locale: Locale): string {
   const names = [...new Set(entries.map((e) => e.group.name))].slice(0, 3)
-  return new Intl.ListFormat('en', { type: 'conjunction' }).format(names)
+  return new Intl.ListFormat(locale, { type: 'conjunction' }).format(names)
 }
 
 export async function generateMetadata({
@@ -35,17 +38,21 @@ export async function generateMetadata({
 }: {
   params: Promise<{ month: string }>
 }): Promise<Metadata> {
+  const t = await getT()
   const { month } = await params
   const target = parseMonthSlug(month, new Date())
   if (!target) return {}
   const entries = await loadEntries(target.year, target.month)
-  const label = monthLabel(target)
+  const label = monthLabel(target, t.locale)
   return {
-    title: `K-pop comebacks in ${label}`,
+    title: t('K-pop comebacks in {month}', { month: label }),
     description:
       entries.length === 0
-        ? `K-pop comebacks announced for ${label}, updated daily.`
-        : `All ${entries.length} k-pop comebacks and new releases in ${label}, with ${leadArtists(entries)}. Dates in Korea time, updated daily.`,
+        ? t('K-pop comebacks announced for {month}, updated daily.', { month: label })
+        : t(
+            'All {n} k-pop comebacks and new releases in {month}, with {artists}. Dates in Korea time, updated daily.',
+            { n: entries.length, month: label, artists: leadArtists(entries, t.locale) },
+          ),
     alternates: { canonical: `/comebacks/${month}` },
     // Un mois encore vide n'a rien à offrir à un moteur de recherche.
     ...(entries.length === 0 ? { robots: { index: false, follow: true } } : {}),
@@ -57,6 +64,7 @@ export default async function ComebackMonthPage({
 }: {
   params: Promise<{ month: string }>
 }) {
+  const t = await getT()
   const now = new Date()
   const target = parseMonthSlug((await params).month, now)
   if (!target) notFound()
@@ -74,12 +82,17 @@ export default async function ComebackMonthPage({
     <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-6">
       <header className="space-y-1">
         <h1 className="font-heading text-2xl font-bold tracking-tight text-balance">
-          K-pop comebacks in {monthLabel(target)}
+          {t('K-pop comebacks in {month}', { month: monthLabel(target, t.locale) })}
         </h1>
         <p className="text-muted-foreground text-sm">
           {entries.length === 0
-            ? 'Nothing announced yet. This page fills up as agencies share dates.'
-            : `${entries.length} release${entries.length === 1 ? '' : 's'} so far, with ${leadArtists(entries)}. Dates and times in Korea (KST), updated daily.`}
+            ? t('Nothing announced yet. This page fills up as agencies share dates.')
+            : t.count(
+                entries.length,
+                '{n} release so far, with {artists}. Dates and times in Korea (KST), updated daily.',
+                '{n} releases so far, with {artists}. Dates and times in Korea (KST), updated daily.',
+                { artists: leadArtists(entries, t.locale) },
+              )}
         </p>
       </header>
 
@@ -87,14 +100,14 @@ export default async function ComebackMonthPage({
 
       {entries.length === 0 && (
         <EmptyState
-          title="No comebacks yet"
-          description="Follow your groups to get a reminder the day before each release."
-          action={{ label: 'Browse groups', href: '/groups' }}
+          title={t('No comebacks yet')}
+          description={t('Follow your groups to get a reminder the day before each release.')}
+          action={{ label: t('Browse groups'), href: '/groups' }}
         />
       )}
-      {split && <h2 className="text-base font-bold">Coming up</h2>}
+      {split && <h2 className="text-base font-bold">{t('Coming up')}</h2>}
       <DayList entries={upcoming} />
-      {split && <h2 className="pt-3 text-base font-bold">Already out</h2>}
+      {split && <h2 className="pt-3 text-base font-bold">{t('Already out')}</h2>}
       <DayList entries={split ? released.toReversed() : released} />
 
       {entries.length > 8 && <MonthPager previous={previous} next={next} />}
@@ -103,21 +116,22 @@ export default async function ComebackMonthPage({
 }
 
 function MonthPager({ previous, next }: { previous: YearMonth | null; next: YearMonth | null }) {
+  const t = useT()
   const linkClass =
     'text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-1 text-sm transition-colors'
   return (
-    <nav aria-label="Other months" className="flex justify-between">
+    <nav aria-label={t('Other months')} className="flex justify-between">
       {previous ? (
         <Link href={`/comebacks/${monthSlug(previous)}` as Route} className={linkClass}>
           <ChevronLeft className="size-4" aria-hidden />
-          {monthLabel(previous)}
+          {monthLabel(previous, t.locale)}
         </Link>
       ) : (
         <span />
       )}
       {next && (
         <Link href={`/comebacks/${monthSlug(next)}` as Route} className={linkClass}>
-          {monthLabel(next)}
+          {monthLabel(next, t.locale)}
           <ChevronRight className="size-4" aria-hidden />
         </Link>
       )}
@@ -126,11 +140,12 @@ function MonthPager({ previous, next }: { previous: YearMonth | null; next: Year
 }
 
 function DayList({ entries }: { entries: readonly ComebackEntry[] }) {
+  const { locale } = useT()
   const byDay = Map.groupBy(entries, (e) => e.day)
   return [...byDay].map(([day, rows]) => (
     <section key={day} className="space-y-1.5">
       <h3 className="text-muted-foreground text-sm font-semibold">
-        {new Intl.DateTimeFormat('en-US', {
+        {new Intl.DateTimeFormat(INTL_LOCALES[locale], {
           weekday: 'long',
           month: 'long',
           day: 'numeric',
@@ -149,6 +164,7 @@ function DayList({ entries }: { entries: readonly ComebackEntry[] }) {
 }
 
 function ComebackRow({ entry }: { entry: ComebackEntry }) {
+  const t = useT()
   const { group, title, time, mvSlug, sourceUrl } = entry
   return (
     <li className="flex items-center gap-3 px-3 py-2.5">
@@ -165,16 +181,16 @@ function ComebackRow({ entry }: { entry: ComebackEntry }) {
       {mvSlug && (
         <Link
           href={`/mv/${mvSlug}` as Route}
-          aria-label={`Watch the ${title} MV`}
+          aria-label={t('Watch the {title} MV', { title })}
           className="bg-secondary hover:bg-hover inline-flex min-h-9 shrink-0 items-center gap-1 rounded-md px-2.5 text-xs font-medium transition-colors"
         >
           <Play className="size-3" aria-hidden />
-          MV
+          {t('MV')}
         </Link>
       )}
       <span className="flex w-[84px] shrink-0 flex-col items-end gap-0.5 text-right">
         <span className="tabular text-muted-foreground text-xs">
-          {time ? `${time} KST` : 'Time TBA'}
+          {time ? `${time} KST` : t('Time TBA')}
         </span>
         <SourceLink url={sourceUrl} />
       </span>

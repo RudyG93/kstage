@@ -4,6 +4,7 @@ import { Star } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { ageFromBirthday, type MemberSummary } from '@/lib/members/queries'
+import { useT } from '#i18n'
 
 /**
  * Carte membre 84px du rail (§7.6.5) : portrait rounded-xl (fallback
@@ -22,6 +23,7 @@ export function MemberCard({
   groupColorHex: string | null
   isBias?: boolean
 }) {
+  const t = useT()
   const initial = member.stage_name.slice(0, 1).toUpperCase()
   const age = ageFromBirthday(member.birthday)
   const color = groupColorHex ?? '#888'
@@ -61,7 +63,7 @@ export function MemberCard({
         {isBias && (
           <span
             className="bg-amber absolute top-1 right-1 flex size-4 items-center justify-center rounded-full"
-            title="Your bias"
+            title={t('Your bias')}
           >
             <Star className="size-2.5 fill-white text-white" aria-hidden />
           </span>
@@ -76,12 +78,12 @@ export function MemberCard({
         {(member.status !== 'active' || member.position || age !== null) && (
           <p className="label-data-inline text-faint truncate text-[11px]">
             {member.status === 'active'
-              ? (member.position ?? `${age} yrs`)
+              ? (member.position ?? t('{n} yrs', { n: age ?? 0 }))
               : member.status === 'former'
-                ? 'Former'
+                ? t('Former')
                 : member.status === 'deceased'
-                  ? 'In memoriam'
-                  : 'Pre-debut'}
+                  ? t('In memoriam')
+                  : t('Pre-debut')}
           </p>
         )}
       </div>

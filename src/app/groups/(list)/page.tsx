@@ -20,8 +20,12 @@ import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { activityStatus, ACTIVITY_RANK } from '@/lib/groups/activity'
 import { pickTrending } from '@/lib/groups/trending'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
+import { getT } from '@/lib/i18n/server'
 
-export const metadata = { title: 'Groups' }
+export async function generateMetadata() {
+  const t = await getT()
+  return { title: t('Groups') }
+}
 
 type SortKey = 'activity' | 'az' | 'za' | 'pop_desc' | 'pop_asc'
 
@@ -37,6 +41,7 @@ export default async function GroupsPage({
 }: {
   searchParams: Promise<{ tab?: string; sort?: string }>
 }) {
+  const t = await getT()
   const sp = await searchParams
   const initialTab: TabKey = sp.tab === 'solo' ? 'solo' : 'groups'
   const activeSort: SortKey = (SORT_KEYS as string[]).includes(sp.sort ?? '')
@@ -93,7 +98,7 @@ export default async function GroupsPage({
   // HTML dont 127 Ko de flight — chaque item partait 3×) : une seule liste par
   // onglet, champs de la tuile uniquement ; « Following » et « In the
   // spotlight » sont dérivés côté client (GroupsTabs) via followedIds/groupId.
-  const toTabData = (items: typeof groupItems | typeof soloItems, countNoun: string) => {
+  const toTabData = (items: typeof groupItems | typeof soloItems) => {
     const sorted = sortItems(items)
     const toGridItem = (item: (typeof sorted)[number]) => {
       const next = nextEvents.get(item.id)
@@ -115,20 +120,28 @@ export default async function GroupsPage({
       }
     }
     // nowMs = undefined → défaut Date.now() DANS la lib (purity lint RSC).
-    const trending = pickTrending(items, nextEvents, recentReleases, popOf, 5, undefined, timeZone)
+    const trending = pickTrending(
+      items,
+      nextEvents,
+      recentReleases,
+      popOf,
+      t,
+      5,
+      undefined,
+      timeZone,
+    )
     return {
       items: sorted.map(toGridItem),
       trending: trending.map(({ item, reason }) => ({
         groupId: item.id,
         reason,
       })),
-      countNoun,
     } satisfies GroupsTabData
   }
 
   const tabs: Record<TabKey, GroupsTabData> = {
-    groups: toTabData(groupItems, 'groups'),
-    solo: toTabData(soloItems, 'soloists'),
+    groups: toTabData(groupItems),
+    solo: toTabData(soloItems),
   }
 
   return (

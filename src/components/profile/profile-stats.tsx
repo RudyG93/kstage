@@ -1,6 +1,7 @@
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { COMMUNITY_OPEN } from '@/lib/features'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 // Bloc stats du profil : panneau sobre, 4 stats. La ligne texte « Ult group …
 // · bias … » a été retirée (2026-07-12, retour Rudy) : les pickers Favorite/
@@ -16,18 +17,23 @@ export function ProfileStats({
   avg: number | null
   likes: number
 }) {
+  const t = useT()
   return (
     <Panel>
-      <PanelHeader label="Stats" />
+      <PanelHeader label={t('Stats')} />
       <div className="grid auto-cols-fr grid-flow-col items-stretch divide-x">
-        <Stat label="Following" value={String(following)} />
+        <Stat label={t('Following')} value={String(following)} />
         {COMMUNITY_OPEN && (
           <>
-            <Stat label="Rated" value={String(rated)} />
-            <Stat label="Avg" value={avg !== null ? avg.toFixed(1) : '—'} accent="text-amber" />
+            <Stat label={t('Rated')} value={String(rated)} />
+            <Stat
+              label={t('Avg')}
+              value={avg !== null ? avg.toFixed(1) : '—'}
+              accent="text-amber"
+            />
           </>
         )}
-        <Stat label="Likes" value={String(likes)} accent="text-rose" />
+        <Stat label={t('Likes')} value={String(likes)} accent="text-rose" />
       </div>
     </Panel>
   )

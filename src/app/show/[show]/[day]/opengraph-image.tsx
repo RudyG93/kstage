@@ -41,7 +41,7 @@ export default async function OpengraphImage({
       .maybeSingle()
     if (episode) {
       if (episode.episode_number) title = `${descriptor.displayName} #${episode.episode_number}`
-      dateLine = formatKst(episode.start_at, {
+      dateLine = formatKst(episode.start_at, 'en', {
         weekday: 'short',
         month: 'short',
         day: 'numeric',

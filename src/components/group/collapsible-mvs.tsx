@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { MvsGrid, type RatingMap } from './mvs-grid'
 import type { MvEvent } from '@/lib/events/queries'
+import { useT } from '#i18n'
 
 const INITIAL = 15
 
@@ -17,6 +18,7 @@ export function CollapsibleMvs({
   ratings?: RatingMap
   timeZone: string
 }) {
+  const t = useT()
   const [expanded, setExpanded] = useState(false)
   const shown = expanded ? mvs : mvs.slice(0, INITIAL)
 
@@ -25,7 +27,7 @@ export function CollapsibleMvs({
       <MvsGrid mvs={shown} ratings={ratings} timeZone={timeZone} />
       {mvs.length > INITIAL && !expanded && (
         <Button variant="outline" size="sm" onClick={() => setExpanded(true)}>
-          Show all {mvs.length}
+          {t('Show all {n}', { n: mvs.length })}
         </Button>
       )}
     </div>

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { EyeIcon, EyeOffIcon } from 'lucide-react'
 import { inputClass } from '@/components/ui/form'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 /**
  * Champ mot de passe avec un œil pour le relire. C'est lui qui évite les fautes
@@ -22,6 +23,7 @@ export function PasswordInput({
   required?: boolean
   minLength?: number
 }) {
+  const t = useT()
   const [visible, setVisible] = useState(false)
   return (
     <div className="relative">
@@ -37,7 +39,7 @@ export function PasswordInput({
       <button
         type="button"
         onClick={() => setVisible((v) => !v)}
-        aria-label={visible ? 'Hide password' : 'Show password'}
+        aria-label={visible ? t('Hide password') : t('Show password')}
         aria-pressed={visible}
         className="text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 absolute inset-y-0 right-0 flex w-9 items-center justify-center rounded-r-lg outline-none focus-visible:ring-3"
       >

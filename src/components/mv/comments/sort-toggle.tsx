@@ -2,6 +2,7 @@
 
 import { cn } from '@/lib/utils'
 import type { SortMode } from '@/lib/comments/tree'
+import { useT } from '#i18n'
 
 // Tri CONTRÔLÉ (R5) : plus de navigation ?sort= — le changement d'URL
 // re-rendait toute la page (« ça ralentit », retour Rudy). Le parent
@@ -13,10 +14,11 @@ export function SortToggle({
   sort: SortMode
   onChange: (s: SortMode) => void
 }) {
+  const t = useT()
   return (
     <div
       role="radiogroup"
-      aria-label="Sort comments"
+      aria-label={t('Sort comments')}
       className="bg-secondary inline-flex gap-0.5 rounded-md border p-0.5"
     >
       {(['top', 'new'] as const).map((s) => (
@@ -33,7 +35,7 @@ export function SortToggle({
               : 'text-muted-foreground hover:text-foreground',
           )}
         >
-          {s === 'top' ? 'Top' : 'New'}
+          {s === 'top' ? t('Top') : t('Newest')}
         </button>
       ))}
     </div>

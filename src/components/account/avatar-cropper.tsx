@@ -13,6 +13,7 @@ import { type Area, type CropperProps } from 'react-easy-crop'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { downscaleToObjectURL, getCroppedBlob } from '@/lib/profiles/crop-image'
+import { useT } from '#i18n'
 
 // Chargé à la demande (lib lourde) : hors du bundle de la page account, importée
 // seulement quand on ouvre le cropper. ssr:false — pas de rendu serveur du canvas.
@@ -32,6 +33,7 @@ export function AvatarCropper({
   children?: ReactNode
   triggerClassName?: string
 }) {
+  const t = useT()
   const fileRef = useRef<HTMLInputElement>(null)
   const [open, setOpen] = useState(false)
   const [src, setSrc] = useState<string | null>(null)
@@ -73,7 +75,7 @@ export function AvatarCropper({
       onCropped(blob) // l'upload + l'aperçu sont gérés par le parent (optimiste)
       close()
     } catch {
-      setError('Something went wrong while processing the image.')
+      setError(t('Something went wrong while processing the image.'))
     } finally {
       setProcessing(false)
     }
@@ -87,14 +89,14 @@ export function AvatarCropper({
         </button>
       ) : (
         <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()}>
-          Change avatar
+          {t('Change avatar')}
         </Button>
       )}
       <input
         ref={fileRef}
         type="file"
         accept="image/png,image/jpeg,image/webp"
-        aria-label="Upload avatar"
+        aria-label={t('Upload avatar')}
         className="hidden"
         onChange={(e) => void pickFile(e)}
       />
@@ -106,7 +108,7 @@ export function AvatarCropper({
         }}
       >
         <DialogContent>
-          <DialogTitle>Crop your avatar</DialogTitle>
+          <DialogTitle>{t('Crop your avatar')}</DialogTitle>
           <div className="bg-muted relative mt-4 h-64 w-full overflow-hidden rounded-xl">
             {src ? (
               <Cropper
@@ -122,12 +124,12 @@ export function AvatarCropper({
               />
             ) : (
               <div className="text-muted-foreground flex h-full items-center justify-center text-sm">
-                Loading…
+                {t('Loading…')}
               </div>
             )}
           </div>
           <div className="mt-4 flex items-center gap-3">
-            <span className="text-muted-foreground text-xs">Zoom</span>
+            <span className="text-muted-foreground text-xs">{t('Zoom')}</span>
             <input
               type="range"
               min={1}
@@ -135,7 +137,7 @@ export function AvatarCropper({
               step={0.01}
               value={zoom}
               onChange={(e) => setZoom(Number(e.target.value))}
-              aria-label="Zoom"
+              aria-label={t('Zoom')}
               className="accent-primary flex-1"
             />
           </div>
@@ -146,10 +148,10 @@ export function AvatarCropper({
           )}
           <div className="mt-5 flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={close} disabled={processing}>
-              Cancel
+              {t('Cancel')}
             </Button>
             <Button type="button" onClick={() => void apply()} disabled={processing || !areaPixels}>
-              {processing ? 'Processing…' : 'Apply'}
+              {processing ? t('Processing…') : t('Apply')}
             </Button>
           </div>
         </DialogContent>

@@ -22,6 +22,7 @@ import { kstDayKey, isFutureDate } from '@/lib/events/date'
 import { currentMonthPath } from '@/lib/events/comeback-months'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { TrackView } from '@/components/analytics/track-view'
+import { getT } from '@/lib/i18n/server'
 
 function parseMonth(raw?: string): { year: number; month: number } {
   if (raw && /^\d{4}-\d{2}$/.test(raw)) {
@@ -32,10 +33,13 @@ function parseMonth(raw?: string): { year: number; month: number } {
   return { year: y, month: m }
 }
 
-export const metadata = {
-  title: 'Calendar',
-  description: 'Every k-pop comeback, MV drop, music show and birthday — day by day, in KST.',
-  alternates: { canonical: '/calendar' },
+export async function generateMetadata() {
+  const t = await getT()
+  return {
+    title: t('Calendar'),
+    description: t('Every k-pop comeback, MV drop, music show and birthday — day by day, in KST.'),
+    alternates: { canonical: '/calendar' },
+  }
 }
 
 // Filtrage 100 % CLIENT (2026-07-12, retour Rudy « chaque coche = navigation
@@ -58,6 +62,7 @@ export default async function CalendarPage({
 }: {
   searchParams: Promise<{ month?: string; day?: string; group?: string; src?: string }>
 }) {
+  const t = await getT()
   const sp = await searchParams
   const { year, month } = parseMonth(sp.month)
 
@@ -112,20 +117,20 @@ export default async function CalendarPage({
               <GroupFilter />
             </MobileGroupFilter>
             <FilterChips />
-            <nav aria-label="More dates" className="flex flex-wrap gap-2">
+            <nav aria-label={t('More dates')} className="flex flex-wrap gap-2">
               <Link
                 href={currentMonthPath()}
                 className="bg-secondary hover:bg-hover inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-xs font-medium transition-colors"
               >
                 <Disc3 className="text-teal size-4" aria-hidden />
-                Comebacks by month
+                {t('Comebacks by month')}
               </Link>
               <Link
                 href="/concerts"
                 className="bg-secondary hover:bg-hover inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-xs font-medium transition-colors"
               >
                 <Ticket className="text-rose size-4" aria-hidden />
-                Concerts by country
+                {t('Concerts by country')}
               </Link>
             </nav>
             <CalendarEvents timeZone={timeZone} />

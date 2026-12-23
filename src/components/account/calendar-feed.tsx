@@ -5,6 +5,7 @@ import { CalendarPlus, Copy, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { enableCalendarFeed, regenerateCalendarFeedToken } from '@/lib/ical/actions'
+import { useT } from '#i18n'
 
 /**
  * Feed iCal perso (R3) : abonnement Google/Apple Calendar par URL token.
@@ -21,6 +22,7 @@ export function CalendarFeed({
       sur /account. */
   compact?: boolean
 }) {
+  const t = useT()
   const [pending, startTransition] = useTransition()
 
   function enable() {
@@ -28,7 +30,7 @@ export function CalendarFeed({
       try {
         await enableCalendarFeed()
       } catch {
-        toast.error('Could not enable the calendar feed. Please try again.')
+        toast.error(t('Could not enable the calendar feed. Please try again.'))
       }
     })
   }
@@ -38,16 +40,18 @@ export function CalendarFeed({
     // la sync s'arrête sans erreur visible côté Google/Apple) → confirmation.
     if (
       !window.confirm(
-        'Reset the feed URL? Calendars subscribed to the old URL will stop syncing until you re-subscribe with the new one.',
+        t(
+          'Reset the feed URL? Calendars subscribed to the old URL will stop syncing until you re-subscribe with the new one.',
+        ),
       )
     )
       return
     startTransition(async () => {
       try {
         await regenerateCalendarFeedToken()
-        toast.success('New URL generated — the old one no longer works.')
+        toast.success(t('New URL generated — the old one no longer works.'))
       } catch {
-        toast.error('Could not reset the URL. Please try again.')
+        toast.error(t('Could not reset the URL. Please try again.'))
       }
     })
   }
@@ -56,9 +60,9 @@ export function CalendarFeed({
     if (!feedUrl) return
     try {
       await navigator.clipboard.writeText(feedUrl)
-      toast.success('Feed URL copied')
+      toast.success(t('Feed URL copied'))
     } catch {
-      toast.error('Could not copy — select the URL manually.')
+      toast.error(t('Could not copy — select the URL manually.'))
     }
   }
 
@@ -67,10 +71,10 @@ export function CalendarFeed({
       <div className="flex items-center justify-between gap-4">
         <div className="space-y-0.5">
           <p className="text-sm font-medium">
-            {compact ? 'Subscribe your groups' : 'Calendar feed'}
+            {compact ? t('Subscribe your groups') : t('Calendar feed')}
           </p>
           <p className="text-muted-foreground text-sm">
-            Subscribe from Google or Apple Calendar — your groups&apos; events, always in sync.
+            {t('Subscribe from Google or Apple Calendar — your groups’ events, always in sync.')}
           </p>
         </div>
         {!feedUrl && (
@@ -81,10 +85,10 @@ export function CalendarFeed({
             disabled={pending}
             // Nom accessible distinct : PushToggle a déjà un bouton « Enable »
             // dans la même section.
-            aria-label="Enable calendar feed"
+            aria-label={t('Enable calendar feed')}
           >
             <CalendarPlus aria-hidden />
-            {pending ? 'Enabling…' : 'Enable'}
+            {pending ? t('Enabling…') : t('Enable')}
           </Button>
         )}
       </div>
@@ -96,7 +100,7 @@ export function CalendarFeed({
               readOnly
               value={feedUrl}
               onFocus={(e) => e.currentTarget.select()}
-              aria-label="Calendar feed URL"
+              aria-label={t('Calendar feed URL')}
               className="bg-secondary text-muted-foreground focus-visible:ring-ring/50 w-full truncate rounded-md border px-2.5 py-1.5 text-xs outline-none focus-visible:ring-2"
             />
             <Button
@@ -104,7 +108,7 @@ export function CalendarFeed({
               size="sm"
               variant="secondary"
               onClick={copy}
-              aria-label="Copy feed URL"
+              aria-label={t('Copy feed URL')}
             >
               <Copy aria-hidden />
             </Button>
@@ -118,7 +122,7 @@ export function CalendarFeed({
               href={feedUrl.replace(/^https?:/, 'webcal:')}
               className="border-border hover:bg-hover focus-visible:ring-ring/50 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
             >
-              Add to Apple Calendar
+              {t('Add to Apple Calendar')}
             </a>
             <a
               href={`https://calendar.google.com/calendar/r?cid=${encodeURIComponent(feedUrl)}`}
@@ -126,13 +130,14 @@ export function CalendarFeed({
               rel="noopener noreferrer"
               className="border-border hover:bg-hover focus-visible:ring-ring/50 rounded-md border px-2.5 py-1.5 text-xs font-medium transition-colors outline-none focus-visible:ring-2"
             >
-              Add to Google Calendar
+              {t('Add to Google Calendar')}
             </a>
           </div>
           {!compact && (
             <p className="text-muted-foreground text-xs">
-              Or paste the URL manually — Google Calendar: Settings → Add calendar → From URL. Apple
-              Calendar: File → New Calendar Subscription.
+              {t(
+                'Or paste the URL manually — Google Calendar: Settings → Add calendar → From URL. Apple Calendar: File → New Calendar Subscription.',
+              )}
             </p>
           )}
           {!compact && (
@@ -143,7 +148,7 @@ export function CalendarFeed({
               className="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-xs underline underline-offset-4"
             >
               <RefreshCw className="size-3" aria-hidden />
-              Reset URL (if it leaked)
+              {t('Reset URL (if it leaked)')}
             </button>
           )}
         </div>

@@ -3,6 +3,7 @@
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 function Dialog(props: DialogPrimitive.Root.Props) {
   return <DialogPrimitive.Root {...props} />
@@ -17,6 +18,7 @@ function DialogClose(props: DialogPrimitive.Close.Props) {
 }
 
 function DialogContent({ className, children, ...props }: DialogPrimitive.Popup.Props) {
+  const t = useT()
   return (
     <DialogPrimitive.Portal>
       {/* Voile opaque SANS backdrop-blur : le blur plein écran se composait
@@ -40,7 +42,7 @@ function DialogContent({ className, children, ...props }: DialogPrimitive.Popup.
         {/* Fermeture visible : Escape n'existe pas au tactile et le backdrop
             peut être entièrement recouvert quand le contenu est long. */}
         <DialogPrimitive.Close
-          aria-label="Close"
+          aria-label={t('Close')}
           className="text-muted-foreground hover:text-foreground focus-visible:ring-ring absolute top-4 right-4 rounded-md p-1 transition-colors focus-visible:ring-2 focus-visible:outline-none"
         >
           <X className="size-4" aria-hidden />

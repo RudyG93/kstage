@@ -7,6 +7,7 @@ import { episodeHref } from '@/lib/events/href'
 import { dayMonthYear, isOlderThanDays } from '@/lib/events/date'
 import { SHOW_ICON_BY_TITLE } from '@/lib/scrapers/music-shows/types'
 import type { GroupStage } from '@/lib/events/queries'
+import { useT } from '#i18n'
 
 /** Les diffuseurs postent une scène dans la semaine, ou jamais. */
 const VIDEO_WAIT_DAYS = 7
@@ -36,6 +37,7 @@ const VIDEO_WAIT_DAYS = 7
 // d'episode (formatKst). Le libelle et sa destination se contredisaient d'un
 // jour pour tout viewer a l'ouest de Seoul.
 export function StageCard({ stage }: { stage: GroupStage }) {
+  const t = useT()
   const videoId = extractYouTubeId(stage.stage_url)
   // `image_url` porte la miniature `default.jpg` (120 px) renvoyée par l'API :
   // on remonte en hqdefault quand l'id est lisible.
@@ -76,12 +78,12 @@ export function StageCard({ stage }: { stage: GroupStage }) {
             className="pointer-events-none absolute top-1 right-1 size-3 text-white/80 drop-shadow"
             aria-hidden
           />
-          <span className="sr-only">opens an external site</span>
+          <span className="sr-only">{t('opens an external site')}</span>
         </>
       ) : (
         // Sans vidéo : dire l'attente plutôt que promettre une lecture.
         <span className="label-data-inline text-muted-foreground pointer-events-none absolute inset-0 m-auto flex items-center justify-center text-[11px]">
-          {isOlderThanDays(stage.start_at, VIDEO_WAIT_DAYS) ? 'No video' : 'Video soon'}
+          {isOlderThanDays(stage.start_at, VIDEO_WAIT_DAYS) ? t('No video') : t('Video soon')}
         </span>
       )}
     </div>
@@ -103,7 +105,7 @@ export function StageCard({ stage }: { stage: GroupStage }) {
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[12px] leading-snug font-semibold">{title}</span>
         <span className="label-data-inline text-muted-foreground mt-0.5 block text-[11px]">
-          {dayMonthYear(stage.start_at, 'Asia/Seoul')}
+          {dayMonthYear(stage.start_at, t.locale)}
         </span>
       </span>
     </>
@@ -117,7 +119,7 @@ export function StageCard({ stage }: { stage: GroupStage }) {
           target="_blank"
           rel="noopener noreferrer"
           draggable={false}
-          aria-label={`${title} — watch the stage`}
+          aria-label={t('{title} — watch the stage', { title })}
           className="focus-visible:ring-primary/40 block rounded-[7px] focus-visible:ring-2 focus-visible:outline-none"
         >
           {visual}
@@ -126,7 +128,7 @@ export function StageCard({ stage }: { stage: GroupStage }) {
         <Link
           href={episode as Route}
           draggable={false}
-          aria-label={`${title} — episode page`}
+          aria-label={t('{title} — episode page', { title })}
           className="focus-visible:ring-primary/40 block rounded-[7px] focus-visible:ring-2 focus-visible:outline-none"
         >
           {visual}

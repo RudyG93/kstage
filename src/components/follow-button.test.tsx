@@ -48,11 +48,17 @@ describe('FollowButton', () => {
   })
 
   it('affiche la limite sans compte', async () => {
-    toggleFollowMock.mockResolvedValueOnce({ error: 'Too many groups.' })
+    toggleFollowMock.mockResolvedValueOnce({
+      error: 'You can follow 60 groups without an account. Sign up to add more.',
+    })
     const user = userEvent.setup()
     render(<FollowButton groupId="g1" initialFollowing={false} pill />)
     await user.click(screen.getByRole('button', { name: 'Follow' }))
-    await waitFor(() => expect(toastErrorMock).toHaveBeenCalledWith('Too many groups.'))
+    await waitFor(() =>
+      expect(toastErrorMock).toHaveBeenCalledWith(
+        'You can follow 60 groups without an account. Sign up to add more.',
+      ),
+    )
   })
 
   it.each([
@@ -134,7 +140,7 @@ describe('FollowButton', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Follow' })).not.toBeDisabled()
-      expect(toastErrorMock).toHaveBeenCalledWith("Couldn't update follow — please try again.")
+      expect(toastErrorMock).toHaveBeenCalledWith('Couldn’t update follow — please try again.')
     })
   })
 })

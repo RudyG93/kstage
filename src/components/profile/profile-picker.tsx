@@ -6,6 +6,8 @@ import { Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar } from '@/components/avatar'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { useT } from '#i18n'
+import type { PlainMessage } from '@/lib/i18n/translate'
 
 export type PickerItem = { id: string; name: string; avatar: string | null; subtitle?: string }
 type Current = { name: string; avatar: string | null } | null
@@ -26,8 +28,9 @@ export function ProfilePicker({
   label: string
   current: Current
   items: PickerItem[]
-  onSelect: (id: string | null) => Promise<{ error: string } | { ok: true }>
+  onSelect: (id: string | null) => Promise<{ error: PlainMessage } | { ok: true }>
 }) {
+  const t = useT()
   const router = useRouter()
   const [value, setValue] = useState<Current>(current)
   const [open, setOpen] = useState(false)
@@ -79,7 +82,7 @@ export function ProfilePicker({
       const res = await onSelect(item?.id ?? null)
       if ('error' in res) {
         setValue(previous)
-        toast.error(res.error)
+        toast.error(t(res.error))
         return
       }
       router.refresh()
@@ -108,7 +111,9 @@ export function ProfilePicker({
             </span>
             <div className="min-w-0">
               <p className="text-muted-foreground text-[11px] tracking-wide uppercase">{label}</p>
-              <p className="text-muted-foreground truncate text-sm">Set {label.toLowerCase()}</p>
+              <p className="text-muted-foreground truncate text-sm">
+                {t('Set {what}', { what: label.toLowerCase() })}
+              </p>
             </div>
           </>
         )}
@@ -116,12 +121,12 @@ export function ProfilePicker({
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>
-          <DialogTitle>Choose your {label.toLowerCase()}</DialogTitle>
+          <DialogTitle>{t('Choose your {what}', { what: label.toLowerCase() })}</DialogTitle>
           <input
             type="text"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Search…"
+            placeholder={t('Search…')}
             className="border-input bg-background focus-visible:ring-ring/50 mt-3 h-9 w-full rounded-lg border px-3 text-sm outline-none focus-visible:ring-2"
           />
           {value && (
@@ -131,12 +136,12 @@ export function ProfilePicker({
               className="text-muted-foreground hover:text-destructive mt-2 inline-flex items-center gap-1 text-xs"
             >
               <X className="size-3.5" aria-hidden />
-              Clear {label.toLowerCase()}
+              {t('Clear {what}', { what: label.toLowerCase() })}
             </button>
           )}
           <ul className="mt-2 max-h-72 overflow-y-auto">
             {filtered.length === 0 ? (
-              <li className="text-muted-foreground px-2 py-3 text-sm">No match.</li>
+              <li className="text-muted-foreground px-2 py-3 text-sm">{t('No match.')}</li>
             ) : (
               <>
                 {visible.map((item) => (

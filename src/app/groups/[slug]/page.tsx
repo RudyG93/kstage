@@ -42,17 +42,23 @@ import { DebutClassBlock, SpotlightBlock } from '@/components/rails/discovery-bl
 import { getViewer } from '@/lib/supabase/viewer'
 import { SITE_URL } from '@/lib/site'
 import { compactNumber } from '@/lib/utils'
+import { getT } from '@/lib/i18n/server'
+import { ordinal } from '@/lib/i18n/ordinal'
 
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
+  const t = await getT()
   const { slug } = await params
   const group = await getGroupBySlug(slug)
   if (!group) return {}
-  const title = `${group.name} — comebacks & schedule`
-  const description = `Upcoming events, comebacks, MVs and member birthdays for ${group.name} on KStage.`
+  const title = t('{name} — comebacks & schedule', { name: group.name })
+  const description = t(
+    'Upcoming events, comebacks, MVs and member birthdays for {name} on KStage.',
+    { name: group.name },
+  )
   return {
     title,
     description,
@@ -105,12 +111,13 @@ const getGroupPageData = cache(async (slug: string, groupId: string) => {
 
 /** Chip « Comeback D-x » du hero — dépend des events, streamé dans le slot. */
 async function ComebackTag({ group }: { group: Group }) {
+  const t = await getT()
   const { events, timeZone } = await getGroupPageData(group.slug, group.id)
   const nextComeback = events.find((e) => e.type === 'mv' || e.type === 'release')
   if (!nextComeback) return null
   return (
     <span className="label-data-inline bg-page/75 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px]">
-      Comeback {formatDDay(nextComeback.start_at, timeZone)}
+      {t('Comeback {dday}', { dday: formatDDay(nextComeback.start_at, timeZone, t) })}
     </span>
   )
 }
@@ -118,9 +125,13 @@ async function ComebackTag({ group }: { group: Group }) {
 /** Méta du hero : la partie statique s'affiche direct, le compte de membres
  * la complète au stream (fallback = agency · debut seuls). */
 async function HeroMeta({ group, staticMeta }: { group: Group; staticMeta: string | null }) {
+  const t = await getT()
   const { members } = await getGroupPageData(group.slug, group.id)
   const activeCount = members.filter((m) => m.status === 'active').length
-  const parts = [staticMeta, activeCount > 0 ? `${activeCount} members` : null].filter(Boolean)
+  const parts = [
+    staticMeta,
+    activeCount > 0 ? t.count(activeCount, '{n} member', '{n} members') : null,
+  ].filter(Boolean)
   return <>{parts.join(' · ') || null}</>
 }
 
@@ -146,13 +157,6 @@ function episodeHrefOf(win: { show_title: string; kst_day: string }): string {
 }
 
 /** 1st, 2nd, 3rd, 4th… — 11/12/13 font exception. */
-function ordinalWin(n: number): string {
-  const m100 = n % 100
-  if (m100 >= 11 && m100 <= 13) return `${n}th`
-  const m10 = n % 10
-  return `${n}${m10 === 1 ? 'st' : m10 === 2 ? 'nd' : m10 === 3 ? 'rd' : 'th'}`
-}
-
 /** En dessous, une moyenne n'est pas une information : c'est l'avis d'une
     personne présenté comme un score (2 notes en base au 2026-08-22). */
 const MIN_VOTES_FOR_AVG = 3
@@ -161,6 +165,7 @@ const MIN_FOLLOWERS_SHOWN = 50
 
 /** Corps (stats, membres, events, MVs) — streamé après le hero (Lot G). */
 async function GroupBody({ group }: { group: Group }) {
+  const t = await getT()
   const [pageData, { profile: viewerProfile }, lastDrop, latestWin] = await Promise.all([
     getGroupPageData(group.slug, group.id),
     getViewer(),
@@ -210,24 +215,25 @@ async function GroupBody({ group }: { group: Group }) {
   // sur la carte, pour le même clip.
   const stats: StatCell[] = []
   // Sans comeback annoncé, l'affiche dit déjà quand le dernier clip est sorti.
-  if (lastDrop && comeback) stats.push({ value: monthYear(lastDrop, timeZone), label: 'Last drop' })
-  if (avgScore !== null) stats.push({ value: avgScore.toFixed(1), label: 'Avg score' })
+  if (lastDrop && comeback)
+    stats.push({ value: monthYear(lastDrop, t.locale, timeZone), label: t('Last drop') })
+  if (avgScore !== null) stats.push({ value: avgScore.toFixed(1), label: t('Avg score') })
   if (followers >= MIN_FOLLOWERS_SHOWN)
-    stats.push({ value: compactNumber(followers), label: 'Followers' })
+    stats.push({ value: compactNumber(followers), label: t('Followers') })
 
   return (
     <div className="space-y-3 px-3 md:px-0">
       {comeback ? (
         <ComebackPoster
           event={comeback}
-          label="Next comeback"
+          label={t('Next comeback')}
           latestMvUrl={mvs[0]?.source_url}
           timeZone={timeZone}
           size="feature"
         />
       ) : (
         featuredMv && (
-          <ClipPoster mv={featuredMv} label="Latest clip" timeZone={timeZone} size="feature" />
+          <ClipPoster mv={featuredMv} label={t('Latest clip')} timeZone={timeZone} size="feature" />
         )
       )}
 
@@ -244,14 +250,17 @@ async function GroupBody({ group }: { group: Group }) {
           <Trophy className="text-amber size-4 shrink-0" strokeWidth={2} aria-hidden />
           <span className="min-w-0 flex-1 truncate text-xs">
             <span className="font-semibold">
-              {ordinalWin(latestWin.winner_nth)} win on {latestWin.show_title}
+              {t('{nth} win on {show}', {
+                nth: ordinal(latestWin.winner_nth, t.locale),
+                show: latestWin.show_title,
+              })}
             </span>
             {latestWin.winner_song && (
               <span className="text-muted-foreground"> · {latestWin.winner_song}</span>
             )}
           </span>
           <span className="tabular text-muted-foreground shrink-0 text-[11px]">
-            {monthYear(`${latestWin.kst_day}T00:00:00Z`, 'UTC')}
+            {monthYear(`${latestWin.kst_day}T00:00:00Z`, t.locale, 'UTC')}
           </span>
         </Link>
       )}
@@ -261,7 +270,7 @@ async function GroupBody({ group }: { group: Group }) {
           actuels, pas relégués en fond de page. */}
       {activeMembers.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-data">Members ({activeMembers.length})</h2>
+          <h2 className="label-data">{t('Members ({n})', { n: activeMembers.length })}</h2>
           <MembersGrid
             members={activeMembers}
             groupColorHex={group.color_hex}
@@ -272,14 +281,14 @@ async function GroupBody({ group }: { group: Group }) {
 
       {memorialMembers.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-data">In memoriam</h2>
+          <h2 className="label-data">{t('In memoriam')}</h2>
           <MembersGrid members={memorialMembers} groupColorHex={group.color_hex} />
         </section>
       )}
 
       {inactiveMembers.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-data">Former & pre-debut</h2>
+          <h2 className="label-data">{t('Former & pre-debut')}</h2>
           <MembersGrid members={inactiveMembers} groupColorHex={group.color_hex} />
         </section>
       )}
@@ -290,15 +299,17 @@ async function GroupBody({ group }: { group: Group }) {
             par le widget Feedback du footer (catégorie Data). Lien
             Calendar au niveau du header (R5) — plus de ligne footer. */}
         <PanelHeader
-          label="Upcoming"
-          action={{ label: 'Calendar', href: `/calendar?group=${slug}` }}
+          label={t('Upcoming')}
+          action={{ label: t('Calendar'), href: `/calendar?group=${slug}` }}
         />
         {otherEvents.length === 0 ? (
           <div className="p-3">
             <EmptyState
-              title="No upcoming events"
-              description="Nothing scheduled yet. Browse this group's MVs below, or check the calendar."
-              action={{ label: 'Open calendar', href: `/calendar?group=${slug}` }}
+              title={t('No upcoming events')}
+              description={t(
+                'Nothing scheduled yet. Browse this group’s MVs below, or check the calendar.',
+              )}
+              action={{ label: t('Open calendar'), href: `/calendar?group=${slug}` }}
             />
           </div>
         ) : (
@@ -317,7 +328,7 @@ async function GroupBody({ group }: { group: Group }) {
       {gridMvs.length > 0 && (
         <section className="space-y-2">
           <h2 className="label-data">
-            {featuredMv ? `More MVs (${mvTotal - 1})` : `MVs (${mvTotal})`}
+            {featuredMv ? t('More MVs ({n})', { n: mvTotal - 1 }) : t('MVs ({n})', { n: mvTotal })}
           </h2>
           <div className="grid grid-cols-2 gap-[9px] sm:grid-cols-3 md:grid-cols-4">
             {gridMvs.map((mv) => (
@@ -328,7 +339,7 @@ async function GroupBody({ group }: { group: Group }) {
               que de laisser croire que la page montre tout. */}
           {mvTotal > mvs.length && (
             <p className="text-muted-foreground text-[11px]">
-              Showing the {mvs.length} most recent.
+              {t('Showing the {n} most recent.', { n: mvs.length })}
             </p>
           )}
         </section>
@@ -340,7 +351,7 @@ async function GroupBody({ group }: { group: Group }) {
           avait 24 passages, tous avec vidéo, et une page qui semblait vide. */}
       {stages.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-data">Stages ({stageTotal})</h2>
+          <h2 className="label-data">{t('Stages ({n})', { n: stageTotal })}</h2>
           <div className="grid grid-cols-2 gap-[9px] sm:grid-cols-3 md:grid-cols-4">
             {stages.map((stage) => (
               <StageCard key={stage.id} stage={stage} />
@@ -348,7 +359,7 @@ async function GroupBody({ group }: { group: Group }) {
           </div>
           {stageTotal > stages.length && (
             <p className="text-muted-foreground text-[11px]">
-              Showing the {stages.length} most recent.
+              {t('Showing the {n} most recent.', { n: stages.length })}
             </p>
           )}
         </section>
@@ -359,7 +370,7 @@ async function GroupBody({ group }: { group: Group }) {
           href={`/calendar?group=${slug}`}
           className="text-muted-foreground hover:text-foreground inline-block text-xs underline underline-offset-4"
         >
-          See all on calendar
+          {t('See all on calendar')}
         </Link>
       )}
     </div>
@@ -367,6 +378,7 @@ async function GroupBody({ group }: { group: Group }) {
 }
 
 export default async function GroupPage({ params }: { params: Promise<{ slug: string }> }) {
+  const t = await getT()
   const { slug } = await params
   // Lot G — invariant soft-404 : le SEUL await bloquant est ce check
   // d'existence (mémoïsé, partagé avec generateMetadata) + le redirect solo.
@@ -386,7 +398,9 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
   const links = group.links as Record<string, string> | null
   const debutYear = group.debut_date ? new Date(group.debut_date).getUTCFullYear() : null
   const staticMeta =
-    [group.agency, debutYear ? `debut ${debutYear}` : null].filter(Boolean).join(' · ') || null
+    [group.agency, debutYear ? t('debut {year}', { year: debutYear }) : null]
+      .filter(Boolean)
+      .join(' · ') || null
 
   return (
     <PageRails
@@ -401,8 +415,8 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
     >
       <Breadcrumbs
         trail={[
-          { name: 'Home', path: '/' },
-          { name: 'Groups', path: '/groups' },
+          { name: t('Home'), path: '/' },
+          { name: t('Groups'), path: '/groups' },
           { name: group.name, path: `/groups/${group.slug}` },
         ]}
       />
@@ -429,16 +443,16 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
           tags={
             <>
               <span className="label-data-inline bg-page/75 rounded-[4px] px-1.5 py-0.5 text-[11px]">
-                Group
+                {t('Group')}
               </span>
               {isFutureDate(group.debut_date) && (
                 <span className="label-data-inline bg-page/75 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px]">
-                  Pre-debut
+                  {t('Pre-debut')}
                 </span>
               )}
               {group.disbanded_on && (
                 <span className="label-data-inline bg-page/75 text-muted-foreground rounded-[4px] px-1.5 py-0.5 text-[11px]">
-                  Disbanded {new Date(group.disbanded_on).getUTCFullYear()}
+                  {t('Disbanded {year}', { year: new Date(group.disbanded_on).getUTCFullYear() })}
                 </span>
               )}
               <Suspense fallback={null}>

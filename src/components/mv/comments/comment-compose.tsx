@@ -4,6 +4,7 @@ import { useActionState, useEffect, useId, useRef, useState } from 'react'
 import { postComment, type CommentState } from '@/lib/comments/actions'
 import { BODY_MAX } from '@/lib/comments/validation'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 interface Props {
   /** Cible MV (event). Exactement une des deux cibles avec episodeId. */
@@ -35,8 +36,9 @@ export function CommentCompose({
   parentId,
   focusOnMount,
   onCancel,
-  placeholder = 'Share your thoughts…',
+  placeholder,
 }: Props) {
+  const t = useT()
   const [state, formAction, pending] = useActionState<CommentState, FormData>(postComment, null)
   const formRef = useRef<HTMLFormElement>(null)
   const taRef = useRef<HTMLTextAreaElement>(null)
@@ -78,7 +80,7 @@ export function CommentCompose({
       {/* Le placeholder ne fait pas un nom accessible : il disparaît à la
           première frappe, et le champ redevient anonyme au lecteur d'écran. */}
       <label htmlFor={champId} className="sr-only">
-        {parentId ? 'Write a reply' : 'Write a comment'}
+        {parentId ? t('Write a reply') : t('Write a comment')}
       </label>
       <textarea
         id={champId}
@@ -87,7 +89,7 @@ export function CommentCompose({
         required
         rows={deplie ? 3 : 1}
         maxLength={BODY_MAX + 100}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('Share your thoughts…')}
         onFocus={() => setDeplie(true)}
         onChange={(e) => setChars(e.target.value.length)}
         className={cn(
@@ -117,7 +119,7 @@ export function CommentCompose({
               onClick={onCancel}
               className="hover:text-foreground text-muted-foreground min-h-8 rounded-md px-2 py-1"
             >
-              Cancel
+              {t('Cancel')}
             </button>
           )}
           {/* `aria-disabled` et non `disabled` : désactiver le bouton pendant
@@ -131,7 +133,7 @@ export function CommentCompose({
             }}
             className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-primary/50 min-h-8 rounded-md px-3 py-1 font-medium outline-none focus-visible:ring-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           >
-            {pending ? 'Posting…' : parentId ? 'Reply' : 'Post'}
+            {pending ? t('Posting…') : parentId ? t('Reply') : t('Post')}
           </button>
         </div>
       </div>
@@ -139,16 +141,16 @@ export function CommentCompose({
           succès, et le formulaire disparaissait simplement. */}
       <p aria-live="polite" className="sr-only">
         {pending
-          ? 'Posting your comment'
+          ? t('Posting your comment')
           : state && 'ok' in state
             ? parentId
-              ? 'Reply posted'
-              : 'Comment posted'
+              ? t('Reply posted')
+              : t('Comment posted')
             : ''}
       </p>
       {state && 'error' in state && (
         <p className="text-destructive text-xs" role="alert">
-          {state.error}
+          {t(state.error)}
         </p>
       )}
     </form>

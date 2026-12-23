@@ -12,9 +12,9 @@ import { displayEventTitle, displaySongTitle } from '@/lib/events/title'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import type { GroupSummary } from '@/lib/groups/queries'
 import type { MvEvent, UpcomingEvent } from '@/lib/events/queries'
-import type { SourcesStatus } from '@/lib/sources/queries'
 import { cn, compactNumber } from '@/lib/utils'
 import { groupHref } from '@/lib/events/href'
+import { useT } from '#i18n'
 
 const STEPS = [
   {
@@ -51,7 +51,6 @@ export function Landing({
   previewEvents,
   recentMvs,
   eventsCount,
-  sourcesStatus,
   subscriberCounts,
   timeZone,
 }: {
@@ -59,12 +58,12 @@ export function Landing({
   previewEvents: UpcomingEvent[]
   recentMvs: readonly MvEvent[]
   eventsCount: number
-  sourcesStatus: SourcesStatus | null
   /** Popularité (max subs YouTube par groupe) — tri du mur visuel. */
   subscriberCounts?: Map<string, number>
   /** Fuseau du viewer (cookie tz pour l'anonyme, KST au tout 1er rendu). */
   timeZone: string
 }) {
+  const t = useT()
   return (
     <div>
       <div className="mx-auto w-full max-w-6xl space-y-12 px-4 py-8 lg:space-y-16 lg:py-14">
@@ -72,12 +71,12 @@ export function Landing({
           <section className="space-y-6 sm:text-center lg:text-left">
             <div>
               <h1 className="font-heading text-4xl leading-[1.04] font-extrabold tracking-[-0.03em] sm:text-5xl lg:text-6xl">
-                Never miss a<br />
-                comeback again.
+                {t.rich('Never miss a{br}comeback again.', { br: <br /> })}
               </h1>
               <p className="text-muted-foreground mt-4 max-w-md text-sm leading-relaxed sm:mx-auto lg:mx-0 lg:text-base">
-                The personal calendar for k-pop fans. Follow your groups and see every release,
-                concert and music show in one place.
+                {t(
+                  'The personal calendar for k-pop fans. Follow your groups and see every release, concert and music show in one place.',
+                )}
               </p>
             </div>
             <Cta className="sm:mx-auto lg:mx-0" />
@@ -90,8 +89,8 @@ export function Landing({
         <ol className="grid gap-6 border-t pt-8 lg:grid-cols-3 lg:gap-10">
           {STEPS.map(({ title, desc }) => (
             <li key={title}>
-              <p className="font-heading text-lg font-bold">{title}</p>
-              <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{desc}</p>
+              <p className="font-heading text-lg font-bold">{t(title)}</p>
+              <p className="text-muted-foreground mt-1 text-sm leading-relaxed">{t(desc)}</p>
             </li>
           ))}
         </ol>
@@ -99,11 +98,13 @@ export function Landing({
         <div className="space-y-4">
           <Cta className="mx-auto" />
           <p className="text-muted-foreground text-center text-xs">
-            Add it to your home screen from your browser — no app store needed.
+            {t('Add it to your home screen from your browser — no app store needed.')}
           </p>
           <p className="text-faint text-center text-xs">
-            {compactNumber(eventsCount)} events from {groups.length} groups and soloists
-            {sourcesStatus ? `, ${sourcesStatus.count} sources` : ''}, refreshed daily.
+            {t('{events} events from {groups} groups and soloists, refreshed daily.', {
+              events: compactNumber(eventsCount),
+              groups: groups.length,
+            })}
           </p>
         </div>
       </div>
@@ -121,6 +122,7 @@ function LivePreview({
   mvs: readonly MvEvent[]
   timeZone: string
 }) {
+  const t = useT()
   const upcoming = events.slice(0, PREVIEW_COUNT)
   const next = upcoming[0]
   const fresh = mvs.slice(0, PREVIEW_COUNT - upcoming.length)
@@ -130,8 +132,8 @@ function LivePreview({
       {next && (
         <Panel>
           <PanelHeader
-            label="Next up on KStage"
-            action={{ label: 'Full calendar', href: '/calendar' }}
+            label={t('Next up on KStage')}
+            action={{ label: t('Full calendar'), href: '/calendar' }}
           />
           {!isTimeTBA(next) && (
             <div className="space-y-3 border-b p-3.5">
@@ -153,7 +155,7 @@ function LivePreview({
       )}
       {fresh.length > 0 && (
         <Panel>
-          <PanelHeader label="Just dropped" action={{ label: 'All drops', href: '/mvs' }} />
+          <PanelHeader label={t('Just dropped')} action={{ label: t('All drops'), href: '/mvs' }} />
           <div className="divide-y">
             {fresh.map((mv) => (
               <DropRow key={mv.id} mv={mv} timeZone={timeZone} />
@@ -166,6 +168,7 @@ function LivePreview({
 }
 
 function DropRow({ mv, timeZone }: { mv: MvEvent; timeZone: string }) {
+  const { locale } = useT()
   const videoId = extractYouTubeId(mv.source_url)
   const thumb = videoId ? `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` : mv.image_url
   return (
@@ -185,7 +188,7 @@ function DropRow({ mv, timeZone }: { mv: MvEvent; timeZone: string }) {
         <span className="text-muted-foreground block truncate text-xs">{mv.groups?.name}</span>
       </span>
       <span className="tabular text-muted-foreground shrink-0 text-xs">
-        {shortDate(mv.start_at, timeZone)}
+        {shortDate(mv.start_at, locale, timeZone)}
       </span>
     </Link>
   )
@@ -199,6 +202,7 @@ function GroupWall({
   groups: GroupSummary[]
   subscriberCounts?: Map<string, number>
 }) {
+  const t = useT()
   const shown = groups
     .filter((g) => g.image_url)
     .sort((a, b) => (subscriberCounts?.get(b.id) ?? 0) - (subscriberCounts?.get(a.id) ?? 0))
@@ -208,7 +212,7 @@ function GroupWall({
 
   return (
     <section className="space-y-2">
-      <h2 className="label-data">{groups.length} groups &amp; soloists</h2>
+      <h2 className="label-data">{t('{n} groups & soloists', { n: groups.length })}</h2>
       <div className="grid grid-cols-3 gap-[9px] sm:grid-cols-4 lg:grid-cols-6">
         {shown.map((g) => (
           <Link
@@ -240,7 +244,7 @@ function GroupWall({
         {remaining > 0 && (
           <Link
             href="/groups"
-            aria-label={`${remaining} more groups`}
+            aria-label={t('{n} more groups', { n: remaining })}
             className="bg-secondary hover:bg-hover focus-visible:ring-ring/50 flex aspect-square items-center justify-center rounded-lg border outline-none focus-visible:ring-2"
           >
             <span className="tabular text-muted-foreground text-lg font-bold">+{remaining}</span>
@@ -253,6 +257,7 @@ function GroupWall({
 
 /** Double CTA, rendu dans le héros ET en pied de page. */
 function Cta({ className }: { className?: string }) {
+  const t = useT()
   return (
     <div className={cn('w-full space-y-3 sm:max-w-sm', className)}>
       <TrackedLink
@@ -261,7 +266,7 @@ function Cta({ className }: { className?: string }) {
         href="/onboarding"
         className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-ring/50 flex h-11 w-full items-center justify-center gap-1.5 rounded-lg text-sm font-bold transition-colors outline-none focus-visible:ring-2"
       >
-        Pick your groups
+        {t('Pick your groups')}
       </TrackedLink>
       <TrackedLink
         event="landing_cta_clicked"
@@ -269,7 +274,7 @@ function Cta({ className }: { className?: string }) {
         href="/calendar"
         className="text-muted-foreground hover:text-foreground flex items-center justify-center gap-1 text-xs font-semibold transition-colors"
       >
-        Browse the calendar first
+        {t('Browse the calendar first')}
         <ArrowRight className="size-3.5" aria-hidden />
       </TrackedLink>
     </div>

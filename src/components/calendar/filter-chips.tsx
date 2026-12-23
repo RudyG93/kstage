@@ -8,6 +8,7 @@ import {
 } from '@/lib/events/labels'
 import { useCalendarFilters } from '@/components/calendar/calendar-filters'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 // Chips de filtres Calendar (§7.2) : rangée types (ALL + multi-toggle) +
 // compteur d'events. CONTRÔLÉ par CalendarFilterProvider (2026-07-12) : la
@@ -15,6 +16,7 @@ import { cn } from '@/lib/utils'
 // « My groups / Everyone » est SUPPRIMÉE — elle doublonnait le bloc Filters
 // de la sidebar (Reset / My groups), retour Rudy.
 export function FilterChips() {
+  const t = useT()
   const { activeTypes, toggleType, events } = useCalendarFilters()
 
   // min-h-6 : cible ≥ 24px (WCAG 2.5.8 AA) — le conteneur overflow-x-auto
@@ -36,7 +38,7 @@ export function FilterChips() {
               : 'bg-secondary text-muted-foreground hover:text-foreground',
           )}
         >
-          All
+          {t('All')}
         </button>
         {FILTERABLE_EVENT_TYPES.map((type) => {
           const color = EVENT_TYPE_COLORS[type]
@@ -65,12 +67,12 @@ export function FilterChips() {
                 style={{ backgroundColor: color }}
                 aria-hidden
               />
-              {EVENT_TYPE_LABELS[type]}
+              {t(EVENT_TYPE_LABELS[type])}
             </button>
           )
         })}
         <span className="label-data-inline text-faint tabular my-auto ml-auto shrink-0 text-[11px]">
-          {events.length} events
+          {t.count(events.length, '{n} event', '{n} events')}
         </span>
       </div>
     </div>

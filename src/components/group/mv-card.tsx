@@ -6,6 +6,7 @@ import { displaySongTitle } from '@/lib/events/title'
 import { monthYear } from '@/lib/events/date'
 import type { MvEvent } from '@/lib/events/queries'
 import { MIN_RATINGS_SHOWN } from '@/lib/events/labels'
+import { useT } from '#i18n'
 
 export type Rating = { avg: number; count: number }
 
@@ -25,6 +26,7 @@ export function MvCard({
   rating?: Rating
   timeZone: string
 }) {
+  const { locale } = useT()
   const videoId = extractYouTubeId(mv.source_url)
   const thumb = videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : mv.image_url
   const group = mv.groups
@@ -76,7 +78,7 @@ export function MvCard({
             de tronquer (R7) : un nom long (DAILY:DIRECTION) garde son nom entier
             ET sa date, jamais coupés. Mois-année sans jour ni apostrophe. */}
         <p className="label-data-inline text-muted-foreground mt-0.5 line-clamp-2 text-[11px]">
-          {group?.name} · {monthYear(mv.start_at, timeZone)}
+          {group?.name} · {monthYear(mv.start_at, locale, timeZone)}
         </p>
         <RatingLabel r={rating} />
       </div>
@@ -87,13 +89,17 @@ export function MvCard({
 /** Même seuil que la page MV : une vignette qui annonce « ★ 8.5 · 1 » et qui
     ouvre une page sans aucune note fait mentir les deux. */
 function RatingLabel({ r }: { r?: Rating }) {
+  const t = useT()
   if (!r || r.count < MIN_RATINGS_SHOWN) return null
   return (
     <span className="mt-1.5 flex items-center gap-1">
       <Star className="fill-amber text-amber size-3.5" strokeWidth={1.5} aria-hidden />
       <span
         className="tabular text-xs font-semibold"
-        aria-label={`Average ${r.avg.toFixed(1)} out of 10 from ${r.count} votes`}
+        aria-label={t('Average {score} out of 10 from {n} votes', {
+          score: r.avg.toFixed(1),
+          n: r.count,
+        })}
       >
         {r.avg.toFixed(1)}
       </span>

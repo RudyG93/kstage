@@ -22,6 +22,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { CommentSection } from '@/components/mv/comments/comment-section'
 import { LocalTime } from '@/components/local-time'
 import { groupHref } from '@/lib/events/href'
+import { getT } from '@/lib/i18n/server'
 
 // Page ÉPISODE de music show (Lot N, demande Rudy 2026-07-17) : logo du show,
 // numéro/date, lineup complet, stages YouTube des participants, commentaires.
@@ -51,16 +52,17 @@ export async function generateMetadata({
 }: {
   params: Promise<{ show: string; day: string }>
 }): Promise<Metadata> {
+  const t = await getT()
   const { show, day } = await params
   const loaded = await loadEpisode(show, day)
-  if (!loaded) return { title: 'Episode not found' }
+  if (!loaded) return { title: t('Episode not found') }
   const { episode } = loaded
   const label = episode.episode_number
     ? `${episode.show_title} #${episode.episode_number}`
     : episode.show_title
   return {
     title: label,
-    description: `${label} — lineup, winner and stages on KStage.`,
+    description: t('{episode} — lineup, winner and stages on KStage.', { episode: label }),
   }
 }
 
@@ -151,13 +153,14 @@ async function Winner({ episode }: { episode: Episode }) {
  * premier octet. Libellé = le numéro quand il existe (5 épisodes sur 64 n'en
  * ont pas), la date sinon. */
 async function EpisodeNav({ showId, episode }: { showId: string; episode: Episode }) {
+  const t = await getT()
   const { prev, next } = await getNeighbourEpisodes(episode.show_title, episode.kst_day)
   const label = (e: { kst_day: string; episode_number: number | null }) =>
     e.episode_number ? `#${e.episode_number}` : e.kst_day
   const cls =
     'label-data-inline text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 rounded-sm px-2 py-1 text-xs font-semibold transition-colors outline-none focus-visible:ring-2'
   return (
-    <nav aria-label="Episode navigation" className="flex items-center justify-between gap-2">
+    <nav aria-label={t('Episode navigation')} className="flex items-center justify-between gap-2">
       {prev ? (
         <Link href={`/show/${showId}/${prev.kst_day}` as Route} className={cls}>
           ← {label(prev)}
@@ -166,7 +169,7 @@ async function EpisodeNav({ showId, episode }: { showId: string; episode: Episod
         <span />
       )}
       <Link href="/shows" className={cls}>
-        All episodes
+        {t('All episodes')}
       </Link>
       {next ? (
         <Link href={`/show/${showId}/${next.kst_day}` as Route} className={cls}>
@@ -194,6 +197,7 @@ async function LineupNames({ episode }: { episode: Episode }) {
 /** Lineup + commentaires — streamés après le header (Lot G, route 3/5). Le
  * statut HTTP est déjà décidé (loadEpisode + notFound dans la page). */
 async function EpisodeBody({ episode, path }: { episode: Episode; path: string }) {
+  const t = await getT()
   const { user } = await getViewer()
   const viewerId = user?.id ?? null
 
@@ -214,13 +218,16 @@ async function EpisodeBody({ episode, path }: { episode: Episode; path: string }
         <PanelHeader
           label={
             nonDiffuses > 0
-              ? `Stages (${lineup.length - nonDiffuses}), ${nonDiffuses} announced without a new stage`
-              : `Stages (${lineup.length})`
+              ? t('Stages ({n}), {missing} announced without a new stage', {
+                  n: lineup.length - nonDiffuses,
+                  missing: nonDiffuses,
+                })
+              : t('Stages ({n})', { n: lineup.length })
           }
         />
         {lineup.length === 0 ? (
           <p className="text-muted-foreground px-3 py-4 text-sm">
-            No lineup details for this episode yet.
+            {t('No lineup details for this episode yet.')}
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-px sm:grid-cols-2">
@@ -269,8 +276,8 @@ async function EpisodeBody({ episode, path }: { episode: Episode; path: string }
                         rel="noopener noreferrer"
                         className="text-primary inline-flex items-center gap-1 text-xs hover:underline"
                       >
-                        Watch stage
-                        <ExternalLink className="size-3" aria-label="Opens YouTube" />
+                        {t('Watch stage')}
+                        <ExternalLink className="size-3" aria-label={t('Opens YouTube')} />
                       </a>
                     ) : (
                       // Trois réalités, trois libellés. « Stage video pending »
@@ -279,10 +286,10 @@ async function EpisodeBody({ episode, path }: { episode: Episode; path: string }
                       // eu lieu.
                       <span className="text-muted-foreground text-xs">
                         {nonDiffuse
-                          ? 'Announced, no new stage'
+                          ? t('Announced, no new stage')
                           : e.lineup_state === 'announced'
-                            ? 'Announced'
-                            : 'Stage video pending'}
+                            ? t('Announced')
+                            : t('Stage video pending')}
                       </span>
                     )}
                   </div>
@@ -331,6 +338,7 @@ export default async function ShowEpisodePage({
 }: {
   params: Promise<{ show: string; day: string }>
 }) {
+  const t = await getT()
   const { show, day } = await params
   // Lot G — invariant soft-404 : seul await bloquant = check d'existence.
   const loaded = await loadEpisode(show, day)
@@ -341,7 +349,7 @@ export default async function ShowEpisodePage({
     ? `${episode.show_title} #${episode.episode_number}`
     : episode.show_title
   const path = `/show/${descriptor.id}/${episode.kst_day}`
-  const dateLabel = formatKst(episode.start_at, {
+  const dateLabel = formatKst(episode.start_at, t.locale, {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -352,8 +360,8 @@ export default async function ShowEpisodePage({
     <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-6">
       <Breadcrumbs
         trail={[
-          { name: 'Home', path: '/' },
-          { name: 'Music shows', path: '/shows' },
+          { name: t('Home'), path: '/' },
+          { name: t('Music shows'), path: '/shows' },
           { name: episode.show_title, path: '/shows' },
           { name: label, path },
         ]}
@@ -375,8 +383,11 @@ export default async function ShowEpisodePage({
             {label}
           </h1>
           <p className="text-muted-foreground mt-0.5 text-[11px] font-medium">
-            {dateLabel} · <LocalTime iso={episode.start_at} withZone={false} fallback="—" /> local ·{' '}
-            {kstTime24h(episode.start_at)} KST
+            {dateLabel} ·{' '}
+            {t.rich('{time} your time ({kst} KST)', {
+              time: <LocalTime iso={episode.start_at} withZone={false} fallback="—" />,
+              kst: kstTime24h(episode.start_at),
+            })}
           </p>
           <Suspense fallback={null}>
             <LineupNames episode={episode} />

@@ -6,6 +6,7 @@ import { groupHref } from '@/lib/events/href'
 import { faceCrop } from '@/lib/images/cloudinary'
 import type { GroupSummary } from '@/lib/groups/queries'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 const circle = 'flex size-[60px] items-center justify-center overflow-hidden rounded-full'
 
@@ -20,12 +21,15 @@ export function GroupStrip({
   groups: readonly GroupSummary[]
   busyIds: ReadonlySet<string>
 }) {
+  const t = useT()
   const sorted = groups.toSorted(
     (a, b) => Number(busyIds.has(b.id)) - Number(busyIds.has(a.id)) || a.name.localeCompare(b.name),
   )
   return (
     <section>
-      <h2 className="text-muted-foreground px-3 pb-2 text-xs font-semibold md:px-0">My groups</h2>
+      <h2 className="text-muted-foreground px-3 pb-2 text-xs font-semibold md:px-0">
+        {t('My groups')}
+      </h2>
       <ul className="flex scrollbar-none gap-3 overflow-x-auto px-3 pb-1 md:px-0">
         {sorted.map((group) => {
           const busy = busyIds.has(group.id)
@@ -60,7 +64,7 @@ export function GroupStrip({
                 </span>
                 <span className="w-full truncate text-center text-[11px] font-medium">
                   {group.name}
-                  {busy && <span className="sr-only">, something this week</span>}
+                  {busy && <span className="sr-only">{t(', something this week')}</span>}
                 </span>
               </Link>
             </li>
@@ -76,7 +80,7 @@ export function GroupStrip({
                 <Plus className="text-muted-foreground size-5" aria-hidden />
               </span>
             </span>
-            <span className="text-muted-foreground text-[11px] font-medium">Add</span>
+            <span className="text-muted-foreground text-[11px] font-medium">{t('Add')}</span>
           </Link>
         </li>
       </ul>

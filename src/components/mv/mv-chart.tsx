@@ -9,10 +9,15 @@ import { monthYear } from '@/lib/events/date'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { cn } from '@/lib/utils'
 import type { TopRatedItem, TopRatedPeriod } from '@/lib/events/top-rated'
+import { useT } from '#i18n'
+import type { PlainMessage } from '@/lib/i18n/translate'
 
 function DeltaBadge({ delta }: { delta: TopRatedItem['delta'] }) {
+  const t = useT()
   if (delta.kind === 'new')
-    return <span className="label-data-inline text-amber w-7 text-right text-[11px]">New</span>
+    return (
+      <span className="label-data-inline text-amber w-7 text-right text-[11px]">{t('New')}</span>
+    )
   // « same » ne rend rien (retour Rudy 2026-07-12 : le tiret ne disait rien) —
   // seul « New » (sortie < 7 j) porte un signal.
   if (delta.kind === 'same') return null
@@ -30,7 +35,7 @@ function DeltaBadge({ delta }: { delta: TopRatedItem['delta'] }) {
   )
 }
 
-const PERIODS: { key: TopRatedPeriod; label: string; empty: string }[] = [
+const PERIODS: { key: TopRatedPeriod; label: PlainMessage; empty: PlainMessage }[] = [
   { key: 'month', label: 'Month', empty: 'No rated drops released this month yet.' },
   { key: 'year', label: 'Year', empty: 'No rated drops released this year yet.' },
   { key: 'alltime', label: 'All', empty: 'No rated drops yet.' },
@@ -48,6 +53,7 @@ export function MvChart({
   periods: Record<TopRatedPeriod, TopRatedItem[]>
   timeZone: string
 }) {
+  const t = useT()
   // Défaut : Month dès qu'il porte un vrai chart (≥ 3 entrées), sinon All-time
   // — un chart d'1 item fait vide, un chart vide fait cassé.
   const [active, setActive] = useState<TopRatedPeriod>(
@@ -61,11 +67,11 @@ export function MvChart({
   return (
     <Panel>
       <PanelHeader
-        label="Top rated"
+        label={t('Top rated')}
         right={
           <div
             role="group"
-            aria-label="Top rated period"
+            aria-label={t('Top rated period')}
             className="bg-secondary inline-flex gap-0.5 rounded-md border p-0.5"
           >
             {PERIODS.map(({ key, label }) => (
@@ -81,14 +87,14 @@ export function MvChart({
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
-                {label}
+                {t(label)}
               </button>
             ))}
           </div>
         }
       />
       {items.length === 0 ? (
-        <p className="text-muted-foreground px-3 py-6 text-center text-sm">{emptyLabel}</p>
+        <p className="text-muted-foreground px-3 py-6 text-center text-sm">{t(emptyLabel)}</p>
       ) : (
         <ol>
           {items.map((item, i) => (
@@ -132,7 +138,7 @@ export function MvChart({
                   {/* Date de sortie plutôt que le nb de ratings (R6), format
                       mois-année sans apostrophe (R7). */}
                   <span className="text-muted-foreground block truncate text-[11px]">
-                    {item.groupName} · {monthYear(item.releaseAt, timeZone)}
+                    {item.groupName} · {monthYear(item.releaseAt, t.locale, timeZone)}
                   </span>
                 </span>
                 <span className="bg-foreground/8 h-[4px] w-16 shrink-0 overflow-hidden rounded-full">

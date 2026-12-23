@@ -11,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
+import { useT } from '#i18n'
 
 export function AuthMenu({
   email,
@@ -21,14 +22,15 @@ export function AuthMenu({
   username?: string | null
   avatarUrl?: string | null
 }) {
+  const t = useT()
   if (!email) {
     return (
       <div className="flex items-center gap-2">
         <AuthLink href="/login" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-          Log in
+          {t('Log in')}
         </AuthLink>
         <AuthLink href="/signup" className={buttonVariants({ size: 'sm' })}>
-          Sign up
+          {t('Sign up')}
         </AuthLink>
       </div>
     )
@@ -42,7 +44,7 @@ export function AuthMenu({
         render={
           <button
             type="button"
-            aria-label="Account menu"
+            aria-label={t('Account menu')}
             className="focus-visible:ring-ring/50 flex rounded-full outline-none focus-visible:ring-2"
           />
         }
@@ -66,14 +68,14 @@ export function AuthMenu({
           render={<Link href={username ? `/u/${username}` : '/account'} />}
         >
           <User className="text-muted-foreground size-3.5" />
-          My profile
+          {t('My profile')}
         </DropdownMenuItem>
         <DropdownMenuItem
           className="gap-2 rounded-[7px] px-2.5 py-2 text-xs"
           render={<Link href="/account" />}
         >
           <Settings className="text-muted-foreground size-3.5" />
-          Account settings
+          {t('Account settings')}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <form action={signOut} className="contents">
@@ -85,7 +87,7 @@ export function AuthMenu({
             render={<button type="submit" />}
           >
             <LogOut className="size-3.5" />
-            Sign out
+            {t('Sign out')}
           </DropdownMenuItem>
         </form>
       </DropdownMenuContent>

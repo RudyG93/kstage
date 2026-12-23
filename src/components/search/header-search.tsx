@@ -14,6 +14,7 @@ import {
   loadGroups,
   type InstantGroup,
 } from '@/components/search/instant-groups'
+import { useT } from '#i18n'
 
 type Mv = { slug: string | null; title: string; group: string | null; videoId: string | null }
 type Member = { slug: string | null; name: string; group: string | null; photo: string | null }
@@ -26,6 +27,7 @@ type Member = { slug: string | null; name: string; group: string | null; photo: 
  * (debounce 250 ms, non embarquable). Enter = page /search?q=.
  */
 export function HeaderSearch() {
+  const t = useT()
   const router = useRouter()
   const [q, setQ] = useState('')
   const [groupResults, setGroupResults] = useState<InstantGroup[]>([])
@@ -114,8 +116,8 @@ export function HeaderSearch() {
             void loadGroups() // préchauffe la liste dès le focus
             if (hasResults) setOpen(true)
           }}
-          placeholder="Groups, MVs, events…"
-          aria-label="Search"
+          placeholder={t('Groups, MVs, events…')}
+          aria-label={t('Search')}
           // Pattern combobox WAI-ARIA : sans ces attributs un lecteur d'écran
           // n'apprend jamais qu'un popup de résultats s'est ouvert (4.1.2).
           role="combobox"
@@ -131,9 +133,11 @@ export function HeaderSearch() {
       <div aria-live="polite" className="sr-only">
         {open &&
           (hasResults
-            ? `${groupResults.length + memberResults.length + mvResults.length} results available`
+            ? t('{n} results available', {
+                n: groupResults.length + memberResults.length + mvResults.length,
+              })
             : q.trim().length >= 2
-              ? 'No results'
+              ? t('No results')
               : '')}
       </div>
 
@@ -141,7 +145,7 @@ export function HeaderSearch() {
         <div
           id="header-search-listbox"
           role="listbox"
-          aria-label="Search results"
+          aria-label={t('Search results')}
           // tabIndex -1 : focusable programmatiquement (exigence du rôle) ;
           // le focus réel circule sur les options (roving focus).
           tabIndex={-1}
@@ -164,7 +168,9 @@ export function HeaderSearch() {
           }}
         >
           {!hasResults ? (
-            <p className="text-muted-foreground px-3 py-3 text-xs">No results for “{q.trim()}”.</p>
+            <p className="text-muted-foreground px-3 py-3 text-xs">
+              {t('No results for “{query}”', { query: q.trim() })}
+            </p>
           ) : (
             <>
               {groupResults.map((g) => (
@@ -197,7 +203,7 @@ export function HeaderSearch() {
                   )}
                   <span className="min-w-0 flex-1 truncate text-xs font-semibold">{g.name}</span>
                   <span className="label-data-inline text-faint text-[11px]">
-                    {g.isSolo ? 'Solo' : 'Group'}
+                    {g.isSolo ? t('Solo') : t('Group')}
                   </span>
                 </Link>
               ))}
@@ -237,7 +243,7 @@ export function HeaderSearch() {
                       {m.name}
                       {m.group && <span className="text-faint font-normal"> · {m.group}</span>}
                     </span>
-                    <span className="label-data-inline text-faint text-[11px]">Artist</span>
+                    <span className="label-data-inline text-faint text-[11px]">{t('Artist')}</span>
                   </Link>
                 ))}
               {mvResults.map((m, i) => (
@@ -266,7 +272,7 @@ export function HeaderSearch() {
                   <span className="min-w-0 flex-1 truncate text-xs">
                     {displaySongTitle(m.title, m.group ?? undefined)}
                   </span>
-                  <span className="label-data-inline text-faint text-[11px]">MV</span>
+                  <span className="label-data-inline text-faint text-[11px]">{t('MV')}</span>
                 </Link>
               ))}
               <button
@@ -277,7 +283,7 @@ export function HeaderSearch() {
                 onClick={submit}
                 className="label-data-inline text-primary hover:bg-secondary/60 w-full border-t px-3 py-2 text-left text-xs transition-colors"
               >
-                All results for “{q.trim()}” →
+                {t('All results for “{query}” →', { query: q.trim() })}
               </button>
             </>
           )}

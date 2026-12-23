@@ -4,6 +4,7 @@ import Link from '@/components/ui/link'
 import { usePathname } from 'next/navigation'
 import { CalendarIcon, Disc3Icon, HouseIcon, SearchIcon, UsersIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 // `prefetch` : la page ENTIÈRE se charge d'avance (par défaut, Next ne charge que
 // son squelette). Réservé à ces quelques onglets, les plus utilisés.
@@ -33,11 +34,12 @@ function isActive(pathname: string, href: string) {
 // Deux rendus séparés : les pills desktop vivent dans le header, la barre mobile
 // est rendue HORS du header.
 export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
+  const t = useT()
   const pathname = usePathname()
 
   if (variant === 'header') {
     return (
-      <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
+      <nav aria-label={t('Primary')} className="hidden items-center gap-1 md:flex">
         {HEADER_ITEMS.map((item) => {
           const { href, label } = item
           const active = isActive(pathname, href)
@@ -55,7 +57,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
                   : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              {label}
+              {t(label)}
             </Link>
           )
         })}
@@ -65,7 +67,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
 
   return (
     <nav
-      aria-label="Primary"
+      aria-label={t('Primary')}
       className="bg-card fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {ITEMS.map(({ href, label, Icon, fab }) => {
@@ -77,7 +79,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
               <Link
                 href={href}
                 prefetch
-                aria-label={label}
+                aria-label={t(label)}
                 aria-current={active ? 'page' : undefined}
                 className="bg-primary text-primary-foreground flex size-[46px] -translate-y-[14px] items-center justify-center rounded-2xl transition-opacity hover:opacity-90"
               >
@@ -98,7 +100,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
             )}
           >
             <Icon className="size-5" />
-            <span className="text-[11px] font-medium">{label}</span>
+            <span className="text-[11px] font-medium">{t(label)}</span>
           </Link>
         )
       })}

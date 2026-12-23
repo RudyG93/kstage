@@ -7,10 +7,12 @@ import { OtpInput } from './otp-input'
 import { PasswordInput } from './password-input'
 import { resetPassword, resendRecoveryOtp, type AuthState } from '@/lib/auth/actions'
 import { PASSWORD_MIN, OTP_LENGTH } from '@/lib/auth/validation'
+import { useT } from '#i18n'
 
 const RESEND_COOLDOWN = 60
 
 export function ResetPasswordForm({ email }: { email: string }) {
+  const t = useT()
   const [state, formAction, pending] = useActionState<AuthState, FormData>(resetPassword, null)
   const [cooldown, setCooldown] = useState(0)
   const resending = useRef(false)
@@ -27,10 +29,10 @@ export function ResetPasswordForm({ email }: { email: string }) {
     const res = await resendRecoveryOtp(email)
     resending.current = false
     if ('error' in res) {
-      toast.error(res.error)
+      toast.error(t(res.error))
       return
     }
-    toast.success('A new code is on its way.')
+    toast.success(t('A new code is on its way.'))
     setCooldown(RESEND_COOLDOWN)
   }
 
@@ -39,13 +41,13 @@ export function ResetPasswordForm({ email }: { email: string }) {
       <input type="hidden" name="email" value={email} />
 
       <div className="space-y-1.5">
-        <span className="block text-center text-sm font-medium">Verification code</span>
+        <span className="block text-center text-sm font-medium">{t('Verification code')}</span>
         <OtpInput length={OTP_LENGTH} name="token" disabled={pending} invalid={!!state?.error} />
       </div>
 
       <div className="space-y-1.5">
         <label htmlFor="password" className="text-sm font-medium">
-          New password
+          {t('New password')}
         </label>
         <PasswordInput
           id="password"
@@ -55,18 +57,18 @@ export function ResetPasswordForm({ email }: { email: string }) {
           minLength={PASSWORD_MIN}
         />
         <p className="text-muted-foreground text-xs">
-          At least {PASSWORD_MIN} characters. A short sentence works well.
+          {t('At least {n} characters. A short sentence works well.', { n: PASSWORD_MIN })}
         </p>
       </div>
 
       {state?.error && (
         <p role="alert" className="text-destructive text-center text-sm">
-          {state.error}
+          {t(state.error)}
         </p>
       )}
 
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? 'Updating…' : 'Set new password'}
+        {pending ? t('Updating…') : t('Set new password')}
       </Button>
 
       <button
@@ -75,7 +77,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
         disabled={cooldown > 0}
         className="text-muted-foreground hover:text-foreground w-full text-center text-sm underline underline-offset-4 disabled:no-underline disabled:opacity-60"
       >
-        {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
+        {cooldown > 0 ? t('Resend code in {n}s', { n: cooldown }) : t('Resend code')}
       </button>
     </form>
   )

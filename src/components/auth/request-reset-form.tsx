@@ -5,8 +5,10 @@ import Link from '@/components/ui/link'
 import { Button } from '@/components/ui/button'
 import { requestPasswordReset, type AuthState } from '@/lib/auth/actions'
 import { inputClass } from '@/components/ui/form'
+import { useT } from '#i18n'
 
 export function RequestResetForm() {
+  const t = useT()
   const [state, formAction, pending] = useActionState<AuthState, FormData>(
     requestPasswordReset,
     null,
@@ -16,7 +18,7 @@ export function RequestResetForm() {
     <form action={formAction} className="space-y-4">
       <div className="space-y-1.5">
         <label htmlFor="email" className="text-sm font-medium">
-          Email
+          {t('Email')}
         </label>
         <input
           id="email"
@@ -30,18 +32,18 @@ export function RequestResetForm() {
 
       {state?.error && (
         <p role="alert" className="text-destructive text-sm">
-          {state.error}
+          {t(state.error)}
         </p>
       )}
 
       <Button type="submit" disabled={pending} className="w-full">
-        {pending ? 'Sending…' : 'Send reset code'}
+        {pending ? t('Sending…') : t('Send reset code')}
       </Button>
 
       <p className="text-muted-foreground text-center text-sm">
-        Remembered it?{' '}
+        {t('Remembered it?')}{' '}
         <Link href="/login" className="text-foreground underline">
-          Sign in
+          {t('Sign in')}
         </Link>
       </p>
     </form>

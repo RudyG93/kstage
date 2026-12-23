@@ -6,6 +6,10 @@ import { getSourceHealth } from '@/lib/monitoring/queries'
 import { getActivationStats } from '@/lib/analytics/admin'
 import { relativeTime } from '@/lib/events/date'
 import { cn } from '@/lib/utils'
+import { translatorFor } from '@/lib/i18n/dictionaries'
+
+// Les pages d'administration ne sont pas traduites.
+const english = translatorFor('en')
 
 export const metadata = { title: 'Admin' }
 
@@ -102,7 +106,7 @@ export default async function AdminHub() {
                 </span>
                 <span className="min-w-0 flex-1 truncate">{c.label}</span>
                 <span className="text-muted-foreground text-xs">
-                  {c.lastRunAt ? relativeTime(c.lastRunAt) : 'jamais logué'}
+                  {c.lastRunAt ? relativeTime(c.lastRunAt, english) : 'jamais logué'}
                 </span>
               </li>
             ))}
@@ -157,7 +161,7 @@ export default async function AdminHub() {
                   <li key={`${s.at}-${i}`} className="flex items-center gap-2 text-xs">
                     <span className="min-w-0 flex-1 truncate font-medium">« {s.q} »</span>
                     <span className="text-muted-foreground">{s.seg}</span>
-                    <span className="text-muted-foreground">{relativeTime(s.at)}</span>
+                    <span className="text-muted-foreground">{relativeTime(s.at, english)}</span>
                   </li>
                 ))}
               </ul>

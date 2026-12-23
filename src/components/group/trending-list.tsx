@@ -7,6 +7,7 @@ import { faceCrop } from '@/lib/images/cloudinary'
 import { groupHref } from '@/lib/events/href'
 import { cn } from '@/lib/utils'
 import type { GroupCardData } from '@/components/groups/group-card'
+import { useT } from '#i18n'
 
 export interface TrendingEntry {
   group: GroupCardData
@@ -27,13 +28,14 @@ export interface TrendingEntry {
 // toujours de départage dans `pickTrending`, invisiblement ; la ligne porte
 // déjà sa vraie raison en sous-titre (« Music show · D-2 »).
 export function TrendingList({ entries }: { entries: TrendingEntry[] }) {
+  const t = useT()
   if (entries.length === 0) return null
   return (
     <Panel>
       {/* « In the spotlight » (audit §8.7) : le tri mesure l'IMMINENCE d'un
           event + la récence d'une sortie, pas l'audience — « Trending »
           promettait de la popularité. */}
-      <PanelHeader label="In the spotlight" />
+      <PanelHeader label={t('In the spotlight')} />
       <ol>
         {entries.map(({ group, isFollowing, reason }, i) => (
           <li key={group.id} className="relative border-b last:border-b-0">

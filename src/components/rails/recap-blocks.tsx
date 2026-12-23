@@ -9,19 +9,14 @@ import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { SHOW_ID_BY_TITLE } from '@/lib/scrapers/music-shows/types'
 import { Panel, PanelHeader } from '@/components/ui/panel'
+import { getT } from '@/lib/i18n/server'
+import { ordinal } from '@/lib/i18n/ordinal'
 
 // Blocs RÉCAPITULATIFS : ils ne montrent ni l'à-venir ni le catalogue, mais ce
 // qui vient de se passer et ce qui s'est passé le même jour d'une autre année.
 // C'est la famille que l'app n'avait pas — tous ses rails regardaient devant.
 
 /** 1st, 2nd, 3rd, 4th… — 11/12/13 font exception. */
-function ordinal(n: number): string {
-  const m100 = n % 100
-  if (m100 >= 11 && m100 <= 13) return `${n}th`
-  const m10 = n % 10
-  return `${n}${m10 === 1 ? 'st' : m10 === 2 ? 'nd' : m10 === 3 ? 'rd' : 'th'}`
-}
-
 /**
  * « Music show wins · this week » — qui a gagné, show par show.
  *
@@ -36,6 +31,7 @@ function ordinal(n: number): string {
  * quelques mois.
  */
 export async function ShowWinsBlock({ variant = 'rail' }: { variant?: 'rail' | 'panel' }) {
+  const t = await getT()
   const wins = await getRecentShowWins(7, 6)
   if (wins.length === 0) return null
   const rows = (
@@ -86,7 +82,7 @@ export async function ShowWinsBlock({ variant = 'rail' }: { variant?: 'rail' | '
               </span>
               {w.winner_nth != null && (
                 <span className="tabular text-amber shrink-0 text-[11px] font-semibold">
-                  {ordinal(w.winner_nth)} win
+                  {t('{nth} win', { nth: ordinal(w.winner_nth, t.locale) })}
                 </span>
               )}
             </Link>
@@ -103,7 +99,7 @@ export async function ShowWinsBlock({ variant = 'rail' }: { variant?: 'rail' | '
   if (variant === 'panel') {
     return (
       <Panel>
-        <PanelHeader label="Music show wins · this week" />
+        <PanelHeader label={t('Music show wins · this week')} />
         {rows}
       </Panel>
     )
@@ -111,7 +107,7 @@ export async function ShowWinsBlock({ variant = 'rail' }: { variant?: 'rail' | '
   return (
     <section className="bg-card rounded-lg border p-4">
       <div className="mb-3">
-        <h2 className="label-data">Music show wins · this week</h2>
+        <h2 className="label-data">{t('Music show wins · this week')}</h2>
       </div>
       {rows}
     </section>
@@ -128,6 +124,7 @@ export async function ShowWinsBlock({ variant = 'rail' }: { variant?: 'rail' | '
  * où il ne sort rien.
  */
 export async function OnThisDayBlock() {
+  const t = await getT()
   const [{ rows: mvs, referenceYear }, timeZone] = await Promise.all([
     getOnThisDayMvs(4),
     getViewerTimeZone(),
@@ -140,7 +137,7 @@ export async function OnThisDayBlock() {
   return (
     <section className="bg-card rounded-lg border p-4">
       <div className="mb-3">
-        <h2 className="label-data">On this day</h2>
+        <h2 className="label-data">{t('On this day')}</h2>
       </div>
       <ul className="space-y-1">
         {mvs.map((mv) => {
@@ -174,11 +171,11 @@ export async function OnThisDayBlock() {
                     {displaySongTitle(mv.title, mv.groups?.name)}
                   </span>
                   <span className="text-muted-foreground block truncate text-[11px]">
-                    {mv.groups?.name} · {monthYear(mv.start_at, timeZone)}
+                    {mv.groups?.name} · {monthYear(mv.start_at, t.locale, timeZone)}
                   </span>
                 </span>
                 <span className="tabular text-muted-foreground shrink-0 text-[11px]">
-                  {years} yr{years === 1 ? '' : 's'}
+                  {t.count(years, '{n} yr', '{n} yrs')}
                 </span>
               </Link>
             </li>

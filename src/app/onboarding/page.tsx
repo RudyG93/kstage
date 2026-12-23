@@ -10,8 +10,12 @@ import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { OnboardingGrid } from '@/components/onboarding/onboarding-grid'
 import { UsernameStep } from '@/components/onboarding/username-step'
 import { TrackView } from '@/components/analytics/track-view'
+import { getT } from '@/lib/i18n/server'
 
-export const metadata = { title: 'Pick your groups' }
+export async function generateMetadata() {
+  const t = await getT()
+  return { title: t('Pick your groups') }
+}
 
 // Le choix des groupes, qui remplit le calendrier. Deux publics :
 // - un visiteur sans compte (bouton de la landing) : grille, puis son calendrier ;

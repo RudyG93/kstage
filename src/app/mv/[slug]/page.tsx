@@ -44,6 +44,7 @@ import { RailStack } from '@/components/rails/rail-stack'
 import { SpotlightBlock } from '@/components/rails/discovery-blocks'
 import { CommentSection } from '@/components/mv/comments/comment-section'
 import { groupHref } from '@/lib/events/href'
+import { getT } from '@/lib/i18n/server'
 
 async function loadMv(slug: string) {
   const event = await getEventBySlug(slug)
@@ -58,14 +59,18 @@ export async function generateMetadata({
 }: {
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
+  const t = await getT()
   const { slug } = await params
   const event = await loadMv(slug)
-  if (!event) return { title: 'MV not found · KStage' }
+  if (!event) return { title: t('MV not found · KStage') }
   const group = event.groups
   const title = displaySongTitle(event.title, group?.name)
   // Pas la description YouTube : elle est faite de liens et de hashtags, c'est
   // ce que Google affichait sous le résultat.
-  const description = `Watch ${title}${group ? ` by ${group.name}` : ''}, released ${dayMonthYear(event.start_at)}. Live stages, other versions and more MVs on KStage.`
+  const description = t(
+    'Watch {title} by {artist}, released {date}. Live stages, other versions and more MVs on KStage.',
+    { title, artist: group?.name ?? '?', date: dayMonthYear(event.start_at, t.locale) },
+  )
   return {
     title: `${title} — ${group?.name ?? 'KStage'}`,
     description,
@@ -155,6 +160,7 @@ async function MvBody({
   slug: string
   sort: SortMode
 }) {
+  const t = await getT()
   const group = event.groups
   const { user: viewer } = await getViewer()
   const viewerId = viewer?.id ?? null
@@ -187,19 +193,14 @@ async function MvBody({
   // « More from {group} » : grille mobile (le rail droit couvre le desktop).
   const moreFromGroup = railData.railMvs.slice(0, 4)
 
-  const dateLabel = new Intl.DateTimeFormat('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-    timeZone,
-  }).format(new Date(event.start_at))
+  const dateLabel = dayMonthYear(event.start_at, t.locale, timeZone)
 
   return (
     <>
       <Breadcrumbs
         trail={[
-          { name: 'Home', path: '/' },
-          { name: 'Drops', path: '/mvs' },
+          { name: t('Home'), path: '/' },
+          { name: t('Drops'), path: '/mvs' },
           ...(group?.slug && group.name ? [{ name: group.name, path: groupHref(group) }] : []),
           { name: title, path: `/mv/${event.slug}` },
         ]}
@@ -253,7 +254,7 @@ async function MvBody({
               ) : null}
               {group?.name}
             </Link>
-            <span aria-hidden>·</span> MV · {dateLabel}
+            <span aria-hidden>·</span> {t('MV')} · {dateLabel}
           </p>
         </div>
         <LikeButton
@@ -282,7 +283,7 @@ async function MvBody({
                   <span className="text-muted-foreground text-xs">/ 10</span>
                 </div>
                 <p className="tabular text-muted-foreground mt-1 text-[11px]">
-                  {rating.count} rating{rating.count === 1 ? '' : 's'}
+                  {t.count(rating.count, '{n} rating', '{n} ratings')}
                 </p>
               </div>
               <RatingHistogram scores={rating.scores} />
@@ -301,7 +302,7 @@ async function MvBody({
 
       {stages.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-data">On music shows ({stages.length})</h2>
+          <h2 className="label-data">{t('On music shows ({n})', { n: stages.length })}</h2>
           <div className="grid grid-cols-2 gap-[9px] sm:grid-cols-4">
             {stages.map((stage) => (
               <StageCard key={stage.id} stage={stage} />
@@ -316,12 +317,12 @@ async function MvBody({
       {moreFromGroup.length > 0 && (
         <section className="space-y-2 lg:hidden">
           <div className="flex items-baseline justify-between">
-            <h2 className="label-data">More from {group?.name}</h2>
+            <h2 className="label-data">{t('More from {name}', { name: group?.name ?? '' })}</h2>
             <Link
               href={groupHref(group ?? {}) as Route}
               className="label-data-inline text-primary hover:text-primary/80 text-xs font-semibold transition-colors"
             >
-              All MVs →
+              {t('All MVs →')}
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-[9px] sm:grid-cols-4">
@@ -339,7 +340,7 @@ async function MvBody({
 
       {around.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-data">Released around the same time</h2>
+          <h2 className="label-data">{t('Released around the same time')}</h2>
           <div className="grid grid-cols-2 gap-[9px] sm:grid-cols-4">
             {around.map((mv) => (
               <MvCard key={mv.id} mv={mv} timeZone={timeZone} />
@@ -370,6 +371,7 @@ export default async function MvPage({
   params: Promise<{ slug: string }>
   searchParams: Promise<{ sort?: string }>
 }) {
+  const t = await getT()
   const { slug } = await params
   // Lot G — invariant soft-404 : le SEUL await bloquant est ce check
   // d'existence (getEventBySlug est mémoïsé, partagé avec generateMetadata).
@@ -409,7 +411,7 @@ export default async function MvPage({
               </div>
             ) : (
               <div className="bg-muted text-muted-foreground flex aspect-video w-full items-center justify-center text-sm md:rounded-lg">
-                Video unavailable
+                {t('Video unavailable')}
               </div>
             )}
             <BackButton

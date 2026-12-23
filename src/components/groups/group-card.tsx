@@ -9,6 +9,7 @@ import { activityLabel, type ActivityStatus } from '@/lib/groups/activity'
 import { groupHref } from '@/lib/events/href'
 import type { GroupSummary } from '@/lib/groups/queries'
 import type { Database } from '@/types/database'
+import { useT } from '#i18n'
 
 export type NextEventInfo = {
   type: Database['public']['Enums']['event_type']
@@ -51,13 +52,16 @@ export function GroupCard({
   /** Tuile au-dessus de la fold : désactive le lazy-load (LCP, audit 2026-08-20). */
   priority?: boolean
 }) {
+  const t = useT()
   const img = group.image_url ? faceCrop(group.image_url, 600, 600) : null
   const statusColor = nextEvent ? EVENT_TYPE_COLORS[nextEvent.type] : null
   const statusLabel = nextEvent
     ? nextEvent.type === 'mv' || nextEvent.type === 'release'
-      ? `Comeback ${formatDDay(nextEvent.start_at, timeZone)}`
-      : `${EVENT_TYPE_LABELS[nextEvent.type]} ${formatDDay(nextEvent.start_at, timeZone)}`
+      ? t('Comeback {dday}', { dday: formatDDay(nextEvent.start_at, timeZone, t) })
+      : `${t(EVENT_TYPE_LABELS[nextEvent.type])} ${formatDDay(nextEvent.start_at, timeZone, t)}`
     : null
+
+  const activityText = activityLabel(activity ?? 'active')
 
   return (
     <div className="group hover:border-border relative aspect-square overflow-hidden rounded-xl border transition">
@@ -115,11 +119,9 @@ export function GroupCard({
         >
           {group.name}
         </p>
-        {!statusLabel && activityLabel(activity ?? 'active') && (
+        {!statusLabel && activityText && (
           <p className="mt-0.5">
-            <span className="label-data-inline text-faint text-[11px]">
-              {activityLabel(activity ?? 'active')}
-            </span>
+            <span className="label-data-inline text-faint text-[11px]">{t(activityText)}</span>
           </p>
         )}
         {statusLabel && statusColor && (

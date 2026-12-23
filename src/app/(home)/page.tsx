@@ -17,8 +17,9 @@ import { getAllMvs, getEventsCount, getGroupMvs, getUpcomingEvents } from '@/lib
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getGroupsCached } from '@/lib/groups/queries'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
-import { getGroupSubscriberCounts, getSourcesStatus } from '@/lib/sources/queries'
+import { getGroupSubscriberCounts } from '@/lib/sources/queries'
 import { getViewer } from '@/lib/supabase/viewer'
+import { getT } from '@/lib/i18n/server'
 
 const FRESH_DROPS = 4
 
@@ -29,29 +30,22 @@ const FRESH_DROPS = 4
  * le monde, et les titres le disent.
  */
 export default async function Home({ searchParams }: { searchParams: Promise<{ src?: string }> }) {
+  const t = await getT()
   const [{ user }, followedIds] = await Promise.all([getViewer(), getFollowedGroupIds()])
 
   // Sans compte mais avec des groupes choisis : même accueil qu'un compte.
   if (!user && followedIds.size === 0) {
-    const [
-      groups,
-      previewRaw,
-      recentMvs,
-      eventsCount,
-      sourcesStatus,
-      subscriberCounts,
-      anonTimeZone,
-    ] = await Promise.all([
-      getGroupsCached(),
-      // limit 12 puis groupement : un épisode multi-groupes ne doit pas manger
-      // les 4 slots du preview avant de se replier en 1 carte.
-      getUpcomingEvents({ limit: 12 }),
-      getAllMvs({ limit: 4 }),
-      getEventsCount(),
-      getSourcesStatus(),
-      getGroupSubscriberCounts(),
-      getViewerTimeZone(),
-    ])
+    const [groups, previewRaw, recentMvs, eventsCount, subscriberCounts, anonTimeZone] =
+      await Promise.all([
+        getGroupsCached(),
+        // limit 12 puis groupement : un épisode multi-groupes ne doit pas manger
+        // les 4 slots du preview avant de se replier en 1 carte.
+        getUpcomingEvents({ limit: 12 }),
+        getAllMvs({ limit: 4 }),
+        getEventsCount(),
+        getGroupSubscriberCounts(),
+        getViewerTimeZone(),
+      ])
     const previewEvents = groupMusicShowEpisodes(previewRaw)
     return (
       <Landing
@@ -59,7 +53,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         previewEvents={previewEvents}
         recentMvs={recentMvs}
         eventsCount={eventsCount}
-        sourcesStatus={sourcesStatus}
         subscriberCounts={subscriberCounts}
         timeZone={anonTimeZone}
       />
@@ -114,14 +107,14 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
       {ids.length > 0 && !isGlobal && (
         <TrackView event="personal_calendar_ready" props={{ surface: 'home' }} />
       )}
-      <h1 className="sr-only">Your k-pop calendar</h1>
+      <h1 className="sr-only">{t('Your k-pop calendar')}</h1>
       <div className="mx-auto w-full max-w-6xl space-y-6 py-4 md:space-y-8 md:px-4 md:py-6">
         <GroupStrip groups={groups.filter((g) => followedIds.has(g.id))} busyIds={busyIds} />
 
         {comeback ? (
           <ComebackPoster
             event={comeback}
-            label="Next comeback"
+            label={t('Next comeback')}
             latestMvUrl={comebackMv?.source_url}
             timeZone={timeZone}
             size="hero"
@@ -131,7 +124,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
           latestMv && (
             <ClipPoster
               mv={latestMv}
-              label={myMvs.length > 0 ? 'Latest from your groups' : 'Latest drop'}
+              label={myMvs.length > 0 ? t('Latest from your groups') : t('Latest drop')}
               timeZone={timeZone}
               size="hero"
             />

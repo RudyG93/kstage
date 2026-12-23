@@ -7,15 +7,17 @@ import { AuthLink } from '@/components/auth/auth-link'
 import { Button } from '@/components/ui/button'
 import { toggleFollow } from '@/lib/follows/actions'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
+import type { Translate } from '@/lib/i18n/translate'
 
 /** Au premier groupe suivi sans compte : dire où il est gardé, une seule fois. */
-function announceGuestFollow() {
-  toast('Saved in this browser', {
-    description: 'Create a free account to keep your groups and get reminders.',
+function announceGuestFollow(t: Translate) {
+  toast(t('Saved in this browser'), {
+    description: t('Create a free account to keep your groups and get reminders.'),
     duration: 8000,
     action: (
       <AuthLink href="/signup" className="shrink-0 text-xs font-semibold underline">
-        Sign up
+        {t('Sign up')}
       </AuthLink>
     ),
   })
@@ -46,6 +48,7 @@ export function FollowButton({
   // et jurait sur une liste (retour Rudy 2026-07-12).
   subtle?: boolean
 }) {
+  const t = useT()
   const [optimistic, setOptimistic] = useOptimistic(initialFollowing)
   const [pending, startTransition] = useTransition()
 
@@ -70,13 +73,13 @@ export function FollowButton({
       setOptimistic(!optimistic)
       try {
         const result = await toggleFollow(groupId, optimistic)
-        if ('error' in result) toast.error(result.error)
-        else if (!optimistic && result.guestTotal === 1) announceGuestFollow()
+        if ('error' in result) toast.error(t(result.error))
+        else if (!optimistic && result.guestTotal === 1) announceGuestFollow(t)
       } catch {
         // useOptimistic se réinitialise seul en fin de transition — sans ce
         // catch l'échec (réseau, RLS) était totalement silencieux : l'user
         // croyait que son clic n'avait rien fait.
-        toast.error("Couldn't update follow — please try again.")
+        toast.error(t('Couldn’t update follow — please try again.'))
       }
     })
   }
@@ -91,7 +94,7 @@ export function FollowButton({
         className={cn(pillClass, className)}
       >
         <HeartIcon className={cn('size-3', optimistic && 'fill-current')} aria-hidden />
-        {optimistic ? 'Following' : 'Follow'}
+        {optimistic ? t('Following') : t('Follow')}
       </button>
     )
   }
@@ -103,7 +106,7 @@ export function FollowButton({
         onClick={onClick}
         disabled={pending}
         aria-pressed={optimistic}
-        aria-label={optimistic ? 'Unfollow' : 'Follow'}
+        aria-label={optimistic ? t('Unfollow') : t('Follow')}
         className={cn(subtleClass, className)}
       >
         <HeartIcon
@@ -124,7 +127,7 @@ export function FollowButton({
         onClick={onClick}
         disabled={pending}
         aria-pressed={optimistic}
-        aria-label={optimistic ? 'Unfollow' : 'Follow'}
+        aria-label={optimistic ? t('Unfollow') : t('Follow')}
         className={cn(iconClass, className)}
       >
         <HeartIcon
@@ -146,7 +149,7 @@ export function FollowButton({
       className={className}
     >
       <HeartIcon className={cn('size-3.5', optimistic && 'fill-current')} aria-hidden />
-      {optimistic ? 'Following' : 'Follow'}
+      {optimistic ? t('Following') : t('Follow')}
     </Button>
   )
 }

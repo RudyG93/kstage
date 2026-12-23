@@ -37,20 +37,26 @@ import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { RailStack } from '@/components/rails/rail-stack'
 import { DebutClassBlock, SpotlightBlock } from '@/components/rails/discovery-blocks'
 import { groupHref } from '@/lib/events/href'
+import { useT } from '#i18n'
+import { getT } from '@/lib/i18n/server'
+import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
+  const t = await getT()
   const { slug } = await params
   const member = await getMemberBySlug(slug)
-  if (!member) return { title: 'Artist not found · KStage' }
+  if (!member) return { title: t('Artist not found · KStage') }
   const group = member.groups
   const context = group && !group.is_solo ? ` (${group.name})` : ''
   return {
-    title: `${member.stage_name} — profile & schedule`,
-    description: `${member.stage_name}${context} — upcoming events, MVs and profile on KStage.`,
+    title: t('{name} — profile & schedule', { name: member.stage_name }),
+    description: t('{name} — upcoming events, MVs and profile on KStage.', {
+      name: member.stage_name + context,
+    }),
     alternates: { canonical: `/artists/${slug}` },
     openGraph: {
-      title: `${member.stage_name} — profile & schedule · KStage`,
-      description: `${member.stage_name}${context} on KStage.`,
+      title: t('{name} — profile & schedule', { name: member.stage_name }),
+      description: t('{name} on KStage.', { name: member.stage_name + context }),
     },
   }
 }
@@ -58,8 +64,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 // `members.birthday` est une date calendaire pure ('YYYY-MM-DD' → minuit UTC
 // via new Date) : formater en UTC, jamais dans un fuseau — un fuseau négatif
 // afficherait la veille ('Asia/Seoul' ne marchait que par chance, +9 > 0).
-const formatBirthday = (iso: string) =>
-  new Intl.DateTimeFormat('en-US', {
+const formatBirthday = (iso: string, locale: Locale) =>
+  new Intl.DateTimeFormat(INTL_LOCALES[locale], {
     timeZone: 'UTC',
     year: 'numeric',
     month: 'long',
@@ -80,10 +86,11 @@ type CareerStep = Awaited<ReturnType<typeof getCareerPath>>[number]
 // pas être un lien. C'est le cas de l'étape solo d'un soliste — /groups/<slug>
 // redirige vers /artists/<slug>, donc le lien pointait sur lui-même.
 function CareerSection({ career, currentSlug }: { career: CareerStep[]; currentSlug: string }) {
+  const t = useT()
   if (career.length <= 1) return null
   return (
     <section className="space-y-3">
-      <h2 className="text-sm font-medium">Career</h2>
+      <h2 className="text-sm font-medium">{t('Career')}</h2>
       <ul className="space-y-2">
         {career.map((step) => {
           const stepGroupRaw = (step as { groups: unknown }).groups
@@ -94,7 +101,7 @@ function CareerSection({ career, currentSlug }: { career: CareerStep[]; currentS
             color_hex: string | null
           } | null
           if (!stepGroup) return null
-          const label = statusLabel[step.status] ?? 'Active'
+          const label = t(statusLabel[step.status] ?? 'Active')
           const cible = groupHref(stepGroup)
           const soiMeme = cible === `/artists/${currentSlug}`
           return (
@@ -158,6 +165,7 @@ function ArtistBodySkeleton() {
 
 /** Corps solo (events, MVs, carrière) — streamé après le hero (Lot G). */
 async function SoloBody({ member, group }: { member: Member; group: ArtistGroup }) {
+  const t = await getT()
   // timeZone avant le reste : les anniversaires se calculent dans le jour civil
   // du viewer (comme getGroupPageData sur la page groupe).
   const timeZone = await getViewerTimeZone()
@@ -192,25 +200,25 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
       {comeback ? (
         <ComebackPoster
           event={comeback}
-          label="Next comeback"
+          label={t('Next comeback')}
           latestMvUrl={mvs[0]?.source_url}
           timeZone={timeZone}
           size="feature"
         />
       ) : (
         featuredMv && (
-          <ClipPoster mv={featuredMv} label="Latest clip" timeZone={timeZone} size="feature" />
+          <ClipPoster mv={featuredMv} label={t('Latest clip')} timeZone={timeZone} size="feature" />
         )
       )}
 
       <Panel>
         <PanelHeader
-          label="Upcoming"
-          action={{ label: 'Calendar', href: `/calendar?group=${group.slug}` }}
+          label={t('Upcoming')}
+          action={{ label: t('Calendar'), href: `/calendar?group=${group.slug}` }}
         />
         {otherEvents.length === 0 ? (
           <p className="text-muted-foreground px-3 py-6 text-center text-sm">
-            Nothing scheduled yet.
+            {t('Nothing scheduled yet.')}
           </p>
         ) : (
           <div className="divide-y">
@@ -226,12 +234,12 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
       {gridMvs.length > 0 && (
         <section className="space-y-3">
           <h2 className="text-sm font-medium">
-            {featuredMv ? `More MVs (${mvTotal - 1})` : `MVs (${mvTotal})`}
+            {featuredMv ? t('More MVs ({n})', { n: mvTotal - 1 }) : t('MVs ({n})', { n: mvTotal })}
           </h2>
           <CollapsibleMvs mvs={gridMvs} ratings={ratings} timeZone={timeZone} />
           {mvTotal > mvs.length && (
             <p className="text-muted-foreground text-[11px]">
-              Showing the {mvs.length} most recent.
+              {t('Showing the {n} most recent.', { n: mvs.length })}
             </p>
           )}
         </section>
@@ -241,7 +249,7 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
           (2026-08-21) : la section events ne montre que l'À VENIR. */}
       {stages.length > 0 && (
         <section className="space-y-3">
-          <h2 className="text-sm font-medium">Stages ({stageTotal})</h2>
+          <h2 className="text-sm font-medium">{t('Stages ({n})', { n: stageTotal })}</h2>
           <div className="grid grid-cols-2 gap-[9px] sm:grid-cols-3 md:grid-cols-4">
             {stages.map((stage) => (
               <StageCard key={stage.id} stage={stage} />
@@ -249,7 +257,7 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
           </div>
           {stageTotal > stages.length && (
             <p className="text-muted-foreground text-[11px]">
-              Showing the {stages.length} most recent.
+              {t('Showing the {n} most recent.', { n: stages.length })}
             </p>
           )}
         </section>
@@ -266,6 +274,7 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
  * soit plus un cul-de-sac maigre. Les fetchs indépendants partent ENSEMBLE ;
  * seuls les ratings dépendent des MVs. */
 async function MemberBody({ member, group }: { member: Member; group: ArtistGroup | null }) {
+  const t = await getT()
   const [memberMvs, groupmatesRaw, career, timeZone, upcoming, stagesRes, groupMvsRes] =
     await Promise.all([
       getMemberMvs(member.id),
@@ -302,8 +311,8 @@ async function MemberBody({ member, group }: { member: Member; group: ArtistGrou
       {group && upcoming.length > 0 && (
         <Panel>
           <PanelHeader
-            label={`Upcoming for ${group.name}`}
-            action={{ label: 'Calendar', href: `/calendar?group=${group.slug}` }}
+            label={t('Upcoming for {name}', { name: group.name })}
+            action={{ label: t('Calendar'), href: `/calendar?group=${group.slug}` }}
           />
           <div className="divide-y">
             {upcoming.map((event) => (
@@ -316,12 +325,14 @@ async function MemberBody({ member, group }: { member: Member; group: ArtistGrou
       {group && stages.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-sm font-medium">Recent {group.name} stages</h2>
+            <h2 className="text-sm font-medium">
+              {t('Recent {name} stages', { name: group.name })}
+            </h2>
             <Link
               href={groupHref(group) as Route}
               className="label-data-inline text-primary hover:text-primary/80 text-xs font-semibold transition-colors"
             >
-              All →
+              {t('All →')}
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-[9px] sm:grid-cols-3 md:grid-cols-4">
@@ -334,7 +345,7 @@ async function MemberBody({ member, group }: { member: Member; group: ArtistGrou
 
       {memberMvs.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-data">Solo releases</h2>
+          <h2 className="label-data">{t('Solo releases')}</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {memberMvs.map((mv) => (
               <MvCard key={mv.id} mv={mv} rating={memberRatings?.get(mv.id)} timeZone={timeZone} />
@@ -346,12 +357,12 @@ async function MemberBody({ member, group }: { member: Member; group: ArtistGrou
       {group && groupMvs.length > 0 && (
         <section className="space-y-2">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="label-data">{group.name} music videos</h2>
+            <h2 className="label-data">{t('{name} music videos', { name: group.name })}</h2>
             <Link
               href={groupHref(group) as Route}
               className="label-data-inline text-primary hover:text-primary/80 text-xs font-semibold transition-colors"
             >
-              All →
+              {t('All →')}
             </Link>
           </div>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
@@ -366,7 +377,7 @@ async function MemberBody({ member, group }: { member: Member; group: ArtistGrou
 
       {groupmates.length > 0 && group && (
         <section className="space-y-2">
-          <h2 className="label-data">{group.name} members</h2>
+          <h2 className="label-data">{t('{name} members', { name: group.name })}</h2>
           <MembersGrid members={groupmates} groupColorHex={group.color_hex} />
         </section>
       )}
@@ -375,6 +386,7 @@ async function MemberBody({ member, group }: { member: Member; group: ArtistGrou
 }
 
 export default async function ArtistPage({ params }: { params: Promise<{ slug: string }> }) {
+  const t = await getT()
   const { slug } = await params
   // Lot G — invariant soft-404 : les SEULS awaits bloquants sont ce check
   // d'existence (mémoïsé, partagé avec generateMetadata) et la résolution du
@@ -415,8 +427,8 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
       >
         <Breadcrumbs
           trail={[
-            { name: 'Home', path: '/' },
-            { name: 'Groups', path: '/groups' },
+            { name: t('Home'), path: '/' },
+            { name: t('Groups'), path: '/groups' },
             { name: member.stage_name, path: `/artists/${slug}` },
           ]}
         />
@@ -444,14 +456,14 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
                 <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
                   {member.real_name && (
                     <>
-                      <dt className="text-muted-foreground">Real name</dt>
+                      <dt className="text-muted-foreground">{t('Real name')}</dt>
                       <dd>{member.real_name}</dd>
                     </>
                   )}
                   {member.birthday && (
                     <>
-                      <dt className="text-muted-foreground">Birthday</dt>
-                      <dd>{formatBirthday(member.birthday)}</dd>
+                      <dt className="text-muted-foreground">{t('Birthday')}</dt>
+                      <dd>{formatBirthday(member.birthday, t.locale)}</dd>
                     </>
                   )}
                 </dl>
@@ -487,8 +499,8 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
     >
       <Breadcrumbs
         trail={[
-          { name: 'Home', path: '/' },
-          { name: 'Groups', path: '/groups' },
+          { name: t('Home'), path: '/' },
+          { name: t('Groups'), path: '/groups' },
           ...(group ? [{ name: group.name, path: groupHref(group) }] : []),
           { name: member.stage_name, path: `/artists/${slug}` },
         ]}
@@ -521,7 +533,7 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
             )}
             {statusText && (
               <Badge variant="outline" className="mt-2">
-                {statusText}
+                {t(statusText)}
               </Badge>
             )}
             {/* Réseaux du membre (R8) — Instagram, Weverse… via le LinksBar. */}
@@ -535,25 +547,25 @@ export default async function ArtistPage({ params }: { params: Promise<{ slug: s
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
             {member.real_name && (
               <>
-                <dt className="text-muted-foreground">Real name</dt>
+                <dt className="text-muted-foreground">{t('Real name')}</dt>
                 <dd>{member.real_name}</dd>
               </>
             )}
             {member.birthday && (
               <>
-                <dt className="text-muted-foreground">Birthday</dt>
-                <dd>{formatBirthday(member.birthday)}</dd>
+                <dt className="text-muted-foreground">{t('Birthday')}</dt>
+                <dd>{formatBirthday(member.birthday, t.locale)}</dd>
               </>
             )}
             {member.position && (
               <>
-                <dt className="text-muted-foreground">Position</dt>
+                <dt className="text-muted-foreground">{t('Position')}</dt>
                 <dd>{member.position}</dd>
               </>
             )}
             {member.former_reason && (
               <>
-                <dt className="text-muted-foreground">Status</dt>
+                <dt className="text-muted-foreground">{t('Status')}</dt>
                 <dd>{member.former_reason}</dd>
               </>
             )}

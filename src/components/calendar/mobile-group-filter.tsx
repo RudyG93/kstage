@@ -4,6 +4,7 @@ import { useState, type ReactNode } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useCalendarFilters } from '@/components/calendar/calendar-filters'
 import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
 
 /**
  * Filtres de groupes AVANT la grille en mobile (audit §8.5 : la sidebar
@@ -14,6 +15,7 @@ import { cn } from '@/lib/utils'
  * → zéro refetch, persistance localStorage identique.
  */
 export function MobileGroupFilter({ children }: { children: ReactNode }) {
+  const t = useT()
   const { selectedSlugs, reset, selectMyGroups, followedSlugs } = useCalendarFilters()
   const [open, setOpen] = useState(false)
 
@@ -41,7 +43,7 @@ export function MobileGroupFilter({ children }: { children: ReactNode }) {
             aria-pressed={myGroupsActive}
             className={chip(myGroupsActive)}
           >
-            My groups
+            {t('My groups')}
           </button>
         )}
         {/* Sans suivi ni sélection, « All » n'avait rien à remettre à zéro. */}
@@ -52,7 +54,7 @@ export function MobileGroupFilter({ children }: { children: ReactNode }) {
             aria-pressed={allActive}
             className={chip(allActive)}
           >
-            All groups
+            {t('All groups')}
           </button>
         )}
         <button
@@ -61,7 +63,8 @@ export function MobileGroupFilter({ children }: { children: ReactNode }) {
           aria-expanded={open}
           className="label-data-inline text-muted-foreground hover:text-foreground ml-auto flex cursor-pointer items-center gap-1 rounded-sm px-2 py-1.5 text-xs"
         >
-          Filter groups{selectedSlugs.size > 0 ? ` (${selectedSlugs.size})` : ''}
+          {t('Filter groups')}
+          {selectedSlugs.size > 0 ? ` (${selectedSlugs.size})` : ''}
           <ChevronDown className={cn('size-3 transition-transform', open && 'rotate-180')} />
         </button>
       </div>

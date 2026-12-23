@@ -5,6 +5,7 @@ import { displaySongTitle } from '@/lib/events/title'
 import type { MvEvent } from '@/lib/events/queries'
 import { cn } from '@/lib/utils'
 import { Poster, videoPosterImage } from './poster'
+import { useT } from '#i18n'
 
 /** Le dernier clip, en affiche : ce qu'il y a à voir quand rien n'est annoncé. */
 export function ClipPoster({
@@ -18,6 +19,7 @@ export function ClipPoster({
   timeZone: string
   size: 'hero' | 'feature'
 }) {
+  const t = useT()
   return (
     <Poster
       image={videoPosterImage(mv.source_url)}
@@ -45,7 +47,9 @@ export function ClipPoster({
               {displaySongTitle(mv.title, mv.groups?.name)}
             </Link>
           </h2>
-          <p className="text-muted-foreground text-sm">Out {dayMonthYear(mv.start_at, timeZone)}</p>
+          <p className="text-muted-foreground text-sm">
+            {t('Out {date}', { date: dayMonthYear(mv.start_at, t.locale, timeZone) })}
+          </p>
         </div>
         <span
           className="bg-foreground text-page flex size-14 shrink-0 items-center justify-center rounded-full"

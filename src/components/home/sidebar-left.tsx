@@ -10,6 +10,7 @@ import { getUpcomingAnniversaryCountsByGroup } from '@/lib/events/anniversaries'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { getViewer } from '@/lib/supabase/viewer'
 import { groupHref } from '@/lib/events/href'
+import { getT } from '@/lib/i18n/server'
 
 // Cap d'affichage des groupes suivis dans le rail (au-delà : lien « + N more »
 // vers le profil). Limite d'affichage neutre, indépendante du compte.
@@ -24,6 +25,7 @@ export async function SidebarLeft({
   // /groups réutilise le template SANS le bloc Filters (§3.4).
   showFilters?: boolean
 }) {
+  const t = await getT()
   const followedIds = await getFollowedGroupIds()
   const groups = await getGroups()
   // « +X more » pointe vers le profil (où vit la liste des groupes suivis).
@@ -57,7 +59,7 @@ export async function SidebarLeft({
            (MobileGroupFilter, audit §8.5) — pas de doublon. */
         <section className="bg-card hidden rounded-lg border p-4 lg:block">
           <div className="mb-3">
-            <span className="label-data">Filters</span>
+            <span className="label-data">{t('Filters')}</span>
           </div>
           {/* Filtre groupe/artiste (Calendar). Le filtre de type vit désormais
               dans les chips de la page Calendar (Data Desk §7.2). */}
@@ -67,21 +69,21 @@ export async function SidebarLeft({
 
       <section className="bg-card rounded-lg border p-4">
         <div className="mb-3 flex items-center justify-between">
-          <span className="label-data">My groups</span>
+          <span className="label-data">{t('My groups')}</span>
           <Link href="/groups" className="text-muted-foreground hover:text-foreground text-xs">
-            manage
+            {t('manage')}
           </Link>
         </div>
         {followed.length === 0 ? (
           <div className="space-y-2">
             <p className="text-muted-foreground text-sm">
-              Pick a few and this becomes your calendar.{!user && ' No account needed.'}
+              {t('Pick a few and this becomes your calendar.')} {!user && t('No account needed.')}
             </p>
             <Link
               href="/onboarding"
               className="text-foreground text-sm underline underline-offset-4"
             >
-              Pick your groups
+              {t('Pick your groups')}
             </Link>
           </div>
         ) : (
@@ -126,7 +128,7 @@ export async function SidebarLeft({
                 href={profileHref}
                 className="text-muted-foreground hover:text-foreground mt-2 inline-block text-xs underline underline-offset-4"
               >
-                + {hiddenCount} more
+                + {t('{n} more', { n: hiddenCount })}
               </Link>
             )}
           </>
@@ -135,7 +137,8 @@ export async function SidebarLeft({
 
       {followed.length > 0 && (
         <p className="tabular text-muted-foreground px-2 text-xs">
-          {followed.length} {followed.length === 1 ? 'group' : 'groups'} · {totalUpcoming} upcoming
+          {t.count(followed.length, '{n} group', '{n} groups')} ·{' '}
+          {t('{n} upcoming', { n: totalUpcoming })}
         </p>
       )}
     </div>
