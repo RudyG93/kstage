@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
+import { createPublicClient } from '@/lib/supabase/public'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { kstToUtcISO, localDayKey } from './date'
 import type { GroupedUpcomingEvent } from './grouping'
@@ -276,29 +277,23 @@ export async function getUpcomingAnniversaryCountsByGroup(
   return counts
 }
 
-/** Anniversaires (birthdays) tombant dans un mois donné — pour le calendrier.
- * `groupSlugs` filtre comme le `?group=` du calendrier ; vide = tous les groupes. */
+/** Anniversaires (birthdays) tombant dans un mois donné — pour le calendrier. */
 export async function getAnniversariesForMonth({
   year,
   month,
-  groupSlugs,
 }: {
   year: number
   month: number
-  groupSlugs?: string[]
 }): Promise<BirthdayEvent[]> {
-  const supabase = await createClient()
-  let gq = supabase
-    .from('groups')
-    .select(
-      'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo',
-    )
-  if (groupSlugs && groupSlugs.length > 0) gq = gq.in('slug', groupSlugs)
-  const { data: groups } = await gq
-  const gids = (groups ?? []).map((g) => g.id)
-  if (gids.length === 0) return []
-
-  const members = await fetchActiveMembersWithBirthday(supabase, gids)
+  const supabase = createPublicClient()
+  const [{ data: groups }, members] = await Promise.all([
+    supabase
+      .from('groups')
+      .select(
+        'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo',
+      ),
+    fetchActiveMembersWithBirthday(supabase, null),
+  ])
 
   const groupById = new Map((groups ?? []).map((g) => [g.id, g]))
   const out: BirthdayEvent[] = []

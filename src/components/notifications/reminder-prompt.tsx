@@ -1,6 +1,6 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { useState, useSyncExternalStore, useTransition } from 'react'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { iosNeedsInstall, pushSupported, subscribeToPush } from '@/lib/notifications/subscribe'

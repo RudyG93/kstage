@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { Play } from 'lucide-react'
 import { shortDate } from '@/lib/events/date'
 import { extractYouTubeId } from '@/lib/events/youtube-id'

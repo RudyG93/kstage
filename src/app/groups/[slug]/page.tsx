@@ -1,6 +1,6 @@
 import { cache, Suspense } from 'react'
 import type { Metadata, Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { Trophy } from 'lucide-react'
 import { notFound, redirect } from 'next/navigation'
 import { EmptyState } from '@/components/ui/empty-state'
@@ -106,7 +106,7 @@ async function ComebackTag({ group }: { group: Group }) {
   const nextComeback = events.find((e) => e.type === 'mv' || e.type === 'release')
   if (!nextComeback) return null
   return (
-    <span className="label-data-inline bg-page/50 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px] backdrop-blur-sm">
+    <span className="label-data-inline bg-page/75 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px]">
       Comeback {formatDDay(nextComeback.start_at, timeZone)}
     </span>
   )
@@ -158,14 +158,16 @@ const MIN_FOLLOWERS_SHOWN = 50
 
 /** Corps (stats, membres, events, MVs) — streamé après le hero (Lot G). */
 async function GroupBody({ group }: { group: Group }) {
-  const { timeZone, events, stages, stageTotal, mvs, mvTotal, members, followCounts, concerts } =
-    await getGroupPageData(group.slug, group.id)
-  const [ratings, { profile: viewerProfile }, lastDrop, latestWin] = await Promise.all([
-    getRatingsForEvents(mvs.map((m) => m.id)),
+  const [pageData, { profile: viewerProfile }, lastDrop, latestWin] = await Promise.all([
+    getGroupPageData(group.slug, group.id),
     getViewer(),
     getLastReleaseForGroup(group.id),
     getLatestShowWin(group.id),
   ])
+  const { timeZone, events, stages, stageTotal, mvs, mvTotal, members, followCounts, concerts } =
+    pageData
+  // Seule à attendre les clips : elle a besoin de leur liste.
+  const ratings = await getRatingsForEvents(mvs.map((m) => m.id))
   const slug = group.slug
   const activeMembers = members.filter((m) => m.status === 'active')
   // Décédés : section « In memoriam » dédiée (jamais rangés sous « Former » ni
@@ -399,16 +401,16 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
           colorHex={group.color_hex}
           tags={
             <>
-              <span className="label-data-inline bg-page/50 rounded-[4px] px-1.5 py-0.5 text-[11px] backdrop-blur-sm">
+              <span className="label-data-inline bg-page/75 rounded-[4px] px-1.5 py-0.5 text-[11px]">
                 Group
               </span>
               {isFutureDate(group.debut_date) && (
-                <span className="label-data-inline bg-page/50 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px] backdrop-blur-sm">
+                <span className="label-data-inline bg-page/75 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px]">
                   Pre-debut
                 </span>
               )}
               {group.disbanded_on && (
-                <span className="label-data-inline bg-page/50 text-muted-foreground rounded-[4px] px-1.5 py-0.5 text-[11px] backdrop-blur-sm">
+                <span className="label-data-inline bg-page/75 text-muted-foreground rounded-[4px] px-1.5 py-0.5 text-[11px]">
                   Disbanded {new Date(group.disbanded_on).getUTCFullYear()}
                 </span>
               )}

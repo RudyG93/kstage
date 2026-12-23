@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { Settings, LogOut, User } from 'lucide-react'
 import { signOut } from '@/lib/auth/actions'
 import { AuthLink } from '@/components/auth/auth-link'

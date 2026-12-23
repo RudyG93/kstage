@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import type { Route } from 'next'
 import { ExternalLink, Play } from 'lucide-react'
 import { extractYouTubeId } from '@/lib/events/youtube-id'

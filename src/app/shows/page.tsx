@@ -1,6 +1,6 @@
 import { Suspense } from 'react'
 import type { Metadata, Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import Image from 'next/image'
 import { Trophy } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'

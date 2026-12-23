@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { BellIcon } from 'lucide-react'
 import { AuthMenu } from '@/components/auth/auth-menu'
 import { getViewer } from '@/lib/supabase/viewer'

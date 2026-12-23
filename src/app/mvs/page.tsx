@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { MIN_RATINGS_SHOWN } from '@/lib/events/labels'
 import Image from 'next/image'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { Suspense } from 'react'
 import { LeftRail } from '@/components/layout/page-rails'
 import { RailStack } from '@/components/rails/rail-stack'
@@ -119,7 +119,7 @@ export default async function MvsPage({
                       </h2>
                     </div>
                     {heroRating && heroRating.count >= MIN_RATINGS_SHOWN && (
-                      <span className="label-data-inline bg-page/60 text-primary shrink-0 rounded-[4px] px-2 py-1 text-[11px] font-semibold backdrop-blur-sm">
+                      <span className="label-data-inline bg-page/75 text-primary shrink-0 rounded-[4px] px-2 py-1 text-[11px] font-semibold">
                         {heroRating.avg.toFixed(1)}
                       </span>
                     )}

@@ -1,6 +1,5 @@
 import { unstable_cache } from 'next/cache'
-import { createClient as createAnonClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
+import { createPublicClient } from '@/lib/supabase/public'
 
 /**
  * Groupes qui PROMEUVENT en ce moment : nombre de passages music-show sur les
@@ -30,10 +29,7 @@ const WINDOW_DAYS = 30
 
 export const getPromotingGroupsCached = unstable_cache(
   async (limit = 6): Promise<PromotingGroup[]> => {
-    const supabase = createAnonClient<Database>(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    )
+    const supabase = createPublicClient()
     // Borne alignée sur le JOUR : à la seconde près, l'épisode d'il y a 30
     // jours sort de la fenêtre au fil de l'heure et les compteurs bougent de
     // −1 sous les yeux (constaté entre deux rendus à 15 min d'intervalle).

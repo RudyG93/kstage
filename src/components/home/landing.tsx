@@ -1,5 +1,5 @@
 import type { Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import Image from 'next/image'
 import { ArrowRight } from 'lucide-react'
 import { Countdown } from '@/components/home/countdown'

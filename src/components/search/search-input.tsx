@@ -1,21 +1,35 @@
 'use client'
 
 import { useEffect, useRef, useState, useTransition } from 'react'
+import type { Route } from 'next'
+import Image from 'next/image'
+import Link from '@/components/ui/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { SearchIcon, XIcon } from 'lucide-react'
+import { Panel, PanelHeader } from '@/components/ui/panel'
+import { faceCrop } from '@/lib/images/cloudinary'
+import { filterGroups, instantGroupHref, loadGroups, type InstantGroup } from './instant-groups'
 
-// Champ de recherche (§7.3.1) : 40px, focus ring primary, debounce 300ms →
-// router.replace (?q=), autofocus, bouton clear.
+/**
+ * Champ de recherche de la page /search. Les groupes répondent à chaque lettre,
+ * depuis le navigateur ; le serveur suit avec les artistes, les MVs et les events.
+ *
+ * `data-search` prévient la page (`peer/search`) : ses résultats, ceux de la
+ * saisie précédente, s'effacent devant les groupes ou s'estompent.
+ */
 export function SearchInput() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const [value, setValue] = useState(searchParams.get('q') ?? '')
+  const answered = searchParams.get('q') ?? ''
+  const [value, setValue] = useState(answered)
+  const [groups, setGroups] = useState<InstantGroup[]>([])
   const [, startTransition] = useTransition()
   const inputRef = useRef<HTMLInputElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(null)
 
   useEffect(() => {
     inputRef.current?.focus()
+    void loadGroups().then(setGroups)
   }, [])
 
   function commit(next: string) {
@@ -31,36 +45,85 @@ export function SearchInput() {
   function onChange(next: string) {
     setValue(next)
     if (timer.current) clearTimeout(timer.current)
-    timer.current = setTimeout(() => commit(next), 300)
+    timer.current = setTimeout(() => commit(next), 250)
   }
 
+  const typed = value.trim()
+  const waiting = typed.length >= 2 && typed !== answered
+  const matches = waiting ? filterGroups(groups, typed) : []
+
   return (
-    // Ring porté par focus-within (comme header-search), pas statique : un
-    // ring permanent rend le focus clavier invisible (WCAG 2.4.7).
-    <div className="focus-within:border-primary/50 focus-within:ring-primary/15 bg-secondary flex h-10 items-center gap-2 rounded-lg border px-3 transition-shadow focus-within:ring-2">
-      <SearchIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
-      <input
-        ref={inputRef}
-        type="search"
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        placeholder="Groups, MVs, events…"
-        aria-label="Search"
-        className="placeholder:text-faint w-full bg-transparent text-base outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"
-      />
-      {value && (
-        <button
-          type="button"
-          aria-label="Clear search"
-          onClick={() => {
-            setValue('')
-            commit('')
-            inputRef.current?.focus()
-          }}
-          className="text-muted-foreground hover:text-foreground shrink-0 p-1"
-        >
-          <XIcon className="size-3.5" />
-        </button>
+    <div
+      className="peer/search space-y-3"
+      data-search={matches.length > 0 ? 'instant' : waiting ? 'waiting' : undefined}
+    >
+      {/* Ring porté par focus-within (comme header-search), pas statique : un
+          ring permanent rend le focus clavier invisible (WCAG 2.4.7). */}
+      <div className="focus-within:border-primary/50 focus-within:ring-primary/15 bg-secondary flex h-10 items-center gap-2 rounded-lg border px-3 transition-shadow focus-within:ring-2">
+        <SearchIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
+        <input
+          ref={inputRef}
+          type="search"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Groups, MVs, events…"
+          aria-label="Search"
+          className="placeholder:text-faint w-full bg-transparent text-base outline-none md:text-sm [&::-webkit-search-cancel-button]:hidden"
+        />
+        {value && (
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => {
+              setValue('')
+              commit('')
+              inputRef.current?.focus()
+            }}
+            className="text-muted-foreground hover:text-foreground shrink-0 p-1"
+          >
+            <XIcon className="size-3.5" />
+          </button>
+        )}
+      </div>
+
+      {matches.length > 0 && (
+        <Panel>
+          <PanelHeader label="Groups" />
+          <div className="divide-y">
+            {matches.map((g) => (
+              <Link
+                key={g.slug}
+                href={instantGroupHref(g) as Route}
+                className="hover:bg-secondary/60 flex min-h-[44px] items-center gap-2.5 px-3 py-1.5 transition-colors"
+              >
+                {g.image ? (
+                  <Image
+                    src={faceCrop(g.image, 64, 64)}
+                    alt=""
+                    width={32}
+                    height={32}
+                    unoptimized
+                    className="size-8 shrink-0 rounded-[7px] object-cover"
+                    aria-hidden
+                  />
+                ) : (
+                  <span
+                    className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold"
+                    aria-hidden
+                  >
+                    {g.name[0]}
+                  </span>
+                )}
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-semibold">{g.name}</span>
+                  <span className="text-muted-foreground block truncate text-[11px]">
+                    {g.isSolo ? 'Solo' : 'Group'}
+                  </span>
+                </span>
+              </Link>
+            ))}
+          </div>
+        </Panel>
       )}
     </div>
   )

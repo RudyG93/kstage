@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { ArrowLeft } from 'lucide-react'
 
 // Gabarit partagé des pages légales (About / Terms / Privacy). Le styling des

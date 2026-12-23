@@ -4,6 +4,35 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Changements de page et recherche instantanés
+
+**Branche** : `perf/navigation`.
+
+**Constat, mesuré depuis Tokyo** : le serveur et la base sont à Paris, donc chaque page coûte au moins 280 ms d'aller-retour, puis 0,4 à 1,3 s en tout. Le poids des pages (13 à 40 Ko compressés) et le démarrage à froid (+40 ms) ne sont pas en cause.
+
+**Quoi**
+
+- Les onglets du menu se chargent en entier d'avance (`prefetch`), et une page vue il y a moins de 2 min se rouvre sans redemander au serveur (`staleTimes`). Suivre un groupe vide ce cache : vérifié.
+- `InstantNavigation` : à la souris, une page se charge au survol. Une page de chaque sorte se charge en arrière-plan, ce qui évite un aller-retour à la première ouverture. Si ça tarde, une barre s'affiche en haut.
+- `components/ui/link.tsx` remplace `next/link` partout (règle ESLint) : Next interrogeait le serveur pour chaque lien visible, 35 fois sur l'accueil, sans rien accélérer ici.
+- Recherche mobile : les groupes sont filtrés dans le navigateur, comme déjà sur ordinateur.
+- Calendrier : le mois est gardé 15 min côté serveur. Il attendait trois requêtes à la suite, dont une avec 250 identifiants.
+- Défilement : plus de flou d'arrière-plan (un par tuile sur `/groups`), jours du calendrier dessinés à l'approche, hauteur des tuiles réservée.
+
+**Mesures** (téléphone simulé, processeur bridé ×4, 250 ms de latence, 400 ms pour la recherche)
+
+| Action                            | Avant        | Après        |
+| --------------------------------- | ------------ | ------------ |
+| Onglet, première visite           | 420 à 783 ms | 185 à 357 ms |
+| Onglet déjà vu                    | 398 à 438 ms | 141 à 198 ms |
+| Premier groupe ouvert             | 719 ms       | 421 à 467 ms |
+| Premier résultat de recherche     | environ 1 s  | 16 ms        |
+| Images lentes en défilant /groups | 43           | 12           |
+
+**Essayé puis abandonné** : charger la fenêtre Feedback au clic. 0 Ko gagné, son code est partagé avec le menu du compte.
+
+**Écarté** : `cacheComponents` (coquille des pages servie depuis Tokyo). C'est le vrai remède à la distance, mais il demande de reprendre chaque page. Déplacer la base au Japon ralentirait l'Europe.
+
 ## 2026-12-23 (nuit) — Premiers retours de Rudy sur téléphone
 
 **Branche** : `fix/retours-rudy`.

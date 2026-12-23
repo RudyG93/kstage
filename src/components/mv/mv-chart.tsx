@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import Image from 'next/image'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { displaySongTitle } from '@/lib/events/title'
 import { monthYear } from '@/lib/events/date'

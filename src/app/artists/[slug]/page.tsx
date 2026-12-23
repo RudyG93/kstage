@@ -1,7 +1,7 @@
 import { Suspense } from 'react'
 import type { Route } from 'next'
 import Image from 'next/image'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { notFound, redirect } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
 import { ArtistHero } from '@/components/group/artist-hero'

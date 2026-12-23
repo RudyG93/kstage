@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { Disc3, Ticket } from 'lucide-react'
 import { LeftRail } from '@/components/layout/page-rails'
 import { RailStack } from '@/components/rails/rail-stack'
@@ -19,6 +19,7 @@ import { getGroupsCached } from '@/lib/groups/queries'
 import { SaveGroupsPrompt } from '@/components/home/save-groups-prompt'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { kstDayKey, isFutureDate } from '@/lib/events/date'
+import { currentMonthPath } from '@/lib/events/comeback-months'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { TrackView } from '@/components/analytics/track-view'
 
@@ -113,7 +114,7 @@ export default async function CalendarPage({
             <FilterChips />
             <nav aria-label="More dates" className="flex flex-wrap gap-2">
               <Link
-                href="/comebacks"
+                href={currentMonthPath()}
                 className="bg-secondary hover:bg-hover inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-xs font-medium transition-colors"
               >
                 <Disc3 className="text-teal size-4" aria-hidden />

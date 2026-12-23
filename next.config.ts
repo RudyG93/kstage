@@ -45,6 +45,11 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   // Liens internes types (stable v16) : un href casse = erreur de compilation.
   typedRoutes: true,
+  experimental: {
+    // Revenir sur une page vue il y a moins de 2 min : affichage immédiat, sans
+    // redemander au serveur. Suivre un groupe, noter ou commenter vide ce cache.
+    staleTimes: { dynamic: 120 },
+  },
   async headers() {
     return [{ source: '/:path*', headers: SECURITY_HEADERS }]
   },

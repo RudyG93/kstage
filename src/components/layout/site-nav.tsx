@@ -1,10 +1,12 @@
 'use client'
 
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { usePathname } from 'next/navigation'
 import { CalendarIcon, Disc3Icon, HouseIcon, SearchIcon, UsersIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 
+// `prefetch` : la page ENTIÈRE se charge d'avance (par défaut, Next ne charge que
+// son squelette). Réservé à ces quelques onglets, les plus utilisés.
 // Data Desk §6 : 5 entrées, Search central en FAB sur mobile.
 const ITEMS = [
   { href: '/', label: 'Home', Icon: HouseIcon, fab: false },
@@ -29,8 +31,7 @@ function isActive(pathname: string, href: string) {
 }
 
 // Deux rendus séparés : les pills desktop vivent dans le header, la barre mobile
-// est rendue HORS du header — son backdrop-filter piège les descendants fixed
-// (containing block, cf. PROJECT.md §9 « nav piégée par le backdrop-filter »).
+// est rendue HORS du header.
 export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
   const pathname = usePathname()
 
@@ -44,6 +45,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
             <Link
               key={href}
               href={href}
+              prefetch
               aria-current={active ? 'page' : undefined}
               className={cn(
                 'rounded-lg px-3 py-2 text-[13px] font-medium transition-colors',
@@ -64,7 +66,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
   return (
     <nav
       aria-label="Primary"
-      className="bg-card/95 fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="bg-card fixed inset-x-0 bottom-0 z-40 flex items-stretch border-t pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       {ITEMS.map(({ href, label, Icon, fab }) => {
         const active = isActive(pathname, href)
@@ -74,6 +76,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
               {/* FAB : carré 46px surélevé de 14px (§6). */}
               <Link
                 href={href}
+                prefetch
                 aria-label={label}
                 aria-current={active ? 'page' : undefined}
                 className="bg-primary text-primary-foreground flex size-[46px] -translate-y-[14px] items-center justify-center rounded-2xl transition-opacity hover:opacity-90"
@@ -87,6 +90,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
           <Link
             key={href}
             href={href}
+            prefetch
             aria-current={active ? 'page' : undefined}
             className={cn(
               'flex flex-1 flex-col items-center gap-1 pt-2.5 pb-2 transition-colors',

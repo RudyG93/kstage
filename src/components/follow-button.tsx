@@ -51,15 +51,13 @@ export function FollowButton({
 
   const pillClass = cn(
     'label-data-inline inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-    optimistic
-      ? 'border border-rose/50 text-rose bg-page/40 backdrop-blur-sm'
-      : 'bg-foreground text-background',
+    optimistic ? 'border border-rose/50 text-rose bg-page/60' : 'bg-foreground text-background',
   )
 
   // Bouton rond cœur-seul posé sur l'image : fond sombre translucide pour le
   // contraste, cœur rempli rouge si suivi, contour blanc sinon.
   const iconClass = cn(
-    'flex cursor-pointer items-center justify-center rounded-full bg-black/45 backdrop-blur-sm transition hover:bg-black/60 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none',
+    'flex cursor-pointer items-center justify-center rounded-full bg-black/55 transition hover:bg-black/70 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none',
     large ? 'size-12' : 'size-9',
   )
   const heartSize = large ? 'size-6' : 'size-5'

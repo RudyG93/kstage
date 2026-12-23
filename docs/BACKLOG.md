@@ -91,6 +91,8 @@
 
 ### Perf (léger, avant trafic)
 
+- ✅ **Navigation et recherche instantanées** (2026-12-24) : mesures dans le JOURNAL.
+- **`cacheComponents`** : servir la coquille des pages depuis le serveur le plus proche du visiteur. Gros lot, une page à la fois, à faire seulement si la première ouverture du site reste gênante. Vérifier que les pages inexistantes répondent toujours 404.
 - ✅ **React `cache()`** sur les queries partagées — étendu 2026-06-16 : `getGroups`, `getFollowedGroupIds` (sidebar + page dans le même render) et `getEventBySlug` (`generateMetadata` + composant de `/mv/[slug]`, 2 requêtes → 1) wrappées `cache()`, en plus de `getGroupBySlug` (2026-06-15). **Root layout** (2026-06-16) : `profile` + `dialogGroups` passés en `Promise.all` (2 allers-retours séquentiels → concurrents). Reste possible (non bloquant) : helper `getViewer()` caché pour dédup `auth.getUser()` cross-composants — refactor plus large, repoussé.
 - ✅ **Vitest : `environment: 'node'` par défaut** — fait 2026-06-16 : + `// @vitest-environment jsdom` sur `auth-menu.test.tsx` (seul test DOM). Suite ~19-29 s → **~6 s** (env cumulé 340 s → 3,6 s), 360 tests verts.
 

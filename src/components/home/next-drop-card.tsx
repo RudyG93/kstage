@@ -1,6 +1,6 @@
 import Image from 'next/image'
 import type { Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { Countdown } from './countdown'
 import { HeroBackdrop } from './hero-backdrop'
 import { FollowButton } from '@/components/follow-button'
@@ -102,10 +102,10 @@ export function NextDropCard({
             )}
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-1.5">
-                <span className="label-data-inline bg-page/50 rounded-[4px] px-1.5 py-0.5 text-[11px] backdrop-blur-sm">
+                <span className="label-data-inline bg-page/75 rounded-[4px] px-1.5 py-0.5 text-[11px]">
                   {EVENT_TYPE_LABELS[event.type]}
                 </span>
-                <span className="label-data-inline bg-page/50 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px] backdrop-blur-sm">
+                <span className="label-data-inline bg-page/75 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px]">
                   {eventDDay(event, timeZone)}
                 </span>
               </div>

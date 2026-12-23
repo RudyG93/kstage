@@ -1,5 +1,5 @@
 import type { Route } from 'next'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { GroupThumb } from '@/components/events/group-thumb'
 import { SourceLink } from '@/components/events/source-link'
 import type { Concert } from '@/lib/events/concerts'

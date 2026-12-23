@@ -1,4 +1,4 @@
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { CONTACT_EMAIL } from '@/lib/site'
 import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 

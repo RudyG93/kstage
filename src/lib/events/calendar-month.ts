@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache'
 import { getEventsForMonth, type UpcomingEvent } from '@/lib/events/queries'
 import { getAnniversariesForMonth } from '@/lib/events/anniversaries'
 import { generateShowSlots } from '@/lib/events/show-slots'
@@ -9,12 +10,16 @@ import { getMonthRangeInZone } from '@/lib/events/date'
  * assemblage partagé entre la page /calendar (rendu initial SSR) et le route
  * handler /api/calendar/month (navigation de mois 100 % client, round
  * 2026-07-18 : le changement de mois était une navigation RSC complète).
+ *
+ * Gardé 15 min et partagé : un mois est le même pour tous les visiteurs d'un
+ * fuseau. Les scrapers le vident dès qu'ils ajoutent quelque chose (`events`).
  */
-export async function getCalendarMonthEvents(
-  year: number,
-  month: number,
-  timeZone = 'Asia/Seoul',
-): Promise<UpcomingEvent[]> {
+export const getCalendarMonthEvents = unstable_cache(loadMonth, ['calendar-month'], {
+  revalidate: 900,
+  tags: ['events', 'groups', 'members'],
+})
+
+async function loadMonth(year: number, month: number, timeZone: string): Promise<UpcomingEvent[]> {
   const [dbEvents, anniversaries, preempted] = await Promise.all([
     // La fenêtre suit le fuseau du viewer : la grille range les events par
     // jour civil LOCAL (groupEventsByEventDay), donc une fenêtre KST laissait

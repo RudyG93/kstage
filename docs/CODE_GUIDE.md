@@ -52,12 +52,13 @@ Ouvre les fichiers dans l'ordre : c'est la façon la plus rapide de comprendre l
 4. `lib/scrapers/comeback-ingest.ts` — associe au bon groupe, évite les doublons, écrit.
 5. `scrape_log` garde la trace du passage, lue par `/admin/health`.
 
-## 3. Trois clients Supabase, trois pouvoirs
+## 3. Quatre clients Supabase, quatre pouvoirs
 
 | Fichier                   | Agit comme                       | Où                             |
 | ------------------------- | -------------------------------- | ------------------------------ |
 | `lib/supabase/server.ts`  | l'utilisateur connecté           | pages, actions                 |
 | `lib/supabase/browser.ts` | l'utilisateur connecté           | composants client (temps réel) |
+| `lib/supabase/public.ts`  | un visiteur, sans cookies        | données gardées en cache       |
 | `lib/supabase/service.ts` | **tout-puissant**, ignore la RLS | crons, admin — jamais ailleurs |
 
 Dans le doute : `server.ts`.

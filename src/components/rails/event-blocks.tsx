@@ -1,6 +1,6 @@
 import type { Route } from 'next'
 import Image from 'next/image'
-import Link from 'next/link'
+import Link from '@/components/ui/link'
 import { getRecentComebacks, getRecentlyAddedEvents, getUpcomingEvents } from '@/lib/events/queries'
 import { displaySongTitle } from '@/lib/events/title'
 import { eventHref } from '@/lib/events/href'
