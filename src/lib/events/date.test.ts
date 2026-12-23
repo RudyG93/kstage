@@ -3,7 +3,6 @@ import {
   getMonthRangeInZone,
   kstDayKey,
   kstDayBounds,
-  groupEventsByKstDay,
   groupEventsByEventDay,
   formatEventDate,
   formatKst,
@@ -77,19 +76,6 @@ describe('kstDayKey', () => {
   it('rolls to the next KST day after 15:00 UTC', () => {
     // 23:00 UTC le 15 = 08:00 KST le 16.
     expect(kstDayKey('2026-05-15T23:00:00Z')).toBe('2026-05-16')
-  })
-})
-
-describe('groupEventsByKstDay', () => {
-  it('buckets events by their KST day', () => {
-    const events = [
-      { start_at: '2026-05-15T14:00:00Z', id: 'a' },
-      { start_at: '2026-05-15T23:00:00Z', id: 'b' },
-      { start_at: '2026-05-16T01:00:00Z', id: 'c' },
-    ]
-    const map = groupEventsByKstDay(events)
-    expect(map.get('2026-05-15')?.map((e) => e.id)).toEqual(['a'])
-    expect(map.get('2026-05-16')?.map((e) => e.id)).toEqual(['b', 'c'])
   })
 })
 

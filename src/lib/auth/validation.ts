@@ -16,13 +16,6 @@ export const PASSWORD_MIN = 15
 // ici (les deux doivent rester alignés, sinon la vérification échoue).
 export const OTP_LENGTH = 6
 
-/** Login : format email minimal + password non vide. */
-export function validateCredentials(email: string, password: string): PlainMessage | null {
-  if (!email.includes('@')) return 'Enter a valid email address.'
-  if (!password) return 'Enter your password.'
-  return null
-}
-
 /** Règles de force du mot de passe (signup, reset, change). */
 export function validatePassword(password: string): PlainMessage | null {
   if (password.length < PASSWORD_MIN) {

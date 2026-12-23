@@ -1,7 +1,7 @@
 import type { Route } from 'next'
 import Image from 'next/image'
 import Link from '@/components/ui/link'
-import { getRecentComebacks, getRecentlyAddedEvents, getUpcomingEvents } from '@/lib/events/queries'
+import { getRecentlyAddedEvents, getUpcomingEvents } from '@/lib/events/queries'
 import { displaySongTitle } from '@/lib/events/title'
 import { eventHref } from '@/lib/events/href'
 import { eventZone, formatDDay, relativeTime, shortDate } from '@/lib/events/date'
@@ -68,37 +68,6 @@ function RailLine({
         <span className="tabular text-muted-foreground shrink-0 text-[11px]">{meta}</span>
       </Link>
     </li>
-  )
-}
-
-/** Sorties récentes (déjà passées) — home + repli des pages détail. Ne pas
-    rendre sur /mvs : son contenu central EST la liste des drops. */
-export async function RecentComebacksBlock() {
-  const t = await getT()
-  const [recent, timeZone] = await Promise.all([getRecentComebacks(10), getViewerTimeZone()])
-  if (recent.length === 0) return null
-  return (
-    <section className="bg-card rounded-lg border p-4">
-      <div className="mb-3">
-        <span className="label-data">{t('Recent comebacks')}</span>
-      </div>
-      <ul className="space-y-1">
-        {recent.map((cb) => (
-          <RailLine
-            key={cb.id}
-            event={cb}
-            image={cb.image_url}
-            meta={shortDate(cb.start_at, t.locale, eventZone(cb, timeZone))}
-          />
-        ))}
-      </ul>
-      <Link
-        href="/mvs"
-        className="text-primary mt-3 inline-block text-xs underline-offset-2 hover:underline"
-      >
-        {t('All drops →')}
-      </Link>
-    </section>
   )
 }
 

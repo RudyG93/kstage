@@ -1,19 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { validateCredentials, validatePassword, validateSignup } from './validation'
-
-describe('validateCredentials', () => {
-  it('rejette un email sans @', () => {
-    expect(validateCredentials('not-an-email', 'whatever')).not.toBeNull()
-  })
-
-  it('rejette un mot de passe vide', () => {
-    expect(validateCredentials('fan@kstage.app', '')).not.toBeNull()
-  })
-
-  it('accepte des identifiants valides (pas de règle de longueur au login)', () => {
-    expect(validateCredentials('fan@kstage.app', 'x')).toBeNull()
-  })
-})
+import { validatePassword, validateSignup } from './validation'
 
 describe('validatePassword', () => {
   it('rejette moins de 15 caractères', () => {

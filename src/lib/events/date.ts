@@ -133,28 +133,6 @@ export function kstDayBounds(iso: string): { from: string; to: string } {
   }
 }
 
-/** Regroupe des events par jour dans un fuseau IANA donné. */
-export function groupEventsByDay<T extends { start_at: string }>(
-  events: readonly T[],
-  timeZone: string,
-): Map<string, T[]> {
-  const map = new Map<string, T[]>()
-  for (const event of events) {
-    const key = localDayKey(event.start_at, timeZone)
-    const bucket = map.get(key)
-    if (bucket) bucket.push(event)
-    else map.set(key, [event])
-  }
-  return map
-}
-
-/** Regroupe des events par jour KST. */
-export function groupEventsByKstDay<T extends { start_at: string }>(
-  events: readonly T[],
-): Map<string, T[]> {
-  return groupEventsByDay(events, 'Asia/Seoul')
-}
-
 /**
  * Clé de jour d'un EVENT, consciente de sa sémantique :
  * - `anniversary` = DATE PURE (l'anniversaire de Wonwoo est le 17 juillet dans
