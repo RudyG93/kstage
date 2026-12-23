@@ -11,9 +11,10 @@ const ICONS: Record<OAuthProviderId, ComponentType<{ className?: string }>> = {
 }
 
 /** Boutons « Continue with … » — rien si aucun service n'est activé. */
-export async function ProviderButtons() {
+export async function ProviderButtons({ next = null }: { next?: string | null }) {
   const providers = await getEnabledProviders()
   if (providers.length === 0) return null
+  const query = next ? `?next=${encodeURIComponent(next)}` : ''
 
   return (
     <div className="space-y-4">
@@ -25,7 +26,7 @@ export async function ProviderButtons() {
             // site, à ne jamais précharger.
             <a
               key={id}
-              href={`/auth/sign-in/${id}`}
+              href={`/auth/sign-in/${id}${query}`}
               rel="nofollow"
               className={cn(buttonVariants({ variant: 'outline' }), 'h-10 w-full gap-2')}
             >

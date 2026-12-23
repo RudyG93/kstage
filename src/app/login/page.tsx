@@ -1,6 +1,8 @@
 import { AuthForm } from '@/components/auth/auth-form'
 import { ProviderButtons } from '@/components/auth/provider-buttons'
 import { signIn } from '@/lib/auth/actions'
+import { recallNext } from '@/lib/auth/next-cookie'
+import { safeNextPath } from '@/lib/auth/next-path'
 
 export const metadata = { title: 'Sign in' }
 
@@ -14,10 +16,12 @@ const OAUTH_ERRORS: Record<string, string> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>
+  searchParams: Promise<{ error?: string; next?: string | string[] }>
 }) {
-  const { error } = await searchParams
+  const { error, next: rawNext } = await searchParams
   const message = error ? OAUTH_ERRORS[error] : undefined
+  // Retour d'un échec Google/Discord : la page à rejoindre est dans le cookie.
+  const next = safeNextPath(rawNext) ?? (message ? await recallNext() : null)
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-6">
@@ -28,8 +32,8 @@ export default async function LoginPage({
             {message}
           </p>
         )}
-        <ProviderButtons />
-        <AuthForm mode="login" action={signIn} />
+        <ProviderButtons next={next} />
+        <AuthForm mode="login" action={signIn} next={next} />
       </div>
     </div>
   )

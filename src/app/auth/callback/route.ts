@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
 import type { NextRequest } from 'next/server'
+import { recallNext } from '@/lib/auth/next-cookie'
 import { trackEvent } from '@/lib/analytics/track'
 import { createClient } from '@/lib/supabase/server'
 
@@ -28,7 +29,7 @@ export async function GET(request: NextRequest) {
     .select('username')
     .eq('id', data.user.id)
     .maybeSingle()
-  if (profile?.username) redirect('/')
+  if (profile?.username) redirect((await recallNext()) ?? '/')
 
   // Pas de pseudo = compte tout neuf : on ne reprend PAS le nom fourni par le
   // service (souvent le vrai nom), /onboarding le demande.

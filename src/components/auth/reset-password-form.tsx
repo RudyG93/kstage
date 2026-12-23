@@ -59,19 +59,6 @@ export function ResetPasswordForm({ email }: { email: string }) {
         </p>
       </div>
 
-      <div className="space-y-1.5">
-        <label htmlFor="confirm" className="text-sm font-medium">
-          Confirm new password
-        </label>
-        <PasswordInput
-          id="confirm"
-          name="confirm"
-          autoComplete="new-password"
-          required
-          minLength={PASSWORD_MIN}
-        />
-      </div>
-
       {state?.error && (
         <p role="alert" className="text-destructive text-center text-sm">
           {state.error}

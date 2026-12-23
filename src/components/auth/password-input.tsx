@@ -6,8 +6,8 @@ import { inputClass } from '@/components/ui/form'
 import { cn } from '@/lib/utils'
 
 /**
- * Champ mot de passe avec toggle voir/cacher (§1.1). Chaque instance gère sa
- * propre visibilité — utilisable indépendamment sur password et confirm.
+ * Champ mot de passe avec un œil pour le relire. C'est lui qui évite les fautes
+ * de frappe : pas de second champ « confirm » à remplir à l'aveugle.
  */
 export function PasswordInput({
   id,

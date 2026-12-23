@@ -1,9 +1,9 @@
 'use client'
 
 import { useState, useTransition } from 'react'
-import Link from 'next/link'
 import { Slider } from '@base-ui/react/slider'
 import { toast } from 'sonner'
+import { AuthLink } from '@/components/auth/auth-link'
 import { rateEvent } from '@/lib/events/rating-actions'
 import { cn } from '@/lib/utils'
 
@@ -45,9 +45,9 @@ export function RatingSlider({ eventId, slug, initialScore, isAuthed }: Props) {
   if (!isAuthed) {
     return (
       <p className="text-muted-foreground text-sm">
-        <Link href="/login" className="text-primary underline underline-offset-2">
+        <AuthLink href="/login" className="text-primary underline underline-offset-2">
           Sign in
-        </Link>{' '}
+        </AuthLink>{' '}
         to rate this drop.
       </p>
     )

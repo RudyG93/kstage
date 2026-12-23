@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { Settings, LogOut, User } from 'lucide-react'
 import { signOut } from '@/lib/auth/actions'
+import { AuthLink } from '@/components/auth/auth-link'
 import { buttonVariants } from '@/components/ui/button'
 import { Avatar } from '@/components/avatar'
 import {
@@ -23,12 +24,12 @@ export function AuthMenu({
   if (!email) {
     return (
       <div className="flex items-center gap-2">
-        <Link href="/login" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+        <AuthLink href="/login" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
           Log in
-        </Link>
-        <Link href="/signup" className={buttonVariants({ size: 'sm' })}>
+        </AuthLink>
+        <AuthLink href="/signup" className={buttonVariants({ size: 'sm' })}>
           Sign up
-        </Link>
+        </AuthLink>
       </div>
     )
   }

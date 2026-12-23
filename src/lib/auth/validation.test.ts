@@ -38,7 +38,6 @@ describe('validateSignup', () => {
     email: 'fan@kstage.app',
     username: 'remilio',
     password: 'Abcdefghij12',
-    confirm: 'Abcdefghij12',
   }
 
   it('accepte un formulaire valide et renvoie le username normalisé', () => {
@@ -58,14 +57,8 @@ describe('validateSignup', () => {
   })
 
   it('rejette un password faible', () => {
-    expect(validateSignup({ ...base, password: 'weak', confirm: 'weak' })).toEqual({
+    expect(validateSignup({ ...base, password: 'weak' })).toEqual({
       error: expect.any(String),
-    })
-  })
-
-  it('rejette confirm qui ne matche pas', () => {
-    expect(validateSignup({ ...base, confirm: 'Abcdefghij99' })).toEqual({
-      error: 'Passwords do not match.',
     })
   })
 })

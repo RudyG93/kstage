@@ -4,6 +4,18 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-23 (soir) — Inscription plus courte, mots de passe mieux protégés
+
+**Branche** : `feat/inscription-courte`.
+
+**Bug trouvé** : personne ne voyait l'étape « activer les notifications » de l'inscription. Enregistrer ses groupes recharge `/onboarding`, qui renvoyait à l'accueil dès qu'un groupe était suivi. Une cause probable des 0 abonnés push. Reproduit en local, corrigé, testé.
+
+**Inscription** : 3 champs au lieu de 4. « Confirm password » évitait les fautes de frappe ; l'œil d'affichage le fait mieux. Le formulaire garde pseudo et email après une erreur (React vidait tout). `?next=` ramène à la page de départ, y compris après Google, Discord ou le code par mail.
+
+**Sécurité** : un mot de passe déjà paru dans une fuite est refusé (Pwned Passwords, seuls 5 caractères de son empreinte sortent du serveur). La même option chez Supabase est payante. Changer de mot de passe déconnecte les autres appareils. `safeNextPath` bloque les redirections vers un autre site.
+
+**Décision** : règles majuscule + chiffre conservées pour l'instant (cf. BACKLOG).
+
 ## 2026-12-23 (soir) — Grand nettoyage : clips en double, faux passages, titres
 
 **Branche** : `fix/mv-doublons`. Mesuré sur les 3 791 clips et les épisodes réels de la base.

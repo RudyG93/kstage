@@ -3,7 +3,7 @@
 // Client depuis R5 : le tri Top/New se fait en mémoire (tri pur) au lieu
 // d'une navigation ?sort= qui re-rendait la page entière.
 import { useMemo, useState } from 'react'
-import Link from 'next/link'
+import { AuthLink } from '@/components/auth/auth-link'
 import { EmptyState } from '@/components/ui/empty-state'
 import { CommentCompose } from './comment-compose'
 import { CommentThread } from './comment-thread'
@@ -72,9 +72,9 @@ export function CommentSection({
         />
       ) : (
         <p className="text-muted-foreground bg-card/40 rounded-lg border p-3 text-sm">
-          <Link href="/login" className="text-primary underline underline-offset-2">
+          <AuthLink href="/login" className="text-primary underline underline-offset-2">
             Sign in
-          </Link>{' '}
+          </AuthLink>{' '}
           to join the discussion.
         </p>
       )}

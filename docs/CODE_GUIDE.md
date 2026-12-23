@@ -78,7 +78,7 @@ Du plus simple au plus formateur. Une branche et une PR chacun ; fais-les **sans
 3. **Le dernier avertissement ESLint** (1 h) — `calendar-filters.tsx`, dépendance `fetchMonth`. Comprends pourquoi l'ajouter naïvement relancerait l'effet, puis corrige.
 4. **`FollowButton`** (2 h) — quatre apparences × connecté ou non = huit blocs JSX presque identiques. Ramène-les à un seul rendu piloté par un tableau de styles. Les tests e2e te protègent.
 5. **`search/page.tsx`** (2 h) — une fonction de 290 lignes. Sors une section par type de résultat dans `components/search/`.
-6. **Retour après connexion** (une demi-journée) — cliquer « Follow » sans compte mène à `/login`, puis à l'accueil : le groupe est perdu. Ajoute `?next=`. Piège à trouver : n'accepter que des chemins internes (_open redirect_).
+6. **Retour après connexion, filtres compris** (2 h) — `AuthLink` (`components/auth/auth-link.tsx`) retient la page mais pas ses paramètres : depuis `/calendar?month=2027-01`, on revient sur le mois en cours. Ajoute-les avec `useSearchParams`. Piège à trouver : ce que Next exige autour de ce hook. À lire avant : `lib/auth/next-path.ts`, qui bloque les redirections vers un autre site.
 
 ## 6. Dette connue
 
