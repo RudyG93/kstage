@@ -1,7 +1,12 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { spotifyToken } from '@/lib/spotify'
-import { refreshGroupImages, refreshYtBanners, refreshMemberPhotos } from '@/lib/images/refresh'
+import {
+  photosBroken,
+  refreshGroupImages,
+  refreshMemberPhotos,
+  refreshYtBanners,
+} from '@/lib/images/refresh'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -64,16 +69,7 @@ export async function GET(req: Request) {
   // Les mismatches restent visibles — details.images.mismatches et le check
   // `spotify_link_mismatch` de /admin/health.
   const imagesBroken = images.aborted !== null || images.apiErrors > images.total / 4
-  // La phase 3 n'avait AUCUN signal capable de détecter une panne de résolution
-  // fandom : `failures` compte par membre, alors qu'une coupure fait échouer par
-  // LOT de 5 — le seuil `failures > checked / 2` était donc inatteignable, et
-  // les 100 membres du run ressortaient avec `photo_checked_at` rafraîchi.
-  const photosBroken =
-    photos.apiBlocked ||
-    photos.batchFailures > 0 ||
-    photos.apiErrors > 0 ||
-    (photos.checked > 0 && photos.failures > photos.checked / 2)
-  const degraded = imagesBroken || photosBroken
+  const degraded = imagesBroken || photosBroken(photos)
 
   const reasons = [
     images.aborted?.reason === 'rate_limited'
@@ -84,8 +80,8 @@ export async function GET(req: Request) {
     photos.apiBlocked ? 'fandom api.php 403 — re-router la phase photos' : null,
     photos.batchFailures > 0 ? `fandom: ${photos.batchFailures} lots injoignables` : null,
     photos.apiErrors > 0 ? `fandom: ${photos.apiErrors} réponses non-2xx` : null,
-    photos.checked > 0 && photos.failures > photos.checked / 2
-      ? `photos: ${photos.failures}/${photos.checked} en échec`
+    photosBroken(photos) && photos.failures > 0
+      ? `photos: ${photos.failures} échecs, ${photos.updated} réussies (${photos.firstError})`
       : null,
   ].filter(Boolean)
 

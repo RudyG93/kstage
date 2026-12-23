@@ -4,6 +4,16 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-23 (soir) — Photos de membres gelées depuis le 12 septembre
+
+**Branche** : `fix/photos-gelees`.
+
+**Constat** : aucun fichier image enregistré depuis le 2026-09-11. Chaque téléchargement depuis static.wikia échoue (0 photo mise à jour en 14 semaines), et les 11 groupes créés depuis n'ont pas d'image. Le run restait `ok` : le seuil comparait les échecs aux 100 membres examinés, pas aux tentatives. Aucune requête n'atteint le Storage, donc la panne est au téléchargement ; le code HTTP exact n'était écrit nulle part.
+
+**Quoi** : téléchargement avec un user-agent honnête, première erreur écrite dans `scrape_log`, run `partial` quand aucune tentative ne réussit.
+
+**À vérifier** au prochain `refresh-images` : `details.photos.updated` > 0. Sinon `details.photos.firstError` donne la cause ; si Fandom refuse notre robot, ne pas contourner, changer de source.
+
 ## 2026-12-23 (nuit) — Passe design : lisible d'abord, moins « gabarit »
 
 **Branche** : `feat/design-pass` (empilée sur `feat/comebacks-concerts`).

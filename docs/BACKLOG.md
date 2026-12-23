@@ -18,6 +18,8 @@
 - ✅ **Pages mensuelles** `/comebacks/january-2027`, source affichée sur chaque date (2026-12-23).
 - ✅ **Concerts** : `/concerts` et `/concerts/[pays]`, lus sur Kpop Wiki. Ticketmaster inutile (2026-12-23).
 - **Contrôler Kpop Wiki** après le premier passage du cron : `scrape_log` sources `kpop_wiki` et `kpop_wiki_concerts`, `inserted` > 0, pas de 403.
+- **Photos gelées depuis le 12/09** : contrôler `refresh-images` après `fix/photos-gelees` (`photos.updated` > 0, sinon lire `photos.firstError`).
+- **142 groupes sans lien Spotify** : leur photo carrée est posée à la création et jamais rafraîchie. À traiter une fois les téléchargements réparés.
 - **User-agent des anciens modules Fandom** : `debuts/fandom.ts`, `fandom-discography.ts` et `images/refresh.ts` se présentent comme un navigateur Chrome. Les passer à `KStageBot`, comme `kpop-wiki/client.ts`, une fois celui-ci validé en prod.
 - **Retour après connexion** (`?next=`) : exercice n° 6 du `CODE_GUIDE.md`.
 - ✅ **Preuve sociale** : followers à partir de 50, « Be the first to rate » retiré (2026-12-23).

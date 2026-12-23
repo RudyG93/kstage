@@ -28,6 +28,10 @@ const norm = (s: string) =>
 const UA =
   'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
 
+// Téléchargement des FICHIERS : on se présente pour ce qu'on est. Depuis le
+// 2026-09-12, 100 % des téléchargements échouent avec le faux Chrome ci-dessus.
+const DOWNLOAD_UA = 'KStageBot/0.1 (+https://kstage.vercel.app)'
+
 // Groupe parent (pour le titre fandom désambiguïsé) des solistes dont le groupe
 // d'origine a quitté le roster → aucune row membre pour le dériver. Clé = slug du
 // groupe solo. Étendre au besoin (ex-membres de légendes retirées).
@@ -329,6 +333,8 @@ export interface MemberPhotosSummary {
   misses: number
   /** Échecs PAR MEMBRE (téléchargement / optimisation / upload). */
   failures: number
+  /** Première de ces erreurs, pour diagnostiquer sans accès aux logs Vercel. */
+  firstError: string | null
   /** Appels MediaWiki qui ont JETÉ (réseau, DNS, TLS) — par lot de 5 membres. */
   batchFailures: number
   /** Réponses MediaWiki non-2xx autres que 403 (503 Cloudflare, 429, 500). */
@@ -338,6 +344,25 @@ export interface MemberPhotosSummary {
   sharedRejected: number
   /** api.php inaccessible (Cloudflare ?) : phase à re-router si persistant. */
   apiBlocked: boolean
+}
+
+/** Sous ce nombre d'échecs, un run sans aucun succès peut être un hasard. */
+const MIN_FAILURES_FOR_OUTAGE = 5
+
+/**
+ * La phase photos est-elle en PANNE ? L'ancien critère (`failures > checked / 2`)
+ * comparait les échecs aux membres examinés, or la plupart n'ont rien à
+ * télécharger : du 2026-09-12 au 2026-12-23, chaque téléchargement a échoué et
+ * chaque run a été noté `ok`. Ce qui compte : aucun succès parmi les tentatives.
+ */
+export function photosBroken(p: MemberPhotosSummary): boolean {
+  return (
+    p.apiBlocked ||
+    p.batchFailures > 0 ||
+    p.apiErrors > 0 ||
+    (p.failures >= MIN_FAILURES_FOR_OUTAGE && p.updated === 0) ||
+    (p.checked > 0 && p.failures > p.checked / 2)
+  )
 }
 
 interface FandomQueryResponse {
@@ -473,6 +498,7 @@ export async function refreshMemberPhotos(
     updated: 0,
     misses: 0,
     failures: 0,
+    firstError: null,
     batchFailures: 0,
     apiErrors: 0,
     sharedRejected: 0,
@@ -726,7 +752,7 @@ export async function refreshMemberPhotos(
       }
       // Nouvelle photo (ou jamais sourcée fandom) : self-host puis bascule.
       try {
-        const dl = await fetch(source, { headers: { 'User-Agent': UA } })
+        const dl = await fetch(source, { headers: { 'User-Agent': DOWNLOAD_UA } })
         const type = dl.headers.get('content-type')?.split(';')[0].trim() ?? ''
         if (!dl.ok || !type.startsWith('image/')) throw new Error(`HTTP ${dl.status} ${type}`)
         const bytes = await dl.arrayBuffer()
@@ -760,6 +786,7 @@ export async function refreshMemberPhotos(
         summary.updated++
       } catch (e) {
         summary.failures++
+        summary.firstError ??= `${m.groups.slug}/${m.stage_name}: ${String(e)}`.slice(0, 200)
         console.error(`refresh-images photo ${m.groups.slug}/${m.stage_name}: ${String(e)}`)
         await supabase.from('members').update({ photo_checked_at: now }).eq('id', m.id)
       }
