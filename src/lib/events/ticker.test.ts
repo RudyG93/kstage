@@ -17,19 +17,19 @@ describe('buildTickerItems', () => {
   it('renders an upcoming comeback with the song name (R5): GROUP · SONG D-n', () => {
     const [item] = buildTickerItems([ev()], { nowIso: now })
     expect(item).toEqual({
-      text: 'AESPA · WHIPLASH D-2',
+      text: 'aespa · Whiplash D-2',
       live: false,
       color: EVENT_TYPE_COLORS.mv,
     })
   })
 
-  it('renders a same-day (KST) event as LIVE TONIGHT with the KST time', () => {
+  it('renders a same-day (KST) event as Today with the KST time', () => {
     const [item] = buildTickerItems(
       [ev({ type: 'music_show', title: 'M Countdown', start_at: '2026-07-02T09:00:00Z' })],
       { nowIso: now },
     )
     expect(item.live).toBe(true)
-    expect(item.text).toBe('LIVE TONIGHT — M COUNTDOWN 18:00 KST')
+    expect(item.text).toBe('Today — M Countdown 18:00 KST')
     expect(item.color).toBe(EVENT_TYPE_COLORS.music_show)
   })
 
@@ -38,7 +38,7 @@ describe('buildTickerItems', () => {
       [ev({ type: 'music_show', title: 'Music Bank', start_at: '2026-07-03T08:00:00Z' })],
       { nowIso: now },
     )
-    expect(item.text).toBe('MUSIC BANK D-1')
+    expect(item.text).toBe('Music Bank D-1')
     expect(item.live).toBe(false)
   })
 
@@ -97,7 +97,7 @@ describe('pickTickerEvents — une ligne = une ANNONCE (régression 2026-08-22)'
 
   it('ne réserve pas les 8 emplacements aux groupes d’UN SEUL épisode', () => {
     // Le libellé d'un music show ne porte pas le nom du groupe : dédupliquer
-    // par groupe donnait 8 events → 1 seule ligne « MUSIC CORE D-1 », donc un
+    // par groupe donnait 8 events → 1 seule ligne « Music Core D-1 », donc un
     // bandeau statique (le défilement démarre à 3 lignes).
     const events = [
       show('a', 'Oh My Girl'),
@@ -123,9 +123,9 @@ describe('pickTickerEvents — une ligne = une ANNONCE (régression 2026-08-22)'
     expect(picked).toHaveLength(3)
     const items = buildTickerItems(picked, { nowIso: now })
     expect(items.map((i) => i.text)).toEqual([
-      'MUSIC CORE D-1',
-      'INKIGAYO D-2',
-      'AESPA · RICH MAN D-3',
+      'Music Core D-1',
+      'Inkigayo D-2',
+      'aespa · Rich Man D-3',
     ])
   })
 

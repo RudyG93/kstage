@@ -215,7 +215,7 @@ function Commentaire({
 
             {noteAuteur !== undefined && (
               <span
-                className="tabular bg-amber/15 text-amber rounded-[4px] px-1 py-0.5 text-[10px] font-bold"
+                className="tabular bg-amber/15 text-amber rounded-[4px] px-1 py-0.5 text-[11px] font-bold"
                 title={`Rated this drop ${noteAuteur}/10`}
               >
                 {noteAuteur}

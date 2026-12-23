@@ -38,7 +38,7 @@ export function FollowButton({
   const [pending, startTransition] = useTransition()
 
   const pillClass = cn(
-    'label-data-inline inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-[9px] whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+    'label-data-inline inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
     optimistic
       ? 'border border-rose/50 text-rose bg-page/40 backdrop-blur-sm'
       : 'bg-foreground text-background',

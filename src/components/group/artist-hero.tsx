@@ -48,7 +48,7 @@ export function ArtistHero({
           }
           aria-hidden
         >
-          {!colorHex && <span className="gradient-signature absolute inset-0" />}
+          {!colorHex && <span className="bg-hover absolute inset-0" />}
           <span className="font-heading absolute -right-2 -bottom-8 text-[150px] leading-none font-extrabold text-white/10 select-none">
             {name.slice(0, 2)}
           </span>

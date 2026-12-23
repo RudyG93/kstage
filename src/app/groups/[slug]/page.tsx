@@ -101,7 +101,7 @@ async function ComebackTag({ group }: { group: Group }) {
   const nextComeback = events.find((e) => e.type === 'mv' || e.type === 'release')
   if (!nextComeback) return null
   return (
-    <span className="label-data-inline bg-page/50 text-primary rounded-[4px] px-1.5 py-0.5 text-[9px] backdrop-blur-sm">
+    <span className="label-data-inline bg-page/50 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px] backdrop-blur-sm">
       Comeback {formatDDay(nextComeback.start_at, timeZone)}
     </span>
   )
@@ -155,6 +155,8 @@ function ordinalWin(n: number): string {
 /** En dessous, une moyenne n'est pas une information : c'est l'avis d'une
     personne présenté comme un score (2 notes en base au 2026-08-22). */
 const MIN_VOTES_FOR_AVG = 3
+/** « 3 followers » sur Seventeen dit surtout que personne n'est là. */
+const MIN_FOLLOWERS_SHOWN = 50
 
 /** Corps (stats, membres, events, MVs) — streamé après le hero (Lot G). */
 async function GroupBody({ group }: { group: Group }) {
@@ -193,20 +195,14 @@ async function GroupBody({ group }: { group: Group }) {
   // que personne n'est là — la règle du BACKLOG (« un compteur à zéro est une
   // anti-preuve sociale ») vaut aussi pour les surfaces déjà livrées.
   //
-  // ORDRE = valeur informative décroissante, parce que la strip tronque à
-  // MAX_CELLS : la cellule sacrifiée doit être la moins utile. « Upcoming »
-  // passe donc en dernier — la section « Upcoming » est rendue 300 px plus
-  // bas sur la même page. « Avg score » est rare et mérité, il ne doit pas
-  // être celui qu'on coupe.
-  //
   // Fuseau du VIEWER, comme les dates des vignettes MV juste en dessous : en
   // KST, une sortie du 1er mars à 00:00 s'affichait « MAR » ici et « FEB »
   // sur la carte, pour le même clip.
   const stats: StatCell[] = []
   if (lastDrop) stats.push({ value: monthYear(lastDrop, timeZone), label: 'Last drop' })
   if (avgScore !== null) stats.push({ value: avgScore.toFixed(1), label: 'Avg score' })
-  if (followers > 0) stats.push({ value: compactNumber(followers), label: 'Followers' })
-  if (events.length > 0) stats.push({ value: String(events.length), label: 'Upcoming' })
+  if (followers >= MIN_FOLLOWERS_SHOWN)
+    stats.push({ value: compactNumber(followers), label: 'Followers' })
 
   return (
     <div className="space-y-3 px-3 md:px-0">
@@ -223,7 +219,7 @@ async function GroupBody({ group }: { group: Group }) {
           <Trophy className="text-amber size-4 shrink-0" strokeWidth={2} aria-hidden />
           <span className="min-w-0 flex-1 truncate text-xs">
             <span className="font-semibold">
-              {ordinalWin(latestWin.winner_nth)} win — {latestWin.show_title}
+              {ordinalWin(latestWin.winner_nth)} win on {latestWin.show_title}
             </span>
             {latestWin.winner_song && (
               <span className="text-muted-foreground"> · {latestWin.winner_song}</span>
@@ -240,7 +236,7 @@ async function GroupBody({ group }: { group: Group }) {
           actuels, pas relégués en fond de page. */}
       {activeMembers.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-data">Members — {activeMembers.length}</h2>
+          <h2 className="label-data">Members ({activeMembers.length})</h2>
           <MembersGrid
             members={activeMembers}
             groupColorHex={group.color_hex}
@@ -269,7 +265,7 @@ async function GroupBody({ group }: { group: Group }) {
             par le widget Feedback du footer (catégorie Data). Lien
             Calendar au niveau du header (R5) — plus de ligne footer. */}
         <PanelHeader
-          label={`Upcoming — ${group.name}`}
+          label="Upcoming"
           action={{ label: 'Calendar', href: `/calendar?group=${slug}` }}
         />
         {events.length === 0 ? (
@@ -297,7 +293,7 @@ async function GroupBody({ group }: { group: Group }) {
           la place existe, autant tout montrer ; retour Rudy 2026-07-12). */}
       {mvs.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-data">MVs — {mvTotal}</h2>
+          <h2 className="label-data">MVs ({mvTotal})</h2>
           <div className="grid grid-cols-2 gap-[9px] sm:grid-cols-3 md:grid-cols-4">
             {mvs.map((mv) => (
               <MvCard key={mv.id} mv={mv} rating={ratings.get(mv.id)} timeZone={timeZone} />
@@ -319,7 +315,7 @@ async function GroupBody({ group }: { group: Group }) {
           avait 24 passages, tous avec vidéo, et une page qui semblait vide. */}
       {stages.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-data">Stages — {stageTotal}</h2>
+          <h2 className="label-data">Stages ({stageTotal})</h2>
           <div className="grid grid-cols-2 gap-[9px] sm:grid-cols-3 md:grid-cols-4">
             {stages.map((stage) => (
               <StageCard key={stage.id} stage={stage} />
@@ -407,16 +403,16 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
           colorHex={group.color_hex}
           tags={
             <>
-              <span className="label-data-inline bg-page/50 rounded-[4px] px-1.5 py-0.5 text-[9px] backdrop-blur-sm">
+              <span className="label-data-inline bg-page/50 rounded-[4px] px-1.5 py-0.5 text-[11px] backdrop-blur-sm">
                 Group
               </span>
               {isFutureDate(group.debut_date) && (
-                <span className="label-data-inline bg-page/50 text-primary rounded-[4px] px-1.5 py-0.5 text-[9px] backdrop-blur-sm">
+                <span className="label-data-inline bg-page/50 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px] backdrop-blur-sm">
                   Pre-debut
                 </span>
               )}
               {group.disbanded_on && (
-                <span className="label-data-inline bg-page/50 text-muted-foreground rounded-[4px] px-1.5 py-0.5 text-[9px] backdrop-blur-sm">
+                <span className="label-data-inline bg-page/50 text-muted-foreground rounded-[4px] px-1.5 py-0.5 text-[11px] backdrop-blur-sm">
                   Disbanded {new Date(group.disbanded_on).getUTCFullYear()}
                 </span>
               )}

@@ -67,7 +67,7 @@ export function TrendingList({
                 />
               ) : (
                 <span
-                  className="gradient-signature flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold text-white"
+                  className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold"
                   aria-hidden
                 >
                   {group.name[0]}
@@ -75,7 +75,7 @@ export function TrendingList({
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-semibold">{group.name}</span>
-                <span className="text-muted-foreground block truncate text-[10px]">{reason}</span>
+                <span className="text-muted-foreground block truncate text-[11px]">{reason}</span>
               </span>
             </Link>
             <div className="absolute top-1/2 right-2 -translate-y-1/2">

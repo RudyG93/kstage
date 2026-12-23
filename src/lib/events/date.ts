@@ -224,11 +224,11 @@ export function relativeTime(iso: string, nowMs = Date.now()): string {
   return `${y}y ago`
 }
 
-/** « JUN 28 » — date courte uppercased (listes denses), fuseau paramétrable. */
+/** « Jun 28 » — date courte (listes denses), fuseau paramétrable. */
 export function shortDate(iso: string, timeZone = 'Asia/Seoul'): string {
-  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone })
-    .format(new Date(iso))
-    .toUpperCase()
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone }).format(
+    new Date(iso),
+  )
 }
 
 /** « Jul 12, 2026 » — date complète courte (passages music-show : le jour

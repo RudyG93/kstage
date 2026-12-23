@@ -12,6 +12,7 @@ import {
   eventDayKey,
   eventDDay,
   relativeTime,
+  monthYear,
   kstToUtcISO,
   isTimeTBA,
   eventZone,
@@ -246,5 +247,12 @@ describe('eventDayKey / eventZone — dates pures « Time TBA »', () => {
   it('le D-day suit la même règle que la clé de jour', () => {
     // Le 2026-08-27 à 20:00 à Los Angeles, la sortie du 28 KST est bien à J-1.
     expect(eventDDay(tba, 'America/Los_Angeles', '2026-08-28T03:00:00.000Z')).toBe('D-1')
+  })
+})
+
+describe('monthYear', () => {
+  it('ne recule pas d’un mois sur un debut du 1er (date pure, lue en UTC)', () => {
+    expect(monthYear('2024-03-01')).toBe('Mar 2024')
+    expect(monthYear('2026-01-01')).toBe('Jan 2026')
   })
 })

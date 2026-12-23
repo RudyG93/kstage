@@ -71,7 +71,7 @@ export function GroupFilter() {
         <button
           type="button"
           onClick={reset}
-          className="label-data-inline text-muted-foreground hover:text-foreground flex-1 cursor-pointer rounded-sm px-2 py-1.5 text-[9px]"
+          className="label-data-inline text-muted-foreground hover:text-foreground flex-1 cursor-pointer rounded-sm px-2 py-1.5 text-xs"
         >
           Reset
         </button>
@@ -79,7 +79,7 @@ export function GroupFilter() {
           <button
             type="button"
             onClick={selectMyGroups}
-            className="label-data-inline bg-primary text-primary-foreground hover:bg-primary/90 flex-1 cursor-pointer rounded-sm px-2 py-1.5 text-[9px]"
+            className="label-data-inline bg-primary text-primary-foreground hover:bg-primary/90 flex-1 cursor-pointer rounded-sm px-2 py-1.5 text-xs"
           >
             My groups
           </button>

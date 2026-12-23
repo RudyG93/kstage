@@ -155,7 +155,7 @@ export function OnboardingGrid({ groups }: { groups: OnboardingGroup[] }) {
                   className="object-cover"
                 />
               ) : (
-                <div className="gradient-signature h-full w-full" aria-hidden />
+                <div className="bg-hover h-full w-full" aria-hidden />
               )}
               <span
                 className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"

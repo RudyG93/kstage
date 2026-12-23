@@ -191,7 +191,7 @@ async function ProfileBody({ profile }: { profile: Profile }) {
                     <span className="block truncate text-xs font-semibold">
                       {displaySongTitle(r.eventTitle, r.groupName ?? undefined)}
                     </span>
-                    <span className="text-muted-foreground block truncate text-[10px]">
+                    <span className="text-muted-foreground block truncate text-[11px]">
                       {r.groupName} · {shortDate(r.createdAt, 'UTC')}
                     </span>
                   </span>
@@ -225,7 +225,7 @@ async function ProfileBody({ profile }: { profile: Profile }) {
 
       {isOwner && followedGroups.length > 0 && (
         <section className="space-y-2">
-          <h2 className="label-data">Followed groups — {followedGroups.length}</h2>
+          <h2 className="label-data">Followed groups ({followedGroups.length})</h2>
           <div className="grid grid-cols-3 gap-[9px] sm:grid-cols-4">
             {followedGroups.map((g) => (
               <GroupCard key={g.id} group={g} isFollowing isAuthed timeZone={timeZone} />

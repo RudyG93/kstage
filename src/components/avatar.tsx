@@ -57,7 +57,7 @@ export function Avatar({
 
   return (
     <div
-      className="gradient-signature flex shrink-0 items-center justify-center rounded-full font-semibold text-white"
+      className="bg-hover text-muted-foreground flex shrink-0 items-center justify-center rounded-full font-semibold"
       style={{ width: size, height: size, fontSize: size * 0.4 }}
       aria-hidden
     >

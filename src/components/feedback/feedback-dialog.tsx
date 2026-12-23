@@ -42,7 +42,7 @@ export function FeedbackDialog({ triggerClassName }: { triggerClassName?: string
         onClick={() => setOpen(true)}
         className={
           triggerClassName ??
-          'label-data-inline text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-1 rounded-sm px-2 py-1.5 text-[9px] transition-colors outline-none focus-visible:ring-2'
+          'label-data-inline text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-1 rounded-sm px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-2'
         }
       >
         <MessageSquarePlus className="size-3.5" aria-hidden />
@@ -63,7 +63,7 @@ export function FeedbackDialog({ triggerClassName }: { triggerClassName?: string
                 aria-checked={kind === k}
                 onClick={() => setKind(k)}
                 className={cn(
-                  'label-data-inline cursor-pointer rounded-sm px-3 py-1.5 text-[9px] transition-colors',
+                  'label-data-inline cursor-pointer rounded-sm px-3 py-1.5 text-xs transition-colors',
                   kind === k
                     ? 'bg-primary text-primary-foreground'
                     : 'bg-secondary text-muted-foreground hover:text-foreground',
@@ -101,7 +101,7 @@ export function FeedbackDialog({ triggerClassName }: { triggerClassName?: string
             <button
               type="submit"
               disabled={pending || chars < 10 || chars > BODY_MAX}
-              className="label-data-inline bg-primary text-primary-foreground focus-visible:ring-ring/50 rounded-sm px-3.5 py-2 text-[9px] outline-none focus-visible:ring-2 disabled:opacity-50"
+              className="label-data-inline bg-primary text-primary-foreground focus-visible:ring-ring/50 rounded-sm px-3.5 py-2 text-[11px] outline-none focus-visible:ring-2 disabled:opacity-50"
             >
               {pending ? 'Sending…' : 'Send'}
             </button>

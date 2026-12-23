@@ -27,7 +27,7 @@ export function SortToggle({
           aria-checked={sort === s}
           onClick={() => onChange(s)}
           className={cn(
-            'label-data-inline focus-visible:ring-ring/50 cursor-pointer rounded-sm px-2.5 py-1 text-[9px] outline-none focus-visible:ring-2',
+            'label-data-inline focus-visible:ring-ring/50 cursor-pointer rounded-sm px-2.5 py-1 text-xs outline-none focus-visible:ring-2',
             sort === s
               ? 'bg-foreground text-background'
               : 'text-muted-foreground hover:text-foreground',

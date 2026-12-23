@@ -11,8 +11,8 @@ import { MvCard } from '@/components/group/mv-card'
 import { MembersGrid } from '@/components/member/members-grid'
 import { PageRails } from '@/components/layout/page-rails'
 import { TourDates } from '@/components/concerts/tour-dates'
-import { EventList } from '@/components/events/event-list'
-import { EmptyState } from '@/components/ui/empty-state'
+import { QueueRow } from '@/components/events/queue-row'
+import { Panel, PanelHeader } from '@/components/ui/panel'
 import { FollowButton } from '@/components/follow-button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -185,29 +185,23 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
 
   return (
     <>
-      <section className="space-y-3">
-        {/* Lien Calendar au niveau du titre (R5) — pas de ligne en plus. */}
-        <div className="flex items-baseline justify-between gap-3">
-          <h2 className="text-sm font-medium">Upcoming events</h2>
-          <Link
-            href={`/calendar?group=${group.slug}`}
-            className="label-data-inline text-primary hover:text-primary/80 text-[10px] font-semibold transition-colors"
-          >
-            Calendar →
-          </Link>
-        </div>
-        <EventList
-          events={events}
-          scrollAfter={5}
-          empty={
-            <EmptyState
-              title="No upcoming events"
-              description="Nothing scheduled yet. Check the calendar for this artist."
-              action={{ label: 'Open calendar', href: `/calendar?group=${group.slug}` }}
-            />
-          }
+      <Panel>
+        <PanelHeader
+          label="Upcoming"
+          action={{ label: 'Calendar', href: `/calendar?group=${group.slug}` }}
         />
-      </section>
+        {events.length === 0 ? (
+          <p className="text-muted-foreground px-3 py-6 text-center text-sm">
+            Nothing scheduled yet.
+          </p>
+        ) : (
+          <div className="divide-y">
+            {events.slice(0, 8).map((event) => (
+              <QueueRow key={event.id} event={event} timeZone={timeZone} />
+            ))}
+          </div>
+        )}
+      </Panel>
 
       <Suspense fallback={null}>
         <TourDates groupId={group.id} />
@@ -288,27 +282,26 @@ async function MemberBody({ member, group }: { member: Member; group: ArtistGrou
           plus de 1 000 pages membres, et le lien vers la page groupe sous le
           titre sert déjà de sortie. */}
       {group && upcoming.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-sm font-medium">Upcoming — {group.name}</h2>
-            <Link
-              href={`/calendar?group=${group.slug}`}
-              className="label-data-inline text-primary hover:text-primary/80 text-[10px] font-semibold transition-colors"
-            >
-              Calendar →
-            </Link>
+        <Panel>
+          <PanelHeader
+            label={`Upcoming for ${group.name}`}
+            action={{ label: 'Calendar', href: `/calendar?group=${group.slug}` }}
+          />
+          <div className="divide-y">
+            {upcoming.map((event) => (
+              <QueueRow key={event.id} event={event} timeZone={timeZone} />
+            ))}
           </div>
-          <EventList events={upcoming} scrollAfter={5} />
-        </section>
+        </Panel>
       )}
 
       {group && stages.length > 0 && (
         <section className="space-y-3">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-sm font-medium">Recent stages — {group.name}</h2>
+            <h2 className="text-sm font-medium">Recent {group.name} stages</h2>
             <Link
               href={groupHref(group) as Route}
-              className="label-data-inline text-primary hover:text-primary/80 text-[10px] font-semibold transition-colors"
+              className="label-data-inline text-primary hover:text-primary/80 text-xs font-semibold transition-colors"
             >
               All →
             </Link>
@@ -335,10 +328,10 @@ async function MemberBody({ member, group }: { member: Member; group: ArtistGrou
       {group && groupMvs.length > 0 && (
         <section className="space-y-2">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="label-data">Music videos — {group.name}</h2>
+            <h2 className="label-data">{group.name} music videos</h2>
             <Link
               href={groupHref(group) as Route}
-              className="label-data-inline text-primary hover:text-primary/80 text-[10px] font-semibold transition-colors"
+              className="label-data-inline text-primary hover:text-primary/80 text-xs font-semibold transition-colors"
             >
               All →
             </Link>

@@ -113,7 +113,7 @@ export default async function MvsPage({
                       />
                     )}
                     <div className="min-w-0 flex-1">
-                      <p className="label-data-inline text-muted-foreground text-[9px]">
+                      <p className="label-data-inline text-muted-foreground text-[11px]">
                         {heroGroup.name} · {shortDate(hero.start_at, timeZone)}
                       </p>
                       <h2 className="font-heading group-hover:text-primary truncate text-lg leading-tight font-extrabold tracking-[-0.02em] transition-colors">
@@ -121,7 +121,7 @@ export default async function MvsPage({
                       </h2>
                     </div>
                     {heroRating && heroRating.count >= MIN_RATINGS_SHOWN && (
-                      <span className="label-data-inline bg-page/60 text-primary shrink-0 rounded-[4px] px-2 py-1 text-[10px] font-semibold backdrop-blur-sm">
+                      <span className="label-data-inline bg-page/60 text-primary shrink-0 rounded-[4px] px-2 py-1 text-[11px] font-semibold backdrop-blur-sm">
                         {heroRating.avg.toFixed(1)}
                       </span>
                     )}

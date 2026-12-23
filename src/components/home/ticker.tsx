@@ -18,9 +18,8 @@ export function Ticker({ items }: { items: TickerItem[] }) {
   if (items.length === 0) return null
 
   // La boucle translateX(0→−50%) n'est propre que si une copie couvre au moins
-  // la largeur du viewport : on répète la SÉQUENCE complète jusqu'à ≥ 8 entrées,
-  // avec un séparateur ◆ à chaque couture (y compris le point de boucle — plus
-  // de « reset » perceptible au milieu, retour Rudy R5). Avec < 3 items
+  // la largeur du viewport : on répète la SÉQUENCE complète jusqu'à ≥ 8 entrées.
+  // Avec < 3 items
   // uniques, une bande défilante serait répétitive → statique.
   const animate = items.length >= 3
   const repeats = animate ? Math.max(2, Math.ceil(8 / items.length)) : 1
@@ -40,7 +39,7 @@ export function Ticker({ items }: { items: TickerItem[] }) {
               <span
                 className={cn(
                   'size-[5px] shrink-0 rounded-full',
-                  item.live ? 'bg-live animate-live-pulse' : 'animate-upcoming-pulse',
+                  item.live && 'bg-live animate-live-pulse',
                 )}
                 style={item.live ? undefined : { backgroundColor: item.color }}
                 aria-hidden
@@ -48,11 +47,6 @@ export function Ticker({ items }: { items: TickerItem[] }) {
               <span className="label-data text-foreground/80">{item.text}</span>
             </span>
           ))}
-          {animate && (
-            <span className="text-primary shrink-0 text-[9px]" aria-hidden>
-              ◆
-            </span>
-          )}
         </span>
       ))}
     </div>

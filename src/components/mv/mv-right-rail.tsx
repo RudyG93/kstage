@@ -32,7 +32,7 @@ export function MvRightRail({
         <span className="label-data">More from {groupName}</span>
         <Link
           href={groupHref({ slug: groupSlug, artist_slug: groupArtistSlug }) as Route}
-          className="label-data-inline text-primary hover:text-primary/80 text-[10px] font-semibold transition-colors"
+          className="label-data-inline text-primary hover:text-primary/80 text-xs font-semibold transition-colors"
         >
           All MVs →
         </Link>

@@ -52,7 +52,7 @@ function RailLine({
           />
         ) : (
           <div
-            className="gradient-signature flex size-12 shrink-0 items-center justify-center rounded-md text-sm font-semibold text-white"
+            className="bg-hover text-muted-foreground flex size-12 shrink-0 items-center justify-center rounded-md text-sm font-semibold"
             aria-hidden
           >
             {event.groups?.name?.[0] ?? '?'}

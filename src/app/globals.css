@@ -19,11 +19,6 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-bricolage);
-  /* chiffres (countdowns, heures, scores) + accent éditorial rare */
-  --font-numeric: var(--font-space-grotesk);
-  --font-serif: var(--font-instrument);
-  /* NOUVEAU : labels condensés (sections, tags, nav) — Archivo variable wdth */
-  --font-condensed: var(--font-archivo);
   /* couleurs sémantiques d'event */
   --color-teal: var(--teal);
   --color-amber: var(--amber);
@@ -212,7 +207,6 @@
   /* chiffres : countdowns, D-days, heures, scores, compteurs */
   .tabular,
   [data-numeric] {
-    font-family: var(--font-numeric);
     font-feature-settings: 'tnum' 1;
   }
   /* v2 : PAS de halos d'atmosphère sur .dark body (supprimés volontairement).
@@ -230,7 +224,7 @@
   }
 }
 
-/* Dots LIVE / à venir : pulse d'opacité (§8). */
+/* Dot LIVE : pulse d'opacité (§8). */
 @keyframes live-pulse {
   0%,
   100% {
@@ -251,13 +245,9 @@
   .animate-live-pulse {
     animation: live-pulse 1.2s ease-in-out infinite;
   }
-  .animate-upcoming-pulse {
-    animation: live-pulse 1.6s ease-in-out infinite;
-  }
   @media (prefers-reduced-motion: reduce) {
     .animate-marquee,
     .animate-live-pulse,
-    .animate-upcoming-pulse,
     /* a11y §8.6 : les skeletons (PageSkeleton) pulsaient malgré la préférence. */
     .animate-pulse {
       animation: none;
@@ -300,34 +290,21 @@
     }
   }
 
-  /* Label de section « Data Desk » — remplace le font-mono uppercase v1.
-     Usage : <span class="label-data">NEXT UP — YOUR GROUPS</span> */
+  /* Titre de section. Casse normale depuis le 2026-12-23 : les petites
+     capitales grises espacées partout fatiguaient la lecture (9 px) et
+     donnaient un air de gabarit. */
   .label-data {
-    font-family: var(--font-condensed);
-    font-stretch: 78%;
-    font-weight: 700;
-    font-size: 10px; /* 9.5 → 10 (P2 Lot 5 : consolidation ~20 → 10 niveaux) */
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
-    color: var(--muted-foreground);
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 13px;
+    letter-spacing: 0;
+    color: var(--foreground);
   }
-  /* Variante inline (tags, nav, boutons condensés) */
+  /* Petit libellé (tag, bouton, compteur) : la taille reste à l'appelant. */
   .label-data-inline {
-    font-family: var(--font-condensed);
-    font-stretch: 82%;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-  /* Signature de marque (fallbacks d'avatar, accents) — primary → menthe */
-  .gradient-signature {
-    background-image: linear-gradient(135deg, var(--primary), var(--teal));
-  }
-  .gradient-text {
-    background-image: linear-gradient(90deg, var(--primary), var(--teal));
-    background-clip: text;
-    -webkit-background-clip: text;
-    color: transparent;
+    font-family: var(--font-sans);
+    font-weight: 600;
+    letter-spacing: 0;
   }
   /* Ombre douce résiduelle (compat v1) — quasi plate en Data Desk */
   .shadow-soft {

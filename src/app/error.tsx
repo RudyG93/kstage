@@ -8,7 +8,7 @@ import { buttonVariants } from '@/components/ui/button'
 export default function Error({ reset }: { error: Error; reset: () => void }) {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col items-center gap-6 px-4 py-24 text-center">
-      <p className="gradient-text label-data-inline text-sm tracking-[0.25em]">Error</p>
+      <p className="text-muted-foreground tabular text-sm">Error</p>
       <div className="space-y-2">
         <h1 className="font-heading text-3xl font-bold tracking-tight">Something went wrong</h1>
         <p className="text-muted-foreground text-sm">

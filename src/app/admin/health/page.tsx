@@ -82,7 +82,7 @@ export default async function AdminHealthPage() {
                       <summary className="text-muted-foreground cursor-pointer select-none">
                         details
                       </summary>
-                      <pre className="bg-secondary/50 mt-1 max-h-64 overflow-auto rounded p-2 text-[10px] break-all whitespace-pre-wrap">
+                      <pre className="bg-secondary/50 mt-1 max-h-64 overflow-auto rounded p-2 text-[11px] break-all whitespace-pre-wrap">
                         {JSON.stringify(run.details, null, 2)}
                       </pre>
                     </details>

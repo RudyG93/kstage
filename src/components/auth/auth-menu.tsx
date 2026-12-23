@@ -26,10 +26,7 @@ export function AuthMenu({
         <Link href="/login" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
           Log in
         </Link>
-        <Link
-          href="/signup"
-          className="gradient-signature inline-flex h-7 items-center rounded-md px-3 text-sm font-medium whitespace-nowrap text-white"
-        >
+        <Link href="/signup" className={buttonVariants({ size: 'sm' })}>
           Sign up
         </Link>
       </div>
@@ -60,7 +57,7 @@ export function AuthMenu({
         {username && (
           <div className="border-b px-2.5 pt-1.5 pb-2">
             <p className="truncate text-xs font-semibold">{username}</p>
-            <p className="text-faint truncate text-[10px]">{email}</p>
+            <p className="text-faint truncate text-[11px]">{email}</p>
           </div>
         )}
         <DropdownMenuItem

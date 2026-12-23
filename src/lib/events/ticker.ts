@@ -25,15 +25,15 @@ interface TickerSourceEvent {
 
 /**
  * Transforme les prochains events en labels condensés :
- * - aujourd'hui (KST) : « LIVE TONIGHT — M COUNTDOWN 18:00 KST » (dot live)
- * - à venir mv/release : « AESPA COMEBACK D-2 »
- * - à venir autre : « MUSIC BANK D-3 »
+ * - aujourd'hui (KST) : « Today — M Countdown 18:00 KST » (dot live)
+ * - à venir mv/release : « aespa comeback D-2 »
+ * - à venir autre : « Music Bank D-3 »
  * Le dot porte la couleur du type ; les doublons de label sont fusionnés
  * (même music show posé sur plusieurs groupes suivis).
  */
 export function buildTickerItems(
   events: readonly TickerSourceEvent[],
-  // timeZone = fuseau du viewer : « LIVE TONIGHT » et les D-day doivent dire la
+  // timeZone = fuseau du viewer : « Today » et les D-day doivent dire la
   // même chose que la queue en dessous (l'heure affichée reste étiquetée KST).
   {
     max = 8,
@@ -52,28 +52,28 @@ export function buildTickerItems(
   for (const e of events) {
     if (items.length >= max) break
     const isToday = localDayKey(e.start_at, timeZone) === todayKey
-    const group = e.groups?.name?.toUpperCase()
+    const group = e.groups?.name
     const color = EVENT_TYPE_COLORS[e.type]
     if (isToday) {
       const what = e.type === 'music_show' ? e.title : `${group ?? ''} ${e.title}`.trim()
       push({
-        text: `LIVE TONIGHT — ${what.toUpperCase()} ${kstTime24h(e.start_at)} KST`,
+        text: `Today — ${what} ${kstTime24h(e.start_at)} KST`,
         live: true,
         color,
       })
     } else if (e.type === 'mv' || e.type === 'release') {
       // Le nom de la release/du MV quand on l'a (retour Rudy R5) :
-      // « AESPA · RICH MAN D-11 » plutôt qu'un « COMEBACK » générique.
-      const song = displayEventTitle(e.title, e.groups?.name, null, e.type).toUpperCase()
-      const what = song && song !== group ? `· ${song}` : 'COMEBACK'
+      // « aespa · Rich Man D-11 » plutôt qu'un « comeback » générique.
+      const song = displayEventTitle(e.title, e.groups?.name, null, e.type)
+      const what = song && song !== group ? `· ${song}` : 'comeback'
       push({
-        text: `${group ?? 'COMEBACK'} ${what} ${formatDDay(e.start_at, timeZone, nowIso)}`,
+        text: `${group ?? 'Comeback'} ${what} ${formatDDay(e.start_at, timeZone, nowIso)}`,
         live: false,
         color,
       })
     } else {
-      const label = EVENT_TYPE_LABELS[e.type].toUpperCase()
-      const subject = e.type === 'music_show' ? e.title.toUpperCase() : `${group ?? ''} ${label}`
+      const label = EVENT_TYPE_LABELS[e.type]
+      const subject = e.type === 'music_show' ? e.title : `${group ?? ''} ${label}`
       push({
         text: `${subject.trim()} ${formatDDay(e.start_at, timeZone, nowIso)}`,
         live: false,

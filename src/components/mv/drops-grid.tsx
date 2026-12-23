@@ -83,7 +83,7 @@ export function DropsGrid({
 
   const pill = (active: boolean) =>
     cn(
-      'label-data-inline tap-target cursor-pointer rounded-sm px-2 py-1 text-[9px] transition-colors',
+      'label-data-inline tap-target cursor-pointer rounded-sm px-2 py-1 text-xs transition-colors',
       active
         ? 'bg-foreground text-background'
         : 'bg-secondary text-muted-foreground hover:text-foreground',
@@ -121,7 +121,7 @@ export function DropsGrid({
           aria-label="Sort drops"
           hidden={!canSortByTop}
         >
-          <span className="label-data-inline text-faint text-[9px]">Sort:</span>
+          <span className="label-data-inline text-faint text-[11px]">Sort:</span>
           {(['new', 'top'] as const).map((s) => (
             <button
               key={s}

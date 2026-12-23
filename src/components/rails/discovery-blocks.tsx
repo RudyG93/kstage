@@ -8,17 +8,12 @@ import {
   getRecentReleasesForAllGroupsCached,
 } from '@/lib/events/queries'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
-import {
-  getDebutClassCached,
-  getRookiesCached,
-  monthYear,
-  type CohortGroup,
-} from '@/lib/groups/cohorts'
+import { getDebutClassCached, getRookiesCached, type CohortGroup } from '@/lib/groups/cohorts'
 import { getPromotingGroupsCached } from '@/lib/groups/promoting'
 import { pickTrending } from '@/lib/groups/trending'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { getViewer } from '@/lib/supabase/viewer'
-import { relativeTime } from '@/lib/events/date'
+import { monthYear, relativeTime } from '@/lib/events/date'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { groupHref } from '@/lib/events/href'
 
@@ -54,7 +49,7 @@ export async function NewGroupsBlock() {
                 />
               ) : (
                 <span
-                  className="gradient-signature flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold text-white"
+                  className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold"
                   aria-hidden
                 >
                   {g.name[0]}
@@ -62,7 +57,7 @@ export async function NewGroupsBlock() {
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-semibold">{g.name}</span>
-                <span className="text-muted-foreground block truncate text-[10px]">
+                <span className="text-muted-foreground block truncate text-[11px]">
                   {g.is_solo ? 'Soloist' : 'Group'} · added {relativeTime(g.created_at)}
                 </span>
               </span>
@@ -113,7 +108,7 @@ export async function PromotingNowBlock() {
                 />
               ) : (
                 <span
-                  className="gradient-signature flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold text-white"
+                  className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold"
                   aria-hidden
                 >
                   {g.name[0]}
@@ -177,7 +172,7 @@ function CohortLine({ g }: { g: CohortGroup }) {
           />
         ) : (
           <span
-            className="gradient-signature flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold text-white"
+            className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-[7px] text-xs font-bold"
             aria-hidden
           >
             {g.name[0]}

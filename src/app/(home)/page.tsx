@@ -229,7 +229,7 @@ export default async function Home({
                     Follow your groups to make this calendar yours
                   </span>
                 </span>
-                <span className="label-data-inline text-primary shrink-0 text-[9px]">
+                <span className="label-data-inline text-primary shrink-0 text-[11px]">
                   Browse groups →
                 </span>
               </Link>

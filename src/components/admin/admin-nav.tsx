@@ -45,7 +45,7 @@ export function AdminNav({ counts }: { counts: AdminNavCounts }) {
             >
               {item.label}
               {badge > 0 && (
-                <span className="tabular bg-primary/15 text-primary rounded-full px-1.5 py-0.5 text-[10px] font-semibold">
+                <span className="tabular bg-primary/15 text-primary rounded-full px-1.5 py-0.5 text-[11px] font-semibold">
                   {badge > 99 ? '99+' : badge}
                 </span>
               )}

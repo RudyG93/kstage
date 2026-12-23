@@ -108,7 +108,7 @@ export function LineupUnmatchedList({ items }: { items: LineupUnmatchedRow[] }) 
           type="button"
           disabled={bulkPending || selected.size === 0}
           onClick={createSelected}
-          className="label-data-inline bg-primary text-primary-foreground cursor-pointer rounded-sm px-3 py-1.5 text-[9px] disabled:opacity-50"
+          className="label-data-inline bg-primary text-primary-foreground cursor-pointer rounded-sm px-3 py-1.5 text-xs disabled:opacity-50"
         >
           Create selected ({selected.size})
         </button>
@@ -116,7 +116,7 @@ export function LineupUnmatchedList({ items }: { items: LineupUnmatchedRow[] }) 
           type="button"
           disabled={bulkPending || selected.size === 0}
           onClick={ignoreSelected}
-          className="label-data-inline bg-secondary text-muted-foreground hover:text-foreground cursor-pointer rounded-sm px-3 py-1.5 text-[9px] disabled:opacity-50"
+          className="label-data-inline bg-secondary text-muted-foreground hover:text-foreground cursor-pointer rounded-sm px-3 py-1.5 text-xs disabled:opacity-50"
         >
           Ignore selected ({selected.size})
         </button>
@@ -128,7 +128,7 @@ export function LineupUnmatchedList({ items }: { items: LineupUnmatchedRow[] }) 
               prev.size === rows.length ? new Set() : new Set(rows.map((r) => r.name_norm)),
             )
           }
-          className="label-data-inline text-faint hover:text-foreground ml-auto cursor-pointer text-[9px]"
+          className="label-data-inline text-faint hover:text-foreground ml-auto cursor-pointer text-xs"
         >
           {selected.size === rows.length ? 'Clear' : `Select all (${rows.length})`}
         </button>
@@ -146,10 +146,10 @@ export function LineupUnmatchedList({ items }: { items: LineupUnmatchedRow[] }) 
                   className="accent-primary size-3.5 cursor-pointer"
                 />
                 <span className="text-xs font-semibold">{r.display_name}</span>
-                <span className="tabular text-primary text-[10px]">
+                <span className="tabular text-primary text-[11px]">
                   seen ×{r.occurrences} · {when(r.last_seen)}
                 </span>
-                <span className="text-muted-foreground min-w-0 truncate text-[10px]">
+                <span className="text-muted-foreground min-w-0 truncate text-[11px]">
                   {r.shows.join(', ')}
                 </span>
                 <span className="ml-auto flex gap-2">
@@ -157,7 +157,7 @@ export function LineupUnmatchedList({ items }: { items: LineupUnmatchedRow[] }) 
                     type="button"
                     disabled={busy === r.name_norm}
                     onClick={() => decide(r.name_norm, 'create')}
-                    className="label-data-inline bg-primary text-primary-foreground cursor-pointer rounded-sm px-3 py-1.5 text-[9px] disabled:opacity-50"
+                    className="label-data-inline bg-primary text-primary-foreground cursor-pointer rounded-sm px-3 py-1.5 text-xs disabled:opacity-50"
                   >
                     Create via fandom
                   </button>
@@ -165,7 +165,7 @@ export function LineupUnmatchedList({ items }: { items: LineupUnmatchedRow[] }) 
                     type="button"
                     disabled={busy === r.name_norm}
                     onClick={() => decide(r.name_norm, 'ignore')}
-                    className="label-data-inline bg-secondary text-muted-foreground hover:text-foreground cursor-pointer rounded-sm px-3 py-1.5 text-[9px] disabled:opacity-50"
+                    className="label-data-inline bg-secondary text-muted-foreground hover:text-foreground cursor-pointer rounded-sm px-3 py-1.5 text-xs disabled:opacity-50"
                   >
                     Ignore
                   </button>

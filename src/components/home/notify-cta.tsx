@@ -22,7 +22,7 @@ export function NotifyCta({
   const [pending, startTransition] = useTransition()
 
   const pillClass = cn(
-    'label-data-inline inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-[9px] whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
+    'label-data-inline inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
     optimistic
       ? 'border-primary/40 text-primary border bg-transparent'
       : 'bg-foreground text-background',
