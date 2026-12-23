@@ -11,7 +11,7 @@
 // n'a pas de date de naissance à trouver). L'API fandom est gratuite et sans
 // quota déclaré ; on s'en tient malgré tout à un throttle poli.
 
-const UA = 'KStageBot/0.1 (+https://kstage.app)'
+const UA = 'KStageBot/0.1 (+https://kstage.vercel.app)'
 const API = 'https://kpop.fandom.com/api.php'
 
 /** Date `YYYY-MM-DD` extraite d'un wikitext de fiche membre, ou null. */

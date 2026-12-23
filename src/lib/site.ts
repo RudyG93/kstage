@@ -1,9 +1,7 @@
 // Domaine canonique unique (déploiement live). Un seul endroit pour éviter la
-// dérive — l'email de bienvenue avait divergé sur kstage.app à l'époque où il
-// n'était pas branché (liens cassés). Depuis le 2026-08-08, kstage.app est LE
-// canonique (A record OVH → Vercel) ; kstage.vercel.app redirige en 308 hors
-// /api (next.config) — les crons GitHub et les feeds iCal copiés continuent
-// de taper vercel.app en direct.
-export const SITE_URL = 'https://kstage.app'
+// dérive. kstage.app a été canonique à partir du 2026-08-08, puis abandonné ; un
+// TIERS l'a réenregistré le 2026-10-20 (registre .app) et le redirige vers un
+// site inconnu. Ne JAMAIS y renvoyer (lien, redirect, email).
+export const SITE_URL = 'https://kstage.vercel.app'
 
-export const CONTACT_EMAIL = 'contact@kstage.app'
+export const CONTACT_EMAIL = 'kstage.app@gmail.com'
