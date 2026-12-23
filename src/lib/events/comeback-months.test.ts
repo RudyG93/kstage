@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest'
+import {
+  buildComebackEntries,
+  coveredMonths,
+  monthLabel,
+  monthSlug,
+  neighbours,
+  parseMonthSlug,
+} from './comeback-months'
+import { dayRange } from './date'
+import type { UpcomingEvent } from './queries'
+
+const NOW = new Date('2026-12-23T09:00:00Z')
+
+describe('mois couverts', () => {
+  it('va de janvier 2026 à trois mois devant', () => {
+    const months = coveredMonths(NOW)
+    expect(monthSlug(months[0])).toBe('january-2026')
+    expect(monthSlug(months.at(-1)!)).toBe('march-2027')
+  })
+  it('lit une adresse et refuse le reste', () => {
+    expect(parseMonthSlug('january-2027', NOW)).toEqual({ year: 2027, month: 1 })
+    for (const bad of ['january-2031', 'january-1999', 'foo-2027', '2027-01', 'January-2027']) {
+      expect(parseMonthSlug(bad, NOW)).toBeNull()
+    }
+  })
+  it('passe l’année et s’arrête aux bords', () => {
+    expect(neighbours({ year: 2026, month: 12 }, NOW).next).toEqual({ year: 2027, month: 1 })
+    expect(neighbours({ year: 2026, month: 1 }, NOW).previous).toBeNull()
+    expect(monthLabel({ year: 2027, month: 1 })).toBe('January 2027')
+  })
+})
+
+const event = (over: Partial<UpcomingEvent>): UpcomingEvent =>
+  ({
+    id: 'e',
+    slug: null,
+    type: 'release',
+    status: 'tentative',
+    title: 'Nocturne',
+    start_at: '2027-01-10T15:00:00.000Z',
+    source_url: null,
+    groups: { slug: 'onf', name: 'ONF' },
+    ...over,
+  }) as UpcomingEvent
+
+describe('buildComebackEntries', () => {
+  it('fond l’album et son clip en une ligne', () => {
+    const rows = buildComebackEntries([
+      event({
+        id: 'mv',
+        type: 'mv',
+        slug: 'onf-nocturne',
+        status: 'confirmed',
+        start_at: '2027-01-11T09:00:00.000Z',
+      }),
+      event({ id: 'album' }),
+    ])
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({
+      id: 'album',
+      day: '2027-01-11',
+      time: null,
+      mvSlug: 'onf-nocturne',
+    })
+  })
+  it('garde un clip sans album, et deux groupes le même jour', () => {
+    const rows = buildComebackEntries([
+      event({ id: 'a' }),
+      event({
+        id: 'b',
+        type: 'mv',
+        slug: 'x',
+        groups: { slug: 'iu', name: 'IU' } as UpcomingEvent['groups'],
+      }),
+    ])
+    expect(rows.map((r) => r.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('dayRange', () => {
+  it.each([
+    ['2027-01-15T15:00:00Z', '2027-01-16T15:00:00Z', 'Jan 16–17'],
+    ['2027-01-30T15:00:00Z', '2027-01-31T15:00:00Z', 'Jan 31 – Feb 1'],
+    ['2027-02-26T15:00:00Z', '2027-02-26T15:00:00Z', 'Feb 27'],
+    ['2027-02-26T15:00:00Z', null, 'Feb 27'],
+  ])('%s → %s : %s', (start, end, label) => {
+    expect(dayRange(start, end)).toBe(label)
+  })
+})

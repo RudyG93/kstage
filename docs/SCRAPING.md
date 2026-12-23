@@ -13,7 +13,7 @@ Table `sources` (cf. `supabase/migrations/0001_init.sql` + `0003_scraping.sql`) 
 | `id`              | uuid PK                                                                                                                                                                                                                         |
 | `name`            | label humain (ex. "aespa SMTOWN", "BABYMONSTER YouTube")                                                                                                                                                                        |
 | `url`             | URL canonique de la chaîne YT (`https://www.youtube.com/@handle` ou `/channel/UC...`)                                                                                                                                           |
-| `type`            | `youtube_api` \| `kpopofficial` \| `wikipedia` \| `dbkpop` \| `music_shows` \| `community` (colonne `text`, pas un enum PG)                                                                                                     |
+| `type`            | `youtube_api` \| `kpopofficial` \| `kpop_wiki` \| `kpop_wiki_concerts` \| `wikipedia` \| `music_shows` \| `community` (colonne `text`, pas un enum PG)                                                                          |
 | `group_id`        | FK vers `groups.id` (null pour sources groupe-agnostiques comme kpopofficial)                                                                                                                                                   |
 | `last_scraped_at` | timestamptz du dernier run **ayant réellement récolté** (≥1 page/lineup fetchée — gaté depuis P0.3, 2026-06-12). Un run en échec total ne le rafraîchit plus : c'est le signal fiable pour détecter une source morte (query §5) |
 
@@ -700,7 +700,7 @@ Cf. [[reference-jina-reader-universal-proxy]] memory.
 
 ---
 
-## 10. Comebacks annoncés — 3 sources, SPOF cassé (P0.7, 2026-06-15)
+## 10. Comebacks et concerts annoncés — 3 sources, SPOF cassé (P0.7, 2026-06-15)
 
 Le **futur** du calendrier (releases datées annoncées) reposait à 100 % sur `kpopofficial.com` — un seul site, un seul point de défaillance. On a ajouté une **2ᵉ source au failure mode différent** : la page Wikipedia EN « {year} in South Korean music ».
 
@@ -728,17 +728,26 @@ Le **futur** du calendrier (releases datées annoncées) reposait à 100 % sur `
 - **kpopschedule.com/upcoming** : vivant + structuré mais **JS-only** (nécessite Jina/headless) et faible volume (6 entrées) → `viable` mais non retenu (dépendance lourde pour peu de gain ; à reconsidérer si besoin d'une 3ᵉ source).
 - **MusicBrainz** : surtout des releases _passées_, peu de futur annoncé fiable.
 
-### 3ᵉ source : dbkpop (2026-12-23)
+### 3ᵉ source : Kpop Wiki (2026-12-23)
 
-Le 23/12/2026 le calendrier n'avait **aucune** sortie à venir : kpopofficial n'en listait que 2 pour janvier (page de janvier en 404), la page Wikipedia 2027 n'existait pas. `src/lib/scrapers/dbkpop.ts` lit l'article mensuel « {Month} {Year} K-Pop Comebacks and Debuts ».
+`src/lib/scrapers/kpop-wiki/` lit kpop.fandom.com par son API publique (`api.php`), jusqu'à 50 pages complètes par requête. Licence CC BY-SA : **le lien vers la page d'origine est obligatoire** (`lib/events/source.ts`).
 
-- **Trouver l'article** : son URL contient la date de publication. L'API WordPress la donne à partir du slug (`/wp-json/wp/v2/posts?slug=…`). Liste vide = pas encore écrit, **pas une erreur**.
-- **Colonnes repérées par en-tête**, dates ISO, jamais d'heure → `tentative`.
-- **Titre absent** : « ONF 10th Mini Album » ou « X Comeback Coming Soon », deux formes que `isUntitledRelease` reconnaît et remplace dès qu'une source donne le vrai nom.
-- **Clé** : `{url}#{date}_{artiste}`, sans le titre, qui change.
-- **Fragilité** : aucun article de ce type entre août 2024 et décembre 2026.
+- **Sorties** (`releases.ts`) : « Category:{année} releases ». Date exacte seulement ; l'heure n'y est jamais → `tentative`.
+- **Concerts** (`concerts.ts`) : « Category:{année} concerts », tableau Date / City / Country / Venue. Les soirs consécutifs dans la même salle font un seul event (`start_at` → `end_at`). `syncConcerts` aligne la base sur le wiki : ajoute, corrige la salle, masque ce qui a disparu. **Rien n'est masqué si une lecture échoue.**
+- **Date pure** : un concert est rangé à minuit KST et relu en KST (`eventZone`), quel que soit le fuseau du lecteur.
+- **Où ils s'affichent** : `/concerts`, `/concerts/[pays]`, calendrier, page groupe. Jamais dans l'accueil, le digest, ni le flux iCal : une tournée aligne 25 dates, elle noierait le reste.
+- **Mesuré le 23/12/2026** sur les vraies pages : 35 sorties futures et 218 dates de concert dans 30 pays, pour nos groupes.
+- **User-agent honnête** (`KStageBot`). Si Fandom le refuse depuis Vercel, le 403 apparaît dans `scrape_log` (`kpop_wiki*`).
 
-Dans le cron, Wikipedia et dbkpop passent par la même fonction, `runBackupSource` : ajouter un renfort = un parser, une ligne dans `sources`, un appel.
+Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = un parser, une ligne dans `sources`, un appel.
+
+### Sources examinées et écartées (2026-12-23)
+
+- **dbkpop** : refuse les robots (HTTP 403 au premier passage réel). Retiré le jour même.
+- **MusicBrainz** : aucun concert ni sortie à venir exploitable.
+- **Ticketmaster** : clé gratuite, mais inutile tant que le wiki couvre les tournées.
+- **Page concerts de kpopofficial** : environ 40 dates, déjà dans le wiki.
+- **kpopping** : robots interdits. **kpopcomebacks**, **kpopcal** : concurrents directs, on ne les lit pas.
 
 ## 11. Debuts automatiques — kpop.fandom + gate de notabilité (R4-I, 2026-07-13)
 

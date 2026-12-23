@@ -17,7 +17,7 @@ import type { UpcomingEvent } from '@/lib/events/queries'
 export function EventCard({ event }: { event: UpcomingEvent }) {
   const group = event.groups
   const color = group?.color_hex ?? '#7c5cff'
-  const isAnniversary = event.type === 'anniversary'
+  const allDay = event.type === 'anniversary' || event.type === 'concert'
 
   const dateLabel = formatKst(event.start_at, { month: 'short', day: '2-digit' }).toUpperCase()
   const timeLabel = formatKst(event.start_at, { hour: 'numeric', minute: '2-digit' })
@@ -84,7 +84,7 @@ export function EventCard({ event }: { event: UpcomingEvent }) {
 
       <div className="flex shrink-0 flex-col items-end justify-center py-3 text-right">
         <span className="tabular text-sm font-semibold tracking-tight">{dateLabel}</span>
-        {!isAnniversary &&
+        {!allDay &&
           (isTimeTBA(event) ? (
             <span className="tabular text-muted-foreground mt-0.5 text-[11px]">Time TBA</span>
           ) : (

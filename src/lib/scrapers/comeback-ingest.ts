@@ -202,6 +202,25 @@ export function resolveNearDup(
   return 'skip'
 }
 
+/**
+ * La MÊME source annonce une autre date pour la MÊME sortie (même `source_url`) :
+ * report, ou heure enfin connue. Avant (2026-12-23) la ligne existante était
+ * sautée et une sortie reportée restait affichée à son ancienne date.
+ *
+ * Deux gardes : on ne réécrit jamais le passé, et une date sans heure ne
+ * remplace pas une heure confirmée par une autre source.
+ */
+export function resolveMovedDate(
+  current: { start_at: string; status: string },
+  candidate: { startAt: string; status: EventStatus },
+  nowIso: string,
+): { start_at: string; status: EventStatus } | null {
+  const same = Date.parse(current.start_at) === Date.parse(candidate.startAt)
+  if (same || candidate.startAt < nowIso) return null
+  if (current.status !== 'tentative' && candidate.status === 'tentative') return null
+  return { start_at: candidate.startAt, status: candidate.status }
+}
+
 export async function ingestComebacks(
   entries: readonly ParsedComeback[],
   sourceId: string,
@@ -236,10 +255,14 @@ export async function ingestComebacks(
   //    unitaire d'origine.
   const { data: existingRows } = await supabase
     .from('events')
-    .select('source_url, group_id')
+    .select('id, source_url, group_id, start_at, status, title')
     .in('source_url', urls)
     .in('group_id', groupIds)
-  const existing = new Set((existingRows ?? []).map((r) => `${r.source_url}|${r.group_id}`))
+  const existingByKey = new Map(
+    (existingRows ?? []).map((r) => [`${r.source_url}|${r.group_id}`, r]),
+  )
+  const existing = new Set(existingByKey.keys())
+  const nowIso = new Date().toISOString()
 
   // 2) Fenêtre near-dup : toutes les releases des groupes concernés dans
   //    l'enveloppe [min-N j, max+N j] des candidats, indexées par groupe.
@@ -282,6 +305,17 @@ export async function ingestComebacks(
   const rows: EventInsert[] = []
   for (const { cb, group } of candidates) {
     if (existing.has(`${cb.sourceUrl}|${group.id}`)) {
+      const current = existingByKey.get(`${cb.sourceUrl}|${group.id}`)
+      const moved = current && resolveMovedDate(current, cb, nowIso)
+      const named = current && shouldUpgradeTitle(current.title, cb.title, group.name)
+      if (current && (moved || named)) {
+        const { error: mvErr } = await supabase
+          .from('events')
+          .update({ ...(moved ?? {}), ...(named ? { title: cb.title } : {}) })
+          .eq('id', current.id)
+        if (mvErr) console.error(`comeback-ingest move ${current.id}: ${mvErr.message}`)
+        else upgraded++
+      }
       skipped++
       continue
     }

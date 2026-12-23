@@ -1,4 +1,6 @@
 import { Suspense } from 'react'
+import Link from 'next/link'
+import { Disc3, Ticket } from 'lucide-react'
 import { LeftRail } from '@/components/layout/page-rails'
 import { RailStack } from '@/components/rails/rail-stack'
 import { JustAnnouncedBlock } from '@/components/rails/event-blocks'
@@ -112,6 +114,22 @@ export default async function CalendarPage({
               <GroupFilter />
             </MobileGroupFilter>
             <FilterChips />
+            <nav aria-label="More dates" className="flex flex-wrap gap-2">
+              <Link
+                href="/comebacks"
+                className="bg-secondary hover:bg-hover inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-xs font-medium transition-colors"
+              >
+                <Disc3 className="text-teal size-4" aria-hidden />
+                Comebacks by month
+              </Link>
+              <Link
+                href="/concerts"
+                className="bg-secondary hover:bg-hover inline-flex min-h-10 items-center gap-2 rounded-md px-3 text-xs font-medium transition-colors"
+              >
+                <Ticket className="text-rose size-4" aria-hidden />
+                Concerts by country
+              </Link>
+            </nav>
             <CalendarEvents timeZone={timeZone} />
           </div>
           {/* Rail contextuel (Lot 6) : « Just announced » = events futurs

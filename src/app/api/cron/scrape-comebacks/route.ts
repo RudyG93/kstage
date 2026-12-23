@@ -2,7 +2,8 @@ import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { scrapeComebacks } from '@/lib/scrapers/kpopofficial'
 import type { GroupRef } from '@/lib/scrapers/comeback-ingest'
-import { scrapeDbkpop } from '@/lib/scrapers/dbkpop'
+import { scrapeWikiConcerts } from '@/lib/scrapers/kpop-wiki/concerts'
+import { scrapeWikiReleases } from '@/lib/scrapers/kpop-wiki/releases'
 import { scrapeWikipediaReleases } from '@/lib/scrapers/wikipedia-releases'
 import { ingestDebuts } from '@/lib/scrapers/debuts/ingest'
 import { refreshRecentRosters } from '@/lib/scrapers/debuts/roster-watch'
@@ -10,13 +11,16 @@ import { sweepStaleReviewQueues } from '@/lib/debuts/stale'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { createServiceClient, type ServiceClient } from '@/lib/supabase/service'
 
+// Une vingtaine de lectures de wiki s'ajoutent aux sources historiques.
+export const maxDuration = 300
+
 type BackupResult = { pagesFetched: number; parsed: number; fetchErrors: string[] }
 
 /** Lance une source de renfort et trace son run. `null` = source pas seedée. */
 async function runBackupSource(
   supabase: ServiceClient,
   groups: readonly GroupRef[],
-  type: 'wikipedia' | 'dbkpop',
+  type: 'kpop_wiki' | 'kpop_wiki_concerts' | 'wikipedia',
   scrape: (
     source: { id: string },
     groups: readonly GroupRef[],
@@ -33,15 +37,7 @@ async function runBackupSource(
   const startedAt = new Date().toISOString()
   try {
     const result = await scrape(source, groups, supabase)
-    // Rien à lire ET aucune erreur = l'article du mois n'est pas encore publié.
-    const status =
-      result.pagesFetched === 0
-        ? result.fetchErrors.length > 0
-          ? 'error'
-          : 'ok'
-        : result.parsed === 0
-          ? 'partial'
-          : 'ok'
+    const status = result.pagesFetched === 0 ? 'error' : result.parsed === 0 ? 'partial' : 'ok'
     await logScrapeRun(supabase, {
       source: type,
       status,
@@ -122,13 +118,12 @@ export async function GET(req: Request) {
 
   // --- Renforts : optionnels. Pas seedés → sautés sans bruit ; en échec → tracés
   // dans scrape_log sans invalider le run (la primaire porte le gros).
-  const wikiResult = await runBackupSource(
-    supabase,
-    groupList,
-    'wikipedia',
-    scrapeWikipediaReleases,
-  )
-  const dbkpopResult = await runBackupSource(supabase, groupList, 'dbkpop', scrapeDbkpop)
+  const backups = {
+    // Avant Wikipedia : plus complet, et à jour des mois à l'avance.
+    kpopWiki: await runBackupSource(supabase, groupList, 'kpop_wiki', scrapeWikiReleases),
+    concerts: await runBackupSource(supabase, groupList, 'kpop_wiki_concerts', scrapeWikiConcerts),
+    wikipedia: await runBackupSource(supabase, groupList, 'wikipedia', scrapeWikipediaReleases),
+  }
 
   // --- Étage 3 : auto-découverte des debuts (R4-I) — optionnel, best-effort.
   // Détecte les nouveaux groupes sur kpop.fandom, auto-crée ceux qui passent
@@ -206,17 +201,13 @@ export async function GET(req: Request) {
   // inexploitable. Les renforts et les debuts sont des filets : leur état vit dans
   // scrape_log.
   if (primaryStatus === 'error') {
-    return NextResponse.json(
-      { ok: false, kpopResult, wikiResult, dbkpopResult, debutResult },
-      { status: 500 },
-    )
+    return NextResponse.json({ ok: false, kpopResult, backups, debutResult }, { status: 500 })
   }
   return NextResponse.json({
     ok: true,
     primaryStatus,
     kpopResult,
-    wikiResult,
-    dbkpopResult,
+    backups,
     debutResult,
     rosterResult,
     staleSweep,

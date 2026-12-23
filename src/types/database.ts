@@ -405,6 +405,8 @@ export type Database = {
       }
       events: {
         Row: {
+          city: string | null
+          country: string | null
           created_at: string
           description: string | null
           end_at: string | null
@@ -425,8 +427,11 @@ export type Database = {
           title: string
           type: Database["public"]["Enums"]["event_type"]
           updated_at: string
+          venue: string | null
         }
         Insert: {
+          city?: string | null
+          country?: string | null
           created_at?: string
           description?: string | null
           end_at?: string | null
@@ -447,8 +452,11 @@ export type Database = {
           title: string
           type: Database["public"]["Enums"]["event_type"]
           updated_at?: string
+          venue?: string | null
         }
         Update: {
+          city?: string | null
+          country?: string | null
           created_at?: string
           description?: string | null
           end_at?: string | null
@@ -469,6 +477,7 @@ export type Database = {
           title?: string
           type?: Database["public"]["Enums"]["event_type"]
           updated_at?: string
+          venue?: string | null
         }
         Relationships: [
           {

@@ -7,7 +7,7 @@ import type { Database } from '@/types/database'
 type EventType = Database['public']['Enums']['event_type']
 
 const EVENT_SELECT =
-  'id, group_id, slug, title, type, start_at, status, episode_number, source_url, stage_url, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url)'
+  'id, group_id, slug, title, type, start_at, end_at, status, episode_number, source_url, stage_url, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url)'
 
 // Predicate appliqué partout sauf getGroupMvs (cf. matrice §8 SCRAPING.md) :
 // les MVs `main` + les non-MV (mv_kind=NULL) sont visibles. Les versions
@@ -15,6 +15,11 @@ const EVENT_SELECT =
 // Exporté pour les contextes sans cookies (feed iCal service-role).
 export const isMainOrNonMv = 'mv_kind.eq.main,mv_kind.is.null'
 
+/**
+ * Prochains events. Les CONCERTS n'y sont que si on les demande : une tournée
+ * mondiale aligne 25 dates, elle noierait la file « à venir » de quiconque suit
+ * le groupe. Ils ont leur page (/concerts) et leur bloc sur la page groupe.
+ */
 export async function getUpcomingEvents({
   groupSlug,
   types,
@@ -38,7 +43,10 @@ export async function getUpcomingEvents({
 
   if (groupSlug) query = query.eq('groups.slug', groupSlug)
   if (groupIds) query = query.in('group_id', groupIds)
-  if (types && types.length > 0) query = query.in('type', types as EventType[])
+  query =
+    types && types.length > 0
+      ? query.in('type', types as EventType[])
+      : query.neq('type', 'concert')
 
   const { data, error } = await query
   if (error) throw error
@@ -107,6 +115,7 @@ export async function getUpcomingEventCountsByGroup(
     .from('events')
     .select('group_id')
     .in('group_id', groupIds)
+    .neq('type', 'concert') // même périmètre que getUpcomingEvents
     .gte('start_at', new Date().toISOString())
     .or(isMainOrNonMv)
     .eq('hidden', false)
@@ -508,6 +517,8 @@ const getNextEventPairsCached = unstable_cache(
       .from('events')
       .select('group_id, type, start_at, title')
       .eq('hidden', false)
+      // Sinon un groupe en tournée afficherait « Concert » au lieu de son comeback.
+      .neq('type', 'concert')
       .gte('start_at', new Date().toISOString())
       .or(isMainOrNonMv)
       .order('start_at', { ascending: true })

@@ -25,6 +25,8 @@ export function displayEventTitle(
     const song = displaySongTitle(title, groupName)
     if (song) return song
   }
+  // « Tokyo — Zero to All » : ville et tournée, rien à retirer.
+  if (type === 'concert') return title
   let t = title
   const dashSegment =
     type === 'release'

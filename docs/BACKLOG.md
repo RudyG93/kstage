@@ -15,10 +15,10 @@
 - **Activer Google et Discord** (Rudy) : identifiants à créer, puis Supabase → Authentication → Providers. Laisser X éteint (payant).
 - **SMTP Gmail dans Supabase** (Rudy) : rétablit l'inscription par email sans domaine.
 - **Search Console** (Rudy) : déclarer `https://kstage.vercel.app/`, envoyer `sitemap.xml`.
-- **Contrôler dbkpop** après le cron du 24/12 (12:30 JST) : `scrape_log` source `dbkpop`, `inserted` > 0.
-- **Pages mensuelles** `/calendar/2027-01` rendues côté serveur (recherche « january 2027 kpop comebacks »).
-- **Afficher la source** de chaque date sur le calendrier (confiance ; déjà fait par kpopcomebacks.com).
-- **Concerts** : évaluer l'API Ticketmaster (conditions d'affichage, couverture Corée/Japon) avant tout code.
+- ✅ **Pages mensuelles** `/comebacks/january-2027`, source affichée sur chaque date (2026-12-23).
+- ✅ **Concerts** : `/concerts` et `/concerts/[pays]`, lus sur Kpop Wiki. Ticketmaster inutile (2026-12-23).
+- **Contrôler Kpop Wiki** après le premier passage du cron : `scrape_log` sources `kpop_wiki` et `kpop_wiki_concerts`, `inserted` > 0, pas de 403.
+- **User-agent des anciens modules Fandom** : `debuts/fandom.ts`, `fandom-discography.ts` et `images/refresh.ts` se présentent comme un navigateur Chrome. Les passer à `KStageBot`, comme `kpop-wiki/client.ts`, une fois celui-ci validé en prod.
 - **Retour après connexion** (`?next=`) : exercice n° 6 du `CODE_GUIDE.md`.
 - **Preuve sociale** : masquer « N followers » et « Be the first to rate » sous un seuil.
 - **Contrôler la source carrd à la reprise des shows** (Music Bank 08/01, Inkigayo 10/01) : `/admin/health`, ou `scrape_log` source `music_shows` — `fallbacks_used` ne doit plus contenir les 5 shows.

@@ -68,6 +68,8 @@ export async function GET(req: Request) {
       .gte('start_at', now.toISOString())
       .lt('start_at', until.toISOString())
       .neq('status', 'cancelled')
+      // Une date à l'autre bout du monde ne mérite pas une notification.
+      .neq('type', 'concert')
       .eq('hidden', false),
     supabase.from('digest_log').select('user_id').eq('day_key', dayKey).eq('edition', edition),
     supabase.from('profiles').select('id, timezone').not('timezone', 'is', null),

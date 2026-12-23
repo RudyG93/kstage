@@ -57,6 +57,12 @@ export function eventTypeTint(color: string, percent = 8): string {
   return `color-mix(in srgb, ${color} ${percent}%, transparent)`
 }
 
-// Types affichés dans les filtres. `concert` retiré (feature abandonnée, 0 donnée) ;
-// `live`/`other` restent dans l'enum (données héritées) mais ne sont pas filtrables.
-export const FILTERABLE_EVENT_TYPES: EventType[] = ['mv', 'release', 'music_show', 'anniversary']
+// Types affichés dans les filtres. `live`/`other` restent dans l'enum (données
+// héritées) mais ne sont pas filtrables.
+export const FILTERABLE_EVENT_TYPES: EventType[] = [
+  'mv',
+  'release',
+  'music_show',
+  'concert',
+  'anniversary',
+]

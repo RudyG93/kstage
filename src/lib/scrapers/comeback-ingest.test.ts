@@ -3,6 +3,7 @@ import {
   isPlaceholderTitle,
   isUntitledRelease,
   matchGroups,
+  resolveMovedDate,
   resolveNearDup,
   shouldUpgradeTitle,
   type NearDupRow,
@@ -190,5 +191,35 @@ describe('isPlaceholderTitle', () => {
   it('ne matche pas un vrai titre de single', () => {
     expect(isPlaceholderTitle('Candy Shower', 'OURBIRTHDAY')).toBe(false)
     expect(isPlaceholderTitle('OURBIRTHDAY debut single', 'OURBIRTHDAY')).toBe(false)
+  })
+})
+
+describe('resolveMovedDate — report annoncé par la même source', () => {
+  const now = '2026-12-23T00:00:00.000Z'
+  const at = (start_at: string, status = 'tentative') => ({ start_at, status })
+  const to = (startAt: string, status: 'tentative' | 'confirmed' = 'tentative') => ({
+    startAt,
+    status,
+  })
+
+  it('suit un report de date', () => {
+    expect(
+      resolveMovedDate(at('2027-01-10T15:00:00+00:00'), to('2027-01-17T15:00:00.000Z'), now),
+    ).toEqual({ start_at: '2027-01-17T15:00:00.000Z', status: 'tentative' })
+  })
+  it('prend l’heure quand la source finit par la donner', () => {
+    expect(
+      resolveMovedDate(
+        at('2027-01-10T15:00:00+00:00'),
+        to('2027-01-11T09:00:00.000Z', 'confirmed'),
+        now,
+      ),
+    ).toEqual({ start_at: '2027-01-11T09:00:00.000Z', status: 'confirmed' })
+  })
+  it('ne change rien si la date est la même, dans le passé, ou moins précise', () => {
+    const jan11 = '2027-01-10T15:00:00.000Z'
+    expect(resolveMovedDate(at('2027-01-10T15:00:00+00:00'), to(jan11), now)).toBeNull()
+    expect(resolveMovedDate(at(jan11), to('2026-12-01T15:00:00.000Z'), now)).toBeNull()
+    expect(resolveMovedDate(at('2027-01-11T09:00:00.000Z', 'confirmed'), to(jan11), now)).toBeNull()
   })
 })

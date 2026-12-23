@@ -108,7 +108,7 @@
      seule la luminance bouge, et elle ne peut qu'améliorer les autres fonds. */
   --teal: oklch(0.47 0.11 172.6); /* MV / release — 4.60:1 sur sa propre teinte */
   --amber: oklch(0.49 0.115 74.2); /* music show — 4.60:1 sur sa propre teinte */
-  --rose: oklch(0.54 0.17 1.5); /* live / concert */
+  --rose: oklch(0.5 0.17 1.5); /* live / concert — 0.54 faisait 4.16:1 sur le fond de page */
   --live: oklch(0.593 0.211 26.5); /* LIVE NOW (dot only, jamais texte) */
   /* micro-labels — 4.60:1 sur sa propre teinte (avant 0.52 : 4.18). */
   --faint: oklch(0.49 0.025 262);
@@ -116,7 +116,7 @@
   --chart-1: oklch(0.519 0.23 276);
   --chart-2: oklch(0.53 0.11 172.6);
   --chart-3: oklch(0.53 0.115 74.2);
-  --chart-4: oklch(0.54 0.17 1.5);
+  --chart-4: oklch(0.5 0.17 1.5);
   --chart-5: oklch(0.55 0.025 262);
 
   --radius: 0.625rem; /* 10px — resserré (v1 : 1rem) */

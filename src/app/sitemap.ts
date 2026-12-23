@@ -2,6 +2,8 @@ import type { MetadataRoute } from 'next'
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { SITE_URL } from '@/lib/site'
+import { coveredMonths, monthSlug } from '@/lib/events/comeback-months'
+import { countriesOf } from '@/lib/events/concerts'
 import { kstDayKey } from '@/lib/events/date'
 import { SHOW_ID_BY_TITLE } from '@/lib/scrapers/music-shows/types'
 
@@ -46,7 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Même correction pour les pre-debut (noindexés depuis toujours mais
   // sitemappés — incohérence historique).
   const today = new Date().toISOString().slice(0, 10)
-  const [groupsRes, mvsRes, membersRes, showsRes] = await Promise.all([
+  const [groupsRes, mvsRes, membersRes, showsRes, concerts] = await Promise.all([
     supabase
       .from('groups')
       .select('slug')
@@ -79,7 +81,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .eq('hidden', false)
         .range(from, to),
     ).then((data) => ({ data })),
+    fetchAllRows<{ country: string | null }>((from, to) =>
+      supabase
+        .from('events')
+        .select('country')
+        .eq('type', 'concert')
+        .eq('hidden', false)
+        .gte('start_at', new Date().toISOString())
+        .range(from, to),
+    ),
   ])
+  const countrySlugs = countriesOf(concerts).map((c) => c.slug)
 
   const statics: MetadataRoute.Sitemap = [
     '',
@@ -88,6 +100,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/mvs',
     '/search',
     '/shows',
+    '/concerts',
+    ...coveredMonths(new Date()).map((m) => `/comebacks/${monthSlug(m)}`),
+    ...countrySlugs.map((slug) => `/concerts/${slug}`),
   ].map((path) => ({ url: `${SITE_URL}${path}` }))
   const groups: MetadataRoute.Sitemap = (groupsRes.data ?? []).map((g) => ({
     url: `${SITE_URL}/groups/${g.slug}`,
