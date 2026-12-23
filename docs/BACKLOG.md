@@ -96,6 +96,13 @@
 - ✅ **React `cache()`** sur les queries partagées — étendu 2026-06-16 : `getGroups`, `getFollowedGroupIds` (sidebar + page dans le même render) et `getEventBySlug` (`generateMetadata` + composant de `/mv/[slug]`, 2 requêtes → 1) wrappées `cache()`, en plus de `getGroupBySlug` (2026-06-15). **Root layout** (2026-06-16) : `profile` + `dialogGroups` passés en `Promise.all` (2 allers-retours séquentiels → concurrents). Reste possible (non bloquant) : helper `getViewer()` caché pour dédup `auth.getUser()` cross-composants — refactor plus large, repoussé.
 - ✅ **Vitest : `environment: 'node'` par défaut** — fait 2026-06-16 : + `// @vitest-environment jsdom` sur `auth-menu.test.tsx` (seul test DOM). Suite ~19-29 s → **~6 s** (env cumulé 340 s → 3,6 s), 360 tests verts.
 
+### Décisions du 2026-12-24
+
+- **Communauté en pause** : rouvrir avec `COMMUNITY_OPEN` (`src/lib/features.ts`) quand il y a du passage. Avant de rouvrir, relire `/admin/reports`.
+- **Music shows** : entretien seulement.
+- **Remplir le futur** : lire les teasers des chaînes officielles, déjà parcourues chaque jour, pour annoncer les comebacks. De juillet à novembre, environ 3 clips sur 10 étaient annoncés avant leur sortie.
+- **Langues** (demande de Rudy) : interface seulement, les titres et les noms restent tels quels. À faire après la refonte de l'accueil, sinon chaque texte retouché l'est dans toutes les langues.
+
 ## P2 — Habitude & surfaces (utile à n=1)
 
 - ✅ **Digest hebdo « Your k-pop week »** — fait 2026-07-04 : le lundi, le cron `send-digest` passe en édition hebdo (fenêtre 7 j, titre dédié) qui remplace la quotidienne ce jour-là (même cron, contrainte Hobby 1×/jour) ; `?edition=weekly` pour test manuel. Vérifié en réel (push reçus). Option e-mail non faite (resend non branché, volontaire).
