@@ -63,7 +63,36 @@ Ouvre les fichiers dans l'ordre : c'est la façon la plus rapide de comprendre l
 
 Dans le doute : `server.ts`.
 
-## 4. Avant de pousser
+## 4. Écrire un texte
+
+Le site parle anglais et français. Un texte visible s'écrit en anglais, dans `t('…')` :
+
+```tsx
+const t = useT() // composant normal, serveur ou navigateur : import depuis '#i18n'
+const t = await getT() // composant async, métadonnées, Server Action : '@/lib/i18n/server'
+
+t('Next comeback')
+t('More from {name}', { name }) // un trou
+t.count(n, '{n} event', '{n} events') // un nombre à accorder
+t.rich('We sent a code to {email}.', { email: <b>{email}</b> }) // du JSX dans la phrase
+```
+
+Puis sa traduction dans `src/lib/i18n/fr.ts`. L'oublier est une erreur de compilation ; un texte écrit en dur, ou une traduction devenue inutile, fait échouer les tests.
+
+- **Dates** : passer `t.locale` aux fonctions de `src/lib/events/date.ts`.
+- **Notifications, e-mails, agenda** : `translatorFor(profile.locale)`, il n'y a pas de navigateur à qui demander.
+- **Jamais traduits** : noms de groupes, titres, `/admin`, images de partage.
+
+**Ajouter une langue** (le japonais, par exemple) :
+
+1. `config.ts` : le code dans `LOCALES`, son nom, son réglage `Intl`.
+2. `ja.ts` : copier `fr.ts`, typé `Dictionary` pour qu'il ne manque rien. Le brancher dans `dictionaries.ts` et `provider.tsx`.
+3. `ordinal.ts` et les trois pages légales : leur version dans cette langue.
+4. Une migration qui élargit la contrainte `profiles_locale_known`.
+
+Les polices ne couvrent que l'alphabet latin : en japonais, le téléphone prend la sienne.
+
+## 5. Avant de pousser
 
 ```bash
 npm run typecheck && npm run lint && npm run test
@@ -71,7 +100,7 @@ npm run typecheck && npm run lint && npm run test
 
 Une branche par sujet, une PR vers `main`, puis vérifier que la CI est verte.
 
-## 5. Exercices sur le vrai code
+## 6. Exercices sur le vrai code
 
 Du plus simple au plus formateur. Une branche et une PR chacun ; fais-les **sans** demander la solution d'abord.
 
@@ -82,7 +111,7 @@ Du plus simple au plus formateur. Une branche et une PR chacun ; fais-les **sans
 5. **`search/page.tsx`** (2 h) — une fonction de 290 lignes. Sors une section par type de résultat dans `components/search/`.
 6. **Retour après connexion, filtres compris** (2 h) — `AuthLink` (`components/auth/auth-link.tsx`) retient la page mais pas ses paramètres : depuis `/calendar?month=2027-01`, on revient sur le mois en cours. Ajoute-les avec `useSearchParams`. Piège à trouver : ce que Next exige autour de ce hook. À lire avant : `lib/auth/next-path.ts`, qui bloque les redirections vers un autre site.
 
-## 6. Dette connue
+## 7. Dette connue
 
 Fonctions encore trop longues, par ordre d'intérêt : `createFromPayload` (`scrapers/debuts/ingest.ts`), `refreshMemberPhotos` (`images/refresh.ts`), `GET` de `scrape-music-shows`, `scrapeGroup` (`scrapers/youtube.ts`). **Ne pas y toucher avant le 10 janvier 2027** : les scrapers de shows viennent d'être corrigés et doivent d'abord faire leurs preuves à la reprise des émissions.
 

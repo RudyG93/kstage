@@ -23,7 +23,7 @@ Angle : _"Google Calendar conçu pour les fans de k-pop"_ — tu suis tes groupe
 
 ### Public cible
 
-Fans k-pop occidentaux, principalement mobile. Marché niche mais passionné. MVP francophone-friendly mais UI en anglais (standard du fandom international).
+Fans k-pop occidentaux, principalement mobile. Marché niche mais passionné. Interface en anglais (standard du fandom international) et en français depuis le 2026-12-24.
 
 ### Nom
 

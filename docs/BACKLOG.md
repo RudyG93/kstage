@@ -102,7 +102,10 @@
 - **Music shows** : entretien seulement.
 - ✅ **Remplir le futur** : les teasers officiels annoncent les sorties (`SCRAPING.md §2`). À suivre dans `scrape_log` : de juillet à novembre, environ 3 clips sur 10 étaient annoncés avant leur sortie.
 - ✅ **Accueil en trois blocs**, affiche en tête des pages de groupe.
-- **Langues** (demande de Rudy) : interface seulement, les titres et les noms restent tels quels. À faire après la refonte de l'accueil, sinon chaque texte retouché l'est dans toutes les langues.
+- ✅ **Français** : tout le site, les notifications et l'agenda (`CODE_GUIDE.md §4`). Langue du navigateur, puis choix en bas de page.
+- **Relire le français** (Rudy) : `src/lib/i18n/fr.ts`, tous les textes sont dans ce fichier.
+- **Japonais** : la structure est prête, il manque un relecteur. Et `/ja/…` dans les adresses serait nécessaire pour que Google propose une page par langue ; aujourd'hui il ne voit que l'anglais.
+- **E-mails de code** (inscription, mot de passe) : en anglais, leur modèle est dans Supabase et ne connaît qu'une langue.
 
 ## P2 — Habitude & surfaces (utile à n=1)
 
