@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { NotificationsOptIn } from '@/components/notifications/notifications-opt-in'
 import { followMany } from '@/lib/follows/actions'
+import { faceCrop } from '@/lib/images/cloudinary'
 import { cn } from '@/lib/utils'
 import { filterGroups, type OnboardingGroup } from './filter-groups'
 
@@ -126,7 +127,7 @@ export function OnboardingGrid({
     <div className="space-y-6">
       <div className="space-y-2 text-center">
         <h1 className="text-2xl font-bold tracking-tight">Pick your groups</h1>
-        <p className="text-muted-foreground text-sm">
+        <p className="text-muted-foreground text-sm text-balance">
           Pick at least 3 to fill your calendar.{isGuest && ' No account needed.'}
         </p>
       </div>
@@ -155,7 +156,7 @@ export function OnboardingGrid({
       )}
 
       <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
-        {shown.map((g) => {
+        {shown.map((g, i) => {
           const on = selected.has(g.id)
           return (
             <button
@@ -170,11 +171,13 @@ export function OnboardingGrid({
             >
               {g.image ? (
                 <Image
-                  src={g.image}
+                  // Mêmes tailles que les tuiles de /groups : l'image brute de
+                  // Spotify (640 px) pesait six fois trop pour 120 px affichés.
+                  src={faceCrop(g.image, 600, 600)}
                   alt=""
                   fill
-                  unoptimized
-                  sizes="120px"
+                  loading={i < 12 ? 'eager' : 'lazy'}
+                  sizes="(min-width: 640px) 160px, 33vw"
                   className="object-cover"
                 />
               ) : (
