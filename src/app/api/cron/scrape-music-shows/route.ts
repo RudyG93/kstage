@@ -404,6 +404,9 @@ export async function GET(req: Request) {
   const fetchedShows = new Set(aggregateResult.lineups.map((l) => l.show))
   const staleAlerts: string[] = []
   for (const desc of SHOW_DESCRIPTORS) {
+    // The Show n'est plus hebdomadaire : son mardi sans lineup est normal, et
+    // l'alerter classait `partial` des runs sains.
+    if (!desc.weekly) continue
     const slotIso = nextSlotUtcIso(desc, Date.now())
     if (Date.parse(slotIso) - Date.now() > 36 * 60 * 60 * 1000) continue
     if (fetchedShows.has(desc.id)) continue

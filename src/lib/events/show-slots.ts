@@ -2,7 +2,7 @@ import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
 import { kstDayKey } from './date'
 import type { UpcomingEvent } from './queries'
 
-// Créneaux hebdo synthétiques des 6 music shows (BACKLOG P0.8, tranché
+// Créneaux hebdo synthétiques des music shows (BACKLOG P0.8, tranché
 // 2026-07-11) : générés à la lecture comme les anniversaires — JAMAIS en DB.
 // Les sources (carrd + broadcasters) ne publient les lineups que la veille ou
 // J-2/J-3 : entre-temps le calendrier futur paraissait vide alors que la grille
@@ -21,7 +21,8 @@ export function isSyntheticSlot(event: { id: string }): boolean {
 }
 
 /**
- * Slots des 6 shows dans [fromIso, toIso), moins ceux couverts par un vrai
+ * Slots des shows HEBDOMADAIRES dans [fromIso, toIso) — The Show ne diffuse plus
+ * chaque semaine, lui promettre un mardi serait faux —, moins ceux couverts par un vrai
  * music_show du même show le même jour KST. La borne basse est TOUJOURS
  * clampée à maintenant (invariant interne : jamais de slot dans le passé, pas
  * de fausse histoire). Défauts : fromIso = maintenant, toIso = from + 7 j.
@@ -61,7 +62,7 @@ export function generateShowSlots(opts: {
     const kst = new Date(dayStartKst)
     const weekday = kst.getUTCDay()
     for (const show of SHOW_DESCRIPTORS) {
-      if (show.slot.weekday !== weekday) continue
+      if (!show.weekly || show.slot.weekday !== weekday) continue
       const slotUtcMs =
         Date.UTC(
           kst.getUTCFullYear(),
