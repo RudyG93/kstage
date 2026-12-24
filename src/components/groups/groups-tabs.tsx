@@ -1,10 +1,10 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
+import { Search } from 'lucide-react'
 import { GroupCard } from '@/components/groups/group-card'
 import { GroupsGrid, type GroupGridItem } from '@/components/groups/groups-grid'
 import { GroupSort } from '@/components/home/group-sort'
-import { TrendingList, type TrendingEntry } from '@/components/group/trending-list'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
@@ -12,22 +12,16 @@ export type TabKey = 'groups' | 'solo'
 
 export interface GroupsTabData {
   items: GroupGridItem[]
-  /** Top 5 « du moment » — par référence aux `items` (pas de 2e copie flight). */
-  trending: { groupId: string; reason: string }[]
+  /** « Sous les projecteurs », par référence aux `items` (pas de 2e copie dans le HTML). */
+  spotlight: { groupId: string; reason: string }[]
 }
 
 /**
- * Bascule Groups/Solo 100 % client (retour Rudy 2026-07-17 : les onglets
- * `<Link ?tab=>` re-rendaient toute la page serveur → switch lent). Le RSC
- * précharge les DEUX jeux de données ; ici on ne fait que choisir lequel
- * afficher — même philosophie que la recherche de GroupsGrid et le tri des
- * commentaires. L'URL reste sync (deep-link partageable) via replaceState,
- * sans round-trip ni entrée d'historique par clic.
+ * La page Groupes : chercher, retrouver les siens, voir qui sort quelque chose,
+ * puis tout l'annuaire. Pendant une recherche, il ne reste que les résultats.
  *
- * Dégraissage flight (audit perf 2026-08-20) : le serveur sérialisait chaque
- * item 3× (items + followedItems + trendingEntries) × 2 onglets → 127 Ko de
- * RSC inline. Désormais UNE liste par onglet + les follows en liste d'ids ;
- * « Following » et « In the spotlight » sont DÉRIVÉS ici.
+ * Tout se joue dans le navigateur (onglets, recherche) : le serveur a envoyé les
+ * deux listes. L'adresse suit l'onglet, pour pouvoir la partager.
  */
 export function GroupsTabs({
   initialTab,
@@ -35,37 +29,31 @@ export function GroupsTabs({
   timeZone,
   followedIds,
   tabs,
+  myGroups,
 }: {
   initialTab: TabKey
   sort: string
   timeZone: string
   followedIds: string[]
   tabs: Record<TabKey, GroupsTabData>
+  myGroups: ReactNode
 }) {
   const t = useT()
   const [tab, setTab] = useState<TabKey>(initialTab)
-  const data = tabs[tab]
+  const [query, setQuery] = useState('')
+  const needle = useDeferredValue(query).trim().toLowerCase()
+  const { items, spotlight } = tabs[tab]
+  const followed = useMemo(() => new Set(followedIds), [followedIds])
 
-  const followedSet = useMemo(() => new Set(followedIds), [followedIds])
-  const followedItems = useMemo(
-    () => data.items.filter((it) => followedSet.has(it.group.id)),
-    [data.items, followedSet],
-  )
-  const trendingEntries = useMemo(
+  // Les deux onglets à la fois : on cherche un nom, sans savoir s'il est « solo ».
+  const found = useMemo(
     () =>
-      data.trending.flatMap(({ groupId, reason }): TrendingEntry[] => {
-        const it = data.items.find((i) => i.group.id === groupId)
-        return it
-          ? [
-              {
-                group: it.group,
-                isFollowing: followedSet.has(groupId),
-                reason,
-              },
-            ]
-          : []
-      }),
-    [data.items, data.trending, followedSet],
+      needle
+        ? [...tabs.groups.items, ...tabs.solo.items].filter((it) =>
+            it.group.name.toLowerCase().includes(needle),
+          )
+        : [],
+    [tabs, needle],
   )
 
   const select = (next: TabKey) => {
@@ -78,12 +66,10 @@ export function GroupsTabs({
   }
 
   return (
-    <div className="min-w-0 flex-1 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="font-heading text-[17px] font-extrabold tracking-[-0.01em]">
-          {t('Groups')}
-        </h1>
-        <div className="flex items-center gap-2">
+    <div className="min-w-0 flex-1 space-y-5">
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-heading text-2xl font-bold tracking-tight">{t('Groups')}</h1>
           <nav
             aria-label={t('Filter by kind')}
             className="bg-secondary inline-flex gap-0.5 rounded-md border p-0.5"
@@ -95,44 +81,86 @@ export function GroupsTabs({
               {t('Solo')}
             </SegmentButton>
           </nav>
-          <GroupSort value={sort} />
+        </div>
+        <div className="relative">
+          <Search
+            className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+            aria-hidden
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={t('Search groups…')}
+            aria-label={t('Search groups')}
+            className="border-input bg-background focus-visible:ring-ring/50 h-11 w-full rounded-lg border pr-3 pl-9 text-sm outline-none focus-visible:ring-2"
+          />
         </div>
       </div>
 
-      {followedItems.length > 0 && (
-        <section className="space-y-2">
-          <span className="label-data">{t('Following ({n})', { n: followedItems.length })}</span>
-          <div className="grid grid-cols-2 gap-[9px] md:grid-cols-3">
-            {followedItems.map((item, i) => (
-              <GroupCard
-                key={item.group.slug}
-                {...item}
-                isFollowing
-                timeZone={timeZone}
-                priority={i < 8}
-              />
-            ))}
-          </div>
-        </section>
+      {needle ? (
+        found.length === 0 ? (
+          <p className="text-muted-foreground py-12 text-center text-sm">
+            {t('No group matches “{query}”.', { query: query.trim() })}
+          </p>
+        ) : (
+          <GroupsGrid key={needle} items={found} timeZone={timeZone} followedIds={followed} />
+        )
+      ) : (
+        <>
+          {/* Bord à bord sur téléphone, comme sur l'accueil. */}
+          {myGroups ? (
+            <div className="-mx-3 md:mx-0">{myGroups}</div>
+          ) : (
+            <p className="text-muted-foreground text-sm">
+              {t('Tap a heart to follow a group. Its dates join your calendar.')}
+            </p>
+          )}
+
+          {spotlight.length > 0 && (
+            <section>
+              <h2 className="text-sm font-semibold">{t('In the spotlight')}</h2>
+              <p className="text-muted-foreground mt-0.5 text-xs">
+                {t('New releases, from the most followed artists first.')}
+              </p>
+              <ul className="-mx-3 mt-2.5 flex snap-x scrollbar-none gap-[9px] overflow-x-auto px-3 md:mx-0 md:grid md:grid-cols-5 md:px-0">
+                {spotlight.map(({ groupId, reason }) => {
+                  const item = items.find((it) => it.group.id === groupId)
+                  return (
+                    item && (
+                      <li
+                        key={groupId}
+                        className="w-[38vw] shrink-0 snap-start scroll-ml-3 md:w-auto"
+                      >
+                        <GroupCard
+                          group={item.group}
+                          href={item.href}
+                          isFollowing={followed.has(groupId)}
+                          timeZone={timeZone}
+                          note={reason}
+                          priority
+                        />
+                      </li>
+                    )
+                  )
+                })}
+              </ul>
+            </section>
+          )}
+
+          <section className="space-y-2.5">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-sm font-semibold">
+                {tab === 'solo'
+                  ? t('All soloists ({n})', { n: items.length })
+                  : t('All groups ({n})', { n: items.length })}
+              </h2>
+              <GroupSort value={sort} />
+            </div>
+            <GroupsGrid key={tab} items={items} timeZone={timeZone} followedIds={followed} />
+          </section>
+        </>
       )}
-
-      <TrendingList entries={trendingEntries} />
-
-      <section className="space-y-2">
-        <span className="label-data">
-          {tab === 'solo'
-            ? t('All soloists ({n})', { n: data.items.length })
-            : t('All groups ({n})', { n: data.items.length })}
-        </span>
-        {/* Sans section « Following » au-dessus, les 1res tuiles de la grille
-            sont la LCP → priority sur les 8 premières. */}
-        <GroupsGrid
-          items={data.items}
-          timeZone={timeZone}
-          followedIds={followedSet}
-          priorityCount={followedItems.length === 0 ? 8 : 0}
-        />
-      </section>
     </div>
   )
 }
@@ -144,7 +172,7 @@ function SegmentButton({
 }: {
   active: boolean
   onClick: () => void
-  children: React.ReactNode
+  children: ReactNode
 }) {
   return (
     <button

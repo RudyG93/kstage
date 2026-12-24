@@ -4,6 +4,16 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — La page Groupes, et une règle simple pour « Sous les projecteurs »
+
+**Branche** : `feat/page-groupes`.
+
+**Page Groupes** : chercher, mes groupes, les sorties du moment, puis tout l'annuaire. La recherche était sous le classement, et mes groupes affichés deux fois (en grand au centre, en liste à gauche). Pendant une recherche, il ne reste que les résultats, groupes et solistes ensemble. Tri par défaut : les plus suivis d'abord, au lieu de &TEAM, 1VERSE, 8TURN.
+
+**« Sous les projecteurs »** : les artistes qui sortent quelque chose (14 jours passés, 21 à venir), du plus suivi au moins suivi sur YouTube. La phrase est écrite sur la page. L'ancien calcul ignorait la notoriété : BEGRITZ était dans le top 5. Plus de numéros : c'est une sélection, pas un classement.
+
+**Erreur corrigée** : la « popularité » d'un groupe prenait sa plus grosse chaîne, label compris. Les 19 groupes de HYBE LABELS avaient 83 millions d'abonnés chacun. `fansByGroup` ignore les chaînes partagées ; la recherche et l'accueil en profitent.
+
 ## 2026-12-24 — Retour, menu, profil et photos
 
 **Branche** : `feat/navigation`. Retours de Rudy après un tour du site.

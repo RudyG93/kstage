@@ -1,16 +1,14 @@
 import type { Route } from 'next'
 import Image from 'next/image'
 import Link from '@/components/ui/link'
-import { TrendingList, type TrendingEntry } from '@/components/group/trending-list'
-import { getGroupFollowCounts, getGroupsCached, getNewestGroupsCached } from '@/lib/groups/queries'
-import {
-  getNextEventForAllGroupsCached,
-  getRecentReleasesForAllGroupsCached,
-} from '@/lib/events/queries'
+import { SpotlightList } from '@/components/group/spotlight-list'
+import { getGroupsCached, getNewestGroupsCached } from '@/lib/groups/queries'
+import { getSpotlightReleases } from '@/lib/events/queries'
+import { getYoutubeFans } from '@/lib/sources/queries'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getDebutClassCached, getRookiesCached, type CohortGroup } from '@/lib/groups/cohorts'
 import { getPromotingGroupsCached } from '@/lib/groups/promoting'
-import { pickTrending } from '@/lib/groups/trending'
+import { pickSpotlight } from '@/lib/groups/spotlight'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { monthYear, relativeTime } from '@/lib/events/date'
 import { faceCrop } from '@/lib/images/cloudinary'
@@ -130,31 +128,26 @@ export async function PromotingNowBlock() {
   )
 }
 
-/** « In the spotlight » (imminence + récence, déjà calculé pour /groups) —
-    rail des pages détail groupe/artiste. `excludeSlug` écarte l'artiste de
-    la page courante (règle : jamais de lien vers soi-même). */
+/** « In the spotlight » dans la colonne des pages d'artiste, sans l'artiste de la page. */
 export async function SpotlightBlock({ excludeSlug }: { excludeSlug?: string }) {
-  const t = await getT()
-  const [groups, followedIds, followCounts, nextEvents, recentReleases, timeZone] =
-    await Promise.all([
-      getGroupsCached(),
-      getFollowedGroupIds(),
-      getGroupFollowCounts(),
-      getNextEventForAllGroupsCached(),
-      getRecentReleasesForAllGroupsCached(),
-      getViewerTimeZone(),
-    ])
-  const pool = excludeSlug ? groups.filter((g) => g.slug !== excludeSlug) : groups
-  const popOf = (id: string) => followCounts.get(id) ?? 0
-  // nowMs = undefined → défaut Date.now() DANS la lib (purity lint RSC).
-  const trending = pickTrending(pool, nextEvents, recentReleases, popOf, t, 5, undefined, timeZone)
-  if (trending.length === 0) return null
-  const entries: TrendingEntry[] = trending.map(({ item, reason }) => ({
-    group: item,
-    isFollowing: followedIds.has(item.id),
-    reason,
-  }))
-  return <TrendingList entries={entries} />
+  const [t, groups, followedIds, releases, fans, timeZone] = await Promise.all([
+    getT(),
+    getGroupsCached(),
+    getFollowedGroupIds(),
+    getSpotlightReleases(),
+    getYoutubeFans(),
+    getViewerTimeZone(),
+  ])
+  const others = groups.filter((g) => g.slug !== excludeSlug)
+  return (
+    <SpotlightList
+      entries={pickSpotlight(others, releases, fans, t, timeZone).map(({ item, reason }) => ({
+        group: item,
+        isFollowing: followedIds.has(item.id),
+        reason,
+      }))}
+    />
+  )
 }
 
 function CohortLine({ g }: { g: CohortGroup }) {

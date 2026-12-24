@@ -17,9 +17,12 @@ const circle = 'flex size-[60px] items-center justify-center overflow-hidden rou
 export function GroupStrip({
   groups,
   busyIds,
+  canAdd = true,
 }: {
   groups: readonly GroupSummary[]
   busyIds: ReadonlySet<string>
+  /** « Ajouter » mène à la page Groupes : inutile quand on y est déjà. */
+  canAdd?: boolean
 }) {
   const t = useT()
   const sorted = groups.toSorted(
@@ -70,19 +73,21 @@ export function GroupStrip({
             </li>
           )
         })}
-        <li className="w-[68px] shrink-0">
-          <Link
-            href="/groups"
-            className="focus-visible:ring-ring/50 flex flex-col items-center gap-1.5 rounded-lg outline-none focus-visible:ring-2"
-          >
-            <span className="rounded-full border-2 border-dashed p-0.5">
-              <span className={circle}>
-                <Plus className="text-muted-foreground size-5" aria-hidden />
+        {canAdd && (
+          <li className="w-[68px] shrink-0">
+            <Link
+              href="/groups"
+              className="focus-visible:ring-ring/50 flex flex-col items-center gap-1.5 rounded-lg outline-none focus-visible:ring-2"
+            >
+              <span className="rounded-full border-2 border-dashed p-0.5">
+                <span className={circle}>
+                  <Plus className="text-muted-foreground size-5" aria-hidden />
+                </span>
               </span>
-            </span>
-            <span className="text-muted-foreground text-[11px] font-medium">{t('Add')}</span>
-          </Link>
-        </li>
+              <span className="text-muted-foreground text-[11px] font-medium">{t('Add')}</span>
+            </Link>
+          </li>
+        )}
       </ul>
     </section>
   )

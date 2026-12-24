@@ -1,25 +1,22 @@
 import type { Route } from 'next'
 import { Suspense } from 'react'
-import { LeftRail } from '@/components/layout/page-rails'
+import { GroupStrip } from '@/components/home/group-strip'
 import { RailStack } from '@/components/rails/rail-stack'
 import { NewGroupsBlock, PromotingNowBlock } from '@/components/rails/discovery-blocks'
 import { ShowWinsBlock } from '@/components/rails/recap-blocks'
 import { RailSkeleton } from '@/components/ui/rail-skeleton'
 import { GroupsTabs, type GroupsTabData, type TabKey } from '@/components/groups/groups-tabs'
-import {
-  getGroupFollowCounts,
-  getNonSoloGroupsCached,
-  getSoloArtistsCached,
-} from '@/lib/groups/queries'
+import { getNonSoloGroupsCached, getSoloArtistsCached } from '@/lib/groups/queries'
 import {
   getLastReleaseByGroupCached,
   getNextEventForAllGroupsCached,
-  getRecentReleasesForAllGroupsCached,
+  getSpotlightReleases,
 } from '@/lib/events/queries'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { activityStatus, ACTIVITY_RANK } from '@/lib/groups/activity'
-import { pickTrending } from '@/lib/groups/trending'
+import { pickSpotlight } from '@/lib/groups/spotlight'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
+import { getYoutubeFans } from '@/lib/sources/queries'
 import { getT } from '@/lib/i18n/server'
 
 export async function generateMetadata() {
@@ -27,80 +24,49 @@ export async function generateMetadata() {
   return { title: t('Groups') }
 }
 
-type SortKey = 'activity' | 'az' | 'za' | 'pop_desc' | 'pop_asc'
-
-// « activity » est le tri PAR DÉFAUT (2026-08-21) : il met en avant les
-// artistes qui sortent quelque chose, au lieu de traiter à égalité un comeback
-// du mois et un groupe silencieux depuis trois ans. Les tris explicites (A-Z,
-// popularité) restent PURS : qui veut l'annuaire alphabétique complet le
-// demande, et retrouve NewJeans à la lettre N.
-const SORT_KEYS: readonly SortKey[] = ['activity', 'az', 'za']
+/** `popular` : les groupes en activité d'abord, du plus suivi au moins suivi sur YouTube. */
+const SORT_KEYS = ['popular', 'az', 'za'] as const
+type SortKey = (typeof SORT_KEYS)[number]
 
 export default async function GroupsPage({
   searchParams,
 }: {
   searchParams: Promise<{ tab?: string; sort?: string }>
 }) {
-  const t = await getT()
   const sp = await searchParams
   const initialTab: TabKey = sp.tab === 'solo' ? 'solo' : 'groups'
-  const activeSort: SortKey = (SORT_KEYS as string[]).includes(sp.sort ?? '')
-    ? (sp.sort as SortKey)
-    : 'activity'
+  const activeSort: SortKey = SORT_KEYS.find((key) => key === sp.sort) ?? 'popular'
 
-  // Les DEUX jeux (groupes + solos) sont chargés d'un coup : la bascule
-  // d'onglet est 100 % client (retour Rudy 2026-07-17 — la nav ?tab=
-  // re-rendait toute la page). ~172 items au total, coût marginal.
-  // Requêtes publiques (listes, next event, releases récentes) servies par le
-  // data cache partagé (audit perf 2026-08-20) — seuls viewer/follows/fuseau
-  // restent par-requête.
-  const [groupItems, soloItems, followedIds, followCount, timeZone] = await Promise.all([
-    getNonSoloGroupsCached(),
-    getSoloArtistsCached(),
-    getFollowedGroupIds(),
-    getGroupFollowCounts(),
-    getViewerTimeZone(),
-  ])
+  // Tout ce qui est identique pour tous vient du cache ; seuls les groupes
+  // suivis, la langue et le fuseau sont propres au visiteur. Les deux onglets
+  // partent ensemble : la bascule est instantanée.
+  const [t, groups, soloists, nextEvents, lastReleases, releases, fans, followedIds, timeZone] =
+    await Promise.all([
+      getT(),
+      getNonSoloGroupsCached(),
+      getSoloArtistsCached(),
+      getNextEventForAllGroupsCached(),
+      getLastReleaseByGroupCached(),
+      getSpotlightReleases(),
+      getYoutubeFans(),
+      getFollowedGroupIds(),
+      getViewerTimeZone(),
+    ])
 
-  const popOf = (id: string) => followCount.get(id) ?? 0
-
-  // Trending = signal DU MOMENT (reproche Rudy 2026-07-11) : imminence d'un
-  // event futur + récence d'une sortie — cached « tous groupes » (le résultat
-  // couvre l'union des deux onglets).
-  const [nextEvents, recentReleases, lastReleases] = await Promise.all([
-    getNextEventForAllGroupsCached(),
-    getRecentReleasesForAllGroupsCached(),
-    getLastReleaseByGroupCached(),
-  ])
-  // Statut d'activité (actif / en pause / dormant) derive de la derniere
-  // sortie — sert au tri par defaut ET au badge de la tuile.
   const statusOf = (id: string) => activityStatus(lastReleases.get(id))
+  const compare = (a: { id: string; name: string }, b: { id: string; name: string }) => {
+    if (activeSort === 'za') return b.name.localeCompare(a.name)
+    if (activeSort === 'az') return a.name.localeCompare(b.name)
+    return (
+      ACTIVITY_RANK[statusOf(a.id)] - ACTIVITY_RANK[statusOf(b.id)] ||
+      (fans.get(b.id) ?? 0) - (fans.get(a.id) ?? 0) ||
+      a.name.localeCompare(b.name)
+    )
+  }
 
-  const sortItems = <T extends { id: string; name: string }>(items: readonly T[]): T[] =>
-    [...items].sort((a, b) => {
-      switch (activeSort) {
-        case 'activity': {
-          const rank = ACTIVITY_RANK[statusOf(a.id)] - ACTIVITY_RANK[statusOf(b.id)]
-          return rank !== 0 ? rank : a.name.localeCompare(b.name)
-        }
-        case 'za':
-          return b.name.localeCompare(a.name)
-        case 'pop_desc':
-          return popOf(b.id) - popOf(a.id) || a.name.localeCompare(b.name)
-        case 'pop_asc':
-          return popOf(a.id) - popOf(b.id) || a.name.localeCompare(b.name)
-        default:
-          return a.name.localeCompare(b.name)
-      }
-    })
-
-  // Sérialisation MINIMALE vers le client (audit perf 2026-08-20 : 550 Ko de
-  // HTML dont 127 Ko de flight — chaque item partait 3×) : une seule liste par
-  // onglet, champs de la tuile uniquement ; « Following » et « In the
-  // spotlight » sont dérivés côté client (GroupsTabs) via followedIds/groupId.
-  const toTabData = (items: typeof groupItems | typeof soloItems) => {
-    const sorted = sortItems(items)
-    const toGridItem = (item: (typeof sorted)[number]) => {
+  // Seulement ce que la tuile affiche : tout ceci part dans le HTML.
+  const toTabData = (items: typeof groups | typeof soloists): GroupsTabData => ({
+    items: [...items].sort(compare).map((item) => {
       const next = nextEvents.get(item.id)
       return {
         group: {
@@ -118,59 +84,36 @@ export default async function GroupsPage({
         nextEvent: next ? { type: next.type, start_at: next.start_at } : null,
         activity: statusOf(item.id),
       }
-    }
-    // nowMs = undefined → défaut Date.now() DANS la lib (purity lint RSC).
-    const trending = pickTrending(
-      items,
-      nextEvents,
-      recentReleases,
-      popOf,
-      t,
-      5,
-      undefined,
-      timeZone,
-    )
-    return {
-      items: sorted.map(toGridItem),
-      trending: trending.map(({ item, reason }) => ({
-        groupId: item.id,
-        reason,
-      })),
-    } satisfies GroupsTabData
-  }
+    }),
+    spotlight: pickSpotlight(items, releases, fans, t, timeZone).map(({ item, reason }) => ({
+      groupId: item.id,
+      reason,
+    })),
+  })
 
-  const tabs: Record<TabKey, GroupsTabData> = {
-    groups: toTabData(groupItems),
-    solo: toTabData(soloItems),
-  }
+  const followed = [...groups, ...soloists].filter((g) => followedIds.has(g.id))
 
   return (
     <div className="mx-auto w-full max-w-[1400px] px-3 py-4 md:px-4 md:py-6">
       <div className="flex flex-col gap-6 lg:flex-row">
-        <LeftRail className="order-2 shrink-0 lg:order-1 lg:w-60" invite />
+        <GroupsTabs
+          initialTab={initialTab}
+          sort={activeSort}
+          timeZone={timeZone}
+          followedIds={[...followedIds]}
+          tabs={{ groups: toTabData(groups), solo: toTabData(soloists) }}
+          myGroups={
+            followed.length > 0 && (
+              <GroupStrip groups={followed} busyIds={busyThisWeek(nextEvents)} canAdd={false} />
+            )
+          }
+        />
 
-        <div className="order-1 min-w-0 flex-1 lg:order-2">
-          <GroupsTabs
-            initialTab={initialTab}
-            sort={activeSort}
-            timeZone={timeZone}
-            followedIds={[...followedIds]}
-            tabs={tabs}
-          />
-        </div>
-
-        {/* Rail contextuel (Lot 6) : « New on KStage » = derniers ajouts au
-            roster (l'ancien « Recent comebacks » n'avait aucun rapport avec
-            une page d'annuaire) ; « In the spotlight » vit déjà au centre. */}
-        <aside className="order-3 shrink-0 lg:w-80">
+        <aside className="shrink-0 lg:w-80">
           <Suspense fallback={<RailSkeleton />}>
             <RailStack>
-              {/* Un annuaire ne dit rien de l'actualité : le palmarès de la
-                  semaine est la seule chose qui date cette page. */}
               <ShowWinsBlock />
               <NewGroupsBlock />
-              {/* Idem : un annuaire n'affiche aucune activite, le palmarès des
-                  passages dit qui promeut en ce moment. */}
               <PromotingNowBlock />
             </RailStack>
           </Suspense>
@@ -178,4 +121,10 @@ export default async function GroupsPage({
       </div>
     </div>
   )
+}
+
+/** Les groupes qui ont quelque chose dans les 7 prochains jours. */
+function busyThisWeek(nextEvents: ReadonlyMap<string, { start_at: string }>): Set<string> {
+  const limit = new Date(Date.now() + 7 * 86_400_000).toISOString()
+  return new Set([...nextEvents].filter(([, e]) => e.start_at < limit).map(([id]) => id))
 }

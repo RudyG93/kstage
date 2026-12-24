@@ -2,7 +2,7 @@ import { unstable_cache } from 'next/cache'
 import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
 import { getRatingsForEvents } from '@/lib/events/community'
-import { getGroupSubscriberCounts } from '@/lib/sources/queries'
+import { getYoutubeFans } from '@/lib/sources/queries'
 import { normalize } from '@/lib/scrapers/group-match'
 import { fuzzyMatches, matchRank, MIN_FUZZY_LEN } from '@/lib/search/fuzzy'
 import { getAllMembers } from '@/lib/members/queries'
@@ -119,7 +119,7 @@ export async function searchGroups(q: string, limit = 5) {
   // Matching NORMALISÉ en TS, pas un ilike brut : « idle » doit trouver
   // « i-dle » (le tiret cassait le LIKE — retour Rudy 2026-07-12). Même
   // pattern que resolveGroupTokens ; ~112 rows, coût négligeable.
-  const [data, subs] = await Promise.all([searchGroupList(), getGroupSubscriberCounts()])
+  const [data, subs] = await Promise.all([searchGroupList(), getYoutubeFans()])
   const norm = normalize(needle)
   if (!norm) return []
   const target = SEARCH_ALIASES[norm] ?? norm
@@ -142,7 +142,7 @@ export async function searchGroups(q: string, limit = 5) {
       scored.push({ g, rank: FUZZY_RANK })
     }
   }
-  // Tri par pertinence puis par notoriété (subs YouTube max par groupe) plutôt
+  // Tri par pertinence puis par notoriété (abonnés YouTube) plutôt
   // qu'alphabétique : « les plus connus d'abord » (retour Rudy 2026-07-03).
   // `artist_slug` (0068) porte la cible réelle d'un soliste : /groups/[slug]
   // REDIRIGE (307) vers /artists/[slug]. Sans elle, /search offrait deux
@@ -164,24 +164,13 @@ export type SearchGroup = Awaited<ReturnType<typeof searchGroups>>[number]
  */
 export const allGroupsForClient = unstable_cache(
   async () => {
-    // Client anon (PAS getGroupSubscriberCounts, qui lit les cookies → interdit
-    // dans unstable_cache). Groupes + subs en une passe, tri par notoriété.
     const supabase = createPublicClient()
-    const [{ data: groups }, { data: sources }] = await Promise.all([
+    const [{ data: groups }, subs] = await Promise.all([
       supabase
         .from('groups')
         .select('id, slug, artist_slug, name, image_url, is_solo, name_aliases'),
-      supabase
-        .from('sources')
-        .select('group_id, subscriber_count')
-        .not('subscriber_count', 'is', null)
-        .not('group_id', 'is', null),
+      getYoutubeFans(),
     ])
-    const subs = new Map<string, number>()
-    for (const row of sources ?? []) {
-      if (!row.group_id || row.subscriber_count == null) continue
-      subs.set(row.group_id, Math.max(subs.get(row.group_id) ?? 0, row.subscriber_count))
-    }
     // Solistes : la PHOTO self-hostée vit sur le membre (le slug, lui, est
     // maintenant sur groups.artist_slug — 0068). Un soliste apparaissait en
     // DOUBLE (groupe + membre) dans le dropdown, avec deux photos et deux
