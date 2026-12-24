@@ -132,6 +132,10 @@ export interface GroupImagesSummary {
   aborted: { reason: 'rate_limited' | 'auth'; retryAfterSec: number | null; skipped: number } | null
 }
 
+/** Début du fichier d'une image choisie dans l'administration : les robots n'y touchent pas. */
+export const HAND_PICKED = 'admin-'
+const isHandPicked = (url: string | null) => url?.includes(`/group-photos/${HAND_PICKED}`) ?? false
+
 export async function refreshGroupImages(
   supabase: ServiceClient,
   token: string,
@@ -221,7 +225,8 @@ export async function refreshGroupImages(
       continue
     }
     const patch: { image_url?: string; spotify_followers?: number } = {}
-    if (artist.image && artist.image !== g.image_url) patch.image_url = artist.image
+    if (artist.image && artist.image !== g.image_url && !isHandPicked(g.image_url))
+      patch.image_url = artist.image
     if (artist.followers != null) patch.spotify_followers = artist.followers
     if ((await horodater(g.id, g.slug, patch)) && patch.image_url) summary.updated++
     await sleep(200)

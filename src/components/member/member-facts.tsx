@@ -1,0 +1,74 @@
+import { localDayKey, monthYear } from '@/lib/events/date'
+import { INTL_LOCALES } from '@/lib/i18n/config'
+import { daysToBirthday, zodiacSign } from '@/lib/members/birthday'
+import { ageFromBirthday } from '@/lib/members/queries'
+import { useT } from '#i18n'
+
+interface Fact {
+  label: string
+  value: string
+  note?: string
+}
+
+/**
+ * L'essentiel sur une personne, en cases : seulement ce qu'on sait. L'âge et le
+ * décompte suivent le jour du visiteur, comme le calendrier.
+ */
+export function MemberFacts({
+  member,
+  debutDate,
+  isMaknae = false,
+  timeZone,
+}: {
+  member: { real_name: string | null; birthday: string | null; position: string | null }
+  debutDate?: string | null
+  isMaknae?: boolean
+  timeZone: string
+}) {
+  const t = useT()
+  const facts: Fact[] = []
+
+  if (member.real_name) facts.push({ label: t('Real name'), value: member.real_name })
+  if (member.birthday) {
+    const today = localDayKey(new Date().toISOString(), timeZone)
+    const age = ageFromBirthday(member.birthday, undefined, timeZone)
+    if (age !== null)
+      facts.push({
+        label: t('Age'),
+        value: t('{n} yrs', { n: age }),
+        note: isMaknae ? t('Maknae of the group') : undefined,
+      })
+    const days = daysToBirthday(member.birthday, today)
+    facts.push({
+      label: t('Birthday'),
+      value: new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
+        timeZone: 'UTC',
+        day: 'numeric',
+        month: 'long',
+      }).format(new Date(member.birthday)),
+      note: days === 0 ? t('It’s today!') : t.count(days, 'in {n} day', 'in {n} days'),
+    })
+    facts.push({ label: t('Sign'), value: t(zodiacSign(member.birthday)) })
+  }
+  // « Soloist » est un repère interne, déjà dit par le titre de la page.
+  if (member.position && member.position !== 'Soloist')
+    facts.push({ label: t('Position'), value: member.position })
+  if (debutDate) facts.push({ label: t('Debut'), value: monthYear(debutDate, t.locale) })
+
+  if (facts.length === 0) return null
+  return (
+    <dl className="bg-border flex flex-wrap gap-px overflow-hidden rounded-xl border">
+      {facts.map(({ label, value, note }) => (
+        <div key={label} className="bg-card min-w-0 flex-1 basis-[45%] px-4 py-3 sm:basis-[30%]">
+          <dt className="text-muted-foreground text-xs">{label}</dt>
+          <dd className="mt-0.5 text-sm font-semibold break-words">
+            {value}
+            {note && (
+              <span className="text-muted-foreground block text-xs font-normal">{note}</span>
+            )}
+          </dd>
+        </div>
+      ))}
+    </dl>
+  )
+}

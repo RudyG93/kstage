@@ -8,7 +8,8 @@ import { useT } from '#i18n'
 
 /**
  * Carte membre 84px du rail (§7.6.5) : portrait rounded-xl (fallback
- * gradient couleur groupe + initiale), nom, position. Bias = ring dorée + ★.
+ * gradient couleur groupe + initiale), nom, position ou âge. Le bias se dit sous
+ * le nom et passe en tête (`MembersGrid`) ; la photo, elle, reste intacte.
  *
  * Navigable vers `/artists/[slug]` depuis R8 : la page membre a désormais du
  * contenu unique (réseaux, birthday, carrière) — ce n'est plus un cul-de-sac.
@@ -32,12 +33,7 @@ export function MemberCard({
 
   const inner = (
     <>
-      <div
-        className={cn(
-          'bg-muted relative aspect-square w-full overflow-hidden rounded-xl',
-          isBias && 'ring-amber ring-2',
-        )}
-      >
+      <div className="bg-muted relative aspect-square w-full overflow-hidden rounded-xl">
         {member.photo_url ? (
           <Image
             // faceCrop = proxy Cloudinary (certains hosts comme kprofiles bloquent
@@ -60,14 +56,6 @@ export function MemberCard({
             <span className="text-xl font-bold text-white/90 drop-shadow-sm">{initial}</span>
           </div>
         )}
-        {isBias && (
-          <span
-            className="bg-amber absolute top-1 right-1 flex size-4 items-center justify-center rounded-full"
-            title={t('Your bias')}
-          >
-            <Star className="size-2.5 fill-white text-white" aria-hidden />
-          </span>
-        )}
       </div>
       <div className="mt-1 px-0.5">
         {/* line-clamp-2 : les noms longs (Jang Wonyoung) ne sont plus tronqués
@@ -75,16 +63,23 @@ export function MemberCard({
         <p className="line-clamp-2 text-[11px] leading-snug font-semibold">{member.stage_name}</p>
         {/* Sous-titre : position, sinon ÂGE (le « — » ne disait rien), sinon
             rien du tout. */}
-        {(member.status !== 'active' || member.position || age !== null) && (
-          <p className="label-data-inline text-faint truncate text-[11px]">
-            {member.status === 'active'
-              ? (member.position ?? t('{n} yrs', { n: age ?? 0 }))
-              : member.status === 'former'
-                ? t('Former')
-                : member.status === 'deceased'
-                  ? t('In memoriam')
-                  : t('Pre-debut')}
+        {isBias ? (
+          <p className="text-primary flex items-center gap-1 text-[11px] font-semibold">
+            <Star className="size-2.5 shrink-0 fill-current" aria-hidden />
+            <span className="truncate">{t('Your bias')}</span>
           </p>
+        ) : (
+          (member.status !== 'active' || member.position || age !== null) && (
+            <p className="label-data-inline text-faint truncate text-[11px]">
+              {member.status === 'active'
+                ? (member.position ?? t('{n} yrs', { n: age ?? 0 }))
+                : member.status === 'former'
+                  ? t('Former')
+                  : member.status === 'deceased'
+                    ? t('In memoriam')
+                    : t('Pre-debut')}
+            </p>
+          )
         )}
       </div>
     </>

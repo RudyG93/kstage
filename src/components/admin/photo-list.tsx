@@ -4,38 +4,46 @@ import { useState, useTransition } from 'react'
 import Image from 'next/image'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import type { AdminMember } from '@/lib/admin/content'
 import { faceCrop } from '@/lib/images/cloudinary'
-import { setMemberPhoto } from '@/lib/members/actions'
 
-/** Changer la photo d'un artiste : coller l'adresse d'une image, elle est copiée sur KStage. */
-export function ContentMembers({ members }: { members: readonly AdminMember[] }) {
+export interface PhotoItem {
+  id: string
+  name: string
+  /** « aespa · photo choisie par toi ». */
+  detail: string
+  photo: string | null
+}
+type SavePhoto = (
+  id: string,
+  url: string,
+) => Promise<{ error: string } | { ok: true; photoUrl: string }>
+
+/** Donner ou changer une image : coller son adresse, elle est copiée sur KStage. */
+export function PhotoList({ items, onSave }: { items: readonly PhotoItem[]; onSave: SavePhoto }) {
   return (
     <ul className="bg-card divide-y overflow-hidden rounded-xl border">
-      {members.map((member) => (
-        <MemberRow key={member.id} member={member} />
+      {items.map((item) => (
+        <PhotoRow key={item.id} item={item} onSave={onSave} />
       ))}
     </ul>
   )
 }
 
-function MemberRow({ member }: { member: AdminMember }) {
+function PhotoRow({ item, onSave }: { item: PhotoItem; onSave: SavePhoto }) {
   const [editing, setEditing] = useState(false)
   const [url, setUrl] = useState('')
-  const [photo, setPhoto] = useState(member.photo)
-  const [manual, setManual] = useState(member.manual)
+  const [photo, setPhoto] = useState(item.photo)
   const [pending, startTransition] = useTransition()
   const clean = url.trim()
 
   const save = () =>
     startTransition(async () => {
-      const result = await setMemberPhoto(member.id, clean)
+      const result = await onSave(item.id, clean)
       if ('error' in result) return void toast.error(result.error)
       setPhoto(result.photoUrl)
-      setManual(true)
       setUrl('')
       setEditing(false)
-      toast.success(`Nouvelle photo pour ${member.name}.`)
+      toast.success(`Nouvelle image pour ${item.name}.`)
     })
 
   return (
@@ -54,12 +62,8 @@ function MemberRow({ member }: { member: AdminMember }) {
           )}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold">{member.name}</span>
-          <span className="text-muted-foreground block truncate text-xs">
-            {member.group}
-            {!photo && ' · sans photo'}
-            {manual && ' · photo choisie par toi'}
-          </span>
+          <span className="block truncate text-sm font-semibold">{item.name}</span>
+          <span className="text-muted-foreground block truncate text-xs">{item.detail}</span>
         </span>
         <Button
           type="button"
@@ -84,7 +88,7 @@ function MemberRow({ member }: { member: AdminMember }) {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
             placeholder="https://… (adresse de l’image)"
-            aria-label={`Adresse de la photo de ${member.name}`}
+            aria-label={`Adresse de l’image de ${item.name}`}
             className="border-input bg-background focus-visible:ring-ring/50 h-10 min-w-0 flex-1 rounded-lg border px-2.5 text-base outline-none focus-visible:ring-2 md:text-sm"
           />
           <Button type="submit" size="sm" disabled={pending || !clean}>

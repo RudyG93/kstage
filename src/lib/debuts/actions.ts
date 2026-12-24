@@ -16,20 +16,23 @@ import {
 } from '@/lib/scrapers/debuts/ingest'
 import { createServiceClient } from '@/lib/supabase/service'
 
+/** Listes, recherche et calendrier gardent une copie : la refaire tout de suite. */
+function refreshPublicLists() {
+  for (const tag of ['groups', 'members', 'events']) revalidateTag(tag, { expire: 0 })
+}
+
 // Création admin → le nouveau groupe doit apparaître PARTOUT tout de suite :
 // purge du data cache public (listes /groups, next-event — Lot 4) + MVs
 // récupérés en arrière-plan (after(), la réponse ne l'attend pas).
 function afterCreateGroup(groupId: string) {
-  revalidateTag('groups', { expire: 0 })
-  revalidateTag('events', { expire: 0 })
+  refreshPublicLists()
   const apiKey = process.env.YOUTUBE_API_KEY
   if (!apiKey) return
   after(async () => {
     try {
       const res = await enrichNewGroupMedia(createServiceClient(), groupId, apiKey)
       console.log(`[admin-debuts] enrich ${groupId}:`, JSON.stringify(res))
-      revalidateTag('events', { expire: 0 })
-      revalidateTag('groups', { expire: 0 })
+      refreshPublicLists()
     } catch (e) {
       console.error(`[admin-debuts] enrich ${groupId} failed: ${String(e)}`)
     }
@@ -43,6 +46,12 @@ type Decision = { error?: string; note?: string }
 const WHY: Record<string, string> = {
   'search-failed': 'Fandom ne répond pas, réessaie plus tard',
   'no-infobox-match': 'pas de fiche à ce nom sur Fandom',
+}
+
+/** Dire la vérité : sans image, un artiste ajouté n'est pas encore sur le site. */
+function added(visible: boolean): Decision {
+  revalidatePath('/admin')
+  return visible ? {} : { note: 'ajouté, mais invisible : il lui manque une image.' }
 }
 
 async function requireAdmin(): Promise<boolean> {
@@ -73,8 +82,7 @@ export async function approveDebutCandidate(id: string): Promise<Decision> {
     .update({ status: 'created', group_id: res.groupId, decided_at: new Date().toISOString() })
     .eq('id', id)
   afterCreateGroup(res.groupId)
-  revalidatePath('/admin')
-  return {}
+  return added(res.visible)
 }
 
 export async function dismissDebutCandidate(id: string): Promise<Decision> {
@@ -117,14 +125,8 @@ export async function createLineupArtist(nameNorm: string): Promise<Decision> {
     return { error: WHY[reason] ?? `impossible à créer (${reason})` }
   }
   await supabase.from('lineup_unmatched').update({ status: 'created' }).eq('name_norm', nameNorm)
-  const { data: g } = await supabase
-    .from('groups')
-    .select('id')
-    .eq('name', created[0])
-    .maybeSingle()
-  if (g) afterCreateGroup(g.id)
-  revalidatePath('/admin')
-  return {}
+  afterCreateGroup(created[0].groupId)
+  return added(created[0].visible)
 }
 
 export async function ignoreLineupUnmatched(nameNorm: string): Promise<Decision> {
@@ -134,6 +136,31 @@ export async function ignoreLineupUnmatched(nameNorm: string): Promise<Decision>
     .update({ status: 'ignored' })
     .eq('name_norm', nameNorm)
     .eq('status', 'pending')
+  revalidatePath('/admin')
+  return {}
+}
+
+/** « Annuler », ou un artiste écarté qu'on veut revoir : il retourne dans la file. */
+export async function restoreDebutCandidate(id: string): Promise<Decision> {
+  if (!(await requireAdmin())) return { error: 'Réservé à l’administration.' }
+  const { error } = await createServiceClient()
+    .from('debut_candidates')
+    .update({ status: 'pending', decided_at: null })
+    .eq('id', id)
+    .eq('status', 'dismissed')
+  if (error) return { error: 'n’a pas pu être remis dans la file' }
+  revalidatePath('/admin')
+  return {}
+}
+
+export async function restoreLineupArtist(nameNorm: string): Promise<Decision> {
+  if (!(await requireAdmin())) return { error: 'Réservé à l’administration.' }
+  const { error } = await createServiceClient()
+    .from('lineup_unmatched')
+    .update({ status: 'pending' })
+    .eq('name_norm', nameNorm)
+    .eq('status', 'ignored')
+  if (error) return { error: 'n’a pas pu être remis dans la file' }
   revalidatePath('/admin')
   return {}
 }

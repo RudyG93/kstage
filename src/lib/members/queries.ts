@@ -86,7 +86,7 @@ export async function getMembersForGroup(groupId: string) {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('members')
-    .select('id, slug, stage_name, photo_url, status, position, birthday')
+    .select('id, canonical_id, slug, stage_name, photo_url, status, position, birthday')
     .eq('group_id', groupId)
     .order('stage_name', { ascending: true })
   if (error) throw error

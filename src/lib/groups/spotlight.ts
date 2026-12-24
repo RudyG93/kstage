@@ -1,4 +1,5 @@
 import { formatDDay, relativeTime } from '@/lib/events/date'
+import { displayEventTitle } from '@/lib/events/title'
 import type { Translate } from '@/lib/i18n/translate'
 
 /**
@@ -14,21 +15,33 @@ export const SPOTLIGHT_NEXT_DAYS = 21
 
 export interface SpotlightRelease {
   type: string
+  title: string
   start_at: string
 }
 
-export function spotlightReason(
+export interface SpotlightNews {
+  /** « Love Riot » : ce qui sort, par son nom. */
+  title: string
+  /** « il y a 6 j », ou « J-3 » si c'est à venir. */
+  when: string
+  isClip: boolean
+}
+
+export function spotlightNews(
   release: SpotlightRelease,
+  artist: string,
   t: Translate,
   timeZone: string,
   nowMs: number = Date.now(),
-): string {
-  if (Date.parse(release.start_at) > nowMs) {
-    const dday = formatDDay(release.start_at, timeZone, t, new Date(nowMs).toISOString())
-    return t('Comeback · {dday}', { dday })
+): SpotlightNews {
+  const upcoming = Date.parse(release.start_at) > nowMs
+  return {
+    title: displayEventTitle(release.title, artist, null, release.type),
+    when: upcoming
+      ? formatDDay(release.start_at, timeZone, t, new Date(nowMs).toISOString())
+      : relativeTime(release.start_at, t, nowMs),
+    isClip: release.type === 'mv',
   }
-  const when = relativeTime(release.start_at, t, nowMs)
-  return release.type === 'mv' ? t('MV out · {when}', { when }) : t('Release · {when}', { when })
 }
 
 export function pickSpotlight<T extends { id: string; name: string }>(
@@ -38,7 +51,7 @@ export function pickSpotlight<T extends { id: string; name: string }>(
   t: Translate,
   timeZone: string,
   { limit = 5, nowMs }: { limit?: number; nowMs?: number } = {},
-): { item: T; reason: string }[] {
+): { item: T; news: SpotlightNews }[] {
   return items
     .flatMap((item) => {
       const release = releases.get(item.id)
@@ -46,5 +59,8 @@ export function pickSpotlight<T extends { id: string; name: string }>(
     })
     .sort((a, b) => b.fans - a.fans || a.item.name.localeCompare(b.item.name))
     .slice(0, limit)
-    .map(({ item, release }) => ({ item, reason: spotlightReason(release, t, timeZone, nowMs) }))
+    .map(({ item, release }) => ({
+      item,
+      news: spotlightNews(release, item.name, t, timeZone, nowMs),
+    }))
 }

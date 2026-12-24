@@ -16,10 +16,8 @@ export interface AdminEvent {
 export interface AdminMember {
   id: string
   name: string
-  group: string
+  detail: string
   photo: string | null
-  /** Posée à la main : le robot Images n'y touche plus. */
-  manual: boolean
 }
 
 export interface AdminGroup {
@@ -87,9 +85,11 @@ export async function searchContent(query: string): Promise<ContentResults> {
       .map((member) => ({
         id: member.id,
         name: member.stage_name,
-        group: member.groups.name,
+        // Choisie à la main : le robot Images n'y touche plus.
+        detail:
+          member.groups.name +
+          (member.photo_source_key === 'admin' ? ' · photo choisie par toi' : ''),
         photo: member.photo_url,
-        manual: member.photo_source_key === 'admin',
       })),
     events: unique([...(byTitle.data ?? []), ...(groupEvents.data ?? [])])
       .sort((a, b) => b.start_at.localeCompare(a.start_at))

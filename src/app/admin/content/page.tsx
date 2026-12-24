@@ -2,9 +2,11 @@ import type { ReactNode } from 'react'
 import { ChevronRightIcon, SearchIcon } from 'lucide-react'
 import { ContentEvents } from '@/components/admin/content-events'
 import { ContentGroup } from '@/components/admin/content-group'
-import { ContentMembers } from '@/components/admin/content-members'
+import { PhotoList } from '@/components/admin/photo-list'
 import { searchContent } from '@/lib/admin/content'
 import { requireAdminPage } from '@/lib/auth/require-admin'
+import { setGroupImage } from '@/lib/groups/banner-actions'
+import { setMemberPhoto } from '@/lib/members/actions'
 
 export const metadata = { title: 'Contenu' }
 
@@ -61,8 +63,17 @@ async function Results({ query }: { query: string }) {
   return (
     <div key={query}>
       {groups.length > 0 && (
-        <Block title="Bandeaux" count={groups.length}>
+        <Block title="Groupes" count={groups.length}>
           <div className="space-y-3">
+            <PhotoList
+              items={groups.map(({ id, name, image_url }) => ({
+                id,
+                name,
+                detail: image_url ? 'Image du groupe' : 'Sans image, donc invisible',
+                photo: image_url,
+              }))}
+              onSave={setGroupImage}
+            />
             {groups.map((group) => (
               <ContentGroup key={group.id} group={group} />
             ))}
@@ -71,7 +82,7 @@ async function Results({ query }: { query: string }) {
       )}
       {members.length > 0 && (
         <Block title="Photos" count={members.length}>
-          <ContentMembers members={members} />
+          <PhotoList items={members} onSave={setMemberPhoto} />
         </Block>
       )}
       {events.length > 0 && (

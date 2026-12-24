@@ -23,12 +23,42 @@ const plainLabel = (label: string) =>
 
 const people = (n: number) => `${n} membre${n > 1 ? 's' : ''}`
 
+/**
+ * Au-delà, une ligne ne s'affiche plus, mais reste en attente : son audience est
+ * relue chaque jour (`addThoseWhoGrew`), et un artiste qui repasse à l'antenne
+ * revient ici tout seul. L'écart automatique, lui, était définitif : il a fait
+ * disparaître A2O LITE et H1-KEY sans que personne ne le voie.
+ */
+const SHOWN_DAYS = 30
+const shownSince = () => new Date(Date.now() - SHOWN_DAYS * 86_400_000).toISOString()
+
+/** Combien de lignes attendent une réponse, dans les deux files. */
+export async function countQueues(): Promise<number> {
+  const supabase = createServiceClient()
+  const head = { count: 'exact' as const, head: true }
+  const since = shownSince()
+  const [debuts, lineup] = await Promise.all([
+    supabase
+      .from('debut_candidates')
+      .select('id', head)
+      .eq('status', 'pending')
+      .gte('detected_at', since),
+    supabase
+      .from('lineup_unmatched')
+      .select('name_norm', head)
+      .eq('status', 'pending')
+      .gte('last_seen', since),
+  ])
+  return (debuts.count ?? 0) + (lineup.count ?? 0)
+}
+
 /** Les groupes repérés sur Fandom, trop peu connus pour entrer tout seuls. */
 export async function getDebutQueue(): Promise<QueueRow[]> {
   const { data } = await createServiceClient()
     .from('debut_candidates')
     .select('id, page_title, payload')
     .eq('status', 'pending')
+    .gte('detected_at', shownSince())
     .order('detected_at', { ascending: false })
     .limit(200)
   return (data ?? []).map((row) => {
@@ -50,12 +80,18 @@ export async function getDebutQueue(): Promise<QueueRow[]> {
   })
 }
 
-/** Les artistes lus dans les programmes d'émissions et absents du site, les plus vus d'abord. */
-export async function getLineupQueue(): Promise<QueueRow[]> {
+/**
+ * Les artistes lus dans les programmes d'émissions et absents du site, les plus
+ * vus d'abord. `ignored` : ceux qu'on a écartés et qui passent encore à la télé.
+ */
+export async function getLineupQueue(
+  status: 'pending' | 'ignored' = 'pending',
+): Promise<QueueRow[]> {
   const { data } = await createServiceClient()
     .from('lineup_unmatched')
     .select('name_norm, display_name, shows, last_seen')
-    .eq('status', 'pending')
+    .eq('status', status)
+    .gte('last_seen', shownSince())
     .order('occurrences', { ascending: false })
     .order('last_seen', { ascending: false })
     .limit(200)
@@ -64,4 +100,14 @@ export async function getLineupQueue(): Promise<QueueRow[]> {
     name: row.display_name,
     facts: `${row.shows.map((id) => SHOW_TITLES.get(id) ?? id).join(', ')} · vu le ${adminDate(row.last_seen)}`,
   }))
+}
+
+/** Ajoutés mais invisibles : un groupe n'est publié qu'avec une image (0079). */
+export async function getUnpicturedGroups(): Promise<{ id: string; name: string }[]> {
+  const { data } = await createServiceClient()
+    .from('groups')
+    .select('id, name')
+    .is('image_url', null)
+    .order('created_at', { ascending: false })
+  return data ?? []
 }

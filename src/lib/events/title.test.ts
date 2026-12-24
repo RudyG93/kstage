@@ -2,6 +2,10 @@ import { describe, it, expect } from 'vitest'
 import { displayEventTitle, displaySongTitle } from './title'
 
 describe('displayEventTitle', () => {
+  it('garde le nom d’une soliste dans son anniversaire', () => {
+    expect(displayEventTitle('Jennie — 31', 'Jennie', null, 'anniversary')).toBe('Jennie — 31')
+  })
+
   it('retire le préfixe groupe + année + normalise Part.N (cas avec hyphen)', () => {
     expect(displayEventTitle('ATEEZ Album - Golden Hour : Part.5 (2026)', 'ATEEZ')).toBe(
       'Golden Hour : Part 5',

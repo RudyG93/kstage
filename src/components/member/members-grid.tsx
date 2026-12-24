@@ -4,7 +4,7 @@ import type { MemberSummary } from '@/lib/members/queries'
 
 /**
  * Rail horizontal de membres (Data Desk §7.6.5) : cartes 84px scrollables.
- * Caller filtre par status si besoin. `biasMemberId` = ring dorée + ★.
+ * Caller filtre par status si besoin. Le bias du visiteur passe en tête.
  * Un membre sans photo s'affiche par son nom, jamais par une case vide.
  */
 export function MembersGrid({
@@ -16,7 +16,11 @@ export function MembersGrid({
   groupColorHex: string | null
   biasMemberId?: string | null
 }) {
-  const pictured = members.filter((m) => m.photo_url)
+  // Un membre qui a aussi une carrière solo a deux fiches : le bias désigne la solo.
+  const isBias = (m: MemberSummary) => (m.canonical_id ?? m.id) === biasMemberId
+  const pictured = members
+    .filter((m) => m.photo_url)
+    .sort((a, b) => Number(isBias(b)) - Number(isBias(a)))
   const unpictured = members.filter((m) => !m.photo_url)
   return (
     <>
@@ -24,7 +28,7 @@ export function MembersGrid({
         <ul className="flex scrollbar-thin gap-2.5 overflow-x-auto pb-2">
           {pictured.map((m) => (
             <li key={m.id} className="w-[84px] shrink-0">
-              <MemberCard member={m} groupColorHex={groupColorHex} isBias={m.id === biasMemberId} />
+              <MemberCard member={m} groupColorHex={groupColorHex} isBias={isBias(m)} />
             </li>
           ))}
         </ul>

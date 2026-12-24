@@ -25,8 +25,9 @@ export function displayEventTitle(
     const song = displaySongTitle(title, groupName)
     if (song) return song
   }
-  // « Tokyo — Zero to All » : ville et tournée, rien à retirer.
-  if (type === 'concert') return title
+  // « Tokyo — Zero to All », « Jennie — 31 » : rien à retirer. Une soliste a le
+  // nom de son « groupe » : son anniversaire se réduisait à « 31 ».
+  if (type === 'concert' || type === 'anniversary') return title
   let t = title
   const dashSegment =
     type === 'release'

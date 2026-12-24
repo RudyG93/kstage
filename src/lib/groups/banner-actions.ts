@@ -1,9 +1,12 @@
 'use server'
 
 import { redirect } from 'next/navigation'
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/auth/admin'
+import { requireAdmin } from '@/lib/auth/require-admin'
+import { HAND_PICKED } from '@/lib/images/refresh'
+import { selfHostImage } from '@/lib/images/self-host'
 import { createServiceClient } from '@/lib/supabase/service'
 
 export type BannerResult = { error: string } | { ok: true; bannerUrl: string }
@@ -54,4 +57,25 @@ export async function resetGroupBanner(groupId: string): Promise<{ error: string
   revalidatePath('/', 'layout')
   revalidatePath('/admin/content')
   return { ok: true }
+}
+
+/** Pose l'image d'un groupe depuis une adresse. C'est aussi ce qui le publie (0079). */
+export async function setGroupImage(
+  groupId: string,
+  url: string,
+): Promise<{ error: string } | { ok: true; photoUrl: string }> {
+  const gate = await requireAdmin()
+  if ('error' in gate) return gate
+
+  const hosted = await selfHostImage(url.trim(), 'group-photos', `${HAND_PICKED}${groupId}`)
+  if ('error' in hosted) return hosted
+  const { error } = await createServiceClient()
+    .from('groups')
+    .update({ image_url: hosted.url })
+    .eq('id', groupId)
+  if (error) return { error: 'L’image n’a pas pu être enregistrée.' }
+
+  for (const tag of ['groups', 'members', 'events']) revalidateTag(tag, { expire: 0 })
+  revalidatePath('/', 'layout')
+  return { ok: true, photoUrl: hosted.url }
 }

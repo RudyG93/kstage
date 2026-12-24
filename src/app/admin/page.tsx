@@ -2,7 +2,9 @@ import { Suspense } from 'react'
 import { ArrowRightIcon } from 'lucide-react'
 import { AdminSection } from '@/components/admin/admin-section'
 import { FeedbackList, FeedbackText } from '@/components/admin/feedback-list'
+import { PhotoList } from '@/components/admin/photo-list'
 import { ReportsList } from '@/components/admin/reports-list'
+import { RestoreList } from '@/components/admin/restore-list'
 import { ReviewList } from '@/components/admin/review-list'
 import { StateDot } from '@/components/admin/state-dot'
 import Link from '@/components/ui/link'
@@ -13,9 +15,12 @@ import {
   createLineupArtist,
   dismissDebutCandidate,
   ignoreLineupUnmatched,
+  restoreDebutCandidate,
+  restoreLineupArtist,
 } from '@/lib/debuts/actions'
-import { getDebutQueue, getLineupQueue } from '@/lib/debuts/queue'
+import { getDebutQueue, getLineupQueue, getUnpicturedGroups } from '@/lib/debuts/queue'
 import { getFeedback } from '@/lib/feedback/queue'
+import { setGroupImage } from '@/lib/groups/banner-actions'
 import { getSourceHealth } from '@/lib/monitoring/queries'
 import { ROBOTS, robotStatus } from '@/lib/monitoring/robots'
 
@@ -24,14 +29,17 @@ export const metadata = { title: 'À faire' }
 /** Ce qui attend Rudy, et rien d'autre : une rubrique vide ne s'affiche pas. */
 export default async function AdminTodoPage() {
   await requireAdminPage()
-  const [feedback, answered, lineup, debuts, reports] = await Promise.all([
+  const [feedback, answered, unpictured, lineup, ignored, debuts, reports] = await Promise.all([
     getFeedback('new'),
     getFeedback('read'),
+    getUnpicturedGroups(),
     getLineupQueue(),
+    getLineupQueue('ignored'),
     getDebutQueue(),
     getOpenReports(),
   ])
-  const nothing = feedback.length + lineup.length + debuts.length + reports.length === 0
+  const waiting = [feedback, unpictured, lineup, debuts, reports]
+  const nothing = waiting.every((list) => list.length === 0)
 
   return (
     <>
@@ -54,13 +62,31 @@ export default async function AdminTodoPage() {
         </AdminSection>
       )}
 
+      {unpictured.length > 0 && (
+        <AdminSection
+          title="Ajoutés, mais invisibles"
+          count={unpictured.length}
+          hint="Il leur manque une image. Sur une photo : clic droit, « Copier l’adresse de l’image », puis colle-la ici."
+        >
+          <PhotoList
+            items={unpictured.map((group) => ({ ...group, detail: 'Sans image', photo: null }))}
+            onSave={setGroupImage}
+          />
+        </AdminSection>
+      )}
+
       {lineup.length > 0 && (
         <AdminSection
           title="Vus dans les émissions, absents de KStage"
           count={lineup.length}
-          hint="Ajouter crée la fiche complète depuis Fandom (10 à 25 secondes). Sans réponse, une ligne part après 30 jours sans repasser à l’antenne."
+          hint="Ajouter crée la fiche complète depuis Fandom (10 à 25 secondes). Un artiste écarté ne revient pas tout seul."
         >
-          <ReviewList rows={lineup} onAdd={createLineupArtist} onDismiss={ignoreLineupUnmatched} />
+          <ReviewList
+            rows={lineup}
+            onAdd={createLineupArtist}
+            onDismiss={ignoreLineupUnmatched}
+            onRestore={restoreLineupArtist}
+          />
         </AdminSection>
       )}
 
@@ -68,14 +94,26 @@ export default async function AdminTodoPage() {
         <AdminSection
           title="Nouveaux groupes à valider"
           count={debuts.length}
-          hint="Repérés sur Fandom, encore trop peu connus pour entrer tout seuls."
+          hint="Repérés sur Fandom, encore trop peu suivis pour entrer tout seuls. Le robot relit leur audience chaque jour."
         >
           <ReviewList
             rows={debuts}
             onAdd={approveDebutCandidate}
             onDismiss={dismissDebutCandidate}
+            onRestore={restoreDebutCandidate}
           />
         </AdminSection>
+      )}
+
+      {ignored.length > 0 && (
+        <details className="mt-8">
+          <summary className="text-muted-foreground cursor-pointer text-sm font-medium">
+            Écartés, mais vus dans une émission ce mois-ci ({ignored.length})
+          </summary>
+          <div className="mt-3">
+            <RestoreList rows={ignored} onRestore={restoreLineupArtist} />
+          </div>
+        </details>
       )}
 
       {answered.length > 0 && (

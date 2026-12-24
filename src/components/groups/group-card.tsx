@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import Image from 'next/image'
 import type { Route } from 'next'
 import Link from '@/components/ui/link'
@@ -52,7 +53,7 @@ export function GroupCard({
       ou inactifs — rien sur les actifs, pour ne pas surcharger la grille. */
   activity?: ActivityStatus
   /** Remplace la ligne de statut : « Clip sorti · il y a 2 j ». */
-  note?: string
+  note?: ReactNode
   /** Tuile au-dessus de la fold : désactive le lazy-load (LCP, audit 2026-08-20). */
   priority?: boolean
   /** L'image se charge dès que la tuile existe, sans attendre qu'elle approche. */
@@ -132,7 +133,7 @@ export function GroupCard({
         >
           {group.name}
         </p>
-        {note && <p className="mt-0.5 truncate text-[11px] font-semibold">{note}</p>}
+        {note && <div className="mt-0.5">{note}</div>}
         {!note && !statusLabel && activityText && (
           <p className="mt-0.5">
             <span className="label-data-inline text-faint text-[11px]">{t(activityText)}</span>

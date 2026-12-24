@@ -27,20 +27,38 @@ export function ReviewList({
   rows: initial,
   onAdd,
   onDismiss,
+  onRestore,
 }: {
   rows: readonly QueueRow[]
   onAdd: Decide
   onDismiss: Decide
+  onRestore: Decide
 }) {
   const [rows, setRows] = useState(initial)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
   const [running, setRunning] = useState<{ id: string; adding: boolean } | null>(null)
   const [showAll, setShowAll] = useState(false)
 
+  /** Écarter se défait d'un clic : la ligne revient en tête. */
+  function dismissed(row: QueueRow) {
+    toast(`${row.name} est écarté.`, {
+      action: {
+        label: 'Annuler',
+        onClick: async () => {
+          const { error } = await onRestore(row.id)
+          if (error) toast.error(`${row.name} : ${error}`)
+          else setRows((current) => [row, ...current])
+        },
+      },
+    })
+  }
+
   async function run(ids: readonly string[], adding: boolean) {
     for (const id of ids) {
       setRunning({ id, adding })
-      const name = rows.find((row) => row.id === id)?.name ?? ''
+      const row = rows.find((row) => row.id === id)
+      if (!row) continue
+      const { name } = row
       const result = await (adding ? onAdd : onDismiss)(id).catch(() => ({
         error: 'pas de réponse, recharge la page',
         note: undefined,
@@ -50,6 +68,7 @@ export function ReviewList({
         setRows((current) => current.filter((row) => row.id !== id))
         if (result.note) toast(`${name} : ${result.note}`)
         else if (adding) toast.success(`${name} est sur KStage. Ses clips arrivent.`)
+        else dismissed(row)
       }
       setSelected((current) => new Set([...current].filter((other) => other !== id)))
     }
