@@ -11,6 +11,8 @@
 
 // Le titre peut contenir des `]` (cas Inkigayo : `[[1312회] 5월 31일 …](url)`)
 // → on utilise une greedy match jusqu'au `](` final via le pattern `.+?\]\(`.
+import { USER_AGENT } from '@/lib/user-agent'
+
 const POST_DATE_RE =
   /\|\s*(\d+)\s*\|\s*\[(.+?)\]\((https?:[^)]+)\)\s*\|\s*[^|]+\s*\|\s*(\d{2})-(\d{2})-(\d{2})\s*\|/
 
@@ -133,7 +135,7 @@ export async function fetchSbsBoardLatestPost(
   boardUrl: string,
 ): Promise<{ meta: BoardPostMeta; postMarkdown: string }> {
   const boardRes = await fetch(`https://r.jina.ai/${boardUrl}`, {
-    headers: { 'user-agent': 'KStageBot/0.1 (+https://kstage.vercel.app)' },
+    headers: { 'user-agent': USER_AGENT },
   })
   if (!boardRes.ok) throw new Error(`SBS board fetch failed: HTTP ${boardRes.status}`)
   const boardMd = await boardRes.text()
@@ -151,7 +153,7 @@ export async function fetchSbsBoardLatestPost(
   }
 
   const postRes = await fetch(`https://r.jina.ai/${meta.postUrl}`, {
-    headers: { 'user-agent': 'KStageBot/0.1 (+https://kstage.vercel.app)' },
+    headers: { 'user-agent': USER_AGENT },
   })
   if (!postRes.ok) throw new Error(`SBS post fetch failed: HTTP ${postRes.status}`)
   const postMarkdown = await postRes.text()

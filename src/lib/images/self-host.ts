@@ -1,9 +1,9 @@
 import { MAX_SOURCE_BYTES, optimizeImageBuffer } from '@/lib/images/optimize'
 import { uploadWebpVerified } from '@/lib/images/upload'
 import { createServiceClient } from '@/lib/supabase/service'
+import { USER_AGENT } from '@/lib/user-agent'
 
 // On se présente : Fandom refuse les faux navigateurs depuis septembre 2026.
-const UA = 'KStageBot/0.1 (+https://kstage.vercel.app)'
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
 
 /**
@@ -22,7 +22,7 @@ export async function selfHostImage(
 ): Promise<{ url: string } | { error: string }> {
   let res: Response
   try {
-    res = await fetch(sourceUrl, { headers: { 'User-Agent': UA } })
+    res = await fetch(sourceUrl, { headers: { 'User-Agent': USER_AGENT } })
   } catch {
     return { error: 'Cette adresse ne répond pas.' }
   }

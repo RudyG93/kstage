@@ -20,9 +20,9 @@
  * mv_kind. Coût YouTube : 1 unit par lot de 50 vidéos.
  */
 
+import { USER_AGENT } from '@/lib/user-agent'
+
 const API = 'https://kpop.fandom.com/api.php'
-const UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
 
 /** Pages de discographie visitées par groupe — borne les requêtes fandom. */
 const MAX_RELEASE_PAGES = 18
@@ -31,7 +31,7 @@ async function wikitext(params: Record<string, string>): Promise<string | null> 
   const qs = new URLSearchParams({ ...params, action: 'parse', prop: 'wikitext', format: 'json' })
   try {
     const res = await fetch(`${API}?${qs}`, {
-      headers: { 'User-Agent': UA, Accept: 'application/json' },
+      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
       signal: AbortSignal.timeout(20_000),
     })
     if (!res.ok) return null

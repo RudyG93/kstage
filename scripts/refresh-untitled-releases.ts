@@ -16,12 +16,11 @@ import { loadEnvConfig } from '@next/env'
 import { createClient } from '@supabase/supabase-js'
 import { isUntitledRelease } from '../src/lib/scrapers/comeback-ingest'
 import type { Database } from '../src/types/database'
+import { USER_AGENT } from '../src/lib/user-agent'
 
 loadEnvConfig(process.cwd())
 
 const APPLY = process.argv.includes('--apply')
-const UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
 
 /** Titre canonique d'une page kpopofficial, et son URL finale après redirect. */
 async function readSourceTitle(
@@ -29,7 +28,7 @@ async function readSourceTitle(
 ): Promise<{ title: string; finalUrl: string } | { error: string }> {
   let res: Response
   try {
-    res = await fetch(url, { headers: { 'User-Agent': UA }, redirect: 'follow' })
+    res = await fetch(url, { headers: { 'User-Agent': USER_AGENT }, redirect: 'follow' })
   } catch (e) {
     return { error: e instanceof Error ? e.message : String(e) }
   }

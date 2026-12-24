@@ -11,6 +11,8 @@ export async function staleSources({ supabase, now }: HealthContext): Promise<He
     .from('sources')
     .select('name, last_scraped_at')
     .eq('type', 'youtube_api')
+    // Une chaîne détachée (mauvais artiste) n'est plus lue, et c'est voulu.
+    .not('group_id', 'is', null)
     .or(`last_scraped_at.is.null,last_scraped_at.lt.${cutoff}`)
     .limit(1000)
   return [

@@ -219,3 +219,34 @@ describe('isSecondaryVideo', () => {
     "P1Harmony (피원하모니) - 'More Than Words' Self MV",
   ])('garde %s', (title) => expect(isSecondaryVideo(title)).toBe(false))
 })
+
+describe('vidéos prises pour des clips (retour Rudy 2026-12-24)', () => {
+  it.each([
+    '걸즈원 뮤직비디오 8편 연속 몰아보기 (발음읽기 버전 포함) | GIRLZ*ONE 8 Music Videos Marathon (Pronunciation Guide Included)',
+    "Kep1erving 케플러빙 | Kep1er's DIY M/V (TAPE) #4",
+    'BTOB - WOW (BTS: Music Video [1/2])',
+    "ATEEZ(에이티즈) 우영 & Gallant React to Each Other's Music Videos",
+    '[T:TIME] Watching Music Videos to Go Back in Time - TXT (투모로우바이투게더)',
+    '[ITZY? ITZY!] EP4. MV 보고 있지!',
+    'A.C.E (에이스) - Fan Music Video Project | Stand By You 편지를써 M/V',
+    'Countdown for Regeneration MV Release with ATTI👆🤞',
+    "CATCH THE YOUNG 'Dream It' MV | KIHOON FOCUS",
+    "What's your favourite scene in the MV? 😁#1VERSE",
+    '강다니엘(KANGDANIEL) - Antidote M/V 코멘터리',
+    'KARD - GUNSHOT _ M/V 해석',
+  ])('écarte « %s »', (title) => {
+    expect(isOfficialMvTitle(title).official).toBe(false)
+  })
+  it.each([
+    'VERIVERY - 불러줘 (Ring Ring Ring) DIY M/V (Produced by VERIVERY)',
+    'OH MY GIRL(오마이걸)_NONSTOP(살짝 설렜어) MV',
+    "ATEEZ(에이티즈) - 'WAVE' Official MV",
+  ])('garde « %s »', (title) => {
+    expect(isOfficialMvTitle(title).official).toBe(true)
+  })
+  it('lit un titre dont le coréen est envoyé en lettres détachées (Mac)', () => {
+    expect(isOfficialMvTitle('러브원 드라마퀸 👑 MV 비하인드 🎥'.normalize('NFD')).official).toBe(
+      false,
+    )
+  })
+})

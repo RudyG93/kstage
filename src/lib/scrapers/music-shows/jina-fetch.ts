@@ -11,16 +11,18 @@
 //     de « site source down ». La panne totale est déjà détectée (0 lineup →
 //     error → run GH rouge → email).
 
+import { USER_AGENT } from '@/lib/user-agent'
+
 const DEFAULT_TIMEOUT_MS = 25_000
 const RETRY_BACKOFF_MS = 3_000
 
 export async function fetchViaJina(
   url: string,
-  opts: { timeoutMs?: number; userAgent?: string } = {},
+  opts: { timeoutMs?: number } = {},
 ): Promise<string> {
   const jinaUrl = `https://r.jina.ai/${url}`
   const headers: Record<string, string> = {
-    'user-agent': opts.userAgent ?? 'KStageBot/0.1 (+https://kstage.vercel.app)',
+    'user-agent': USER_AGENT,
   }
   if (process.env.JINA_API_KEY) headers.authorization = `Bearer ${process.env.JINA_API_KEY}`
 

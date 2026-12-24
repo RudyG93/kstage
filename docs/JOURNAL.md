@@ -4,6 +4,26 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Le nom d'un clip : la chanson, et rien d'autre
+
+**Branche** : `feat/titres-de-clips`.
+
+**Pourquoi** : retour de Rudy, capture à l'appui. Les titres sont trop longs, pleins de coréen et d'étiquettes ; les vidéos de performance font doublon avec le vrai clip.
+
+**Quoi** : `lib/events/song-title.ts` réunit les règles de nettoyage. Partent : l'étiquette (« Official MV »), le groupe, les invités et producteurs, les sous-titres, les émojis, et le doublon coréen quand le titre donne aussi un nom latin. Reste la version (« JP Ver. »), qui distingue deux clips. Mesuré sur les 4 389 clips du site : 687 noms raccourcis, 518 mauvais avant, moins de 10 parmi les clips principaux après. 281 chansons n'ont de nom qu'en coréen : on le garde.
+
+**Une chanson, une vignette** : 58 clips passés en « autre version » (japonais, vertical, selfie, chinois du même jour, même chanson avec un autre invité). Une vidéo de performance ne s'affiche sur la page du groupe que si la chanson n'a pas de clip, et une seule par chanson.
+
+| Erreur                                                  | Cause                                                                                                         | Garde-fou                                                                                        |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Clips de SISTAR et de MONSTA X sur la page d'IVE        | `matchesGroup` cherchait « ive » n'importe où : « G**ive** It To Me », « Ann**ive**rsary »                    | Le nom se lit en mots entiers. Testé avec les vrais titres                                       |
+| 14 clips d'un chanteur rwandais sur la page de Kevin    | La découverte acceptait une chaîne dont le nom **contient** celui de l'artiste : « Kevin Kade »               | `isChannelOf` exige le nom exact, à « Official » ou « Music » près. Testé                        |
+| Compilation, coulisses, réactions affichées comme clips | Le filtre ne connaissait pas ces formats ; et 30 titres écrits en lettres coréennes détachées lui échappaient | Sept règles de plus, titre recollé (`NFC`) avant lecture. Contrôle quotidien `mv_title_rejected` |
+| Titres à rallonge                                       | Chaque règle vivait dans une expression à part, ajoutée au fil des captures                                   | Contrôle quotidien `clumsy_song_names` : un nom trop long se voit dans `/admin/robots`           |
+| Six robots se présentaient comme « Chrome 124 »         | Copié de module en module depuis le premier                                                                   | Une seule identité, `lib/user-agent.ts`. Contrat `robots.test.ts`                                |
+
+**Base** : 57 vidéos masquées (rien de supprimé), chaîne « Kevin Kade » détachée.
+
 ## 2026-12-24 — Contrôle du soir : clips et teasers
 
 **Branche** : `fix/chaine-morte`.

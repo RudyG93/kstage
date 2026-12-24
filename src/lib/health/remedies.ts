@@ -172,6 +172,10 @@ export const REMEDIES: Record<string, Remedy> = {
     kind: 'code',
     note: 'Entrés avant le filtre actuel. Relire puis masquer : npx tsx scripts/audit-mv-titles.ts --hide',
   },
+  clumsy_song_names: {
+    kind: 'code',
+    note: 'Nouvelle façon d’écrire un titre YouTube : ajouter la règle dans song-title.ts, avec le vrai titre en test.',
+  },
   spotify_link_mismatch: {
     kind: 'code',
     note: 'Corriger groups.links, ou ajouter le nom localisé à groups.name_aliases. Rien n’est écrit tant que les noms ne concordent pas.',

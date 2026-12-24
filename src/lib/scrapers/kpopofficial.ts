@@ -3,6 +3,7 @@ import type { Database } from '@/types/database'
 import { kstToUtcISO } from '@/lib/events/date'
 import { ingestComebacks, type GroupRef, type ParsedComeback } from './comeback-ingest'
 import type { ServiceClient } from '@/lib/supabase/service'
+import { USER_AGENT } from '@/lib/user-agent'
 
 // Matching + types vivent dans comeback-ingest (partagés avec la source
 // Wikipedia, P0.7) ; réexportés ici pour la compat des imports/tests existants.
@@ -193,7 +194,7 @@ export async function scrapeComebacks(
   for (const page of monthPages(now)) {
     pagesTried++
     const res = await fetch(page.url, {
-      headers: { 'user-agent': 'KStageBot/0.1 (+https://kstage.vercel.app)' },
+      headers: { 'user-agent': USER_AGENT },
     })
     if (!res.ok) {
       // Le mois suivant peut légitimement ne pas exister encore (404) ; la

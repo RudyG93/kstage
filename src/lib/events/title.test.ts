@@ -56,10 +56,10 @@ describe('displaySongTitle', () => {
     expect(displaySongTitle("ILLIT (아일릿) 'It's Me' Official MV (MOKA ver.)")).toBe("It's Me")
   })
 
-  it('quotes straight greedy : WDA (Feat. G-DRAGON) reste complet', () => {
+  it('guillemets gourmands : la chanson garde ses parenthèses, l’invité part', () => {
     expect(
       displaySongTitle("aespa 에스파 'WDA (Whole Different Animal) (Feat. G-DRAGON)' MV"),
-    ).toBe('WDA (Whole Different Animal) (Feat. G-DRAGON)')
+    ).toBe('WDA (Whole Different Animal)')
   })
 
   it('chanson hangul avec glose latine : la glose est préférée (romanisation 2026-07-17)', () => {
@@ -131,9 +131,9 @@ describe('displaySongTitle — romanisation « hangul (LATIN) » (retour Rudy 20
     expect(displaySongTitle('윤하(YOUNHA) - 포인트 니모 M/V', 'Younha')).toBe('포인트 니모')
   })
 
-  it('un crédit (feat. …) n’est pas une glose : conservé tel quel', () => {
+  it('un crédit (feat. …) n’est pas une glose : il part, le nom coréen reste', () => {
     expect(displaySongTitle("BLACKPINK - '마지막처럼 (feat. Nobody)' M/V", 'Blackpink')).toBe(
-      '마지막처럼 (feat. Nobody)',
+      '마지막처럼',
     )
   })
 
@@ -195,7 +195,7 @@ describe('displaySongTitle — classes du balayage R6 (168 titres prod mal rendu
   it('tag [MV] + nom coréen en premier (Starship/Highlight)', () => {
     expect(
       displaySongTitle('[MV] 하이라이트(Highlight) - CALLING YOU Smile ver.', 'Highlight'),
-    ).toBe('CALLING YOU Smile ver.')
+    ).toBe('CALLING YOU (Smile ver.)')
   })
   it('tag (MV) + underscore sans espaces (WM/ONF)', () => {
     expect(displaySongTitle('(MV)온앤오프 (ONF)_Your Song', 'ONF')).toBe('Your Song')
@@ -224,9 +224,9 @@ describe('displaySongTitle — classes du balayage du 2026-08-23 (3 465 events p
         'NEW DANCE',
       )
     })
-    it('un crédit entre parenthèses survit au retrait du label', () => {
+    it('un crédit entre parenthèses part avec l’étiquette', () => {
       expect(displaySongTitle('pH-1 - MR. BAD (Feat. Blase) (Official Video)', 'pH-1')).toBe(
-        'MR. BAD (Feat. Blase)',
+        'MR. BAD',
       )
     })
     it('« Official » postposé (convention Play M)', () => {
@@ -329,13 +329,13 @@ describe('displaySongTitle — classes du balayage du 2026-08-23 (3 465 events p
         'Bam Yang Gang',
       )
     })
-    it('crédit instrumental refusé (Guitar by …)', () => {
+    it('un crédit instrumental n’est pas la chanson (Guitar by …)', () => {
       expect(
         displaySongTitle(
           "JEONGHAN X WONWOO (SEVENTEEN) '어젯밤 (Guitar by 박주원)' Official MV",
           'SEVENTEEN',
         ),
-      ).toBe('어젯밤 (Guitar by 박주원)')
+      ).toBe('어젯밤')
     })
     it('un titre commençant par « By » reste une romanisation', () => {
       expect(
@@ -363,7 +363,7 @@ describe('displaySongTitle — classes du balayage du 2026-08-23 (3 465 events p
 
 describe('displaySongTitle — nom coréen resté en tête (relevé en prod le 2026-12-23)', () => {
   it.each([
-    ['[MV] COLDE 콜드 - 쿨한척 (Feat. RAF SANDOU)', 'Colde', '쿨한척 (Feat. RAF SANDOU)'],
+    ['[MV] COLDE 콜드 - 쿨한척 (Feat. RAF SANDOU)', 'Colde', '쿨한척'],
     ['ASTRO 아스트로 문빈&산하 - Bad Idea M/V', 'ASTRO', 'Bad Idea'],
     ['[Special Clip] Dreamcatcher(드림캐쳐) 시연 - Faded', 'Dreamcatcher', 'Faded'],
     ['[MV] 프로미스나인 (fromis_9) - LOVE BOMB', 'fromis_9', 'LOVE BOMB'],

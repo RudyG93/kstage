@@ -12,6 +12,7 @@ import {
   parseChartWinnersWikitext,
   validateAuthority,
 } from '../src/lib/scrapers/music-shows/episode-numbers'
+import { USER_AGENT } from '../src/lib/user-agent'
 
 loadEnvConfig(process.cwd())
 
@@ -30,7 +31,7 @@ const WIKI_PAGES: Record<string, (year: number) => string> = {
 async function fetchWikitext(pageTitle: string): Promise<string | null> {
   const url = `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(pageTitle)}&prop=wikitext&format=json`
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'KStage/1.0 (kstage.vercel.app; data backfill)' },
+    headers: { 'User-Agent': USER_AGENT },
   })
   if (!res.ok) return null
   const data = (await res.json()) as {

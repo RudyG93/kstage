@@ -145,6 +145,26 @@ describe('matchesGroup — variantes typographiques (NFKD)', () => {
   })
 })
 
+describe('matchesGroup — le nom en mots entiers (clips d’autres artistes relevés le 2026-12-24)', () => {
+  it.each([
+    ['SISTAR(씨스타) - Give It To Me (HD Music Video)', 'IVE'],
+    ['[MV] 주영(Jooyoung) - Dive', 'IVE'],
+    ['[MV] 정기고(JUNGGIGO)_ACROSS THE UNIVERSE', 'IVE'],
+    ['[Special Clip] 몬스타엑스 (MONSTA X) - DEBUT 6th Anniversary Message', 'IVE'],
+  ])('%s n’est pas un clip d’%s', (title, group) => {
+    expect(matchesGroup(title, group)).toBe(false)
+  })
+  it.each([
+    ["IVE 아이브 'REBEL HEART' MV", 'IVE'],
+    ['[MV] 마마무MAMAMOO - 하나,둘,셋 어이!', 'Mamamoo'],
+    ["KISS OF LIFE 'Sticky' MV", 'KISS OF LIFE'],
+    ['GIRLZ*ONE 7th Single', 'GIRLZ ONE'],
+    ['H1-KEY(하이키) - 건물 사이에 피어난 장미', 'H1-KEY'],
+  ])('%s est bien de %s', (title, group) => {
+    expect(matchesGroup(title, group)).toBe(true)
+  })
+})
+
 describe('mentionsArtist (matching par mots entiers)', () => {
   it('matche un nom en un mot ou en plusieurs', () => {
     expect(
@@ -156,9 +176,8 @@ describe('mentionsArtist (matching par mots entiers)', () => {
     ).toBe(true)
   })
 
-  it('refuse un fragment de mot là où matchesGroup accepte', () => {
+  it('refuse un fragment de mot', () => {
     // Le live-stream contient « LIVE » : « ive » n'est pas un mot du titre.
-    expect(matchesGroup('[LIVE] KPOP LIVE STREAM | 쇼! 음악중심', 'IVE')).toBe(true)
     expect(mentionsArtist('[LIVE] KPOP LIVE STREAM | 쇼! 음악중심', 'IVE')).toBe(false)
   })
 

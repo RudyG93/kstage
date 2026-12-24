@@ -8,10 +8,11 @@ import type { PhotoCredit } from '@/lib/images/portraits'
 import { nameKeys } from '@/lib/members/names'
 import { decodeHtmlEntities } from '@/lib/scrapers/html-entities'
 import { parseSpotifyArtistId } from '@/lib/spotify'
+import { USER_AGENT } from '@/lib/user-agent'
 
 // Wikimedia demande de se présenter et de laisser une adresse.
 const HEADERS = {
-  'User-Agent': 'KStageBot/0.1 (+https://kstage.vercel.app)',
+  'User-Agent': USER_AGENT,
   Accept: 'application/json',
 }
 const TIMEOUT_MS = 45_000

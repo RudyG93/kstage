@@ -31,19 +31,18 @@ import { createClient } from '@supabase/supabase-js'
 import { field } from '../../src/lib/scrapers/debuts/fandom'
 import { normalizeName } from '../../src/lib/members/matching'
 import type { Database } from '../../src/types/database'
+import { USER_AGENT } from '../../src/lib/user-agent'
 
 loadEnvConfig(process.cwd())
 
 const JSON_OUT = process.argv.includes('--json')
 const API = 'https://kpop.fandom.com/api.php'
-const UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
 /** 50 titres par requête : le maximum de l'API MediaWiki pour les non-bots. */
 const TITRES_PAR_LOT = 50
 
 async function api<T>(params: Record<string, string>): Promise<T | null> {
   const qs = new URLSearchParams({ ...params, format: 'json' })
-  const res = await fetch(`${API}?${qs}`, { headers: { 'User-Agent': UA } })
+  const res = await fetch(`${API}?${qs}`, { headers: { 'User-Agent': USER_AGENT } })
   if (!res.ok) throw new Error(`fandom ${res.status} — ${qs.toString().slice(0, 80)}`)
   return (await res.json()) as T
 }

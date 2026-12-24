@@ -16,6 +16,7 @@ import {
 } from '@/lib/images/portraits'
 import { uploadWebpVerified } from '@/lib/images/upload'
 import type { ServiceClient } from '@/lib/supabase/service'
+import { USER_AGENT } from '@/lib/user-agent'
 
 const BUCKET = 'member-photos'
 /** Environ deux minutes de téléchargements ; le reste attend le lendemain. */
@@ -161,7 +162,7 @@ type Photo = Pick<
 /** Rangée sous le numéro du fichier d'origine : une image ne change jamais d'auteur. */
 async function hostPhoto(supabase: ServiceClient, file: FreeFile): Promise<string> {
   const res = await fetch(file.url, {
-    headers: { 'User-Agent': 'KStageBot/0.1 (+https://kstage.vercel.app)' },
+    headers: { 'User-Agent': USER_AGENT },
   })
   const type = res.headers.get('content-type') ?? ''
   if (!res.ok || !type.startsWith('image/')) throw new Error(`HTTP ${res.status} ${type}`)

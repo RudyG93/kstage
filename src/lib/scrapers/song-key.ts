@@ -20,6 +20,8 @@ export function songTitleKey(videoTitle: string, groupName?: string | null): str
   // (« KILLING ME MV (JP Ver.) ») et resterait collé au titre.
   const bare = videoTitle.replace(VARIANT_PAREN_RE, ' ').replace(/\s+/g, ' ').trim()
   const key = displaySongTitle(bare, groupName)
+    // « BOOMBOOM Dance Ver. » s'affiche « BOOMBOOM (Dance Ver.) » : même chanson.
+    .replace(VARIANT_PAREN_RE, ' ')
     .normalize('NFKD')
     .toLowerCase()
     .replace(/[^\p{L}\p{N}]+/gu, '')

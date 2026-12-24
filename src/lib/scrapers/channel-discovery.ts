@@ -168,6 +168,21 @@ export async function discoverChannelsForGroup(
  */
 const HANGUL_RE = /[가-힣ᄀ-ᇿ㄰-㆏]/
 
+/** Ce qu'une chaîne ajoute au nom de son artiste. */
+const CHANNEL_WORDS =
+  /^(official|music|channel|entertainment|ent|tv|kpop|band|records?|label|company|japan|vevo|topic)$/i
+
+/**
+ * « TOZ Official » est la chaîne de TOZ ; « Kevin Kade » n'est pas celle de Kevin.
+ * Une simple inclusion acceptait les deux : la page de Kevin (THE BOYZ) montrait
+ * 14 clips d'un chanteur rwandais (relevé le 2026-12-24).
+ */
+function isChannelOf(channelTitle: string, groupName: string): boolean {
+  const own = channelTitle.split(/[\s_·|–—-]+/).filter((word) => !CHANNEL_WORDS.test(word))
+  const key = normalize(groupName)
+  return key !== '' && normalize(own.join(' ')) === key
+}
+
 export function hasKpopSignal(
   candidate: { channelTitle: string; hits: string[] },
   group: { name: string; agency?: string | null },
@@ -176,8 +191,7 @@ export function hasKpopSignal(
   if (HANGUL_RE.test(candidate.channelTitle)) return true
   const channel = normalize(candidate.channelTitle)
   if (!channel) return false
-  const groupKey = normalize(group.name)
-  if (groupKey && (channel.includes(groupKey) || groupKey.includes(channel))) return true
+  if (isChannelOf(candidate.channelTitle, group.name)) return true
   // Agence : « JYP Entertainment » couvre les sorties anglophones de ses groupes.
   for (const part of (group.agency ?? '').split('·')) {
     const key = normalize(part)
