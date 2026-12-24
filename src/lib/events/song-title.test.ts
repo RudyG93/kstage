@@ -1,0 +1,72 @@
+import { describe, expect, it } from 'vitest'
+import { displaySongTitle } from './title'
+
+// Vrais titres YouTube, relevés sur les 4 389 clips du site le 2026-12-24.
+describe('un clip s’appelle par le nom de sa chanson, sans rien autour', () => {
+  it.each([
+    ['수호천사 Guardian Angel MV l GIRLZ ONE 7th', 'GIRLZ ONE', 'Guardian Angel'],
+    ["(여자)아이들((G)I-DLE) - '화(火花)(HWAA)' Official Music Video", 'i-dle', 'HWAA'],
+    [
+      'The Purge (Official Video) - Jay Park, pH-1, BIG Naughty, Woodie Gochild',
+      'pH-1',
+      'The Purge',
+    ],
+    ['[Special Clip] Special Video | VICTON (빅톤) - Petal', 'VICTON', 'Petal'],
+    [
+      'Special Video | Apink 에이핑크 너의 모든 순간을 사랑해',
+      'Apink',
+      '에이핑크 너의 모든 순간을 사랑해',
+    ],
+    [
+      '박재범 Jay Park - NEED TO KNOW (Prod. Cha Cha Malone) [Official Music Video]',
+      'Jay Park',
+      'NEED TO KNOW',
+    ],
+  ])('%s', (title, group, song) => {
+    expect(displaySongTitle(title, group)).toBe(song)
+  })
+
+  it.each([
+    [
+      'Dr. 베베(Dr. BeBe) : la glose est le titre entier',
+      "PENTAGON(펜타곤) - 'Dr. 베베(Dr. BeBe)' Official Music Video",
+      'PENTAGON',
+      'Dr. BeBe',
+    ],
+    [
+      'deux langues, celle qui se lit partout',
+      'TWICE "OOH-AHH하게(Like OOH-AHH)" M/V Dance Ver.',
+      'TWICE',
+      'Like OOH-AHH',
+    ],
+    [
+      '« side » n’est une version que suivi de A ou B',
+      'Stray Kids "부작용(Side Effects)" M/V',
+      'Stray Kids',
+      'Side Effects',
+    ],
+    [
+      'le nom mêle les deux langues : on n’y touche pas',
+      "BOYNEXTDOOR (보이넥스트도어) '오늘만 I LOVE YOU' Official MV",
+      'BOYNEXTDOOR',
+      '오늘만 I LOVE YOU',
+    ],
+    [
+      'pas de nom latin : le coréen reste',
+      '윤하(YOUNHA) - 새녘바람 Special Clip',
+      'Younha',
+      '새녘바람',
+    ],
+  ])('%s', (_, title, group, song) => {
+    expect(displaySongTitle(title, group)).toBe(song)
+  })
+
+  it.each([
+    ['BLACKPINK - 「How you like that -JP Ver.-」 MV', 'Blackpink', 'How you like that (JP Ver.)'],
+    ['Stray Kids "Do It (Overdrive Version)" M/V', 'Stray Kids', 'Do It (Overdrive Version)'],
+    ['(MV)온앤오프 (ONF)_LOVE EFFECT Japanese Version', 'ONF', 'LOVE EFFECT (Japanese Version)'],
+    ['LISA - FUTW (Vixi Solo Version) (Official Music Video)', 'Lisa', 'FUTW (Vixi Solo Version)'],
+  ])('garde la version, qui distingue deux clips : %s', (title, group, song) => {
+    expect(displaySongTitle(title, group)).toBe(song)
+  })
+})

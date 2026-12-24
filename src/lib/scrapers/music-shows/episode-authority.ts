@@ -15,6 +15,7 @@ import { parseChartWinnersWikitext, validateAuthority } from './episode-numbers'
 import { parseChartWinners, type ChartWinner } from './chart-winners'
 import { normalize } from '@/lib/scrapers/group-match'
 import type { ServiceClient } from '@/lib/supabase/service'
+import { USER_AGENT } from '@/lib/user-agent'
 
 /** show_title DB → page « List of … Chart winners (YYYY) ». */
 export const WIKI_PAGES: Record<string, (year: number) => string> = {
@@ -71,7 +72,7 @@ async function fetchWikitext(pageTitle: string): Promise<string | null> {
     pageTitle,
   )}&prop=wikitext&format=json`
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'KStage/1.0 (https://kstage.vercel.app; episode numbering)' },
+    headers: { 'User-Agent': USER_AGENT },
   })
   if (!res.ok) return null
   const data = (await res.json()) as { parse?: { wikitext?: { '*': string } } }

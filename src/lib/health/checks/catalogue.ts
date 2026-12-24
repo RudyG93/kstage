@@ -1,5 +1,7 @@
 // Catalogue : MV manquants ou suspects, titres provisoires, agences.
 import { activityStatus } from '@/lib/groups/activity'
+import { isClumsySongName } from '@/lib/events/song-title'
+import { displaySongTitle } from '@/lib/events/title'
 import { isOfficialMvTitle } from '@/lib/scrapers/is-official-mv'
 import { isPlaceholderRelease } from '@/lib/scrapers/comeback-ingest'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
@@ -82,11 +84,12 @@ export function thinMvCatalogs({ now, groups, mvRows }: HealthContext): HealthCh
 // utilisateur tombe dessus.
 export async function rejectedMvTitles({ supabase }: HealthContext): Promise<HealthCheck[]> {
   const suspects: string[] = []
+  const clumsy: string[] = []
   let scanned = 0
   for (let from = 0; ; from += 1000) {
     const { data: page } = await supabase
       .from('events')
-      .select('title, slug, groups!inner(name)')
+      .select('title, slug, mv_kind, groups!inner(name)')
       .eq('type', 'mv')
       .eq('hidden', false)
       .range(from, from + 999)
@@ -94,10 +97,13 @@ export async function rejectedMvTitles({ supabase }: HealthContext): Promise<Hea
     scanned += page.length
     for (const e of page) {
       const check = isOfficialMvTitle(e.title)
-      if (check.official) continue
-      suspects.push(
-        `${(e.groups as { name: string }).name} — ${check.reason} — ${e.title.slice(0, 70)}`,
-      )
+      if (check.official) {
+        const name = displaySongTitle(e.title, e.groups.name)
+        if (e.mv_kind === 'main' && isClumsySongName(name))
+          clumsy.push(`${e.groups.name} — ${name.slice(0, 90)}`)
+        continue
+      }
+      suspects.push(`${e.groups.name} — ${check.reason} — ${e.title.slice(0, 70)}`)
     }
     if (page.length < 1000) break
   }
@@ -108,6 +114,13 @@ export async function rejectedMvTitles({ supabase }: HealthContext): Promise<Hea
       severity: 'warn',
       count: suspects.length,
       sample: suspects.slice(0, SAMPLE_MAX),
+    },
+    {
+      id: 'clumsy_song_names',
+      label: 'Clips au nom encore trop long',
+      severity: 'info',
+      count: clumsy.length,
+      sample: clumsy.slice(0, SAMPLE_MAX),
     },
   ]
 }

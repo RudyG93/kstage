@@ -50,6 +50,15 @@ describe('hasKpopSignal', () => {
     ).toBe(true)
   })
 
+  it('refuse un artiste dont le nom commence par celui du nôtre', () => {
+    expect(
+      hasKpopSignal(
+        { channelTitle: 'Kevin Kade', hits: ['Kevin Kade - Munda ( Official Music Video )'] },
+        { name: 'Kevin', agency: 'Independent' },
+      ),
+    ).toBe(false)
+  })
+
   it('accepte la chaîne officielle du groupe lui-même', () => {
     expect(
       hasKpopSignal(

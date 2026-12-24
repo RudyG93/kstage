@@ -11,7 +11,8 @@
 // n'a pas de date de naissance à trouver). L'API fandom est gratuite et sans
 // quota déclaré ; on s'en tient malgré tout à un throttle poli.
 
-const UA = 'KStageBot/0.1 (+https://kstage.vercel.app)'
+import { USER_AGENT } from '@/lib/user-agent'
+
 const API = 'https://kpop.fandom.com/api.php'
 
 /** Date `YYYY-MM-DD` extraite d'un wikitext de fiche membre, ou null. */
@@ -60,7 +61,7 @@ function isoOuNull(annee: number, mois: number, jour: number): string | null {
 
 async function fandomJson<T>(params: Record<string, string>): Promise<T | null> {
   const url = `${API}?${new URLSearchParams({ format: 'json', ...params })}`
-  const res = await fetch(url, { headers: { 'User-Agent': UA } })
+  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } })
   if (!res.ok) return null
   return (await res.json()) as T
 }

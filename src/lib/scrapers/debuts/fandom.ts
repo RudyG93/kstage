@@ -7,16 +7,16 @@
  * jamais d'échec silencieux.
  */
 
+import { USER_AGENT } from '@/lib/user-agent'
+
 const API = 'https://kpop.fandom.com/api.php'
-const UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
 
 async function api<T>(
   params: Record<string, string>,
 ): Promise<{ data: T | null; blocked: boolean }> {
   const qs = new URLSearchParams({ ...params, format: 'json' })
   const res = await fetch(`${API}?${qs}`, {
-    headers: { 'User-Agent': UA, Accept: 'application/json' },
+    headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
   })
   if (res.status === 403) return { data: null, blocked: true }
   if (!res.ok) return { data: null, blocked: false }

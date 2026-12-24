@@ -88,6 +88,27 @@ const NAME_ALIASES: Record<string, string[]> = {
 }
 
 /**
+ * Le nom, en MOTS ENTIERS. « GIVE It To Me », « Dive » et « 5th AnnIVErsary »
+ * contiennent les lettres d'IVE : sa page montrait des clips de SISTAR et de
+ * MONSTA X, publiés sur la chaîne de leur agence commune (relevé le 2026-12-24).
+ *
+ * Un mot peut coller deux écritures (« 마마무MAMAMOO »), et un nom s'écrire en
+ * plusieurs mots (« KISS OF LIFE »). Le coréen, lui, colle ses particules
+ * (« 에스파의 ») : ses noms se cherchent toujours à l'intérieur.
+ */
+function mentions(text: string, needle: string): boolean {
+  if (!/^[a-z0-9]+$/.test(needle)) return normalize(text).includes(needle)
+  const words = normalizedTokens(text).flatMap(
+    (token) => token.match(/[a-z0-9]+|[^a-z0-9]+/g) ?? [],
+  )
+  return words.some((_, from) => {
+    let joined = ''
+    for (let i = from; i < words.length && joined.length < needle.length; i++) joined += words[i]
+    return joined === needle
+  })
+}
+
+/**
  * Vérifie qu'un texte (titre vidéo) mentionne le groupe ciblé.
  * Comparaison après normalisation, donc tolérante aux variantes typographiques
  * courantes : "AESPA", "aespa", "(G)I-DLE", "BABYMONSTER (베이비몬스터)"...
@@ -113,8 +134,8 @@ export function matchesGroup(
     ...extraAliases.map(normalize).filter(Boolean),
   ]
   // 1) Titre éditorial (hashtags retirés, crédits feat. ignorés).
-  const editorial = normalize(stripHashtags(text).replace(FEATURING_RE, ' '))
-  if (needles.some((n) => editorial.includes(n))) return true
+  const editorial = stripHashtags(text).replace(FEATURING_RE, ' ')
+  if (needles.some((n) => mentions(editorial, n))) return true
   // 2) Repli : un hashtag STRICTEMENT égal au nom du groupe compte (certaines
   //    chaînes officielles titrent « #ENHYPEN 'Knife' Official MV »). L'égalité
   //    est exacte, pas une inclusion : « #Dreamcatcher_UAU » ne matche PAS

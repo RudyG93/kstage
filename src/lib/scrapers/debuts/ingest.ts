@@ -28,6 +28,7 @@ import { fetchWikipediaDebutNames, normalizeDebutName } from './wikipedia-debuts
 import { discoverChannelsForGroup, seedAndBackfillChannel } from '@/lib/scrapers/channel-discovery'
 import { scrapeGroup } from '@/lib/scrapers/youtube'
 import type { ServiceClient } from '@/lib/supabase/service'
+import { USER_AGENT } from '@/lib/user-agent'
 
 // Bornes de run : la catégorie fandom contient ~100+ pages au premier scan —
 // on avale le stock en quelques jours sans faire déborder le cron (parse =
@@ -42,8 +43,6 @@ const MIN_DEEZER_FANS = 5_000
 // barre. 10 000 fans Deezer ou 20 000 abonnés, ce n'est plus un nugu.
 const STRONG_AUDIENCE_FACTOR = 2
 const GROUP_PHOTO_BUCKET = 'group-photos'
-const UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
 
 /** Fans Deezer d'un artiste (match exact du nom, meilleur nb_fan) — signal de popularité du gate. */
 async function deezerFans(name: string): Promise<number> {
@@ -170,7 +169,7 @@ async function selfHostGroupImage(
       await supabase.storage.createBucket(GROUP_PHOTO_BUCKET, { public: true })
     }
     const res = await fetch(imageUrl, {
-      headers: { 'User-Agent': 'KStageBot/0.1 (+https://kstage.vercel.app)' },
+      headers: { 'User-Agent': USER_AGENT },
     })
     const type = res.headers.get('content-type')?.split(';')[0].trim() ?? ''
     if (!res.ok || !type.startsWith('image/')) {
@@ -628,7 +627,7 @@ export async function ingestNamedGroups(
     try {
       const res = await fetch(
         `https://kpop.fandom.com/api.php?action=query&format=json&list=search&srsearch=${encodeURIComponent(name)}&srlimit=5`,
-        { headers: { 'User-Agent': UA } },
+        { headers: { 'User-Agent': USER_AGENT } },
       )
       pageids =
         ((await res.json()) as { query?: { search?: { pageid: number }[] } }).query?.search?.map(

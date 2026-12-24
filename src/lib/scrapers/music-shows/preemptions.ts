@@ -12,6 +12,7 @@ import { parseBoardPreemptions } from './sources/sbs-board'
 import { BOARD_URL as INKIGAYO_BOARD_URL } from './sources/sbs-inkigayo'
 import { SHOW_DESCRIPTORS, type ParsedLineup } from './types'
 import type { ServiceClient } from '@/lib/supabase/service'
+import { USER_AGENT } from '@/lib/user-agent'
 
 // show_title = displayName du descriptor (clé des slots ET de show_episodes).
 const BOARDS = [{ showTitle: 'Inkigayo', boardUrl: INKIGAYO_BOARD_URL }] as const
@@ -41,7 +42,7 @@ export async function syncSbsPreemptions(
   for (const board of BOARDS) {
     try {
       const res = await fetch(`https://r.jina.ai/${board.boardUrl}`, {
-        headers: { 'user-agent': 'KStageBot/0.1 (+https://kstage.vercel.app)' },
+        headers: { 'user-agent': USER_AGENT },
       })
       if (!res.ok) throw new Error(`HTTP ${res.status}`)
       // Passé exclu : les slots ne regardent jamais en arrière, et un avis

@@ -387,6 +387,16 @@ Trois défauts distincts trouvés sur le SEUL épisode M Countdown EP.936 (09/07
 
 **Leçon** : « 200 et 0 résultat » n'est pas un succès. Une source doit prouver que la page est la bonne avant de dire qu'elle est vide.
 
+### 3.27 — Un nom court est dans tous les mots (corrigé 2026-12-24)
+
+- **Titre** : `matchesGroup` compare des **mots entiers** pour les noms latins. « IVE » n'est ni dans « Give », ni dans « Anniversary ». Le coréen se cherche toujours à l'intérieur, à cause des particules collées (« 에스파의 »).
+- **Chaîne** : `isChannelOf` n'accepte que le nom exact, plus « Official », « Music », « TV »… « Kevin Kade » n'est pas la chaîne de Kevin.
+- **Lettres détachées** : un titre envoyé depuis un Mac peut arriver en `NFD`. Il s'affiche pareil, mais aucune expression coréenne ne le reconnaît. `normalize('NFC')` avant toute lecture.
+
+### 3.28 — Nettoyer un titre sans abîmer la chanson (2026-12-24)
+
+`lib/events/song-title.ts`. Entre guillemets, YouTube cite la chanson : on n'enlève que les crédits et la traduction entre parenthèses (« 오늘만 I LOVE YOU » reste entier). Hors guillemets, tout ce qui entoure la chanson part. Ajouter une règle = ajouter le vrai titre dans `song-title.test.ts`.
+
 ## 8. Versions de MV (`mv_kind` + `member_id`)
 
 Système introduit par migration `0010_mv_versions.sql` (PR-B `feat/mv-versions-and-filtering`). Chaque event `type='mv'` est classifié par `mv_kind`. Les autres types ont `mv_kind=NULL` (default).

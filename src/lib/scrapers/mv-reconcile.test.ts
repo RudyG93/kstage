@@ -35,20 +35,38 @@ describe('reconcileMainMvs', () => {
     ).toEqual([{ id: 'label', patch: { hidden: true } }])
   })
 
-  it('garde deux clips distincts : remake lointain, featuring, autre chanson', () => {
+  it('garde deux clips distincts : remake lointain, autre chanson', () => {
     expect(
       reconcileMainMvs([
-        mv('a', "BTS (방탄소년단) 'IDOL' Official MV", '2018-08-24', 'BTS'),
-        mv(
-          'b',
-          "BTS (방탄소년단) 'IDOL (Feat. Nicki Minaj)' Official MV",
-          '2018-09-06',
-          'BTS',
-          's2',
-        ),
-        mv('c', "BTS (방탄소년단) 'Dynamite' Official MV", '2018-08-24', 'BTS'),
+        mv('a', "aespa 'Dreams Come True' MV", '2021-12-20', 'aespa'),
+        mv('b', "aespa 'Dreams Come True' MV", '2024-02-01', 'aespa', 's2'),
+        mv('c', "aespa 'Savage' MV", '2021-10-05', 'aespa'),
       ]),
     ).toEqual([])
+  })
+
+  it('range la même chanson refaite avec un invité, en vertical ou au format selfie', () => {
+    expect(
+      reconcileMainMvs([
+        mv('idol', "BTS (방탄소년단) 'IDOL' Official MV", '2018-08-24', 'BTS'),
+        mv('nicki', "BTS 'IDOL (Feat. Nicki Minaj)' Official MV", '2018-09-06', 'BTS'),
+        mv('derre', '비비 (BIBI) - 데레 (Derre) Official M/V', '2024-11-14', 'BIBI'),
+        mv('vertical', '비비(BIBI) - 데레(Derre) Vertical M/V', '2024-11-14', 'BIBI'),
+        mv('gang', "MCND 'TOP GANG' M/V", '2020-01-02', 'MCND'),
+        mv('selfie', "MCND 'TOP GANG(티오피 갱)' Selfie MV", '2019-12-31', 'MCND'),
+        mv('jp', "iKON - 'Dive -JP Ver.-' M/V", '2022-06-29', 'iKON'),
+        mv('dive', "iKON - '뛰어들게(Dive)' M/V", '2020-02-06', 'iKON'),
+      ]).map((fix) => fix.id),
+    ).toEqual(['nicki', 'vertical', 'selfie', 'jp'])
+  })
+
+  it('entre le clip coréen et le chinois du même jour, garde le coréen', () => {
+    expect(
+      reconcileMainMvs([
+        mv('zh', "EXO 엑소 '宣告 (Love Shot)' MV", '2018-12-13', 'EXO'),
+        mv('ko', "EXO 엑소 'Love Shot' MV", '2018-12-13', 'EXO'),
+      ]),
+    ).toEqual([{ id: 'zh', patch: { mv_kind: 'other_version' } }])
   })
 
   it('une performance n’est jamais un clip, même sans MV', () => {

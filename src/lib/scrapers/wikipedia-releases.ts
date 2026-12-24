@@ -17,6 +17,7 @@
 import { kstToUtcISO } from '@/lib/events/date'
 import { ingestComebacks, type GroupRef, type ParsedComeback } from './comeback-ingest'
 import type { ServiceClient } from '@/lib/supabase/service'
+import { USER_AGENT } from '@/lib/user-agent'
 
 const MONTHS: Record<string, number> = {
   january: 0,
@@ -219,7 +220,7 @@ export async function scrapeWikipediaReleases(
 
   for (const year of releasePageYears(now)) {
     const res = await fetch(wikitextUrl(year), {
-      headers: { 'user-agent': 'KStageBot/0.1 (+https://kstage.vercel.app)' },
+      headers: { 'user-agent': USER_AGENT },
     })
     if (!res.ok) {
       // La page de l'année suivante peut ne pas exister encore (404).

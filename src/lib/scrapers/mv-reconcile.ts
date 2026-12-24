@@ -18,7 +18,7 @@ const SAME_RELEASE_DAYS = 400
 
 const PERFORMANCE_RE = /\b(performance|dance|choreography)\b/i
 const VARIANT_RE =
-  /\b(ver|version|remix|mix|re:works|focus|drama|special|edit|editing|live|making|behind|part|pt|side|b-side|b-roll|selfie|self|sample|director's|short film|animation|docuseries|on the set)\b|_pt|\d+ver\b|\bbts\s*:|쿠키|モード|\bmv\s*:/i
+  /\b(ver|version|remix|mix|re:works|focus|drama|special|edit|editing|live|making|behind|part|pt|side|b-side|b-roll|selfie|self|vertical|sample|director's|short film|animation|docuseries|on the set)\b|_pt|\d+ver\b|\bbts\s*:|쿠키|モード|\bmv\s*:/i
 
 /** Un vrai clip, par opposition à une scène, une danse ou un « special clip ». */
 const REAL_MV_RE = /\bM\/?V\b|\bmusic video\b|\bofficial video\b/i
@@ -67,6 +67,10 @@ export function promoteOrphanSongs(mains: readonly MvRow[], versions: readonly M
   return fixes
 }
 
+/** « '宣告 (Love Shot)' » : le nom de la chanson en chinois. */
+const CHINESE = /['‘“「][^'’”」]*[\u4e00-\u9fff]/
+const gap = (a: MvRow, b: MvRow) => (Date.parse(a.startAt) - Date.parse(b.startAt)) / DAY_MS
+
 /** Corrections à apporter aux clips `main` d'UN ou plusieurs groupes. Pur. */
 export function reconcileMainMvs(rows: readonly MvRow[]): MvFix[] {
   const songs = bySong(rows.filter((r) => !isSecondaryVideo(r.title)))
@@ -79,7 +83,10 @@ export function reconcileMainMvs(rows: readonly MvRow[]): MvFix[] {
     if (clips.length < 2) continue
     const sorted = [...clips].sort((a, b) => a.startAt.localeCompare(b.startAt))
     const isVariant = (c: MvRow) => PERFORMANCE_RE.test(c.title) || VARIANT_RE.test(c.title)
-    const main = sorted.find((c) => !isVariant(c)) ?? sorted[0]
+    const plain = sorted.filter((c) => !isVariant(c))
+    // Sortis le même jour en coréen et en chinois (EXO « Love Shot ») : le coréen.
+    const korean = plain.find((c) => !CHINESE.test(c.title) && gap(c, plain[0]) <= 1)
+    const main = korean ?? plain[0] ?? sorted[0]
 
     for (const clip of sorted) {
       if (clip === main) continue
@@ -88,7 +95,7 @@ export function reconcileMainMvs(rows: readonly MvRow[]): MvFix[] {
         fixes.push({ id: clip.id, patch: { mv_kind } })
         continue
       }
-      const days = (Date.parse(clip.startAt) - Date.parse(main.startAt)) / DAY_MS
+      const days = gap(clip, main)
       if (days <= REPOST_WINDOW_DAYS && clip.sourceId !== main.sourceId) {
         fixes.push({ id: clip.id, patch: { hidden: true } })
       } else if (days <= SAME_RELEASE_DAYS) {

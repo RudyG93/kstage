@@ -109,11 +109,11 @@ const BLACKLIST: { term: string; re: RegExp }[] = [
   // « M/V Monitoring Clip #1..#9 » (TWICE) : le groupe regarde son propre clip.
   ['monitoring', /\bmonitoring\b/i],
   // « 'Bubble Gum' MV Review » (NewJeans ×4), « … MV 리뷰 » : réaction.
-  ['mv review', /\bm\/?v\s*(review|리뷰)\b/i],
+  ['mv review', /\bm\/?v\s*(review\b|리뷰)/i],
   ['interview', /\binterview\b|인터뷰/i],
   ['synopsis', /\bsynopsis\b/i],
   // « MV 해석 » / « MV theory » : décryptage du clip.
-  ['mv analysis', /\bm\/?v\s*(해석|theory)\b/i],
+  ['mv analysis', /\bm\/?v\s*(해석|theory\b)/i],
   // « What Goes On at the MV Set » : coulisses de plateau.
   ['mv set', /\bm\/?v\s*set\b/i],
   // « MV EXTRA CUT » (IVE), « MV BONUS CUT » (ZEROBASEONE) : rushes.
@@ -134,6 +134,24 @@ const BLACKLIST: { term: string; re: RegExp }[] = [
   // désigne un vrai clip auto-produit par le groupe (6 rows), au même titre
   // qu'une version self-cam. Seules les projections « DIY M/V 상영회 » tombent,
   // via `screening`. Un clip réel écarté coûte plus cher qu'un bonus gardé.
+  // ─── Retour Rudy 2026-12-24 ───────────────────────────────────────────────
+  // « 8 Music Videos Marathon », « 연속 몰아보기 » (GIRLZ ONE) : huit clips à la suite.
+  ['compilation', /\bmarathon\b|\bcompilation\b|몰아보기|연속\s*(재생|듣기|보기)|모음집/i],
+  // « Kep1er's DIY M/V (TAPE) #4 » : une série. « DIY M/V » sans numéro reste un clip.
+  ['diy series', /\bdiy m\/?v\b.*#\d/i],
+  // « (BTS: Music Video [1/3]) » (BTOB) : « behind the scenes » du tournage.
+  ['mv behind scenes', /\bbts\s*:\s*music video/i],
+  // « Dream It' MV | KIHOON FOCUS » : le clip vu par un seul membre.
+  ['member focus', /[|｜]\s*[^|｜]*\bfocus\s*$/i],
+  // « React to Each Other's Music Videos », « Watching Music Videos to Go Back… ».
+  ['watching', /\breacts? to\b|\bwatching\b.*\bmusic videos?\b/i],
+  ['fan project', /\bfan (music video|m\/?v) project\b/i],
+  // « EP4. MV 보고 있지! » : un épisode d'émission.
+  ['episode', /\bep\.?\s?\d+\.?\s+m\/?v\b/i],
+  // « What's your favourite scene in the MV? » : une question aux fans.
+  ['question', /\bin the m\/?v\b.*\?|\bfavou?rite scene\b/i],
+  // « Countdown for Regeneration MV Release with ATTI ».
+  ['release party', /\bm\/?v release with\b/i],
   // « M/V COPY » (TWICE), « (MV Demo) » (Jackson Wang) : brouillons de travail.
   ['mv copy', /\bm\/?v\s*copy\b/i],
   ['mv demo', /\bm\/?v\s*demo\b/i],
@@ -160,6 +178,12 @@ const MV_IN_NAME_ONLY = /\b(performance|dance|choreography)\s+ver(sion)?\b|\bvis
 
 export const isSecondaryVideo = (title: string): boolean =>
   SECONDARY_VISUAL.test(title) || MV_IN_NAME_ONLY.test(title)
+
+/**
+ * Un Mac envoie le coréen en lettres détachées (« ㅂㅣ » au lieu de « 비 ») : à
+ * l'œil, rien ne change, mais « 비하인드 » ne se reconnaît plus. On recolle.
+ */
+const composed = (title: string) => title.normalize('NFC')
 
 export interface OfficialMvCheck {
   official: boolean
@@ -199,7 +223,8 @@ export function destylize(title: string): string {
 }
 
 /** Le titre designe-t-il un MV officiel ? (whitelist + blacklist). */
-export function isOfficialMvTitle(title: string): OfficialMvCheck {
+export function isOfficialMvTitle(rawTitle: string): OfficialMvCheck {
+  const title = composed(rawTitle)
   // Le titre dé-stylisé passe les MÊMES gates : un dérivé ne doit pas s'en
   // tirer parce que son nom de série écrit « Beh!nd » au lieu de « Behind ».
   const plain = destylize(title)

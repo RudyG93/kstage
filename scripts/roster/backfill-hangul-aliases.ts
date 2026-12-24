@@ -22,13 +22,13 @@ import { loadEnvConfig } from '@next/env'
 import { createClient } from '@supabase/supabase-js'
 import { detectInfoboxKind, field, isUsableAlias } from '../../src/lib/scrapers/debuts/fandom'
 import type { Database } from '../../src/types/database'
+import { USER_AGENT } from '../../src/lib/user-agent'
 
 loadEnvConfig(process.cwd())
 
 const APPLY = process.argv.includes('--apply')
 const LIMITE = Number(process.argv.find((a) => a.startsWith('--limit='))?.split('=')[1] ?? 0)
 
-const UA = 'KStage/1.0 (https://kstage.vercel.app)'
 const HANGUL = /[가-힣]/
 /** MusicBrainz impose 1 req/s ; fandom est libre mais on reste poli. */
 const PAUSE_FANDOM_MS = 200
@@ -52,7 +52,7 @@ function alias0k(v: string | null | undefined): string | null {
 /** Champ `hangul` / `korean` de l'infobox fandom, si la page est bien un groupe. */
 async function hangulFandom(nom: string): Promise<string | null> {
   const url = `https://kpop.fandom.com/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&format=json&titles=${encodeURIComponent(nom)}`
-  const res = await fetch(url, { headers: { 'User-Agent': UA } })
+  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } })
   if (!res.ok) return null
   const json = (await res.json()) as {
     query?: { pages?: Record<string, { revisions?: [{ slots?: { main?: { '*'?: string } } }] }> }
@@ -75,10 +75,10 @@ async function hangulFandom(nom: string): Promise<string | null> {
  */
 async function hangulMusicBrainz(nom: string): Promise<string | null> {
   const url = `https://musicbrainz.org/ws/2/artist?query=artist:${encodeURIComponent(`"${nom}"`)}&fmt=json&limit=3`
-  let res = await fetch(url, { headers: { 'User-Agent': UA } })
+  let res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } })
   if (res.status === 503 || res.status === 429) {
     await dors(3000)
-    res = await fetch(url, { headers: { 'User-Agent': UA } })
+    res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } })
   }
   if (!res.ok) throw new Error(`musicbrainz ${res.status} sur « ${nom} »`)
   const json = (await res.json()) as {

@@ -3,9 +3,11 @@
  * 50 pages AVEC leur contenu. Contenu sous licence CC BY-SA : afficher la
  * source avec un lien partout où il sert (pages /comebacks et /concerts).
  */
+import { USER_AGENT } from '@/lib/user-agent'
+
 const API = 'https://kpop.fandom.com/api.php'
 const HEADERS = {
-  'user-agent': 'KStageBot/0.1 (+https://kstage.vercel.app)',
+  'user-agent': USER_AGENT,
   accept: 'application/json',
 }
 const PAGE_SIZE = 50

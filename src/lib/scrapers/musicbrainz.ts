@@ -9,9 +9,9 @@
 // `life-span.begin` du record Person du membre (fetch séparé par membre).
 
 import { normalize } from '@/lib/scrapers/group-match'
+import { USER_AGENT } from '@/lib/user-agent'
 
 const MB_API = 'https://musicbrainz.org/ws/2'
-const MB_UA = 'KStage/1.0 (https://kstage.vercel.app)'
 const THROTTLE_MS = 1100
 /** Au-delà, on renonce aux birthdays plutôt que de bloquer la création. */
 const MAX_MEMBER_LOOKUPS = 12
@@ -21,7 +21,7 @@ async function mbFetch(path: string): Promise<unknown> {
   const wait = lastFetchAt + THROTTLE_MS - Date.now()
   if (wait > 0) await new Promise((r) => setTimeout(r, wait))
   lastFetchAt = Date.now()
-  const res = await fetch(`${MB_API}${path}`, { headers: { 'User-Agent': MB_UA } })
+  const res = await fetch(`${MB_API}${path}`, { headers: { 'User-Agent': USER_AGENT } })
   if (!res.ok) throw new Error(`musicbrainz ${res.status} on ${path}`)
   return res.json()
 }

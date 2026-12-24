@@ -24,6 +24,7 @@ import {
 } from '@/lib/images/portraits'
 import { uploadWebpVerified } from '@/lib/images/upload'
 import type { ServiceClient } from '@/lib/supabase/service'
+import { USER_AGENT } from '@/lib/user-agent'
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const norm = (s: string) =>
@@ -31,13 +32,6 @@ const norm = (s: string) =>
     .toLowerCase()
     .normalize('NFKD')
     .replace(/[^a-z0-9]/g, '')
-
-const UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
-
-// Téléchargement des FICHIERS : on se présente pour ce qu'on est. Depuis le
-// 2026-09-12, 100 % des téléchargements échouent avec le faux Chrome ci-dessus.
-const DOWNLOAD_UA = 'KStageBot/0.1 (+https://kstage.vercel.app)'
 
 // Groupe parent (pour le titre fandom désambiguïsé) des solistes dont le groupe
 // d'origine a quitté le roster → aucune row membre pour le dériver. Clé = slug du
@@ -98,7 +92,7 @@ async function searchFandomPhoto(
   })
   try {
     const res = await fetch(`https://kpop.fandom.com/api.php?${params}`, {
-      headers: { 'User-Agent': UA, Accept: 'application/json' },
+      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
     })
     if (!res.ok) return undefined
     const json = (await res.json()) as FandomQueryResponse
@@ -678,7 +672,7 @@ export async function refreshMemberPhotos(
           ...cont,
         })
         const res = await fetch(`https://kpop.fandom.com/api.php?${params}`, {
-          headers: { 'User-Agent': UA, Accept: 'application/json' },
+          headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
         })
         if (!res.ok) {
           // Un non-2xx qui n'est pas 403 n'incrémentait RIEN : une panne
@@ -809,7 +803,7 @@ export async function refreshMemberPhotos(
       }
       // Nouvelle photo (ou jamais sourcée fandom) : self-host puis bascule.
       try {
-        const dl = await fetch(source, { headers: { 'User-Agent': DOWNLOAD_UA } })
+        const dl = await fetch(source, { headers: { 'User-Agent': USER_AGENT } })
         if (dl.status === 403) {
           summary.refused++
           if (summary.refused >= MAX_REFUSALS && summary.updated === 0) return summary

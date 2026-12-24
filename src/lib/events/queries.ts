@@ -164,7 +164,10 @@ export async function getGroupMvs(slug: string, limit = 48) {
   return { rows, total: count ?? rows.length }
 }
 
-/** Performance / Special Videos d'un groupe dont la chanson n'a jamais eu de MV. */
+/**
+ * Performance / Special Videos d'un groupe dont la chanson n'a jamais eu de MV :
+ * une seule par chanson, la première sortie. Les autres sont sur sa page.
+ */
 export async function getVideosWithoutMv(groupId: string) {
   const supabase = await createClient()
   const { data, error } = await supabase
@@ -179,7 +182,12 @@ export async function getVideosWithoutMv(groupId: string) {
   const songOf = (v: { title: string; groups: { name: string } }) =>
     songTitleKey(v.title, v.groups.name)
   const songsWithMv = new Set(data.filter((v) => v.mv_kind === 'main').map(songOf))
-  return data.filter((v) => v.mv_kind === 'performance' && v.slug && !songsWithMv.has(songOf(v)))
+  const alone = data.filter(
+    (v) => v.mv_kind === 'performance' && v.slug && !songsWithMv.has(songOf(v)),
+  )
+  // Triées de la plus récente à la plus ancienne : la dernière gardée est la première sortie.
+  const firstOf = new Map(alone.map((v) => [songOf(v) || v.id, v.id]))
+  return alone.filter((v) => firstOf.get(songOf(v) || v.id) === v.id)
 }
 
 /**

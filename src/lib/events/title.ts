@@ -10,6 +10,7 @@
 //  3. supprime l'année trailing entre parenthèses ("(2026)"),
 //  4. normalise "Part.5" → "Part 5" (les uploads YouTube collent souvent un point).
 // Le nom du groupe est déjà affiché à gauche/au-dessus → inutile de le répéter.
+import { songSegment, tidySongName, withoutLabel } from '@/lib/events/song-title'
 import { matchesGroup } from '@/lib/scrapers/group-match'
 
 export function displayEventTitle(
@@ -171,28 +172,6 @@ function reopensQuote(title: string, from: number, to: number): boolean {
 }
 
 /**
- * « 네모네모 (NEMONEMO) » → « NEMONEMO » : quand la CHANSON résiduelle est
- * non-latine (hangul) avec une glose latine entre parenthèses, préférer la
- * glose (retour Rudy 2026-07-17 — romaji/latin partout où le titre le permet ;
- * renversement assumé de l'ancienne politique « hangul + glose »).
- * Sans glose (« 포인트 니모 ») : intact, rien à préférer. Les crédits
- * « (feat. X) » ne sont pas des gloses — conservés tels quels.
- */
-function preferLatinGloss(t: string): string {
-  const m = t.match(/^[^()]*[가-힣][^()]*\(([^)]*[A-Za-z][^)]*)\)$/)
-  if (!m) return t
-  const gloss = m[1].trim()
-  // « (Guitar by 박주원) » crédite un musicien et « (이사장님은 9등급 OST) »
-  // nomme la série : ni l'un ni l'autre n'est une romanisation de la chanson.
-  // Le `\S+\s+` évite d'attraper « (By Chance) », qui est bien un titre.
-  if (/^(feat|ft|with|prod)[.\s]/i.test(gloss)) return t
-  if (/\S+\s+by\s/i.test(gloss) || /\bOST\b/i.test(gloss)) return t
-  // « 스릴러 (BTS:Music Video) » : la parenthèse porte un LABEL, pas un titre.
-  if (/\b(?:M\/?V|Music Video|Official|Teaser|Trailer)\b/i.test(gloss)) return t
-  return gloss
-}
-
-/**
  * Extrait uniquement le titre de la chanson depuis un titre scrapé YouTube.
  *
  * Priorité 1 — `quotedSong` : la citation, en tenant compte du contexte de
@@ -210,8 +189,17 @@ function preferLatinGloss(t: string): string {
  * cards, page article), continuer d'utiliser `displayEventTitle`.
  */
 export function displaySongTitle(title: string, groupName?: string | null): string {
-  const quoted = quotedSong(title)
-  if (quoted?.trim()) return preferLatinGloss(quoted.trim())
+  title = title.normalize('NFC')
+  const quoted = quotedSong(title)?.trim()
+  const name = quoted || extractSong(title, groupName)
+  return tidySongName(name, { quoted: !!quoted, groupName })
+}
+
+/** Sans guillemets, il faut retirer tout ce qui entoure la chanson. */
+function extractSong(title: string, groupName?: string | null): string {
+  // « Special Video | VICTON (빅톤) - Petal » : on lit le segment qui nomme la chanson.
+  const segment = songSegment(title, groupName)
+  if (segment !== title.trim()) return displaySongTitle(segment, groupName)
 
   let t = displayEventTitle(title, groupName)
   // Tags de tête « [MV] », « [Let's Play MCND] », « (MV) »… (conventions
@@ -260,15 +248,16 @@ export function displaySongTitle(title: string, groupName?: string | null): stri
   }
   // Séparateur orphelin en tête après retrait du groupe (« – ECHO M/V » sur
   // EPEX(이펙스) – ECHO : le strip du groupe ne consommait pas le tiret, R6).
-  const stripped = t
-    .replace(TRAILING_MV_RE, '')
+  const stripped = withoutLabel(t.replace(TRAILING_MV_RE, ''))
     .replace(/^[\s—–\-:·|_]+/, '')
+    // « PINKVERSE official Cherry blossom MV ».
+    .replace(/^official\s+(?=\S)/i, '')
     .trim()
-  if (stripped) return preferLatinGloss(stripped)
+  if (stripped) return stripped
   // Sur-strip : chez DSP la CHANSON est entre crochets (« KARD - [밤밤(Bomb
   // Bomb)] M/V ») — si tout a été mangé, c'est elle qu'il fallait garder.
   const bracket = /\[([^\]]+)\]/.exec(title)
-  if (bracket) return preferLatinGloss(bracket[1].trim())
+  if (bracket) return bracket[1].trim()
   // Sans crochets, le retrait du label a tout emporté (« PINKVERSE official
   // Cherry blossom MV » n'est QUE du label pour le motif) : un titre imparfait
   // vaut mieux qu'une ligne vide.

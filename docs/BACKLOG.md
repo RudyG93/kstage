@@ -17,11 +17,11 @@
 - **Search Console** (Rudy) : déclarer `https://kstage.vercel.app/`, envoyer `sitemap.xml`.
 - ✅ **Pages mensuelles** `/comebacks/january-2027`, source affichée sur chaque date (2026-12-23).
 - ✅ **Concerts** : `/concerts` et `/concerts/[pays]`, lus sur Kpop Wiki. Ticketmaster inutile (2026-12-23).
-- **Contrôler Kpop Wiki** après le premier passage du cron : `scrape_log` sources `kpop_wiki` et `kpop_wiki_concerts`, `inserted` > 0, pas de 403.
-- **188 membres avec une photo de groupe** en guise de portrait (Treasure, NCT 127, SF9…) : vider `photo_url` et `photo_source_key` une fois les téléchargements réparés, ils repasseront en tête de file.
-- **Photos gelées depuis le 12/09** : contrôler `refresh-images` après `fix/photos-gelees` (`photos.updated` > 0, sinon lire `photos.firstError`).
+- ✅ **Kpop Wiki** : 310 pages lues le 2026-12-24, aucune erreur.
+- ✅ **Portraits** : fausses photos retirées, Wikimedia Commons, et choix à la main dans « Sans portrait » (2026-12-24).
+- ✅ **Photos gelées** : Fandom refuse ses images, on respecte. Les autres sources passent (2026-12-24).
 - **142 groupes sans lien Spotify** : leur photo carrée est posée à la création et jamais rafraîchie. À traiter une fois les téléchargements réparés.
-- **User-agent des anciens modules Fandom** : `debuts/fandom.ts`, `fandom-discography.ts` et `images/refresh.ts` se présentent comme un navigateur Chrome. Les passer à `KStageBot`, comme `kpop-wiki/client.ts`, une fois celui-ci validé en prod.
+- ✅ **Robots honnêtes** : tous se nomment `KStageBot`, contrat `robots.test.ts` (2026-12-24).
 - ✅ **Suivre des groupes sans compte** : cookie `kstage_follows`, versé dans le compte à l'inscription (2026-12-23).
 - **Mesurer** en janvier : clics « Pick your groups » (`landing_cta_clicked`), ouvertures du calendrier sans compte (`calendar_opened` avec `user_id` vide), abonnés push (0 au 2026-12-23).
 - ✅ **Retour après connexion** (`?next=`), inscription à 3 champs, mots de passe compromis refusés (2026-12-23).
