@@ -1,4 +1,5 @@
 import { MapPinIcon, MenuIcon, SparklesIcon, TvIcon } from 'lucide-react'
+import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 import { HeaderPopover } from '@/components/layout/header-popover'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import Link from '@/components/ui/link'
@@ -32,6 +33,7 @@ export function MoreMenu() {
           </Link>
         ))}
       </nav>
+      <FeedbackDialog className="text-foreground hover:bg-hover flex min-h-11 w-full gap-3 rounded-md px-3 text-sm font-medium [&>svg]:size-4" />
       <div className="mt-1 flex min-h-11 items-center justify-between gap-6 border-t px-3 pt-1 text-sm font-medium md:hidden">
         {t('Theme')}
         <ThemeToggle />

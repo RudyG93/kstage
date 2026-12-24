@@ -1,6 +1,7 @@
 import { cache, Suspense } from 'react'
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 import Link from '@/components/ui/link'
 import type { Route } from 'next'
 import Image from 'next/image'
@@ -313,6 +314,7 @@ async function EpisodeBody({ episode, path }: { episode: Episode; path: string }
           </div>
         )}
       </Panel>
+      <FeedbackDialog report className="text-xs" />
       {COMMUNITY_OPEN && (
         <CommentSection
           episodeId={episode.id}

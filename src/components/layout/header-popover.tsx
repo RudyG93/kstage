@@ -42,7 +42,8 @@ export function HeaderPopover({
         onClick={(event) => {
           // Le menu vit dans le header : changer de page ne le démonte pas.
           const target = event.target as Element
-          if (target.closest('a, [type=submit]')) event.currentTarget.hidePopover()
+          if (target.closest('a, [type=submit], [data-close-menu]'))
+            event.currentTarget.hidePopover()
         }}
         style={{ positionAnchor: `--${id}` } as CSSProperties}
         className="header-popover bg-card text-foreground open:animate-in open:fade-in-0 open:slide-in-from-top-1 min-w-44 rounded-lg border p-1 shadow-lg duration-150"

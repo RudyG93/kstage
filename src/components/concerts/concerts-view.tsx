@@ -1,4 +1,5 @@
 import type { Route } from 'next'
+import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 import Link from '@/components/ui/link'
 import { ConcertRows } from '@/components/concerts/concert-rows'
 import { CountrySelect } from '@/components/concerts/country-select'
@@ -106,6 +107,7 @@ export function ConcertsView({
           ),
         })}
       </p>
+      <FeedbackDialog report className="text-xs" />
     </div>
   )
 }

@@ -27,7 +27,7 @@ export function Footer() {
           <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-foreground transition-colors">
             {t('Contact')}
           </a>
-          <FeedbackDialog triggerClassName="hover:text-foreground inline-flex cursor-pointer items-center gap-1 transition-colors" />
+          <FeedbackDialog />
         </nav>
         <p className="text-xs">
           {t('Indie project, not affiliated with any of the agencies or artists listed.')}

@@ -2,120 +2,180 @@
 
 import { useActionState, useEffect, useRef, useState } from 'react'
 import { usePathname } from 'next/navigation'
-import { MessageSquarePlus } from 'lucide-react'
+import { BugIcon, CalendarX2Icon, FlagIcon, LightbulbIcon, MessageSquarePlus } from 'lucide-react'
 import { toast } from 'sonner'
+import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { submitFeedback, type FeedbackState } from '@/lib/feedback/actions'
+import { BODY_MAX, BODY_MIN, type FeedbackKind } from '@/lib/feedback/kinds'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
-const BODY_MAX = 500
+const TOPICS = [
+  {
+    kind: 'data',
+    Icon: CalendarX2Icon,
+    label: 'Something is wrong or missing',
+    hint: 'A date, a group, a clip',
+    placeholder: 'What should it say? A link helps.',
+  },
+  {
+    kind: 'bug',
+    Icon: BugIcon,
+    label: 'Something doesn’t work',
+    hint: 'A page, a button, the display',
+    placeholder: 'What did you do, and what happened?',
+  },
+  {
+    kind: 'idea',
+    Icon: LightbulbIcon,
+    label: 'I have an idea',
+    hint: 'Something you miss on KStage',
+    placeholder: 'What would you like to see?',
+  },
+] as const satisfies readonly { kind: FeedbackKind; [key: string]: unknown }[]
 
 /**
- * Widget Feedback léger (idée / bug / data) : bouton discret → mini-formulaire.
- * 'data' (R4-E) remplace l'ancien formulaire structuré Contribute — texte
- * libre, le champ hidden `page` donne le contexte (une page groupe identifie
- * le groupe). Anti-spam côté serveur (auth requise, 2/24h, longueur + CHECK DB).
+ * « Un avis ? » : trois sujets, un message, envoyé avec ou sans compte.
+ *
+ * `report` : le lien posé sur les pages de données (groupe, épisode…). Le sujet
+ * est déjà choisi et la page jointe : il ne reste qu'à écrire.
  */
-export function FeedbackDialog({ triggerClassName }: { triggerClassName?: string }) {
+export function FeedbackDialog({
+  report = false,
+  className,
+}: {
+  report?: boolean
+  className?: string
+}) {
   const t = useT()
-  const [open, setOpen] = useState(false)
-  const [kind, setKind] = useState<'bug' | 'idea' | 'data'>('idea')
-  const [chars, setChars] = useState(0)
   const pathname = usePathname()
-  const formRef = useRef<HTMLFormElement>(null)
+  const [open, setOpen] = useState(false)
+  const [kind, setKind] = useState<FeedbackKind | null>(report ? 'data' : null)
+  // Contrôlé : React vide un formulaire après l'envoi, même quand il a échoué.
+  const [body, setBody] = useState('')
+  const length = body.trim().length
+  const [withPage, setWithPage] = useState(true)
   const lastHandled = useRef<FeedbackState>(null)
   const [state, formAction, pending] = useActionState<FeedbackState, FormData>(submitFeedback, null)
+  const topic = TOPICS.find((option) => option.kind === kind)
 
   useEffect(() => {
-    if (state && state !== lastHandled.current && 'ok' in state && state.ok) {
+    if (state && state !== lastHandled.current && 'ok' in state) {
       lastHandled.current = state
-      formRef.current?.reset()
-      setChars(0)
       setOpen(false)
-      toast.success(t('Thanks for the feedback!'))
+      setBody('')
+      toast.success(t('Thank you! Every message is read.'))
     }
   }, [state, t])
+
+  const TriggerIcon = report ? FlagIcon : MessageSquarePlus
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <button
         type="button"
+        // Dans le menu du header, ouvrir la fenêtre referme le menu.
+        data-close-menu
         onClick={() => setOpen(true)}
-        className={
-          triggerClassName ??
-          'label-data-inline text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-1 rounded-sm px-2 py-1.5 text-xs transition-colors outline-none focus-visible:ring-2'
-        }
+        className={cn(
+          'text-muted-foreground hover:text-foreground focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-1.5 rounded-sm transition-colors outline-none focus-visible:ring-2',
+          className,
+        )}
       >
-        <MessageSquarePlus className="size-3.5" aria-hidden />
-        {t('Feedback')}
+        <TriggerIcon className="size-3.5" aria-hidden />
+        {report ? t('Something wrong on this page?') : t('Feedback')}
       </button>
 
-      <DialogContent>
-        <DialogTitle>{t('Send feedback')}</DialogTitle>
-        <form ref={formRef} action={formAction} className="mt-3 space-y-3">
-          <input type="hidden" name="page" value={pathname} />
-          <input type="hidden" name="kind" value={kind} />
-          <div className="flex gap-1.5" role="radiogroup" aria-label={t('Feedback type')}>
-            {(['idea', 'bug', 'data'] as const).map((k) => (
+      <DialogContent className="p-5">
+        <DialogTitle>{t('Tell us')}</DialogTitle>
+        <form action={formAction} className="mt-4 space-y-4">
+          <input type="hidden" name="kind" value={kind ?? ''} />
+          <input type="hidden" name="page" value={withPage ? pathname : ''} />
+          {/* Un piège : les robots remplissent tous les champs, les gens ne le voient pas. */}
+          <input
+            type="text"
+            name="website"
+            tabIndex={-1}
+            autoComplete="off"
+            aria-hidden
+            className="absolute -left-[9999px] size-px"
+          />
+
+          <div role="radiogroup" aria-label={t('What is it about?')} className="space-y-2">
+            {TOPICS.map((option) => (
               <button
-                key={k}
+                key={option.kind}
                 type="button"
                 role="radio"
-                aria-checked={kind === k}
-                onClick={() => setKind(k)}
+                aria-checked={kind === option.kind}
+                onClick={() => setKind(option.kind)}
                 className={cn(
-                  'label-data-inline cursor-pointer rounded-sm px-3 py-1.5 text-xs transition-colors',
-                  kind === k
-                    ? 'bg-primary text-primary-foreground'
-                    : 'bg-secondary text-muted-foreground hover:text-foreground',
+                  'focus-visible:ring-ring/50 flex min-h-14 w-full cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-left transition-colors outline-none focus-visible:ring-2',
+                  kind === option.kind ? 'border-primary bg-primary/10' : 'hover:bg-hover',
                 )}
               >
-                {k === 'idea'
-                  ? `💡 ${t('Idea')}`
-                  : k === 'bug'
-                    ? `🐛 ${t('Bug')}`
-                    : `📊 ${t('Data')}`}
+                <option.Icon
+                  className={cn(
+                    'size-5 shrink-0',
+                    kind === option.kind ? 'text-primary' : 'text-muted-foreground',
+                  )}
+                  aria-hidden
+                />
+                <span>
+                  <span className="block text-sm font-semibold">{t(option.label)}</span>
+                  <span className="text-muted-foreground block text-xs">{t(option.hint)}</span>
+                </span>
               </button>
             ))}
           </div>
-          <textarea
-            name="body"
-            required
-            rows={4}
-            maxLength={BODY_MAX + 50}
-            onChange={(e) => setChars(e.target.value.length)}
-            placeholder={
-              kind === 'bug'
-                ? t('What went wrong? Where, and what did you expect?')
-                : kind === 'data'
-                  ? t('Missing or wrong group, event, MV? Paste a link and tell us what’s off.')
-                  : t('What would make KStage better for you?')
-            }
-            className="bg-secondary focus-visible:ring-primary/50 w-full resize-y rounded-lg border px-3 py-2 text-base outline-none focus-visible:ring-2 md:text-sm"
-          />
-          <div className="flex items-center justify-between text-xs">
-            <span
-              className={cn(
-                'tabular text-muted-foreground',
-                chars > BODY_MAX && 'text-destructive',
+
+          {topic && (
+            <>
+              <div>
+                <textarea
+                  name="body"
+                  required
+                  rows={4}
+                  minLength={BODY_MIN}
+                  maxLength={BODY_MAX}
+                  aria-label={t('Your message')}
+                  value={body}
+                  onChange={(e) => setBody(e.target.value)}
+                  placeholder={t(topic.placeholder)}
+                  className="bg-secondary focus-visible:ring-primary/50 block w-full resize-y rounded-lg border px-3 py-2 text-base outline-none focus-visible:ring-2 md:text-sm"
+                />
+                {length > BODY_MAX * 0.8 && (
+                  <p className="tabular text-muted-foreground mt-1 text-right text-xs">
+                    {length}/{BODY_MAX}
+                  </p>
+                )}
+              </div>
+
+              {pathname !== '/' && (
+                <label className="flex cursor-pointer items-center gap-2 text-xs">
+                  <input
+                    type="checkbox"
+                    checked={withPage}
+                    onChange={(e) => setWithPage(e.target.checked)}
+                    className="accent-primary size-4"
+                  />
+                  <span className="text-muted-foreground min-w-0 truncate">
+                    {t('It’s about this page: {page}', { page: pathname })}
+                  </span>
+                </label>
               )}
-              aria-live="polite"
-            >
-              {chars}/{BODY_MAX}
-            </span>
-            <button
-              type="submit"
-              disabled={pending || chars < 10 || chars > BODY_MAX}
-              className="label-data-inline bg-primary text-primary-foreground focus-visible:ring-ring/50 rounded-sm px-3.5 py-2 text-[11px] outline-none focus-visible:ring-2 disabled:opacity-50"
-            >
-              {pending ? t('Sending…') : t('Send')}
-            </button>
-          </div>
-          {state && 'error' in state && (
-            <p className="text-destructive text-xs" role="alert">
-              {t(state.error)}
-            </p>
+
+              {state && 'error' in state && (
+                <p className="text-destructive text-sm" role="alert">
+                  {t(state.error)}
+                </p>
+              )}
+
+              <Button type="submit" disabled={pending || length < BODY_MIN} className="h-11 w-full">
+                {pending ? t('Sending…') : t('Send')}
+              </Button>
+            </>
           )}
         </form>
       </DialogContent>
