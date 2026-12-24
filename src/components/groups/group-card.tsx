@@ -39,6 +39,7 @@ export function GroupCard({
   href,
   nextEvent,
   activity,
+  note,
   priority = false,
   eager = false,
 }: {
@@ -50,6 +51,8 @@ export function GroupCard({
   /** Statut d'activité (2026-08-21) : badge discret sur les artistes en pause
       ou inactifs — rien sur les actifs, pour ne pas surcharger la grille. */
   activity?: ActivityStatus
+  /** Remplace la ligne de statut : « Clip sorti · il y a 2 j ». */
+  note?: string
   /** Tuile au-dessus de la fold : désactive le lazy-load (LCP, audit 2026-08-20). */
   priority?: boolean
   /** L'image se charge dès que la tuile existe, sans attendre qu'elle approche. */
@@ -129,12 +132,13 @@ export function GroupCard({
         >
           {group.name}
         </p>
-        {!statusLabel && activityText && (
+        {note && <p className="mt-0.5 truncate text-[11px] font-semibold">{note}</p>}
+        {!note && !statusLabel && activityText && (
           <p className="mt-0.5">
             <span className="label-data-inline text-faint text-[11px]">{t(activityText)}</span>
           </p>
         )}
-        {statusLabel && statusColor && (
+        {!note && statusLabel && statusColor && (
           <p className="mt-0.5 flex items-center gap-1.5">
             <span
               className="size-[4px] shrink-0 rounded-full"

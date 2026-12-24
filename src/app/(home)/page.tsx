@@ -16,7 +16,7 @@ import { getAllMvs, getEventsCount, getGroupMvs, getUpcomingEvents } from '@/lib
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getGroupsCached } from '@/lib/groups/queries'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
-import { getGroupSubscriberCounts } from '@/lib/sources/queries'
+import { getYoutubeFans } from '@/lib/sources/queries'
 import { getViewer } from '@/lib/supabase/viewer'
 import { getT } from '@/lib/i18n/server'
 
@@ -42,7 +42,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         getUpcomingEvents({ limit: 12 }),
         getAllMvs({ limit: 4 }),
         getEventsCount(),
-        getGroupSubscriberCounts(),
+        getYoutubeFans(),
         getViewerTimeZone(),
       ])
     const previewEvents = groupMusicShowEpisodes(previewRaw)

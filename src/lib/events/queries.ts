@@ -1,3 +1,8 @@
+import {
+  SPOTLIGHT_NEXT_DAYS,
+  SPOTLIGHT_PAST_DAYS,
+  type SpotlightRelease,
+} from '@/lib/groups/spotlight'
 import { songTitleKey } from '@/lib/scrapers/song-key'
 import { unstable_cache } from 'next/cache'
 import { COMMUNITY_OPEN } from '@/lib/features'
@@ -563,35 +568,8 @@ export async function getEventsCount(): Promise<number> {
 }
 
 /**
- * Prochain event (futur) par groupe — ligne statut des tuiles Groups et
- * contexte du panneau Trending (Data Desk §7.5). Un fetch, réduction en TS.
- */
-export async function getNextEventForGroups(
-  groupIds: string[],
-): Promise<Map<string, { type: EventType; start_at: string; title: string }>> {
-  const out = new Map<string, { type: EventType; start_at: string; title: string }>()
-  if (groupIds.length === 0) return out
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('events')
-    .select('group_id, type, start_at, title')
-    .in('group_id', groupIds)
-    .eq('hidden', false)
-    .gte('start_at', new Date().toISOString())
-    .or(isMainOrNonMv)
-    .order('start_at', { ascending: true })
-  if (error) throw error
-  for (const e of data ?? []) {
-    if (!e.group_id || out.has(e.group_id)) continue
-    out.set(e.group_id, { type: e.type, start_at: e.start_at, title: e.title })
-  }
-  return out
-}
-
-/**
- * Variante `unstable_cache` de getNextEventForGroups pour TOUS les groupes
- * (audit perf 2026-08-20 : /groups la recalcule à chaque vue alors que le
- * résultat est identique pour tous les viewers). Client anon (unstable_cache
+ * Prochain event (futur) de chaque groupe — la ligne sous le nom, dans les tuiles
+ * de /groups. Identique pour tous les visiteurs, donc en cache. Client anon (unstable_cache
  * interdit cookies) ; retour en paires (une Map ne survit pas à la
  * sérialisation JSON du cache), reconstruite au retour. Tag `events` revalidé
  * en fin de cron scraping (logScrapeRun) ; le `now` figé entre deux
@@ -627,67 +605,36 @@ export async function getNextEventForAllGroupsCached(): Promise<
   return new Map(await getNextEventPairsCached())
 }
 
-/**
- * Dernière sortie RÉCENTE (mv main ou release ≤ `days` jours) par groupe —
- * signal « recency » du panneau Trending (2026-07-11). Un fetch, réduction TS.
- */
-export async function getRecentReleasesForGroups(
-  groupIds: string[],
-  days = 30,
-): Promise<Map<string, { type: EventType; start_at: string; title: string }>> {
-  const out = new Map<string, { type: EventType; start_at: string; title: string }>()
-  if (groupIds.length === 0) return out
-  const supabase = await createClient()
-  const since = new Date(Date.now() - days * 86_400_000).toISOString()
-  const { data, error } = await supabase
-    .from('events')
-    .select('group_id, type, start_at, title')
-    .in('group_id', groupIds)
-    .in('type', ['mv', 'release'])
-    .eq('hidden', false)
-    .or(isMainOrNonMv)
-    .gte('start_at', since)
-    .lte('start_at', new Date().toISOString())
-    .order('start_at', { ascending: false })
-  if (error) throw error
-  for (const e of data ?? []) {
-    if (!e.group_id || out.has(e.group_id)) continue
-    out.set(e.group_id, { type: e.type, start_at: e.start_at, title: e.title })
-  }
-  return out
-}
-
-/** Variante cached « tous groupes » de getRecentReleasesForGroups — mêmes
-    raisons/mécanique que getNextEventForAllGroupsCached (fenêtre 30 j). */
-const getRecentReleasePairsCached = unstable_cache(
-  async (): Promise<[string, { type: EventType; start_at: string; title: string }][]> => {
-    const supabase = createPublicClient()
-    const since = new Date(Date.now() - 30 * 86_400_000).toISOString()
-    const { data, error } = await supabase
+const getSpotlightPairsCached = unstable_cache(
+  async (): Promise<[string, SpotlightRelease][]> => {
+    const now = Date.now()
+    const nowIso = new Date(now).toISOString()
+    const { data, error } = await createPublicClient()
       .from('events')
-      .select('group_id, type, start_at, title')
+      .select('group_id, type, start_at')
       .in('type', ['mv', 'release'])
       .eq('hidden', false)
       .or(isMainOrNonMv)
-      .gte('start_at', since)
-      .lte('start_at', new Date().toISOString())
-      .order('start_at', { ascending: false })
+      .neq('status', 'cancelled')
+      .gte('start_at', new Date(now - SPOTLIGHT_PAST_DAYS * 86_400_000).toISOString())
+      .lte('start_at', new Date(now + SPOTLIGHT_NEXT_DAYS * 86_400_000).toISOString())
+      .order('start_at', { ascending: true })
     if (error) throw error
-    const out = new Map<string, { type: EventType; start_at: string; title: string }>()
-    for (const e of data ?? []) {
-      if (!e.group_id || out.has(e.group_id)) continue
-      out.set(e.group_id, { type: e.type, start_at: e.start_at, title: e.title })
+    const out = new Map<string, SpotlightRelease>()
+    for (const { group_id, type, start_at } of data) {
+      const known = group_id && out.get(group_id)
+      // La prochaine sortie s'il y en a une, sinon la plus récente.
+      if (group_id && (!known || known.start_at < nowIso)) out.set(group_id, { type, start_at })
     }
     return [...out]
   },
-  ['recent-releases-all-groups'],
+  ['spotlight-releases'],
   { revalidate: 900, tags: ['events'] },
 )
 
-export async function getRecentReleasesForAllGroupsCached(): Promise<
-  Map<string, { type: EventType; start_at: string; title: string }>
-> {
-  return new Map(await getRecentReleasePairsCached())
+/** La sortie du moment de chaque groupe qui en a une (cf. `lib/groups/spotlight`). */
+export async function getSpotlightReleases(): Promise<Map<string, SpotlightRelease>> {
+  return new Map(await getSpotlightPairsCached())
 }
 
 /**

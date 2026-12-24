@@ -219,10 +219,9 @@ export const fr = {
   Group: 'Groupe',
   Soloist: 'Soliste',
   Sort: 'Trier',
-  Activity: 'Activité',
+  Popular: 'Populaires',
   'A–Z': 'A–Z',
   'Z–A': 'Z–A',
-  'Following ({n})': 'Suivis ({n})',
   'All groups ({n})': 'Tous les groupes ({n})',
   'All soloists ({n})': 'Tous les solistes ({n})',
   'No group matches “{query}”.': 'Aucun groupe ne correspond à « {query} ».',
@@ -237,10 +236,13 @@ export const fr = {
   'Couldn’t update follow — please try again.': 'Ça n’a pas marché, réessaie.',
   'You can follow 60 groups without an account. Sign up to add more.':
     'Sans compte, tu peux suivre 60 groupes. Inscris-toi pour en ajouter.',
+  'Tap a heart to follow a group. Its dates join your calendar.':
+    'Touche un cœur pour suivre un groupe : ses dates rejoignent ton calendrier.',
   'In the spotlight': 'Sous les projecteurs',
+  'New releases, from the most followed artists first.':
+    'Les sorties du moment, les artistes les plus suivis d’abord.',
   'Comeback {dday}': 'Comeback {dday}',
   'Comeback · {dday}': 'Comeback · {dday}',
-  'Music show · {dday}': 'Émission · {dday}',
   'MV out · {when}': 'Clip sorti · {when}',
   'Release · {when}': 'Sortie · {when}',
   'New on KStage': 'Nouveaux sur KStage',
