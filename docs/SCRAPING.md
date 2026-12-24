@@ -771,6 +771,7 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 - **dbkpop** : refuse les robots (HTTP 403 au premier passage réel). Retiré le jour même.
 - **Images de Fandom** (`static.wikia.nocookie.net`) : 403 à notre robot, alors que l'API de texte répond. On respecte : cinq refus et `refreshMemberPhotos` s'arrête jusqu'au lendemain (`refused` dans `scrape_log`). Si Fandom rouvre, les photos reprennent seules.
 - **Wikidata + Wikimedia Commons** (portraits, depuis le 2026-12-24) : gratuit, sans clé, robots bienvenus s'ils se présentent. Une requête SPARQL et deux appels Commons par jour. Le groupe se retrouve par son identifiant Spotify (`P1902`) ou YouTube (`P2397`) ; le membre par son nom, puis sa date de naissance. Pièges : un nom de famille seul (« Lee ») ne désigne personne ; les tailles d'image sont imposées (960 px) ; l'adresse est `query-next.wikidata.org`, l'ancienne ferme en juin 2027.
+- **Images d'une vidéo YouTube** : `i.ytimg.com/vi/<id>/mq1.jpg` à `mq3.jpg` (petites) et `maxres1.jpg` à `maxres3.jpg` (1280×720) sont extraites de la vidéo. Une image absente répond 404 avec un carré gris de 120×90. Jamais choisies par un robot : deux sur trois montrent le groupe, un titre ou un décor.
 - **MusicBrainz** : aucun concert ni sortie à venir exploitable.
 - **Ticketmaster** : clé gratuite, mais inutile tant que le wiki couvre les tournées.
 - **Page concerts de kpopofficial** : environ 40 dates, déjà dans le wiki.

@@ -19,6 +19,29 @@ export type PhotoCredit = {
 
 /** Une photo libre se reconnaît à sa clé ; la base exige alors son crédit (migration 0086). */
 export const COMMONS_KEY = 'commons:'
+/** Portrait choisi dans une vidéo officielle : même exigence (migration 0087). */
+const VIDEO_KEY = 'youtube:'
+
+/** Rudy l'a choisie : aucun robot n'y touche. */
+export const isChosenByHand = (key: string | null): boolean =>
+  key === 'admin' || !!key?.startsWith(VIDEO_KEY)
+
+/** D'où vient une photo choisie à la main : de son téléphone, ou d'une vidéo officielle. */
+export function originOf(video: { id: string; channel: string } | null): {
+  photo_source_key: string
+  photo_credit: PhotoCredit | null
+} {
+  if (!video) return { photo_source_key: 'admin', photo_credit: null }
+  return {
+    photo_source_key: `${VIDEO_KEY}${video.id}`,
+    photo_credit: {
+      author: video.channel,
+      license: 'YouTube',
+      licenseUrl: null,
+      sourceUrl: `https://www.youtube.com/watch?v=${video.id}`,
+    },
+  }
+}
 
 export interface RosterMember extends PersonEvidence {
   photo_url: string | null
@@ -66,7 +89,7 @@ export function fileWords(source: string): string[] {
 }
 
 /** Mots entiers, éventuellement collés : « Kim_Dong_Han » nomme « Donghan ». */
-function names(words: string[], keys: Set<string>): boolean {
+export function names(words: string[], keys: Set<string>): boolean {
   return words.some((_, from) =>
     [1, 2, 3, 4].some((length) => keys.has(words.slice(from, from + length).join(''))),
   )
@@ -106,7 +129,7 @@ export function withoutOwnPortrait(roster: readonly RosterMember[]): RosterMembe
     const key = member.photo_source_key
     if (!member.photo_url) return true
     // Choisie à la main, libre (trouvée par identifiant) ou d'origine inconnue.
-    if (!key || key === 'admin' || key.startsWith(COMMONS_KEY)) return false
+    if (!key || isChosenByHand(key) || key.startsWith(COMMONS_KEY)) return false
     const others = (byGroup.get(member.group_id) ?? []).filter((o) => !samePerson(o, member))
     if (!showsPerson(key, member, others)) return true
     const shared = (byPhoto.get(key) ?? []).some((other) => !samePerson(other, member))

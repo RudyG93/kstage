@@ -20,7 +20,7 @@ import {
 } from '@/lib/debuts/actions'
 import { getDebutQueue, getLineupQueue, getUnpicturedGroups } from '@/lib/debuts/queue'
 import { getFeedback } from '@/lib/feedback/queue'
-import { setGroupImage } from '@/lib/groups/banner-actions'
+import { setGroupImage, uploadGroupImage } from '@/lib/groups/banner-actions'
 import { getSourceHealth } from '@/lib/monitoring/queries'
 import { ROBOTS, robotStatus } from '@/lib/monitoring/robots'
 
@@ -66,11 +66,12 @@ export default async function AdminTodoPage() {
         <AdminSection
           title="Ajoutés, mais invisibles"
           count={unpictured.length}
-          hint="Il leur manque une image. Sur une photo : clic droit, « Copier l’adresse de l’image », puis colle-la ici."
+          hint="Il leur manque une image. Envoie la tienne, ou colle l’adresse d’une image."
         >
           <PhotoList
             items={unpictured.map((group) => ({ ...group, detail: 'Sans image', photo: null }))}
             onSave={setGroupImage}
+            onUpload={uploadGroupImage}
           />
         </AdminSection>
       )}

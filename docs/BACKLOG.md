@@ -99,7 +99,7 @@
 ### Décisions du 2026-12-24
 
 - **Communauté en pause** : rouvrir avec `COMMUNITY_OPEN` (`src/lib/features.ts`) quand il y a du passage. Avant de rouvrir, regarder les signalements dans `/admin`.
-- ✅ **Portraits** (2026-12-24) : Wikimedia Commons prend le relais de Fandom, auteur et licence affichés. Restent sans portrait les groupes tout juste débutés : photo à coller depuis `/admin/content`.
+- ✅ **Portraits** (2026-12-24) : Wikimedia Commons prend le relais de Fandom, auteur et licence affichés. Pour les groupes tout juste débutés : `/admin/content`, « Sans portrait », propose des images de leurs vidéos officielles.
 - **Fiches des membres** : lieu de naissance, taille, rôle, nom coréen. Wikidata les donne sous licence libre ; il faudrait des colonnes et un robot hebdomadaire. À décider.
 - **Alertes de sécurité `cheerio`** (parse5, domutils, css-what) : déni de service sur du HTML piégé, et seuls nos sites sources passent par là. Aucune version de cheerio ne les corrige encore ; revoir en janvier.
 - **Music shows** : entretien seulement.
