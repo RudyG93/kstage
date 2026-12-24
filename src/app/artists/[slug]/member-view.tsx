@@ -9,6 +9,7 @@ import { BiasButton } from '@/components/member/bias-button'
 import { MemberFacts } from '@/components/member/member-facts'
 import { MemberHero } from '@/components/member/member-hero'
 import { MembersGrid } from '@/components/member/members-grid'
+import { PhotoCredit } from '@/components/member/photo-credit'
 import Link from '@/components/ui/link'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { getRatingsForEvents } from '@/lib/events/community'
@@ -145,6 +146,7 @@ async function MemberBody({ member, group }: { member: Member; group: ArtistGrou
       )}
 
       <CareerSection career={career} currentSlug={member.slug ?? ''} />
+      <PhotoCredit credit={member.photo_credit} />
       <FeedbackDialog report className="text-xs" />
     </>
   )

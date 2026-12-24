@@ -15,6 +15,7 @@
 import { parseSpotifyArtistId, spotifyArtistById, spotifyNameMatches } from '@/lib/spotify'
 import { mentionsArtist } from '@/lib/scrapers/group-match'
 import { optimizeImageBuffer } from '@/lib/images/optimize'
+import { loadRoster, samePerson, showsPerson, type RosterMember } from '@/lib/images/portraits'
 import { uploadWebpVerified } from '@/lib/images/upload'
 import type { ServiceClient } from '@/lib/supabase/service'
 
@@ -380,8 +381,8 @@ export interface MemberPhotosSummary {
   batchFailures: number
   /** Réponses MediaWiki non-2xx autres que 403 (503 Cloudflare, 429, 500). */
   apiErrors: number
-  /** Photos écartées car DÉJÀ portées par un autre membre (photo de groupe,
-      pochette, logo d'émission) — un portrait n'appartient qu'à une personne. */
+  /** Photos écartées : déjà portées par un autre membre, ou fichier au nom d'un
+      autre, d'un groupe ou d'une pochette. Un portrait est à une seule personne. */
   sharedRejected: number
   /** api.php inaccessible (Cloudflare ?) : phase à re-router si persistant. */
   apiBlocked: boolean
@@ -443,25 +444,19 @@ interface PhotoOwner {
   nameKey: string
 }
 
-async function loadPhotoOwners(supabase: ServiceClient): Promise<Map<string, PhotoOwner>> {
-  const owners = new Map<string, PhotoOwner>()
-  for (let from = 0; ; from += 1000) {
-    const { data } = await supabase
-      .from('members')
-      .select('id, canonical_id, stage_name, photo_source_key')
-      .not('photo_source_key', 'is', null)
-      .range(from, from + 999)
-    if (!data || data.length === 0) break
-    for (const m of data) {
-      if (!m.photo_source_key) continue
-      owners.set(m.photo_source_key, {
-        identity: m.canonical_id ?? m.id,
-        nameKey: norm(m.stage_name),
-      })
-    }
-    if (data.length < 1000) break
-  }
-  return owners
+function photoOwnersOf(roster: readonly RosterMember[]): Map<string, PhotoOwner> {
+  return new Map(
+    roster.flatMap((m) =>
+      m.photo_source_key
+        ? [
+            [
+              m.photo_source_key,
+              { identity: m.canonical_id ?? m.id, nameKey: norm(m.stage_name) },
+            ] as const,
+          ]
+        : [],
+    ),
+  )
 }
 
 /**
@@ -535,7 +530,8 @@ export async function refreshMemberPhotos(
   if (error) throw new Error(`members select: ${error.message}`)
   const seen = new Set(missing.map((m) => m.id))
   const members = [...missing, ...(rotation ?? []).filter((m) => !seen.has(m.id))]
-  const photoOwners = await loadPhotoOwners(supabase)
+  const roster = await loadRoster(supabase)
+  const photoOwners = photoOwnersOf(roster)
 
   const summary: MemberPhotosSummary = {
     checked: 0,
@@ -786,6 +782,16 @@ export async function refreshMemberPhotos(
         )
         source = undefined
       }
+      // L'image principale d'une page n'est pas toujours celle de la personne : la
+      // page de Rosé a rendu un fichier au nom de Jennie. Le nom du fichier tranche.
+      const self = roster.find((other) => other.id === m.id)
+      const others = roster.filter(
+        (other) => self && other.group_id === self.group_id && !samePerson(other, self),
+      )
+      if (source && !showsPerson(source, m, others)) {
+        summary.sharedRejected++
+        source = undefined
+      }
       if (!source) {
         summary.misses++
         await supabase.from('members').update({ photo_checked_at: now }).eq('id', m.id)
@@ -822,6 +828,7 @@ export async function refreshMemberPhotos(
           .update({
             photo_url: `${pub.publicUrl}?v=${cb}`,
             photo_source_key: source,
+            photo_credit: null,
             photo_checked_at: now,
           })
           .eq('id', m.id)

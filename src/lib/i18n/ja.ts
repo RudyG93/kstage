@@ -326,6 +326,8 @@ export const ja: Dictionary = {
   Aquarius: 'みずがめ座',
   Pisces: 'うお座',
   'All →': 'すべて見る →',
+  'Photo: {author}': '写真：{author}',
+  cropped: 'トリミング済み',
   Career: '経歴',
   'Real name': '本名',
   Position: 'ポジション',

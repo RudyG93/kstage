@@ -328,6 +328,8 @@ export const fr = {
   Aquarius: 'Verseau',
   Pisces: 'Poissons',
   'All →': 'Tout voir →',
+  'Photo: {author}': 'Photo : {author}',
+  cropped: 'recadrée',
   Career: 'Parcours',
   'Real name': 'Vrai nom',
   Position: 'Rôle',

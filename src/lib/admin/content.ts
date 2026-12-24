@@ -1,3 +1,4 @@
+import { COMMONS_KEY } from '@/lib/images/portraits'
 import { sanitizeIlike } from '@/lib/search/queries'
 import { createServiceClient } from '@/lib/supabase/service'
 import type { Database } from '@/types/database'
@@ -88,7 +89,8 @@ export async function searchContent(query: string): Promise<ContentResults> {
         // Choisie à la main : le robot Images n'y touche plus.
         detail:
           member.groups.name +
-          (member.photo_source_key === 'admin' ? ' · photo choisie par toi' : ''),
+          (member.photo_source_key === 'admin' ? ' · photo choisie par toi' : '') +
+          (member.photo_source_key?.startsWith(COMMONS_KEY) ? ' · photo Wikimedia' : ''),
         photo: member.photo_url,
       })),
     events: unique([...(byTitle.data ?? []), ...(groupEvents.data ?? [])])

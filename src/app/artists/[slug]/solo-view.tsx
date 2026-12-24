@@ -11,6 +11,7 @@ import { CollapsibleMvs } from '@/components/group/collapsible-mvs'
 import { LinksBar } from '@/components/group/links-bar'
 import { StageCard } from '@/components/group/stage-card'
 import { MemberFacts } from '@/components/member/member-facts'
+import { PhotoCredit } from '@/components/member/photo-credit'
 import { PerformanceVideos } from '@/components/mv/other-versions'
 import Link from '@/components/ui/link'
 import { Panel, PanelHeader } from '@/components/ui/panel'
@@ -200,6 +201,7 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
       )}
 
       <CareerSection career={career} currentSlug={member.slug ?? ''} />
+      <PhotoCredit credit={member.photo_credit} />
       <FeedbackDialog report className="text-xs" />
     </>
   )

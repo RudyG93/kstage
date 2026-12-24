@@ -34,7 +34,8 @@ type Check = (ctx: HealthContext) => HealthCheck[] | Promise<HealthCheck[]>
 // Ordre d'affichage dans /admin/robots.
 const CHECKS: readonly Check[] = [
   members.membersWithoutPhoto,
-  members.membersSharingPhoto,
+  members.membersWithWrongPhoto,
+  members.membersListedTwice,
   images.spotifyLinkMismatch,
   images.oversizedPhotos,
   images.deadImageUrls,

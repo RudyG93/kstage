@@ -44,29 +44,31 @@ export async function findFirstImage(
 async function photoFromTheirGroup(supabase: ServiceClient, groupId: string) {
   const { data: soloist } = await supabase
     .from('members')
-    .select('id, photo_url, photo_source_key, real_name, birthday')
+    .select('id, photo_url, photo_source_key, photo_credit, real_name, birthday')
     .eq('group_id', groupId)
     .eq('position', 'Soloist')
     .maybeSingle()
   if (!soloist) return null
   const { data: memberships } = await supabase
     .from('members')
-    .select('photo_url, photo_source_key, real_name, birthday')
+    .select('photo_url, photo_source_key, photo_credit, real_name, birthday')
     .eq('canonical_id', soloist.id)
   const known = (memberships ?? []).find((m) => m.photo_url)
   if (!known) return soloist.photo_url
 
   const own = soloist.photo_url
+  const kept = own ? soloist : known
   await supabase
     .from('members')
     .update({
-      photo_url: own ?? known.photo_url,
-      photo_source_key: own ? soloist.photo_source_key : known.photo_source_key,
+      photo_url: kept.photo_url,
+      photo_source_key: kept.photo_source_key,
+      photo_credit: kept.photo_credit,
       real_name: soloist.real_name ?? known.real_name,
       birthday: soloist.birthday ?? known.birthday,
     })
     .eq('id', soloist.id)
-  return own ?? known.photo_url
+  return kept.photo_url
 }
 
 interface NamedGroup {

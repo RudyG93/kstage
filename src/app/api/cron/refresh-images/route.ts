@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { spotifyToken } from '@/lib/spotify'
+import { fillPortraits, type PortraitsSummary } from '@/lib/images/fill-portraits'
 import {
   photosBroken,
   refreshGroupImages,
@@ -17,6 +18,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 //      nom dont le repli items[0] a écrit « Weird Al » Yankovic sur WEi)
 //   2. groups.banner_yt_url ← bannière YT de la chaîne exclusive (=w2560)
 //   3. members.photo_url ← kpop.fandom, ~100 membres/jour en rotation
+//   4. members.photo_url ← Wikimedia Commons, pour qui n'a pas de portrait à lui
 // Deezer et TheAudioDB SUPPRIMÉS : par-nom donc même classe d'erreur que
 // Weird Al, et TheAudioDB = les fanarts 2018-2021 dénoncés deux rounds de
 // suite. Vercel Cron : GET + Authorization: Bearer ${CRON_SECRET}.
@@ -57,7 +59,18 @@ export async function GET(req: Request) {
 
   const photos = await refreshMemberPhotos(supabase, { batch: photoBatch })
 
-  const summary = { images, banners, photos }
+  // Après Fandom : ce qu'il refuse ou n'a pas, Wikimedia Commons l'a parfois.
+  let portraits: PortraitsSummary | null = null
+  let portraitsError: string | null = null
+  try {
+    portraits = await fillPortraits(supabase)
+    if (portraits.failures > 0 && portraits.found + portraits.copied === 0)
+      portraitsError = `${portraits.failures} échecs (${portraits.firstError})`
+  } catch (e) {
+    portraitsError = e instanceof Error ? e.message : String(e)
+  }
+
+  const summary = { images, banners, photos, portraits }
 
   // Ce qui dégrade un run, c'est ce qui l'a EMPÊCHÉ de faire son travail — pas
   // une donnée connue à corriger. Avant le 2026-08-21 c'était l'inverse : un
@@ -69,7 +82,7 @@ export async function GET(req: Request) {
   // Les mismatches restent visibles — details.images.mismatches et le check
   // `spotify_link_mismatch` de /admin/robots.
   const imagesBroken = images.aborted !== null || images.apiErrors > images.total / 4
-  const degraded = imagesBroken || photosBroken(photos)
+  const degraded = imagesBroken || photosBroken(photos) || portraitsError !== null
 
   const reasons = [
     images.aborted?.reason === 'rate_limited'
@@ -83,6 +96,7 @@ export async function GET(req: Request) {
     photosBroken(photos) && photos.failures > 0
       ? `photos: ${photos.failures} échecs, ${photos.updated} réussies (${photos.firstError})`
       : null,
+    portraitsError && `portraits libres: ${portraitsError}`,
   ].filter(Boolean)
 
   await logScrapeRun(supabase, {
