@@ -32,9 +32,14 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     const images = record(d.images)
     return [
       ...some(count(photos.updated), 'photo ajoutée', 'photos ajoutées'),
-      ...some(count(images.updated), 'image de groupe', 'images de groupes'),
+      ...some(
+        count(images.updated) + count(record(d.banners).avatars),
+        'image de groupe',
+        'images de groupes',
+      ),
       ...some(count(record(d.banners).updated), 'bandeau', 'bandeaux'),
       ...some(count(photos.misses), 'photo introuvable', 'photos introuvables'),
+      ...(count(photos.refused) > 0 ? ['Fandom refuse de donner ses photos'] : []),
       ...some(count(images.mismatches), 'lien Spotify à revoir', 'liens Spotify à revoir'),
     ]
   },

@@ -1,0 +1,28 @@
+import type { ServiceClient } from '@/lib/supabase/service'
+
+export type Row = Record<string, unknown>
+
+/** Base minimale en mémoire, le temps d'un test : `select`, `update`, `eq`, `not`, `single`. */
+export function fakeDb(tables: Record<string, Row[]>) {
+  const from = (table: string) => {
+    let rows = tables[table] ?? []
+    let patch: Row | null = null
+    const query = {
+      select: () => query,
+      update: (values: Row) => ((patch = values), query),
+      eq: (column: string, value: unknown) => (
+        (rows = rows.filter((r) => r[column] === value)),
+        query
+      ),
+      not: (column: string) => ((rows = rows.filter((r) => r[column] != null)), query),
+      single: async () => ({ data: rows[0] ?? null }),
+      maybeSingle: async () => ({ data: rows[0] ?? null }),
+      then: (resolve: (result: { data: Row[]; error: null }) => void) => {
+        if (patch) rows.forEach((row) => Object.assign(row, patch))
+        resolve({ data: rows, error: null })
+      },
+    }
+    return query
+  }
+  return { from } as unknown as ServiceClient
+}

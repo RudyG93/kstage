@@ -769,6 +769,7 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 ### Sources examinées et écartées (2026-12-23)
 
 - **dbkpop** : refuse les robots (HTTP 403 au premier passage réel). Retiré le jour même.
+- **Images de Fandom** (`static.wikia.nocookie.net`) : 403 à notre robot, alors que l'API de texte répond. On respecte : cinq refus et `refreshMemberPhotos` s'arrête jusqu'au lendemain (`refused` dans `scrape_log`). Si Fandom rouvre, les photos reprennent seules.
 - **MusicBrainz** : aucun concert ni sortie à venir exploitable.
 - **Ticketmaster** : clé gratuite, mais inutile tant que le wiki couvre les tournées.
 - **Page concerts de kpopofficial** : environ 40 dates, déjà dans le wiki.

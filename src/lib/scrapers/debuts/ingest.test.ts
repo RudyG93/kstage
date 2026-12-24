@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { debutGateDecision, whoGrew, type DebutCandidatePayload } from './ingest'
+import { fakeDb } from '../../../../tests/helpers/fake-db'
+import { closeQueues, debutGateDecision, whoGrew, type DebutCandidatePayload } from './ingest'
 import { passesConfidenceGate } from '@/lib/notifications/comebacks'
 
 // GATE DE SORTIE Phase 3 (audit §12) — testé DANS LES DEUX SENS :
@@ -85,6 +86,22 @@ describe('whoGrew : un groupe jugé trop tôt a droit à une deuxième lecture',
       now,
     )
     expect(grown.map((row) => row.id)).toEqual(['b', 'd', 'c'])
+  })
+})
+
+describe('closeQueues : ajouté une fois, trié partout', () => {
+  it('N.TOP, ajouté depuis les émissions, quitte aussi la file Fandom', async () => {
+    const debut_candidates = [
+      { id: 'a', page_title: 'N.TOP', status: 'pending', payload: { name: 'N.TOP' } },
+      { id: 'b', page_title: 'ADAP', status: 'pending', payload: { name: 'ADAP' } },
+    ]
+    const lineup_unmatched = [
+      { name_norm: 'ntop', display_name: 'N.Top', status: 'pending' },
+      { name_norm: 'adap', display_name: 'ADAP', status: 'pending' },
+    ]
+    await closeQueues(fakeDb({ debut_candidates, lineup_unmatched }), 'N.TOP', 'g1')
+    expect(debut_candidates.map((row) => row.status)).toEqual(['created', 'pending'])
+    expect(lineup_unmatched.map((row) => row.status)).toEqual(['created', 'pending'])
   })
 })
 

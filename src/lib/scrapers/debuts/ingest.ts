@@ -191,6 +191,40 @@ async function selfHostGroupImage(
 }
 
 /**
+ * Un même artiste attend souvent dans les DEUX files : repéré sur Fandom, et vu
+ * dans une émission. L'ajouter depuis l'une ne fermait qu'elle : N.TOP, déjà sur
+ * le site, restait à trier dans l'autre et aurait été « ajouté » le lendemain.
+ */
+export async function closeQueues(
+  supabase: ServiceClient,
+  name: string,
+  groupId: string,
+): Promise<void> {
+  const wanted = normalizeDebutName(name)
+  const [{ data: debuts }, { data: lineup }] = await Promise.all([
+    supabase.from('debut_candidates').select('id, page_title, payload').eq('status', 'pending'),
+    supabase.from('lineup_unmatched').select('name_norm, display_name').eq('status', 'pending'),
+  ])
+  const sameName = (other: string) => normalizeDebutName(other) === wanted
+
+  for (const row of debuts ?? []) {
+    const listed = (row.payload as { name?: string } | null)?.name ?? row.page_title
+    if (!sameName(listed)) continue
+    await supabase
+      .from('debut_candidates')
+      .update({ status: 'created', group_id: groupId, decided_at: new Date().toISOString() })
+      .eq('id', row.id)
+  }
+  for (const row of lineup ?? []) {
+    if (!sameName(row.display_name)) continue
+    await supabase
+      .from('lineup_unmatched')
+      .update({ status: 'created' })
+      .eq('name_norm', row.name_norm)
+  }
+}
+
+/**
  * Crée groupe + membres + source + event debut depuis un payload candidat.
  * Utilisé par le gate automatique ET par le bouton Ajouter de /admin.
  *
@@ -543,15 +577,7 @@ export async function createFromPayload(
     stepErrors.push(`photos: ${String(e)}`)
   }
 
-  // Il attendait peut-être aussi dans la file des émissions : plus rien à trier.
-  await supabase
-    .from('lineup_unmatched')
-    .update({ status: 'created' })
-    .eq('status', 'pending')
-    .ilike(
-      'display_name',
-      payload.name.replace(/[\\%_]/g, (c) => `\\${c}`),
-    )
+  await closeQueues(supabase, payload.name, groupId)
 
   // Sans image, pas de publication : la chercher maintenant, pas demain.
   let visible = false

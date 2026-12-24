@@ -6,6 +6,7 @@ const run = (over: Partial<MemberPhotosSummary>): MemberPhotosSummary => ({
   updated: 0,
   misses: 40,
   failures: 0,
+  refused: 0,
   firstError: null,
   batchFailures: 0,
   apiErrors: 0,
@@ -23,6 +24,9 @@ describe('photosBroken', () => {
     expect(photosBroken(run({}))).toBe(false)
     expect(photosBroken(run({ failures: 1 }))).toBe(false)
     expect(photosBroken(run({ failures: 6, updated: 9 }))).toBe(false)
+  })
+  it('un refus de Fandom n’est pas une panne : sinon l’alerte sonnerait chaque jour', () => {
+    expect(photosBroken(run({ refused: 5 }))).toBe(false)
   })
   it('garde les autres signaux', () => {
     expect(photosBroken(run({ apiBlocked: true }))).toBe(true)
