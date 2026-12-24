@@ -41,6 +41,17 @@ describe('optimizeImageBuffer', () => {
     await expect(optimizeImageBuffer(huge)).rejects.toThrow(/cap 10 MB/)
   })
 
+  it('accepte un JPEG au petit défaut d’écriture, comme les navigateurs', async () => {
+    const jpeg = await sharp(await makePng(64, 64))
+      .jpeg()
+      .toBuffer()
+    // Fin de l'en-tête « SOS » : 0 au lieu de 63, le défaut du portrait de Jeongwoo.
+    const sos = jpeg.indexOf(Buffer.from([0xff, 0xda]))
+    jpeg[sos + 6 + 2 * jpeg[sos + 4]] = 0
+    const meta = await sharp(await optimizeImageBuffer(jpeg)).metadata()
+    expect(meta).toMatchObject({ format: 'webp', width: 64 })
+  })
+
   it('rejette un buffer non-image', async () => {
     await expect(optimizeImageBuffer(Buffer.from('not an image'))).rejects.toThrow()
   })

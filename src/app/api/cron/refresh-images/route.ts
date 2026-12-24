@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { spotifyToken } from '@/lib/spotify'
-import { fillPortraits, type PortraitsSummary } from '@/lib/images/fill-portraits'
+import { fillPortraits, portraitsBroken, type PortraitsSummary } from '@/lib/images/fill-portraits'
 import {
   photosBroken,
   refreshGroupImages,
@@ -64,7 +64,7 @@ export async function GET(req: Request) {
   let portraitsError: string | null = null
   try {
     portraits = await fillPortraits(supabase)
-    if (portraits.failures > 0 && portraits.found + portraits.copied === 0)
+    if (portraitsBroken(portraits))
       portraitsError = `${portraits.failures} échecs (${portraits.firstError})`
   } catch (e) {
     portraitsError = e instanceof Error ? e.message : String(e)
