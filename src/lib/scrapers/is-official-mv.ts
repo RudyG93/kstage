@@ -145,6 +145,12 @@ const BLACKLIST: { term: string; re: RegExp }[] = [
   ['member focus', /[|｜]\s*[^|｜]*\bfocus\s*$/i],
   // « React to Each Other's Music Videos », « Watching Music Videos to Go Back… ».
   ['watching', /\breacts? to\b|\bwatching\b.*\bmusic videos?\b/i],
+  // Annonces de fan meeting, vœux, déballages, anniversaires : aucune chanson.
+  ['fan event', /\bfan\s?con\b|팬콘|\bD-\d{1,2}\b/i],
+  ['greeting', /인사\s*영상|\b(?:christmas|new year|anniversary|holiday|birthday)\s+message\b/i],
+  ['unboxing', /언박싱|\bunboxing\b/i],
+  // « 'Our Story' … | 500 Days with AHOF » cite une chanson : il reste.
+  ['milestone', /^[^'‘"“]*\d+\s?(?:days|years)\s+with\b|\banniversary\s+#\d/i],
   ['fan project', /\bfan (music video|m\/?v) project\b/i],
   // « EP4. MV 보고 있지! » : un épisode d'émission.
   ['episode', /\bep\.?\s?\d+\.?\s+m\/?v\b/i],

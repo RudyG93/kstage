@@ -197,6 +197,9 @@ export function displaySongTitle(title: string, groupName?: string | null): stri
 
 /** Sans guillemets, il faut retirer tout ce qui entoure la chanson. */
 function extractSong(title: string, groupName?: string | null): string {
+  // « [RIIZE - Boom Boom Bass] AmbiO ver. » : une reprise, nommée entre crochets.
+  const covered = /^\s*\[[^\]]+?\s-\s([^\]]+)\][^|]*\bver\b/i.exec(title)
+  if (covered) return covered[1].trim()
   // « Special Video | VICTON (빅톤) - Petal » : on lit le segment qui nomme la chanson.
   const segment = songSegment(title, groupName)
   if (segment !== title.trim()) return displaySongTitle(segment, groupName)
