@@ -128,6 +128,12 @@ export const REMEDIES: Record<string, Remedy> = {
     href: '/admin',
     linkLabel: 'Ouvrir À faire',
   },
+  people_hidden_by_solo: {
+    kind: 'here',
+    note: 'Donne une image à la fiche solo, dans « Ajoutés, mais invisibles » : la personne revient aussitôt.',
+    href: '/admin',
+    linkLabel: 'Ouvrir À faire',
+  },
   oversized_photos: {
     ...FIX_CONTENT,
     note: 'Remets la photo depuis Contenu : elle sera réduite au passage.',
@@ -153,6 +159,10 @@ export const REMEDIES: Record<string, Remedy> = {
   members_sharing_photo: {
     kind: 'code',
     note: 'Fandom sert la photo du groupe quand la page n’a pas de portrait. Vider photo_url et photo_source_key, puis relancer refresh-images : sans portrait, l’initiale s’affiche.',
+  },
+  hidden_solo_clips: {
+    kind: 'code',
+    note: 'Passer mv_kind de member à main, ou masquer si ce n’est pas un clip.',
   },
   mv_title_rejected: {
     kind: 'code',
