@@ -9,7 +9,7 @@
 **Branche** : `fix/doublons-veille`.
 
 - **Même cause ailleurs** : `roster-watch`, qui complète chaque jour les groupes tout juste débutés, comparait lui aussi les noms lettre pour lettre. Il utilise maintenant `samePersonInGroup`. Garde-fou : un test, et le contrôle quotidien `members_listed_twice`.
-- **À supprimer** (accord de Rudy ; Supabase attend sa confirmation) : « Sakurada Kenshin » et « Jeon Min Wook » (CLOSE YOUR EYES), « Honda, Hitomi » (SAY MY NAME). Ni clip ni bias rattaché. Restent Kenshin, J-MIN et Hitomi.
+- **Supprimés** (accord de Rudy, confirmé dans Supabase) : « Sakurada Kenshin » et « Jeon Min Wook » (CLOSE YOUR EYES), « Honda, Hitomi » (SAY MY NAME). Ni clip ni bias rattaché. Restent Kenshin, J-MIN et Hitomi.
 
 ## 2026-12-24 — Des portraits libres, et chacun le sien
 
