@@ -6,6 +6,7 @@
 // ajouts/groupe/run, jamais de delete/update). Rattaché au cron quotidien
 // scrape-comebacks. Les nouveaux membres passent par le fill photo immédiat.
 import { refreshMemberPhotos } from '@/lib/images/refresh'
+import { samePersonInGroup } from '@/lib/members/names'
 import { normalize } from '@/lib/scrapers/group-match'
 import { fetchInfobox, searchPageIds } from './fandom'
 import { slugify } from './ingest'
@@ -25,6 +26,25 @@ export interface RosterWatchSummary {
 /** Nettoie une entrée membre d'infobox (suffixe « (POSITION) » etc.). */
 function cleanStage(raw: string): string {
   return raw.replace(/\s*\([^)]*\)\s*$/, '').trim()
+}
+
+/**
+ * Les noms annoncés que le groupe n'a pas encore. « Kenshin » est déjà là si
+ * « Sakurada Kenshin » y est : sans cela, la page montrait deux cartes.
+ */
+export function newcomers(
+  announced: readonly string[],
+  existing: readonly { stage_name: string; birthday: string | null }[],
+): string[] {
+  return announced.filter(
+    (name) =>
+      name !== '' &&
+      !existing.some(
+        (member) =>
+          normalize(member.stage_name) === normalize(name) ||
+          samePersonInGroup(member, { stage_name: name, birthday: null }),
+      ),
+  )
 }
 
 export async function refreshRecentRosters(
@@ -83,18 +103,11 @@ export async function refreshRecentRosters(
 
       const { data: existing } = await supabase
         .from('members')
-        .select('slug, stage_name')
+        .select('slug, stage_name, birthday')
         .eq('group_id', group.id)
       const existingSlugs = new Set((existing ?? []).map((m) => m.slug))
-      const existingNames = new Set((existing ?? []).map((m) => normalize(m.stage_name)))
-
-      const additions = infoboxMembers
-        .map(cleanStage)
-        .filter((stage) => stage.length > 0)
-        .filter((stage) => {
-          const slug = `${group.slug}-${slugify(stage)}`
-          return !existingSlugs.has(slug) && !existingNames.has(normalize(stage))
-        })
+      const additions = newcomers(infoboxMembers.map(cleanStage), existing ?? [])
+        .filter((stage) => !existingSlugs.has(`${group.slug}-${slugify(stage)}`))
         .slice(0, MAX_ADDITIONS_PER_GROUP)
 
       if (additions.length === 0) continue
