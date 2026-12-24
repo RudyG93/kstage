@@ -161,6 +161,19 @@ export const fr = {
   'Concerts by country': 'Concerts par pays',
   'Just announced': 'Tout juste annoncé',
   'Lineup TBA': 'Programme à venir',
+  'Next episodes': 'Prochains épisodes',
+  '{n} artist announced': '{n} artiste annoncé',
+  '{n} artists announced': '{n} artistes annoncés',
+  'Line-up usually out the day before': 'Programme publié la veille',
+  'On break': 'En pause',
+  'Back {date}': 'Retour {date}',
+  'at the earliest': 'au plus tôt',
+  'Best of, past stages': 'Best of, anciens passages',
+  'Special episode, no winner': 'Épisode spécial, pas de gagnant',
+  'Best-of episode: past stages, nobody performed live.':
+    'Épisode « best of » : d’anciens passages, personne n’a chanté en direct.',
+  'The line-up usually comes out the day before.': 'Le programme est publié la veille en général.',
+  'We don’t have the line-up of this episode.': 'On n’a pas le programme de cet épisode.',
   '{names} & {n} more': '{names} et {n} autres',
 
   // ── Comebacks par mois ─────────────────────────────────────────────────────
@@ -363,7 +376,6 @@ export const fr = {
   'All episodes': 'Tous les épisodes',
   'Stages ({n}), {missing} announced without a new stage':
     'Passages ({n}), {missing} annoncés sans nouveau passage',
-  'No lineup details for this episode yet.': 'Programme pas encore connu.',
   'Watch stage': 'Voir le passage',
   'Announced, no new stage': 'Annoncé, pas de nouveau passage',
   Announced: 'Annoncé',

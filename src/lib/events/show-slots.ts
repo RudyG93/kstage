@@ -1,4 +1,4 @@
-import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
+import { SHOW_DESCRIPTORS, type ShowId } from '@/lib/scrapers/music-shows/types'
 import { kstDayKey } from './date'
 import type { UpcomingEvent } from './queries'
 
@@ -93,6 +93,41 @@ export function generateShowSlots(opts: {
     }
   }
   return out.sort((a, b) => a.start_at.localeCompare(b.start_at))
+}
+
+export interface NextEpisode {
+  showId: ShowId
+  startAt: string
+  /** L'émission saute au moins une semaine avant ce jour-là. */
+  onBreak: boolean
+}
+
+/**
+ * Prochain rendez-vous de chaque émission hebdomadaire. Pendant une pause, le
+ * premier créneau qui n'est pas annulé : « au plus tôt », car les diffuseurs
+ * n'annoncent pas toujours leur reprise.
+ */
+export function nextEpisodes(
+  preempted: readonly { show_title: string; kst_day: string }[],
+  nowMs = Date.now(),
+): NextEpisode[] {
+  const off = new Set(preempted.map((p) => `${p.show_title}|${p.kst_day}`))
+  const today = startOfKstDay(nowMs)
+  return SHOW_DESCRIPTORS.flatMap((show): NextEpisode[] => {
+    if (!show.weekly) return []
+    let onBreak = false
+    for (let dayMs = today; dayMs < today + 70 * DAY_MS; dayMs += DAY_MS) {
+      if (new Date(dayMs).getUTCDay() !== show.slot.weekday) continue
+      const startMs = dayMs + (show.slot.hour * 60 + show.slot.minute) * 60_000 - KST_OFFSET_MS
+      // Encore à l'antenne pendant une heure et demie après le début.
+      if (startMs + 90 * 60_000 < nowMs) continue
+      const startAt = new Date(startMs).toISOString()
+      if (!off.has(`${show.displayName}|${kstDayKey(startAt)}`))
+        return [{ showId: show.id, startAt, onBreak }]
+      onBreak = true
+    }
+    return []
+  }).toSorted((a, b) => a.startAt.localeCompare(b.startAt))
 }
 
 /** Minuit KST (en ms « KST-shifted » : UTC + 9h) du jour contenant `utcMs`. */

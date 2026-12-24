@@ -4,6 +4,20 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Émissions : pauses, best of, et un programme qui n'était pas le bon
+
+**Branche** : `feat/emissions`. Migration `0082_show_best_of.sql`.
+
+**Ce que la page ne disait pas** : toutes les émissions sont en pause en fin d'année, les programmes ne sortent que la veille (deux ou trois jours avant pour le week-end), et certains épisodes sont des best of sans aucun passage. D'où l'impression de trous. `/shows` commence maintenant par « Prochains épisodes », et chaque épisode vide dit pourquoi.
+
+**Trois vraies erreurs**
+
+- **M Countdown affichait le programme de la semaine passée** du vendredi au mercredi. Sa page n'a pas de date, on reportait donc l'ancien programme sur l'épisode suivant. Le 17 septembre a gardé les 17 artistes du 10, le 29 octobre neuf de ceux du 22. `leftover.ts` compare au dernier épisode et écarte ce qui se répète.
+- **M Countdown #951 manquait** : ce spécial (« PLAY FESTA ») passait un mercredi, et la récolte n'acceptait que le jeudi. Un titre qui porte un numéro d'épisode est désormais accepté un autre jour.
+- **Show Champion n'était connu qu'après coup.** Le diffuseur publie son programme la veille sur `m.mbcplus.com` (`robots.txt` ouvert) : c'est la nouvelle source. Elle annonce aussi les best of.
+
+**Au passage** : la page d'un épisode liste d'abord ceux qui sont passés, et ne répète plus tous les noms sous le titre.
+
 ## 2026-12-24 — La page Groupes, et une règle simple pour « Sous les projecteurs »
 
 **Branche** : `feat/page-groupes`.

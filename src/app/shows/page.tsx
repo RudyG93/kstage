@@ -6,9 +6,11 @@ import { Trophy } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
-import { formatKst } from '@/lib/events/date'
+import { formatKst, isOlderThanDays } from '@/lib/events/date'
 import { SITE_URL } from '@/lib/site'
 import { ShowWinsBlock } from '@/components/rails/recap-blocks'
+import { NextEpisodes } from '@/components/show/next-episodes'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useT } from '#i18n'
 import { getT } from '@/lib/i18n/server'
 import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
@@ -53,7 +55,7 @@ export default async function ShowsPage() {
     supabase
       .from('show_episodes')
       .select(
-        'show_title, kst_day, episode_number, start_at, winner_name, winner_song, groups(name)',
+        'show_title, kst_day, episode_number, start_at, best_of, winner_name, winner_song, groups(name)',
       )
       .order('kst_day', { ascending: false }),
     supabase.from('show_preemptions').select('show_title, kst_day'),
@@ -78,6 +80,10 @@ export default async function ShowsPage() {
           {t('Winners, lineups and stages from the six Korean music shows.')}
         </p>
       </div>
+
+      <Suspense fallback={<Skeleton className="h-[320px] w-full rounded-lg" />}>
+        <NextEpisodes />
+      </Suspense>
 
       {/* Avant la liste des épisodes : le palmarès de la semaine. C'est la
           question qu'on se pose en arrivant ici, et elle n'avait de réponse
@@ -140,10 +146,14 @@ interface Episode {
   kst_day: string
   episode_number: number | null
   start_at: string
+  best_of: boolean
   winner_name: string | null
   winner_song: string | null
   groups: { name: string } | null
 }
+
+/** Le vainqueur arrive par Wikipedia, dans les jours qui suivent. */
+const WINNER_KNOWN_AFTER_DAYS = 7
 
 function EpisodeList({ showId, episodes }: { showId: string; episodes: readonly Episode[] }) {
   const t = useT()
@@ -161,6 +171,14 @@ function EpisodeList({ showId, episodes }: { showId: string; episodes: readonly 
             {/* Le vainqueur d'abord : c'est ce qu'on vient chercher. Nom du
                 roster s'il est connu, sinon celui de Wikipedia. */}
             <span className="min-w-0 flex-1 truncate text-sm">
+              {!e.winner_name && (
+                <span className="text-muted-foreground">
+                  {e.best_of
+                    ? t('Best of, past stages')
+                    : isOlderThanDays(e.start_at, WINNER_KNOWN_AFTER_DAYS) &&
+                      t('Special episode, no winner')}
+                </span>
+              )}
               {e.winner_name && (
                 <>
                   <Trophy

@@ -14,7 +14,8 @@
  * mots NON-precédé par un `*`/`#`/`[`) qui suivent un `![Image`.
  *
  * Date du broadcast : déduite via `nextWeeklySlotIso('m-countdown', now)` —
- * Thursday 18:00 KST.
+ * Thursday 18:00 KST. La page garde l'ancien programme jusqu'au mercredi :
+ * `leftover.ts` le reconnaît et l'écarte.
  */
 
 import { nextWeeklySlotIso } from '../slots'
@@ -89,6 +90,7 @@ export async function fetchMnetMcountdown(now: Date = new Date()): Promise<Parse
       episodeNumber: null,
       startAtIso: nextWeeklySlotIso('m-countdown', now),
       isHighlight: false,
+      undated: true,
       artistsRaw: parsed.artistsRaw,
       sourceLabel: SOURCE_LABEL,
     },

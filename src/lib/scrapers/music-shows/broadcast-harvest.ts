@@ -52,7 +52,9 @@ const DAY_MS = 86_400_000
  *
  * Trois validations, toutes nécessaires — un titre de diffuseur contient
  * souvent plusieurs nombres :
- *   1. le jour de la semaine doit être le créneau officiel du show ;
+ *   1. le jour de la semaine doit être le créneau officiel du show, sauf si le
+ *      titre porte aussi un numéro d'épisode (spécial « PLAY FESTA » de
+ *      M Countdown, un mercredi : EP.951 | Mnet 261028) ;
  *   2. la diffusion ne peut pas suivre la publication de plus de 2 jours
  *      (les teasers d'avant-diffusion existent, l'inverse non) ;
  *   3. ni la précéder de plus de 45 jours (compilations « .zip » anciennes).
@@ -65,7 +67,7 @@ export function parseAirDate(title: string, showId: ShowId, publishedAtIso: stri
     const day = `20${m[1]}-${m[2]}-${m[3]}`
     const dayMs = Date.parse(`${day}T00:00:00Z`)
     if (Number.isNaN(dayMs)) continue
-    if (weekdayOf(day) !== wanted) continue
+    if (weekdayOf(day) !== wanted && parseEpisodeNumber(title, showId) === null) continue
     const delta = publishedMs - dayMs
     if (delta < -2 * DAY_MS || delta > 45 * DAY_MS) continue
     return day
