@@ -6,6 +6,7 @@ import { Plus, X } from 'lucide-react'
 import { toast } from 'sonner'
 import { Avatar } from '@/components/avatar'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
+import { Skeleton } from '@/components/ui/skeleton'
 import { useT } from '#i18n'
 import type { PlainMessage } from '@/lib/i18n/translate'
 
@@ -18,22 +19,26 @@ type Current = { name: string; avatar: string | null } | null
 // le viewport — la liste COMPLÈTE reste atteignable au scroll.
 const PAGE = 100
 
-// Cadre éditable Bias / Favorite : ouvre une modale recherche + liste d'avatars.
+/** Cadre éditable Bias / Favorite : ouvre une fenêtre de recherche. La liste ne se
+    charge qu'à ce moment-là (`/api/picker`), ou dès que le doigt se pose. */
 export function ProfilePicker({
   label,
   current,
-  items,
+  source,
   onSelect,
 }: {
   label: string
   current: Current
-  items: PickerItem[]
+  source: 'members' | 'groups'
   onSelect: (id: string | null) => Promise<{ error: PlainMessage } | { ok: true }>
 }) {
   const t = useT()
   const router = useRouter()
   const [value, setValue] = useState<Current>(current)
   const [open, setOpen] = useState(false)
+  const [items, setItems] = useState<PickerItem[] | null>(null)
+  const [failed, setFailed] = useState(false)
+  const loading = useRef(false)
   const [q, setQ] = useState('')
   const [, startTransition] = useTransition()
   const [visibleCount, setVisibleCount] = useState(PAGE)
@@ -49,8 +54,24 @@ export function ProfilePicker({
     setVisibleCount(PAGE)
   }
 
+  async function load() {
+    if (items || loading.current) return
+    loading.current = true
+    setFailed(false)
+    try {
+      const res = await fetch(`/api/picker/${source}`)
+      if (!res.ok) throw new Error(String(res.status))
+      setItems(await res.json())
+    } catch {
+      setFailed(true)
+    } finally {
+      loading.current = false
+    }
+  }
+
   const filtered = useMemo(() => {
     const needle = deferredQ.trim().toLowerCase()
+    if (!items) return []
     return needle
       ? items.filter(
           (i) =>
@@ -93,7 +114,11 @@ export function ProfilePicker({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onPointerDown={load}
+        onClick={() => {
+          setOpen(true)
+          void load()
+        }}
         className="bg-card hover:bg-hover flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 rounded-xl border p-3 text-left transition-colors"
       >
         {value ? (
@@ -140,8 +165,17 @@ export function ProfilePicker({
             </button>
           )}
           <ul className="mt-2 max-h-72 overflow-y-auto">
-            {filtered.length === 0 ? (
-              <li className="text-muted-foreground px-2 py-3 text-sm">{t('No match.')}</li>
+            {!items && !failed ? (
+              Array.from({ length: 6 }, (_, i) => (
+                <li key={i} className="flex items-center gap-3 px-2 py-1.5" aria-hidden>
+                  <Skeleton className="size-8 rounded-full" />
+                  <Skeleton className="h-4 w-32" />
+                </li>
+              ))
+            ) : filtered.length === 0 ? (
+              <li className="text-muted-foreground px-2 py-3 text-sm">
+                {failed ? t('That didn’t work. Please try again.') : t('No match.')}
+              </li>
             ) : (
               <>
                 {visible.map((item) => (

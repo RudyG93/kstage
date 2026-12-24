@@ -6,7 +6,6 @@ import { GroupStrip } from '@/components/home/group-strip'
 import { Landing } from '@/components/home/landing'
 import { ReminderSlot } from '@/components/home/reminder-slot'
 import { YourWeek } from '@/components/home/your-week'
-import { InstallPrompt } from '@/components/notifications/install-prompt'
 import { TrackView } from '@/components/analytics/track-view'
 import { buildAgenda } from '@/lib/events/agenda'
 import { getUpcomingAnniversaries } from '@/lib/events/anniversaries'
@@ -140,8 +139,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
           <Suspense fallback={null}>
             <ReminderSlot />
           </Suspense>
-          {/* Chrome et Android ; l'iPhone est expliqué dans ReminderSlot. */}
-          <InstallPrompt iosHint={false} />
         </div>
       </div>
     </>

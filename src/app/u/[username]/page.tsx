@@ -9,7 +9,7 @@ import { GroupCard } from '@/components/groups/group-card'
 import { MvsGrid } from '@/components/group/mvs-grid'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { ProfileAvatar } from '@/components/profile/profile-avatar'
-import { ProfilePicker, type PickerItem } from '@/components/profile/profile-picker'
+import { ProfilePicker } from '@/components/profile/profile-picker'
 import { ProfileStats } from '@/components/profile/profile-stats'
 import { PushBell } from '@/components/notifications/push-bell'
 import { buttonVariants } from '@/components/ui/button'
@@ -18,8 +18,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { getViewer } from '@/lib/supabase/viewer'
 import { getProfileByUsername, getProfileStats } from '@/lib/profiles/queries'
 import { setBias, setFavoriteGroup } from '@/lib/profiles/actions'
-import { getAllMembers } from '@/lib/members/queries'
-import { getGroupFollowCounts, getGroups, type GroupSummary } from '@/lib/groups/queries'
+import { COMMUNITY_OPEN } from '@/lib/features'
+import { getGroupsCached } from '@/lib/groups/queries'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getLikedMvs } from '@/lib/events/queries'
 import { getRatingsForEvents, getUserRatings } from '@/lib/events/community'
@@ -81,59 +81,16 @@ async function OwnerActions({ profile }: { profile: Profile }) {
   )
 }
 
-function ProfileBodySkeleton() {
-  return (
-    <div className="min-h-svh space-y-3" aria-hidden>
-      <Skeleton className="h-16 w-full rounded-lg" />
-      <Skeleton className="h-40 w-full rounded-lg" />
-      <Skeleton className="h-48 w-full rounded-lg" />
-    </div>
-  )
-}
-
-/** Corps du profil (stats, pickers, notes, liked MVs, followed groups) —
- * streamé après le header (Lot G). */
-async function ProfileBody({ profile }: { profile: Profile }) {
+/** Compteurs, puis bias et groupe favori. */
+async function ProfileTop({ profile }: { profile: Profile }) {
   const t = await getT()
-  const { user } = await getViewer()
-  const isOwner = user?.id === profile.id
-
-  const [stats, likedMvs, userRatings, timeZone] = await Promise.all([
+  const [{ user }, stats, { avg }] = await Promise.all([
+    getViewer(),
     getProfileStats(profile.id),
-    getLikedMvs(profile.id, 30),
-    getUserRatings(profile.id, 8),
-    getViewerTimeZone(),
+    getUserRatings(profile.id),
   ])
-  const ratings = await getRatingsForEvents(likedMvs.map((m) => m.id))
-
   const bias = one(profile.bias)
   const favorite = one(profile.favorite)
-
-  let memberItems: PickerItem[] = []
-  let groupItems: PickerItem[] = []
-  let followedGroups: GroupSummary[] = []
-  if (isOwner && user) {
-    const [members, groups, followedIds, followCount] = await Promise.all([
-      getAllMembers(),
-      getGroups(),
-      getFollowedGroupIds(),
-      getGroupFollowCounts(),
-    ])
-    memberItems = members.map((m) => ({
-      id: m.id,
-      name: m.stage_name,
-      avatar: m.photo_url,
-      subtitle: one(m.groups)?.name,
-    }))
-    groupItems = groups.map((g) => ({ id: g.id, name: g.name, avatar: g.image_url }))
-    followedGroups = groups
-      .filter((g) => followedIds.has(g.id))
-      .sort(
-        (a, b) =>
-          (followCount.get(b.id) ?? 0) - (followCount.get(a.id) ?? 0) ||
-          a.name.localeCompare(b.name),
-      )
-  }
 
   return (
     <>
@@ -141,102 +98,132 @@ async function ProfileBody({ profile }: { profile: Profile }) {
         <ProfileStats
           following={stats.followed}
           rated={stats.rated}
-          avg={userRatings.avg}
+          avg={avg}
           likes={stats.liked}
         />
       )}
-
-      {isOwner && (
+      {user?.id === profile.id && (
         <div className="flex gap-3">
           <ProfilePicker
             label={t('Bias')}
             current={bias ? { name: bias.stage_name, avatar: bias.photo_url } : null}
-            items={memberItems}
+            source="members"
             onSelect={setBias}
           />
           <ProfilePicker
             label={t('Favorite')}
             current={favorite ? { name: favorite.name, avatar: favorite.image_url } : null}
-            items={groupItems}
+            source="groups"
             onSelect={setFavoriteGroup}
           />
         </div>
       )}
-
-      {/* Dernières notes (§7.8.4). */}
-      {userRatings.recent.length > 0 && (
-        <Panel>
-          <PanelHeader label={isOwner ? t('Your recent ratings') : t('Recent ratings')} />
-          <div className="divide-y">
-            {userRatings.recent.map((r, i) => {
-              const videoId = extractYouTubeId(r.sourceUrl)
-              const thumb = videoId ? `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` : null
-              return (
-                <Link
-                  key={i}
-                  href={r.eventSlug ? `/mv/${r.eventSlug}` : '/mvs'}
-                  className="hover:bg-secondary/60 flex min-h-[44px] items-center gap-2.5 px-3 py-1.5 transition-colors"
-                >
-                  {thumb ? (
-                    <Image
-                      src={thumb}
-                      alt=""
-                      width={50}
-                      height={28}
-                      unoptimized
-                      className="h-7 w-[50px] shrink-0 rounded-sm object-cover"
-                      aria-hidden
-                    />
-                  ) : (
-                    <span className="bg-muted h-7 w-[50px] shrink-0 rounded-sm" aria-hidden />
-                  )}
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-xs font-semibold">
-                      {displaySongTitle(r.eventTitle, r.groupName ?? undefined)}
-                    </span>
-                    <span className="text-muted-foreground block truncate text-[11px]">
-                      {r.groupName} · {shortDate(r.createdAt, t.locale, 'UTC')}
-                    </span>
-                  </span>
-                  <span className="tabular bg-amber/15 text-amber shrink-0 rounded-[4px] px-1.5 py-0.5 text-xs font-bold">
-                    {r.score}
-                  </span>
-                </Link>
-              )
-            })}
-          </div>
-        </Panel>
-      )}
-
-      {/* Ordre voulu (retour Rudy 2026-07-17) : ratings → Liked MVs → Followed groups. */}
-      <section className="space-y-2">
-        <h2 className="label-data">{t('Liked MVs')}</h2>
-        {likedMvs.length === 0 ? (
-          <EmptyState
-            title={t('No liked MVs yet')}
-            description={
-              isOwner
-                ? t('Tap the heart on a music video to keep it here.')
-                : t('This user hasn’t liked any MV yet.')
-            }
-            action={isOwner ? { label: t('Explore MVs'), href: '/mvs' } : undefined}
-          />
-        ) : (
-          <MvsGrid mvs={likedMvs} ratings={ratings} timeZone={timeZone} />
-        )}
-      </section>
-
-      {isOwner && followedGroups.length > 0 && (
-        <section className="space-y-2">
-          <h2 className="label-data">{t('Followed groups ({n})', { n: followedGroups.length })}</h2>
-          <div className="grid grid-cols-3 gap-[9px] sm:grid-cols-4">
-            {followedGroups.map((g) => (
-              <GroupCard key={g.id} group={g} isFollowing timeZone={timeZone} />
-            ))}
-          </div>
-        </section>
-      )}
     </>
+  )
+}
+
+async function RecentRatings({ profile }: { profile: Profile }) {
+  const t = await getT()
+  const [{ user }, { recent }] = await Promise.all([getViewer(), getUserRatings(profile.id)])
+  if (recent.length === 0) return null
+
+  return (
+    <Panel>
+      <PanelHeader
+        label={user?.id === profile.id ? t('Your recent ratings') : t('Recent ratings')}
+      />
+      <div className="divide-y">
+        {recent.map((r, i) => {
+          const videoId = extractYouTubeId(r.sourceUrl)
+          const thumb = videoId ? `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg` : null
+          return (
+            <Link
+              key={i}
+              href={r.eventSlug ? `/mv/${r.eventSlug}` : '/mvs'}
+              className="hover:bg-secondary/60 flex min-h-[44px] items-center gap-2.5 px-3 py-1.5 transition-colors"
+            >
+              {thumb ? (
+                <Image
+                  src={thumb}
+                  alt=""
+                  width={50}
+                  height={28}
+                  unoptimized
+                  className="h-7 w-[50px] shrink-0 rounded-sm object-cover"
+                  aria-hidden
+                />
+              ) : (
+                <span className="bg-muted h-7 w-[50px] shrink-0 rounded-sm" aria-hidden />
+              )}
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-xs font-semibold">
+                  {displaySongTitle(r.eventTitle, r.groupName ?? undefined)}
+                </span>
+                <span className="text-muted-foreground block truncate text-[11px]">
+                  {r.groupName} · {shortDate(r.createdAt, t.locale, 'UTC')}
+                </span>
+              </span>
+              <span className="tabular bg-amber/15 text-amber shrink-0 rounded-[4px] px-1.5 py-0.5 text-xs font-bold">
+                {r.score}
+              </span>
+            </Link>
+          )
+        })}
+      </div>
+    </Panel>
+  )
+}
+
+async function LikedMvs({ profile }: { profile: Profile }) {
+  const t = await getT()
+  const [{ user }, likedMvs, timeZone] = await Promise.all([
+    getViewer(),
+    getLikedMvs(profile.id, 30),
+    getViewerTimeZone(),
+  ])
+  const ratings = await getRatingsForEvents(likedMvs.map((m) => m.id))
+  const isOwner = user?.id === profile.id
+
+  return (
+    <section className="space-y-2">
+      <h2 className="label-data">{t('Liked MVs')}</h2>
+      {likedMvs.length === 0 ? (
+        <EmptyState
+          title={t('No liked MVs yet')}
+          description={
+            isOwner
+              ? t('Tap the heart on a music video to keep it here.')
+              : t('This user hasn’t liked any MV yet.')
+          }
+          action={isOwner ? { label: t('Explore MVs'), href: '/mvs' } : undefined}
+        />
+      ) : (
+        <MvsGrid mvs={likedMvs} ratings={ratings} timeZone={timeZone} />
+      )}
+    </section>
+  )
+}
+
+/** Visible du seul propriétaire : ses abonnements ne regardent que lui. */
+async function FollowedGroups({ profile }: { profile: Profile }) {
+  const t = await getT()
+  const [{ user }, followedIds, timeZone] = await Promise.all([
+    getViewer(),
+    getFollowedGroupIds(),
+    getViewerTimeZone(),
+  ])
+  if (user?.id !== profile.id || followedIds.size === 0) return null
+  const groups = (await getGroupsCached()).filter((g) => followedIds.has(g.id))
+
+  return (
+    <section className="space-y-2">
+      <h2 className="label-data">{t('Followed groups ({n})', { n: groups.length })}</h2>
+      <div className="grid grid-cols-3 gap-[9px] sm:grid-cols-4">
+        {groups.map((g) => (
+          <GroupCard key={g.id} group={g} isFollowing timeZone={timeZone} />
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -265,8 +252,6 @@ export async function generateMetadata({
 export default async function ProfilePage({ params }: { params: Promise<{ username: string }> }) {
   const t = await getT()
   const { username } = await params
-  // Lot G — invariant soft-404 : le SEUL await bloquant est ce check
-  // d'existence. notFound() tombe AVANT tout streaming.
   const profile = await getProfileByUsername(decodeURIComponent(username))
   if (!profile) notFound()
 
@@ -307,8 +292,20 @@ export default async function ProfilePage({ params }: { params: Promise<{ userna
           </Suspense>
         </header>
 
-        <Suspense fallback={<ProfileBodySkeleton />}>
-          <ProfileBody profile={profile} />
+        {/* Chaque bloc arrive dès qu'il est prêt, sans attendre les autres. */}
+        <Suspense fallback={<Skeleton className="h-36 w-full rounded-lg" />}>
+          <ProfileTop profile={profile} />
+        </Suspense>
+        {COMMUNITY_OPEN && (
+          <Suspense fallback={null}>
+            <RecentRatings profile={profile} />
+          </Suspense>
+        )}
+        <Suspense fallback={<Skeleton className="h-48 w-full rounded-lg" />}>
+          <LikedMvs profile={profile} />
+        </Suspense>
+        <Suspense fallback={<Skeleton className="h-48 w-full rounded-lg" />}>
+          <FollowedGroups profile={profile} />
         </Suspense>
 
         {/* Bloc Settings supprimé (R4-G) : l'écrou du header de page mène à

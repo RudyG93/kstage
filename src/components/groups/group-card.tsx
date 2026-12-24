@@ -40,6 +40,7 @@ export function GroupCard({
   nextEvent,
   activity,
   priority = false,
+  eager = false,
 }: {
   group: GroupCardData
   isFollowing: boolean
@@ -51,6 +52,8 @@ export function GroupCard({
   activity?: ActivityStatus
   /** Tuile au-dessus de la fold : désactive le lazy-load (LCP, audit 2026-08-20). */
   priority?: boolean
+  /** L'image se charge dès que la tuile existe, sans attendre qu'elle approche. */
+  eager?: boolean
 }) {
   const t = useT()
   const img = group.image_url ? faceCrop(group.image_url, 600, 600) : null
@@ -64,7 +67,11 @@ export function GroupCard({
   const activityText = activityLabel(activity ?? 'active')
 
   return (
-    <div className="group hover:border-border relative aspect-square overflow-hidden rounded-xl border transition">
+    <div
+      className="group hover:border-border bg-muted relative aspect-square overflow-hidden rounded-xl border transition"
+      // La couleur du groupe tient la place de la photo pendant qu'elle arrive.
+      style={group.color_hex ? { backgroundColor: `${group.color_hex}55` } : undefined}
+    >
       {img ? (
         <Image
           src={img}
@@ -72,12 +79,15 @@ export function GroupCard({
           aria-hidden
           fill
           priority={priority}
+          loading={eager && !priority ? 'eager' : undefined}
           // `unoptimized` RETIRE (perf 2026-08-22) : il supprimait le srcset, et
           // la tuile — 176,5 px de large en mobile — telechargeait la version
           // 600 px, 44 Ko la, pour ~10 Ko utiles. Le loader Cloudinary reecrit
           // simplement la largeur dans l'URL que `faceCrop` a deja construite,
           // donc aucune transformation supplementaire n'est facturee.
-          sizes="(min-width: 768px) 320px, 50vw"
+          // Le tiers de l'écran pour une tuile qui en occupe la moitié : 2 points
+          // par pixel au lieu de 3, invisible à l'œil et deux fois moins lourd.
+          sizes="(min-width: 768px) 240px, 33vw"
           className="object-cover object-center transition-transform duration-300 group-hover:scale-105"
         />
       ) : (
