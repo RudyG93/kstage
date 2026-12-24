@@ -26,7 +26,6 @@ import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { dayMonthYear } from '@/lib/events/date'
 import { displaySongTitle } from '@/lib/events/title'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
-import { BackButton } from '@/components/layout/back-button'
 import { JsonLd } from '@/components/seo/json-ld'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
 import { Panel } from '@/components/ui/panel'
@@ -402,7 +401,7 @@ export default async function MvPage({
     >
       <div className="mx-auto w-full max-w-4xl">
         <div className="space-y-3">
-          {/* SHELL immédiat : player full-bleed + back — peint dès le premier
+          {/* SHELL immédiat : player full-bleed — peint dès le premier
               flush, le reste de la page streame dessous (Lot G). */}
           <div className="relative">
             {videoId ? (
@@ -414,10 +413,6 @@ export default async function MvPage({
                 {t('Video unavailable')}
               </div>
             )}
-            <BackButton
-              className="absolute top-3 left-3 z-10"
-              fallbackHref={group?.slug ? (groupHref(group) as Route) : '/'}
-            />
           </div>
 
           <div className="space-y-3 px-3 md:px-0">

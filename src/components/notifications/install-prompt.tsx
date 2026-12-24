@@ -1,68 +1,27 @@
 'use client'
 
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useSyncExternalStore } from 'react'
 import { Download, ShareIcon } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { setInstallOffer, useInstallOffer } from '@/lib/notifications/install'
 import { iosNeedsInstall } from '@/lib/notifications/subscribe'
 import { useT } from '#i18n'
 
-/**
- * Invite à installer la PWA.
- *
- * Deux chemins, parce que les navigateurs n'offrent pas la même chose :
- *
- * - **iOS Safari** n'expose AUCUNE API d'installation : on ne peut que décrire
- *   le geste. C'est aussi le seul endroit où l'install est OBLIGATOIRE pour
- *   recevoir des notifications (iOS 16.4+).
- * - **Chrome / Edge / Android** émettent `beforeinstallprompt` : là, un bouton
- *   déclenche la vraie boîte de dialogue système. Il n'y en avait aucun —
- *   `beforeinstallprompt` n'apparaissait pas une seule fois dans `src/`, donc
- *   sur desktop et Android l'installation n'était jamais proposée.
- *
- * Un seul composant plutôt qu'une 4ᵉ surface : les trois points de montage
- * existants (home, /account, opt-in notifications) héritent du bouton
- * gratuitement.
- */
 const noop = () => () => {}
 
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>
-  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>
-}
-
-export function InstallPrompt({
-  /** `false` quand la page explique déjà la marche à suivre sur iPhone. */
-  iosHint = true,
-}: {
-  iosHint?: boolean
-}) {
+/**
+ * Installer KStage comme une application, depuis les réglages.
+ *
+ * - **Chrome, Edge, Android** : un bouton ouvre la vraie fenêtre d'installation.
+ * - **iPhone** : aucun bouton possible, on décrit le geste. L'installation y est
+ *   obligatoire pour recevoir des notifications (iOS 16.4+).
+ */
+export function InstallPrompt() {
   const t = useT()
   const showIosHint = useSyncExternalStore(noop, iosNeedsInstall, () => false)
-  const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(null)
-  const [installed, setInstalled] = useState(false)
+  const offer = useInstallOffer()
 
-  useEffect(() => {
-    // L'event n'est émis QU'UNE fois et seulement si le navigateur juge l'app
-    // installable : on le retient, sinon le geste est perdu à jamais.
-    const onPrompt = (e: Event) => {
-      e.preventDefault()
-      setDeferred(e as BeforeInstallPromptEvent)
-    }
-    const onInstalled = () => {
-      setInstalled(true)
-      setDeferred(null)
-    }
-    window.addEventListener('beforeinstallprompt', onPrompt)
-    window.addEventListener('appinstalled', onInstalled)
-    return () => {
-      window.removeEventListener('beforeinstallprompt', onPrompt)
-      window.removeEventListener('appinstalled', onInstalled)
-    }
-  }, [])
-
-  if (installed) return null
-
-  if (deferred) {
+  if (offer) {
     return (
       <div className="bg-muted/50 flex items-center justify-between gap-3 rounded-lg border p-3">
         <p className="text-muted-foreground text-xs">
@@ -72,9 +31,9 @@ export function InstallPrompt({
           type="button"
           size="sm"
           onClick={() => {
-            void deferred.prompt()
+            void offer.prompt()
             // Le geste est consommé : le navigateur ne le rejouera pas.
-            setDeferred(null)
+            setInstallOffer(null)
           }}
         >
           <Download aria-hidden />
@@ -84,7 +43,7 @@ export function InstallPrompt({
     )
   }
 
-  if (!iosHint || !showIosHint) return null
+  if (!showIosHint) return null
 
   return (
     <div className="bg-muted/50 text-muted-foreground flex items-start gap-2 rounded-lg border p-3 text-xs">

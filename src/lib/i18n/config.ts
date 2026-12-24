@@ -3,7 +3,7 @@ export const LOCALES = ['en', 'fr'] as const
 export type Locale = (typeof LOCALES)[number]
 
 export const DEFAULT_LOCALE: Locale = 'en'
-/** Choix fait dans le pied de page. Absent : la langue du navigateur. */
+/** Choix fait dans le header. Absent : la langue du navigateur. */
 export const LOCALE_COOKIE = 'locale'
 
 /** Nom de chaque langue, écrit dans cette langue. */

@@ -25,6 +25,8 @@ export const fr = {
   Footer: 'Pied de page',
   Primary: 'Navigation principale',
   Language: 'Langue',
+  Menu: 'Menu',
+  Theme: 'Thème',
   Back: 'Retour',
   Close: 'Fermer',
   Cancel: 'Annuler',

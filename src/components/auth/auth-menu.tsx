@@ -11,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from '@/components/ui/dropdown-menu'
+import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
 export function AuthMenu({
@@ -29,7 +30,11 @@ export function AuthMenu({
         <AuthLink href="/login" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
           {t('Log in')}
         </AuthLink>
-        <AuthLink href="/signup" className={buttonVariants({ size: 'sm' })}>
+        {/* Sur téléphone, la page de connexion y mène. */}
+        <AuthLink
+          href="/signup"
+          className={cn(buttonVariants({ size: 'sm' }), 'hidden sm:inline-flex')}
+        >
           {t('Sign up')}
         </AuthLink>
       </div>

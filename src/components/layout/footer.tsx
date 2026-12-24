@@ -2,10 +2,8 @@ import Link from '@/components/ui/link'
 import { CONTACT_EMAIL } from '@/lib/site'
 import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 import { useT } from '#i18n'
-import { LanguageSwitcher } from '@/components/layout/language-switcher'
 
 const LINKS = [
-  // Ici et pas dans la barre mobile : ses 5 entrées sont arrêtées (Data Desk §6).
   { href: '/comebacks', label: 'Comebacks' },
   { href: '/concerts', label: 'Concerts' },
   { href: '/shows', label: 'Music shows' },
@@ -34,10 +32,7 @@ export function Footer() {
         <p className="text-xs">
           {t('Indie project, not affiliated with any of the agencies or artists listed.')}
         </p>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-xs">© {new Date().getFullYear()} KStage.</p>
-          <LanguageSwitcher />
-        </div>
+        <p className="text-xs">© {new Date().getFullYear()} KStage.</p>
       </div>
     </footer>
   )

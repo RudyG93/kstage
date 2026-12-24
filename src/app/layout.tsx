@@ -4,7 +4,6 @@ import { Suspense } from 'react'
 import { preconnect } from 'react-dom'
 import Link from '@/components/ui/link'
 import { SITE_URL } from '@/lib/site'
-import { SearchIcon } from 'lucide-react'
 import { Toaster } from 'sonner'
 import './globals.css'
 import { ThemeProvider } from '@/components/layout/theme-provider'
@@ -12,12 +11,16 @@ import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { SiteNav } from '@/components/layout/site-nav'
 import { HeaderSearch } from '@/components/search/header-search'
 import { Footer } from '@/components/layout/footer'
+import { InstallListener } from '@/components/layout/install-listener'
 import { InstantNavigation } from '@/components/layout/instant-navigation'
 import { TimezoneCookie } from '@/components/layout/timezone-cookie'
 import { NotificationOpenTracker } from '@/components/analytics/notification-open-tracker'
 import { Analytics } from '@vercel/analytics/next'
 import { SpeedInsights } from '@vercel/speed-insights/next'
+import { HeaderBack } from '@/components/layout/header-back'
 import { HeaderViewer } from '@/components/layout/header-viewer'
+import { LanguageMenu } from '@/components/layout/language-menu'
+import { MoreMenu } from '@/components/layout/more-menu'
 import { getT } from '@/lib/i18n/server'
 import { LocaleProvider } from '@/lib/i18n/provider'
 
@@ -94,9 +97,8 @@ export default async function RootLayout({
           disableTransitionOnChange
         >
           <LocaleProvider locale={t.locale}>
-            {/* Header Data Desk (§7.1.1) : logo K + STAGE, recherche factice → /search,
-              cloche → réglages notifs, avatar = entrée profil. Nav desktop inline ;
-              sur mobile la nav vit dans la bottom-bar (SiteNav fixed). */}
+            {/* Header : retour, logo, puis à droite langue, compte et menu. Sur
+              téléphone, la navigation et la recherche sont dans la barre du bas. */}
             {/* Skip-link (WCAG 2.4.1) : premier focus de la page — le clavier
               saute header + nav vers le contenu. Visible seulement au focus. */}
             <a
@@ -109,7 +111,7 @@ export default async function RootLayout({
               {/* Grid 3 zones (gauche/centre/droite) : la recherche est centrée au
                 lieu de pousser les groupes avec un flex-1 déséquilibré. */}
               <div className="mx-auto grid h-14 w-full max-w-[1400px] grid-cols-[auto_1fr_auto] items-center gap-3 px-3 md:px-4">
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 md:gap-3">
                   <Link
                     href="/"
                     className="flex shrink-0 items-center gap-1.5 transition-opacity hover:opacity-80"
@@ -117,37 +119,29 @@ export default async function RootLayout({
                     <span className="bg-primary text-primary-foreground font-heading flex size-[27px] items-center justify-center rounded-md text-[14px] font-extrabold">
                       K
                     </span>
-                    {/* Wordmark masqué sur très petits écrans : il comprimait la
-                      recherche du header visiteur (audit §8.5). */}
-                    <span className="font-heading hidden text-base font-extrabold min-[380px]:inline">
+                    <span className="font-heading hidden text-base font-extrabold min-[350px]:inline">
                       Stage
                     </span>
                   </Link>
+                  <HeaderBack />
                   <SiteNav variant="header" />
                 </div>
                 <div className="flex min-w-0 justify-center">
-                  {/* Desktop : recherche live avec dropdown. Mobile : lien /search
-                    (clavier virtuel + place — la vraie recherche vit sur la page). */}
                   <div className="hidden w-full max-w-md md:block">
                     <HeaderSearch />
                   </div>
-                  <Link
-                    href="/search"
-                    className="bg-secondary text-muted-foreground hover:text-foreground flex h-9 w-full min-w-0 items-center gap-2 rounded-md border px-3 text-sm transition-colors md:hidden"
-                  >
-                    <SearchIcon className="size-4 shrink-0" />
-                    <span className="truncate">{t('Groups, MVs, events…')}</span>
-                  </Link>
                 </div>
-                <div className="flex items-center gap-2">
-                  {/* Visible aussi en mobile depuis R4-G : le bloc Settings du
-                    profil (ex-seul accès mobile au thème) est supprimé. */}
-                  <ThemeToggle />
+                <div className="flex items-center gap-1 md:gap-2">
+                  <div className="hidden md:flex">
+                    <ThemeToggle />
+                  </div>
+                  <LanguageMenu />
                   {/* Lot F : le seul morceau viewer-dependant du shell — async
                     sous Suspense, le reste du header ne l'attend plus. */}
                   <Suspense fallback={<span className="inline-block size-8" aria-hidden />}>
                     <HeaderViewer />
                   </Suspense>
+                  <MoreMenu />
                 </div>
               </div>
             </header>
@@ -162,6 +156,7 @@ export default async function RootLayout({
             <Footer />
             <Toaster position="bottom-right" richColors closeButton />
             <TimezoneCookie />
+            <InstallListener />
             <Suspense fallback={null}>
               <InstantNavigation />
             </Suspense>

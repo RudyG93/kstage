@@ -243,6 +243,20 @@
 }
 
 @layer utilities {
+  /* Menus du header : sous leur bouton, ou dans le coin si le navigateur ne
+     sait pas ancrer. */
+  .header-popover {
+    inset: 3.5rem 0.5rem auto auto;
+    @supports (top: anchor(bottom)) {
+      top: calc(anchor(bottom) + 0.25rem);
+      right: max(anchor(right), 0.5rem);
+    }
+  }
+  @supports not selector(:popover-open) {
+    [popover] {
+      display: none;
+    }
+  }
   .nav-progress {
     position: fixed;
     inset: 0 0 auto;

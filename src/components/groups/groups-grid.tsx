@@ -15,9 +15,15 @@ export type GroupGridItem = {
   activity?: ActivityStatus
 }
 
-/** Lot initial rendu (SSR + premier paint) ; la suite arrive au scroll. */
-const INITIAL_WINDOW = 48
-const WINDOW_STEP = 96
+/**
+ * Lot initial rendu (SSR + premier paint) ; la suite arrive au scroll. Chaque
+ * tuile rendue charge sa photo aussitôt : les lots sont donc petits, et prêts
+ * bien avant qu'on y arrive.
+ */
+const INITIAL_WINDOW = 24
+const WINDOW_STEP = 24
+/** Environ trois écrans d'avance. */
+const AHEAD = '2400px'
 
 /**
  * Grille de groupes avec recherche live (§5.1). La liste (déjà triée) est rendue
@@ -63,16 +69,17 @@ export function GroupsGrid({
     if (!el) return
     const observer = new IntersectionObserver(
       (entries) => {
-        // Transition : ces 96 tuiles se préparent sans bloquer le défilement.
+        // Transition : ces tuiles se préparent sans bloquer le défilement.
         if (entries.some((e) => e.isIntersecting))
           startTransition(() => setVisible((v) => v + WINDOW_STEP))
       },
       // Tôt : arrivé au bout de la page, Chrome « suit » ce qui est dessous et saute.
-      { rootMargin: '1500px' },
+      { rootMargin: AHEAD },
     )
     observer.observe(el)
     return () => observer.disconnect()
-  }, [hasMore])
+    // `windowed.length` : après chaque lot, on regarde s'il en faut déjà un autre.
+  }, [hasMore, windowed.length])
 
   return (
     <div className="space-y-4">
@@ -114,6 +121,7 @@ export function GroupsGrid({
                 nextEvent={it.nextEvent}
                 activity={it.activity}
                 priority={i < priorityCount}
+                eager
               />
             </div>
           ))}

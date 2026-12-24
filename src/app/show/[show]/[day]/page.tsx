@@ -14,7 +14,6 @@ import { kstDayBounds, kstTime24h, formatKst } from '@/lib/events/date'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
 import { faceCrop } from '@/lib/images/cloudinary'
-import { BackButton } from '@/components/layout/back-button'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
 import { WinnerBanner } from '@/components/show/winner-banner'
 import { Panel, PanelHeader } from '@/components/ui/panel'
@@ -366,8 +365,6 @@ export default async function ShowEpisodePage({
           { name: label, path },
         ]}
       />
-      <BackButton fallbackHref="/calendar" />
-
       <header className="flex items-start gap-3">
         <Image
           src={descriptor.iconUrl}

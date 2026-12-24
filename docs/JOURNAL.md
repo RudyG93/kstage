@@ -4,6 +4,23 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Retour, menu, profil et photos
+
+**Branche** : `feat/navigation`. Retours de Rudy après un tour du site.
+
+**Header**
+
+- **Une flèche retour**, au même endroit sur toutes les pages sauf les cinq onglets (`header-back.tsx`). Elle remplace celles posées sur le groupe, le clip et l'épisode. Arrivé de l'extérieur, elle mène à la liste (un groupe → `/groups`).
+- **La langue** quitte le pied de page pour un menu. Pas de drapeaux : une langue n'est pas un pays, et Windows ne les dessine pas.
+- **Téléphone** : la recherche était là deux fois, dont une réduite à « G… ». Elle ne reste que dans la barre du bas. Un menu ouvre Émissions, Concerts et Comebacks, qui n'étaient accessibles que par le pied de page.
+- Ces menus utilisent l'élément `popover` du navigateur : aucune bibliothèque de plus à charger.
+
+**Profil** : la page attendait 1 500 membres et 349 groupes, pour des sélecteurs qu'on n'ouvre presque jamais. Ils se chargent à l'ouverture (`/api/picker`). Chaque bloc s'affiche dès qu'il est prêt.
+
+**Photos des groupes** : elles se chargent environ trois écrans à l'avance, deux fois moins lourdes, et la couleur du groupe tient la place en attendant.
+
+**Installation** : proposée dans les réglages et plus sur l'accueil. L'événement du navigateur ne part qu'une fois, le layout le garde de côté (`install-listener.tsx`).
+
 ## 2026-12-24 — Clips : seulement de vrais MV
 
 **Branche** : `feat/vrais-clips`.

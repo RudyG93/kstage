@@ -32,21 +32,29 @@ const items: PickerItem[] = Array.from({ length: 250 }, (_, i) => ({
 
 const noop = async () => ({ ok: true }) as const
 
-function openPicker() {
-  render(<ProfilePicker label="Bias" current={null} items={items} onSelect={noop} />)
+const fetchList = vi.fn(async () => Response.json(items))
+beforeEach(() => {
+  fetchList.mockClear()
+  vi.stubGlobal('fetch', fetchList)
+})
+
+async function openPicker() {
+  render(<ProfilePicker label="Bias" current={null} source="members" onSelect={noop} />)
+  expect(fetchList).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button', { name: /set bias/i }))
+  await screen.findByText('Member 000')
 }
 
 describe('ProfilePicker', () => {
-  it('rend la première tranche de 100 (fini le cap dur à 60) + une sentinelle', () => {
-    openPicker()
+  it('rend la première tranche de 100 (fini le cap dur à 60) + une sentinelle', async () => {
+    await openPicker()
     expect(screen.getAllByText(/^Member \d+$/)).toHaveLength(100)
     // Le rang 61 (invisible avec l'ancien cap) est rendu.
     expect(screen.getByText('Member 060')).toBeInTheDocument()
   })
 
-  it('étend la liste quand la sentinelle entre dans le viewport, jusqu’au bout', () => {
-    openPicker()
+  it('étend la liste quand la sentinelle entre dans le viewport, jusqu’au bout', async () => {
+    await openPicker()
     act(() => {
       ioCallbacks.at(-1)?.(
         [{ isIntersecting: true } as IntersectionObserverEntry],
@@ -64,9 +72,16 @@ describe('ProfilePicker', () => {
     expect(screen.getAllByText(/^Member \d+$/)).toHaveLength(250)
   })
 
-  it('la recherche filtre la liste COMPLÈTE (pas seulement la tranche visible)', () => {
-    openPicker()
+  it('la recherche filtre la liste COMPLÈTE (pas seulement la tranche visible)', async () => {
+    await openPicker()
     fireEvent.change(screen.getByPlaceholderText('Search…'), { target: { value: '249' } })
     expect(screen.getByText('Member 249')).toBeInTheDocument()
+  })
+
+  it('ne demande la liste qu’une fois', async () => {
+    await openPicker()
+    fireEvent.click(screen.getByRole('button', { name: /set bias/i, hidden: true }))
+    expect(fetchList).toHaveBeenCalledTimes(1)
+    expect(fetchList).toHaveBeenCalledWith('/api/picker/members')
   })
 })

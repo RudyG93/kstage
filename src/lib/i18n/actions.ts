@@ -7,7 +7,7 @@ import { getLocale } from './server'
 
 const ONE_YEAR = 365 * 24 * 60 * 60
 
-/** Choix fait dans le pied de page : ce navigateur, et le compte s'il y en a un. */
+/** Choix fait dans le header : ce navigateur, et le compte s'il y en a un. */
 export async function setLocale(formData: FormData): Promise<void> {
   const locale = formData.get('locale')
   if (!isLocale(locale)) return
