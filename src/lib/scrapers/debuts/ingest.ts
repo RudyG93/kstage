@@ -19,6 +19,7 @@ import { uploadWebpVerified } from '@/lib/images/upload'
 import { findFirstImage } from '@/lib/images/first-image'
 import { refreshMemberPhotos } from '@/lib/images/refresh'
 import { findCanonicalMatch, type PersonEvidence } from '@/lib/members/matching'
+import { samePersonInGroup } from '@/lib/members/names'
 import { samePersonName, unsortPersonName } from '@/lib/scrapers/person-name'
 import { fetchMbEnrichment } from '@/lib/scrapers/musicbrainz'
 import { fetchDebutCategory, fetchInfobox, resolveImageUrl, searchPageIds } from './fandom'
@@ -424,7 +425,11 @@ export async function createFromPayload(
           const match = (memberRows ?? []).find(
             (m) =>
               samePersonName(m.stage_name, person.sortName ?? '') ||
-              samePersonName(m.stage_name, person.name ?? ''),
+              samePersonName(m.stage_name, person.name ?? '') ||
+              samePersonInGroup(m, {
+                stage_name: unsortPersonName(person.sortName ?? ''),
+                birthday: person.birthday,
+              }),
           )
           if (match) {
             if (!match.birthday && person.birthday) {

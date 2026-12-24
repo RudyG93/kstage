@@ -29,6 +29,7 @@ export async function setMemberPhoto(
     .update({
       photo_url: hosted.url,
       photo_source_key: 'admin',
+      photo_credit: null,
       photo_checked_at: new Date().toISOString(),
     })
     .eq('id', memberId)

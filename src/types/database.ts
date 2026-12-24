@@ -787,6 +787,7 @@ export type Database = {
           id: string
           links: Json | null
           photo_checked_at: string | null
+          photo_credit: Json | null
           photo_source_key: string | null
           photo_url: string | null
           position: string | null
@@ -804,6 +805,7 @@ export type Database = {
           id?: string
           links?: Json | null
           photo_checked_at?: string | null
+          photo_credit?: Json | null
           photo_source_key?: string | null
           photo_url?: string | null
           position?: string | null
@@ -821,6 +823,7 @@ export type Database = {
           id?: string
           links?: Json | null
           photo_checked_at?: string | null
+          photo_credit?: Json | null
           photo_source_key?: string | null
           photo_url?: string | null
           position?: string | null

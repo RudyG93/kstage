@@ -37,6 +37,11 @@ function English() {
         the <strong>Feedback</strong> link at the bottom of any page to send a fix.
       </p>
       <p>
+        Some portraits come from <a href="https://commons.wikimedia.org">Wikimedia Commons</a> under
+        a free license. The photographer and the license are named at the bottom of the artist’s
+        page.
+      </p>
+      <p>
         KStage is a fan-made, non-commercial project and is not affiliated with any of the agencies
         or artists listed.
       </p>
@@ -63,6 +68,10 @@ function French() {
         <strong>Un avis ?</strong> en bas de chaque page.
       </p>
       <p>
+        Certains portraits viennent de <a href="https://commons.wikimedia.org">Wikimedia Commons</a>
+        , sous licence libre. L’auteur et la licence sont indiqués en bas de la page de l’artiste.
+      </p>
+      <p>
         KStage est un projet de fan, non commercial, sans lien avec les agences ou les artistes
         cités.
       </p>
@@ -83,6 +92,11 @@ function Japanese() {
       <p>
         日程は、公式チャンネル、放送局、ファンコミュニティなどの公開情報を集めて整えたものです。間違いを見つけたら、ページ下の
         <strong>ご意見</strong>から教えてください。
+      </p>
+      <p>
+        アーティスト写真の一部は、自由に使えるライセンスで公開されている
+        <a href="https://commons.wikimedia.org">ウィキメディア・コモンズ</a>
+        のものです。撮影者とライセンスは、各アーティストのページ下に記載しています。
       </p>
       <p>
         KStageは非営利のファンプロジェクトです。掲載している事務所やアーティストとは関係ありません。

@@ -21,7 +21,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { isSamePerson, type PersonEvidence } from '@/lib/members/matching'
 import { mentionsArtist } from '@/lib/scrapers/group-match'
 import { fetchMbEnrichment } from '@/lib/scrapers/musicbrainz'
-import type { Database } from '@/types/database'
+import type { Database, Json } from '@/types/database'
 
 type Client = SupabaseClient<Database>
 
@@ -44,6 +44,8 @@ export interface SourceMembre {
   real_name: string | null
   birthday: string | null
   photo_url: string | null
+  photo_source_key: string | null
+  photo_credit: Json | null
   canonical_id: string | null
   group_id: string
   groupe: { slug: string; name: string; agency: string | null; is_solo: boolean | null }
@@ -74,7 +76,7 @@ export async function chargerMembre(
   const { data, error } = await supabase
     .from('members')
     .select(
-      'id, slug, stage_name, real_name, birthday, photo_url, canonical_id, group_id, groups!inner(slug, name, agency, is_solo)',
+      'id, slug, stage_name, real_name, birthday, photo_url, photo_source_key, photo_credit, canonical_id, group_id, groups!inner(slug, name, agency, is_solo)',
     )
     .eq('slug', slug)
     .maybeSingle()
@@ -220,6 +222,8 @@ export async function promouvoir(
       real_name: source.real_name,
       birthday: source.birthday,
       photo_url: source.photo_url,
+      photo_source_key: source.photo_source_key,
+      photo_credit: source.photo_credit,
     })
     .select('id')
     .single()

@@ -4,6 +4,33 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Des portraits libres, et chacun le sien
+
+**Branche** : `feat/portraits-commons`. Migration `0086_photo_credit.sql` (appliquée).
+
+**Pourquoi** : Fandom refuse ses images. En cherchant qui n'avait pas de portrait, on a trouvé pire : **134 fiches montraient quelqu'un d'autre** (Rosé avec un fichier au nom de Jennie, Hyeju et ViVi avec la photo de Hyunjin, six NCT 127 avec la même photo de groupe).
+
+**Quoi**
+
+- `lib/images/commons.ts` : Wikidata dit qui est membre du groupe (par identifiant Spotify ou YouTube, jamais par nom), Wikimedia Commons donne la photo, l'auteur, la licence. Nouveau service `query-next.wikidata.org` : l'ancien ferme en juin 2027.
+- `lib/images/fill-portraits.ts`, dernière étape du robot Images : reprendre le portrait que la personne a dans un autre groupe, sinon Commons, sinon retirer la fausse photo.
+- `<PhotoCredit>` en bas de chaque page d'artiste ; une ligne sur la page « À propos ».
+
+| Erreur                                       | Cause                                                                                                             | Garde-fou                                                                     |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Le visage d'un autre sur 134 fiches          | On prenait l'image « principale » de la page Fandom sans lire le nom du fichier ; et rien ne nettoyait l'existant | `showsPerson` avant chaque écriture, contrôle quotidien `members_wrong_photo` |
+| Kenshin et Hitomi en double dans leur groupe | MusicBrainz donne « Sakurada Kenshin », Fandom « Kenshin » : deux noms, deux fiches                               | `samePersonInGroup` à l'ajout, contrôle quotidien `members_listed_twice`      |
+| BESTie sans image                            | Seule la chaîne 1theK, partagée, était reliée                                                                     | Sa chaîne officielle, trouvée par Wikidata, est branchée                      |
+
+**Vérification** : répétition à blanc sur les 1 525 fiches en ligne. 58 portraits libres (tous CC BY ou CC BY-SA), 5 repris, 65 fausses photos à retirer. Les 58 regardés un par un. Chaque test échoue sans sa correction.
+
+**Décisions**
+
+- Sans portrait à elle, une personne affiche son initiale. Un faux visage est pire qu'aucun.
+- La base refuse une photo libre sans crédit, et un crédit sans photo libre.
+- Écartés : TMDB (compte et clé obligatoires, droits des photos flous), kpopping et dbkpop (refusent les robots).
+- Données : huit membres de sous-unités reliés à leur fiche (ARIA, NCT JNJM, QQQ), huit noms remis à l'endroit (« Kang, Min-seo » → « Kang Minseo »).
+
 ## 2026-12-24 — Premiers passages après les corrections du matin
 
 **Branche** : `fix/refus-fandom`.

@@ -131,7 +131,12 @@ export const REMEDIES: Record<string, Remedy> = {
   },
   members_without_photo: {
     ...FIX_CONTENT,
-    note: 'Fandom, notre source de portraits, refuse ses images à notre robot depuis septembre. Il redemande chaque jour ; en attendant, colle une photo depuis Contenu.',
+    note: 'Ni Fandom ni Wikimedia Commons n’ont leur portrait, le plus souvent parce que le groupe débute. Colle une photo depuis Contenu ; sinon, le robot Images retente chaque jour.',
+  },
+  members_wrong_photo: {
+    kind: 'one_click',
+    note: 'Le robot Images leur rend leur portrait, ou retire la photo s’il n’en trouve pas.',
+    cron: 'refresh-images',
   },
   oversized_photos: {
     ...FIX_CONTENT,
@@ -155,9 +160,9 @@ export const REMEDIES: Record<string, Remedy> = {
     kind: 'code',
     note: 'roster_watch relit la page Fandom chaque jour. Si le line-up est public ailleurs, l’ajouter dans members.',
   },
-  members_sharing_photo: {
+  members_listed_twice: {
     kind: 'code',
-    note: 'Fandom sert la photo du groupe quand la page n’a pas de portrait. Vider photo_url et photo_source_key, puis relancer refresh-images : sans portrait, l’initiale s’affiche.',
+    note: 'Garder la fiche la plus complète, supprimer l’autre.',
   },
   hidden_solo_clips: {
     kind: 'code',

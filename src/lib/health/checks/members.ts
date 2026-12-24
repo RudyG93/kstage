@@ -1,5 +1,7 @@
 // Membres et groupes : fiches incomplètes, doublons, pages injoignables.
+import { fileWords, loadRoster, withoutOwnPortrait } from '@/lib/images/portraits'
 import { isSamePerson } from '@/lib/members/matching'
+import { samePersonInGroup } from '@/lib/members/names'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
 
 export type MemberRow = {
@@ -39,6 +41,25 @@ export function findDuplicatePersonCandidates(members: readonly MemberRow[]): st
   return out
 }
 
+/** La même personne deux fois dans un groupe : la page montre deux cartes. */
+export function membersListedTwice({ members }: HealthContext): HealthCheck[] {
+  const pairs = members.flatMap((a, i) =>
+    members
+      .slice(i + 1)
+      .filter((b) => a.group_id === b.group_id && a.id !== b.id && samePersonInGroup(a, b))
+      .map((b) => `${a.stage_name} et ${b.stage_name} (${a.groups?.name})`),
+  )
+  return [
+    {
+      id: 'members_listed_twice',
+      label: 'Artistes en double dans leur groupe',
+      severity: 'warn',
+      count: pairs.length,
+      sample: pairs.slice(0, SAMPLE_MAX),
+    },
+  ]
+}
+
 // Membres actifs sans photo, groupés par groupe (pire d'abord).
 export function membersWithoutPhoto({ members, groupById }: HealthContext): HealthCheck[] {
   const missing = members.filter((m) => m.status === 'active' && !m.photo_url)
@@ -62,42 +83,20 @@ export function membersWithoutPhoto({ members, groupById }: HealthContext): Heal
   ]
 }
 
-// Photos PARTAGÉES entre plusieurs membres : fandom renvoie l'image
-// principale de la page, qui est la photo de GROUPE (ou une pochette, ou un
-// logo d'émission) dès que la page perso n'a pas de portrait. Résultat : une
-// grille où sept visages sont identiques. Le garde d'écriture est posé depuis
-// le 2026-08-21 ; ce check compte ce qui reste à nettoyer.
-export async function membersSharingPhoto({ supabase }: HealthContext): Promise<HealthCheck[]> {
-  const owners = new Map<string, string[]>()
-  for (let from = 0; ; from += 1000) {
-    const { data: page } = await supabase
-      .from('members')
-      .select('stage_name, photo_source_key, groups!inner(name)')
-      .not('photo_source_key', 'is', null)
-      .neq('photo_source_key', 'admin')
-      .range(from, from + 999)
-    if (!page || page.length === 0) break
-    for (const m of page) {
-      const key = m.photo_source_key as string
-      const label = `${m.stage_name} (${(m.groups as { name: string }).name})`
-      owners.set(key, [...(owners.get(key) ?? []), label])
-    }
-    if (page.length < 1000) break
-  }
-  const shared = [...owners.entries()]
-    .filter(([, list]) => list.length > 1)
-    .sort((a, b) => b[1].length - a[1].length)
+// Une fiche qui montre quelqu'un d'autre : le fichier nomme un autre membre, se
+// dit photo de groupe, ou sert à plusieurs personnes. 134 fiches au 2026-12-24.
+export async function membersWithWrongPhoto({ supabase }: HealthContext): Promise<HealthCheck[]> {
+  const wrong = withoutOwnPortrait(await loadRoster(supabase)).filter((m) => m.photo_url)
   return [
     {
-      id: 'members_sharing_photo',
-      label: 'Artistes qui portent la même image qu’un autre',
+      id: 'members_wrong_photo',
+      label: 'Artistes avec la photo de quelqu’un d’autre',
       severity: 'warn',
-      count: shared.reduce((n, [, list]) => n + list.length, 0),
-      sample: shared
+      count: wrong.length,
+      sample: wrong
         .slice(0, SAMPLE_MAX)
         .map(
-          ([key, list]) =>
-            `${list.length}× ${list.slice(0, 4).join(', ')} — ${key.split('/').pop()?.slice(0, 60)}`,
+          (m) => `${m.stage_name} (${m.groups.slug}) — ${fileWords(m.photo_source_key!).join(' ')}`,
         ),
     },
   ]

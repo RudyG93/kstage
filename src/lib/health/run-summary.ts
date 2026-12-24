@@ -30,8 +30,11 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
   refresh_images: (d) => {
     const photos = record(d.photos)
     const images = record(d.images)
+    const portraits = record(d.portraits)
+    const added = count(photos.updated) + count(portraits.found) + count(portraits.copied)
     return [
-      ...some(count(photos.updated), 'photo ajoutée', 'photos ajoutées'),
+      ...some(added, 'photo ajoutée', 'photos ajoutées'),
+      ...some(count(portraits.cleared), 'fausse photo retirée', 'fausses photos retirées'),
       ...some(
         count(images.updated) + count(record(d.banners).avatars),
         'image de groupe',
