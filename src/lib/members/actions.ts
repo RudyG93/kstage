@@ -2,7 +2,7 @@
 
 import { revalidatePath, revalidateTag } from 'next/cache'
 import { requireAdmin } from '@/lib/auth/require-admin'
-import { picksFor, type PortraitPick } from '@/lib/admin/portrait-picks'
+import { picksFor, whatAnswers, type PortraitPick } from '@/lib/admin/portrait-picks'
 import { hostUpload, selfHostImage } from '@/lib/images/self-host'
 import { originOf } from '@/lib/images/portraits'
 import { fetchUploadsPage, resolveChannelsBatch } from '@/lib/scrapers/youtube'
@@ -93,10 +93,10 @@ export async function getPortraitPicks(
   try {
     const ids = (sources ?? []).flatMap((source) => source.channel_id ?? [])
     const { channels } = await resolveChannelsBatch(ids, key)
-    const videos = await Promise.all(
+    const videos = await whatAnswers(
       [...channels.values()].map(({ uploadsPlaylistId }) => readUploads(uploadsPlaylistId, key)),
     )
-    return { picks: picksFor(members ?? [], videos.flat()) }
+    return { picks: picksFor(members ?? [], videos) }
   } catch (e) {
     console.error(`portrait picks ${groupId}: ${String(e)}`)
     return { error: 'YouTube ne répond pas. Tu peux envoyer une photo.' }

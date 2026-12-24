@@ -4,6 +4,18 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Contrôle du soir : clips et teasers
+
+**Branche** : `fix/chaine-morte`.
+
+**Constat** (robot Clips, 19 h 33 JST, 1 min 20, `ok`) : 843 unités YouTube sur 10 000. BESTie reçoit 9 clips, ARISE 2, H1-KEY (ajoutée par Rudy à 17 h 54) les siens. Première lecture des teasers : 86 vus, 5 datés, 6 reliés à une sortie à venir (IU, NouerA, ONF, AtHeart, MODYSSEY, Baby DONT Cry). A2O LITE n'a publié aucun clip sur sa chaîne.
+
+| Erreur                                                 | Cause                                                          | Garde-fou                                                                           |
+| ------------------------------------------------------ | -------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| « Sans portrait » n'aurait rien proposé pour PINKVERSE | Deux chaînes lues d'un bloc : la morte (404) annulait la bonne | `whatAnswers` garde ce qui répond, et ne parle de panne que si tout est muet. Testé |
+
+**Chaînes à revoir** : VVS (introuvable), TOZ, KYU et la seconde de PINKVERSE (sans vidéos). Suivies par le contrôle `stale_sources`.
+
 ## 2026-12-24 — Les 156 sans portrait : proposer, et laisser choisir
 
 **Branche** : `feat/sans-portrait`. Migration `0087_photo_from_video.sql` (appliquée).

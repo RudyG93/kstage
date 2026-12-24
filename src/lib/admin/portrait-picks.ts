@@ -56,6 +56,14 @@ export function picksFor(
   )
 }
 
+/** Une chaîne fermée ne prive pas des autres. Toutes muettes, c'est une panne : on le dit. */
+export async function whatAnswers<T>(readings: readonly Promise<T[]>[]): Promise<T[]> {
+  const results = await Promise.allSettled(readings)
+  const failed = results.filter((result) => result.status === 'rejected')
+  if (failed.length > 0 && failed.length === results.length) throw failed[0].reason
+  return results.flatMap((result) => (result.status === 'fulfilled' ? result.value : []))
+}
+
 /** Petite pour choisir ; grande, avec son repli, pour recadrer. */
 export function pickImages({ videoId, frame }: PortraitPick): { small: string; large: string[] } {
   const base = `https://i.ytimg.com/vi/${videoId}/`
