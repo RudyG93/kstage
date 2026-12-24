@@ -429,6 +429,7 @@ export type Database = {
           type: Database["public"]["Enums"]["event_type"]
           updated_at: string
           venue: string | null
+          video_gone_at: string | null
         }
         Insert: {
           city?: string | null
@@ -455,6 +456,7 @@ export type Database = {
           type: Database["public"]["Enums"]["event_type"]
           updated_at?: string
           venue?: string | null
+          video_gone_at?: string | null
         }
         Update: {
           city?: string | null
@@ -481,6 +483,7 @@ export type Database = {
           type?: Database["public"]["Enums"]["event_type"]
           updated_at?: string
           venue?: string | null
+          video_gone_at?: string | null
         }
         Relationships: [
           {

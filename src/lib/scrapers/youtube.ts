@@ -396,6 +396,28 @@ export async function fetchVideosAsUploads(
   return { items, units }
 }
 
+/** Celles qui existent encore : YouTube ne répond rien pour une vidéo supprimée ou privée. */
+export async function fetchLivingVideos(
+  videoIds: readonly string[],
+  apiKey: string,
+): Promise<{ living: Set<string>; units: number }> {
+  const chunks: string[] = []
+  for (let i = 0; i < videoIds.length; i += 50) chunks.push(videoIds.slice(i, i + 50).join(','))
+  const living = new Set<string>()
+  for (let i = 0; i < chunks.length; i += 8) {
+    const pages = await Promise.all(
+      chunks
+        .slice(i, i + 8)
+        .map((ids) =>
+          ytFetch(`https://www.googleapis.com/youtube/v3/videos?part=id&id=${ids}&key=${apiKey}`),
+        ),
+    )
+    for (const page of pages as { items?: { id: string }[] }[])
+      for (const { id } of page.items ?? []) living.add(id)
+  }
+  return { living, units: chunks.length }
+}
+
 /**
  * La page courante descend-elle DÉJÀ sous le MV le plus récent qu'on possède ?
  * Si oui, la page suivante — forcément plus ancienne — ne peut rien apporter,

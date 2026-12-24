@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
+import { syncDeadClips } from '@/lib/scrapers/dead-clips'
 import { recoverMvsFromFandom } from '@/lib/scrapers/mv-recovery'
 import { QuotaExceededError } from '@/lib/scrapers/youtube'
 import { logScrapeRun, type ScrapeStatus } from '@/lib/scrapers/scrape-log'
@@ -92,6 +93,14 @@ export async function GET(req: Request) {
   )
   const batch = targets.slice(0, MAX_GROUPS_PER_RUN)
 
+  // D'abord les clips retirés de YouTube : en masquer un peut révéler un trou.
+  let dead: Awaited<ReturnType<typeof syncDeadClips>> | { error: string }
+  try {
+    dead = await syncDeadClips(supabase, apiKey)
+  } catch (e) {
+    dead = { error: String(e).slice(0, 200) }
+  }
+
   const echeance = Date.now() + BUDGET_MS
   let inserted = 0
   let units = 0
@@ -139,13 +148,15 @@ export async function GET(req: Request) {
 
   // Une troncature par le temps n'est PAS un échec : le pool est traité en
   // plusieurs jours. Seul le quota épuisé mérite `partial`.
-  const status: ScrapeStatus = quotaExhausted ? 'partial' : 'ok'
+  const deadError = 'error' in dead ? dead.error : null
+  const status: ScrapeStatus = quotaExhausted || deadError ? 'partial' : 'ok'
   await logScrapeRun(supabase, {
     source: 'recover_mvs',
     status,
     startedAt,
-    errorMsg: quotaExhausted ? 'quota YouTube épuisé — run tronqué' : null,
+    errorMsg: quotaExhausted ? 'quota YouTube épuisé — run tronqué' : deadError,
     details: {
+      dead,
       scanned: traites,
       truncatedByTime: tronqueParLeTemps,
       // `pool` = tous les groupes à catalogue maigre ; `batchSize` = ce que la
@@ -163,6 +174,7 @@ export async function GET(req: Request) {
   })
 
   return NextResponse.json({
+    dead,
     scanned: traites,
     truncatedByTime: tronqueParLeTemps,
     inserted,

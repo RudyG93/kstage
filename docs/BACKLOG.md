@@ -34,6 +34,7 @@
 - **KBS et SBS** : les garder jusqu'à la reprise de janvier — ce sont eux qui ont porté les music shows de septembre à décembre, carrd muet. Les retirer dès que le carrd a tenu deux semaines.
 - ⚖️ **Décision Rudy — KBS et SBS** : la prospection du 2026-08-25 a noté leur `robots.txt` fermé, or `kbs-music-bank` et `sbs-inkigayo` tournent toujours en secours. Les retirer, ou assumer l'écart à la règle de `CLAUDE.md`.
 - **Emails** : `RESEND_FROM` et le SMTP Supabase utilisaient `@kstage.app`. Sans domaine à soi, pas d'inscription par code — sauf SMTP Gmail (ci-dessus). Le mail de bienvenue passe par l'API Resend : toujours inopérant (sans conséquence, il est facultatif).
+- **`cheerio`** : mettre à jour dès qu'une version corrige ses dépendances (`npm audit`, 2026-12-24). Risque faible : lu par un robot, jamais par un visiteur.
 - **GitHub coupe les workflows planifiés d'un dépôt public après 60 jours sans activité** : pousser un commit au moins tous les deux mois, sinon les crons s'arrêtent.
 
 ## P0 — Data : tenir la promesse du calendrier
