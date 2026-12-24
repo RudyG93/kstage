@@ -7,14 +7,15 @@ import { useT } from '#i18n'
 /** Pas de drapeaux : une langue n'est pas un pays, et Windows ne les dessine pas. */
 export function LanguageMenu() {
   const t = useT()
+  const code = t.locale.toUpperCase()
   return (
     <HeaderPopover
       id="language-menu"
-      label={t('Language')}
+      label={`${t('Language')}: ${code}`}
       trigger={
         <>
           <LanguagesIcon className="size-[18px]" aria-hidden />
-          {t.locale.toUpperCase()}
+          {code}
         </>
       }
     >

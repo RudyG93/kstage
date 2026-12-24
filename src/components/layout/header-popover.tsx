@@ -39,7 +39,6 @@ export function HeaderPopover({
       <div
         id={id}
         popover="auto"
-        aria-label={label}
         onClick={(event) => {
           // Le menu vit dans le header : changer de page ne le démonte pas.
           const target = event.target as Element

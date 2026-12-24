@@ -127,6 +127,7 @@ test.describe('En français', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'fr')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Ne rate plus')
 
+    await page.getByRole('button', { name: 'Langue: FR' }).click()
     await page.getByRole('button', { name: 'English', exact: true }).click()
     await expect(page.locator('html')).toHaveAttribute('lang', 'en')
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Never miss')
