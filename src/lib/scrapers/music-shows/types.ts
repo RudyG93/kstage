@@ -100,8 +100,10 @@ export interface ParsedLineup {
   episodeNumber: number | null
   /** Datetime UTC ISO 8601 du broadcast. */
   startAtIso: string
-  /** True pour les rediffusions Show Champion. */
+  /** Best of : d'anciens passages, aucun nouveau à attendre. */
   isHighlight: boolean
+  /** La source ne date pas son programme : il peut être celui de la semaine passée. */
+  undated?: boolean
   /** Liste brute, à passer à `extractCanonicalName` côté caller. */
   artistsRaw: string[]
   /** Label de la source qui a produit ce lineup (pour debug/log). */

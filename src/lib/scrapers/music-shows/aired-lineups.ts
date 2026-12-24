@@ -188,11 +188,11 @@ export function nextLineupState(p: {
 const SILENT_AFTER_DAYS = 3
 
 /**
- * Épisodes sans AUCUNE vidéo : émission annulée, ou spécial fait d'archives (le
- * bilan de l'année de Music Core du 2026-12-19 annonçait 16 artistes). Personne
- * n'y a chanté : sans cette passe, leurs pages promettaient « Video soon ».
+ * Épisodes sans AUCUNE vidéo : un best of, fait d'archives (le bilan de l'année
+ * de Music Core du 2026-12-19 annonçait 16 artistes). Personne n'y a chanté :
+ * sans cette passe, leurs pages promettaient « Video soon ».
  */
-async function markSilentEpisodes(
+async function markBestOfEpisodes(
   supabase: ServiceClient,
   p: {
     showTitle: string
@@ -204,29 +204,44 @@ async function markSilentEpisodes(
     stats: AiredShowStats
   },
 ): Promise<void> {
-  const { data } = await supabase
-    .from('events')
-    .select('id, start_at')
-    .eq('type', 'music_show')
-    .eq('title', p.showTitle)
-    .eq('lineup_state', 'announced')
-    .is('stage_url', null)
-    .gte('start_at', `${p.since}T00:00:00+09:00`)
-    .lt('start_at', new Date(p.nowMs - SILENT_AFTER_DAYS * KST_DAY_MS).toISOString())
-  const silent = (data ?? []).filter(({ start_at }) => {
-    const day = kstToday(Date.parse(start_at))
-    return !p.daysWithVideos.has(day) && isFullyRead(day, p.oldestReadMs)
-  })
-  if (silent.length === 0) return
-  p.stats.stateChanged += silent.length
-  if (!p.apply) return
-  await supabase
-    .from('events')
-    .update({ lineup_state: 'unconfirmed' })
-    .in(
-      'id',
-      silent.map((e) => e.id),
-    )
+  // Rien lu du tout : c'est la lecture qui a échoué, pas l'émission.
+  if (p.daysWithVideos.size === 0) return
+  const [{ data: episodes }, { data: offAir }] = await Promise.all([
+    supabase
+      .from('show_episodes')
+      .select('id, kst_day')
+      .eq('show_title', p.showTitle)
+      .eq('best_of', false)
+      .gte('kst_day', p.since)
+      .lt('kst_day', kstToday(p.nowMs - SILENT_AFTER_DAYS * KST_DAY_MS)),
+    supabase.from('show_preemptions').select('kst_day').eq('show_title', p.showTitle),
+  ])
+  const cancelled = new Set((offAir ?? []).map((o) => o.kst_day))
+  for (const { id, kst_day } of episodes ?? []) {
+    if (p.daysWithVideos.has(kst_day) || !isFullyRead(kst_day, p.oldestReadMs)) continue
+    const { from, to } = dayBounds(kst_day)
+    const { data: announced } = await supabase
+      .from('events')
+      .select('id, stage_url, lineup_state')
+      .eq('type', 'music_show')
+      .eq('title', p.showTitle)
+      .gte('start_at', from)
+      .lt('start_at', to)
+    // Un passage déjà prouvé par une autre voie : ce n'était pas un best of.
+    if (announced?.some((e) => e.stage_url || e.lineup_state === 'aired')) continue
+    p.stats.stateChanged += announced?.length ?? 0
+    if (!p.apply) continue
+    if (!cancelled.has(kst_day))
+      await supabase.from('show_episodes').update({ best_of: true }).eq('id', id)
+    if (announced?.length)
+      await supabase
+        .from('events')
+        .update({ lineup_state: 'unconfirmed' })
+        .in(
+          'id',
+          announced.map((e) => e.id),
+        )
+  }
 }
 
 function kstToday(nowMs: number): string {
@@ -330,7 +345,7 @@ export async function scanAiredShows(
       })
     }
 
-    await markSilentEpisodes(supabase, {
+    await markBestOfEpisodes(supabase, {
       showTitle: desc.displayName,
       since,
       daysWithVideos: new Set(episodes.map((ep) => ep.kstDay)),

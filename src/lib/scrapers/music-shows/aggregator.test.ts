@@ -177,14 +177,15 @@ describe('aggregateLineups', () => {
   })
 })
 
-describe('FALLBACK_SOURCES contient les 5 broadcasters', () => {
-  it('expose KBS, MnetPlus, imbc Music Core, SBS Inkigayo, imbc Show Champion', () => {
-    const labels = FALLBACK_SOURCES.map((s) => s.label).sort()
+describe('FALLBACK_SOURCES : les diffuseurs', () => {
+  it('Show Champion : le tableau de la veille passe avant la page des épisodes passés', () => {
+    const labels = FALLBACK_SOURCES.map((s) => s.label)
     expect(labels).toEqual([
       'kbs-music-bank',
-      'mbc-music-core',
       'mnet-mcountdown',
+      'mbc-music-core',
       'sbs-inkigayo',
+      'mbcplus-show-champion',
       'show-champion',
     ])
   })

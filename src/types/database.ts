@@ -603,6 +603,7 @@ export type Database = {
       }
       show_episodes: {
         Row: {
+          best_of: boolean
           created_at: string
           episode_number: number | null
           id: string
@@ -615,6 +616,7 @@ export type Database = {
           winner_song: string | null
         }
         Insert: {
+          best_of?: boolean
           created_at?: string
           episode_number?: number | null
           id?: string
@@ -627,6 +629,7 @@ export type Database = {
           winner_song?: string | null
         }
         Update: {
+          best_of?: boolean
           created_at?: string
           episode_number?: number | null
           id?: string

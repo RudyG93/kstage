@@ -10,7 +10,7 @@ import { getViewer } from '@/lib/supabase/viewer'
 import { getCommentsForTarget } from '@/lib/comments/queries'
 import { COMMUNITY_OPEN } from '@/lib/features'
 import { buildCommentThreads, sortThreads } from '@/lib/comments/tree'
-import { kstDayBounds, kstTime24h, formatKst } from '@/lib/events/date'
+import { formatKst, isFutureDate, kstDayBounds, kstTime24h } from '@/lib/events/date'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
 import { faceCrop } from '@/lib/images/cloudinary'
@@ -37,7 +37,7 @@ async function loadEpisode(show: string, day: string) {
   const { data: episode } = await supabase
     .from('show_episodes')
     .select(
-      'id, show_title, kst_day, episode_number, start_at, winner_name, winner_song, winner_nth, winner_group_id',
+      'id, show_title, kst_day, episode_number, start_at, best_of, winner_name, winner_song, winner_nth, winner_group_id',
     )
     .eq('show_title', descriptor.displayName)
     .eq('kst_day', day)
@@ -110,7 +110,10 @@ const getEpisodeLineup = cache(async (episode: Episode) => {
     .gte('start_at', from)
     .lt('start_at', to)
     .order('start_at', { ascending: true })
-  return rows ?? []
+  // Ceux qui sont passés d'abord, les absents à la fin.
+  return (rows ?? []).toSorted(
+    (a, b) => Number(a.lineup_state === 'unconfirmed') - Number(b.lineup_state === 'unconfirmed'),
+  )
 })
 
 /** Bandeau vainqueur — streamé : une requête pour l'image du groupe, qui n'a
@@ -181,18 +184,6 @@ async function EpisodeNav({ showId, episode }: { showId: string; episode: Episod
   )
 }
 
-/** Ligne des noms du header — streamée (fallback null, aucun shift : elle
- * s'ajoute sous la date). */
-async function LineupNames({ episode }: { episode: Episode }) {
-  const lineup = await getEpisodeLineup(episode)
-  if (lineup.length === 0) return null
-  return (
-    <p className="text-muted-foreground mt-1 text-xs leading-relaxed">
-      {lineup.map((e) => e.groups?.name ?? '?').join(', ')}
-    </p>
-  )
-}
-
 /** Lineup + commentaires — streamés après le header (Lot G, route 3/5). Le
  * statut HTTP est déjà décidé (loadEpisode + notFound dans la page). */
 async function EpisodeBody({ episode, path }: { episode: Episode; path: string }) {
@@ -226,7 +217,11 @@ async function EpisodeBody({ episode, path }: { episode: Episode; path: string }
         />
         {lineup.length === 0 ? (
           <p className="text-muted-foreground px-3 py-4 text-sm">
-            {t('No lineup details for this episode yet.')}
+            {episode.best_of
+              ? t('Best-of episode: past stages, nobody performed live.')
+              : isFutureDate(episode.start_at)
+                ? t('The line-up usually comes out the day before.')
+                : t('We don’t have the line-up of this episode.')}
           </p>
         ) : (
           <div className="grid grid-cols-1 gap-px sm:grid-cols-2">
@@ -386,9 +381,6 @@ export default async function ShowEpisodePage({
               kst: kstTime24h(episode.start_at),
             })}
           </p>
-          <Suspense fallback={null}>
-            <LineupNames episode={episode} />
-          </Suspense>
         </div>
       </header>
 

@@ -9,7 +9,7 @@ import { COMMUNITY_OPEN } from '@/lib/features'
 import { createPublicClient } from '@/lib/supabase/public'
 import { pickNearest } from './nearest'
 import { createClient } from '@/lib/supabase/server'
-import { getMonthRangeInZone, localDayKey } from './date'
+import { getMonthRangeInZone, kstDayBounds, kstDayKey, localDayKey } from './date'
 import type { Database } from '@/types/database'
 
 type EventType = Database['public']['Enums']['event_type']
@@ -603,6 +603,24 @@ export async function getNextEventForAllGroupsCached(): Promise<
   Map<string, { type: EventType; start_at: string; title: string }>
 > {
   return new Map(await getNextEventPairsCached())
+}
+
+/** Nombre d'artistes annoncés par épisode à venir : « M Countdown|2027-01-07 » → 18. */
+export async function getUpcomingLineupSizes(): Promise<Map<string, number>> {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('events')
+    .select('title, start_at')
+    .eq('type', 'music_show')
+    .eq('hidden', false)
+    .gte('start_at', kstDayBounds(new Date().toISOString()).from)
+  if (error) throw error
+  const sizes = new Map<string, number>()
+  for (const { title, start_at } of data) {
+    const key = `${title}|${kstDayKey(start_at)}`
+    sizes.set(key, (sizes.get(key) ?? 0) + 1)
+  }
+  return sizes
 }
 
 const getSpotlightPairsCached = unstable_cache(

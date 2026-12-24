@@ -625,14 +625,15 @@ Renvoie `AggregateResult { lineups, primaryOk, fallbacksUsed, errors }`.
 
 ### Sources scrapables validées (Jina reader proxy)
 
-| Show                | Source URL                                   | Pattern                                                                                                                                                                                                                      |
-| ------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **All 6 (primary)** | `liveshowupdates.carrd.co`                   | Sections `## ✧*̥˚ {SHOW} *̥˚✧` + `Episode: N` + lineup `Artist1 / Artist2 / …`                                                                                                                                                 |
-| Show Champion       | `m.imbc.com/program/1003864100000100000`     | Bloc `**NNN**회 Show Champion (쇼 챔피언) - HEADLINERS 등 [FULL_LIST] YYYY.MM.DD` ; parser anchored sur `**NNN**회` (le titre apparaît aussi dans l'alt-text image) ; split sur `등` → liste complète ou fallback headliners |
-| M Countdown         | `mnetplus.world/.../lineup`                  | Blocs `![Image N]` + ligne artiste séquentiels                                                                                                                                                                               |
-| Music Bank          | `program.kbs.co.kr/.../musicbank`            | Marker `<<뮤직뱅크 X월 Y일 출연자>>` + comma list ; date `오늘 방송 YYYY.MM.DD`                                                                                                                                              |
-| Music Core          | `playvod.imbc.com/Templete/PreView`          | Italique `_artist . artist . …_` + `[NNN회]YYYY-MM-DD`                                                                                                                                                                       |
-| Inkigayo            | `programs.sbs.co.kr/enter/gayo/boards/54772` | 2-level scrape (board → post `# NNNN 회 인기가요 출연자 #` + comma list)                                                                                                                                                     |
+| Show                          | Source URL                                   | Pattern                                                                                                                                                                                                                      |
+| ----------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **All 6 (primary)**           | `liveshowupdates.carrd.co`                   | Sections `## ✧*̥˚ {SHOW} *̥˚✧` + `Episode: N` + lineup `Artist1 / Artist2 / …`                                                                                                                                                 |
+| Show Champion                 | `m.imbc.com/program/1003864100000100000`     | Bloc `**NNN**회 Show Champion (쇼 챔피언) - HEADLINERS 등 [FULL_LIST] YYYY.MM.DD` ; parser anchored sur `**NNN**회` (le titre apparaît aussi dans l'alt-text image) ; split sur `등` → liste complète ou fallback headliners |
+| **Show Champion (la veille)** | `m.mbcplus.com/web/program/contentList.do`   | Un message par épisode : `NNN회(MMDD) 생방송 출연진` (programme) ou `하이라이트 방송` (best of). Lecture directe, sans Jina : l'identifiant du message est dans un `onclick`.                                                |
+| M Countdown                   | `mnetplus.world/.../lineup`                  | Blocs `![Image N]` + ligne artiste séquentiels                                                                                                                                                                               |
+| Music Bank                    | `program.kbs.co.kr/.../musicbank`            | Marker `<<뮤직뱅크 X월 Y일 출연자>>` + comma list ; date `오늘 방송 YYYY.MM.DD`                                                                                                                                              |
+| Music Core                    | `playvod.imbc.com/Templete/PreView`          | Italique `_artist . artist . …_` + `[NNN회]YYYY-MM-DD`                                                                                                                                                                       |
+| Inkigayo                      | `programs.sbs.co.kr/enter/gayo/boards/54772` | 2-level scrape (board → post `# NNNN 회 인기가요 출연자 #` + comma list)                                                                                                                                                     |
 
 Helper partagé pour les 2-level SBS : `src/lib/scrapers/music-shows/sources/sbs-board.ts`.
 
@@ -691,6 +692,16 @@ Phase 2 du cron `scrape-music-shows` : après l'upsert des lineups, `src/lib/scr
 **Impact « ta semaine k-pop »** : la feature est satisfaite pour la semaine en cours, jamais au-delà. Le parser capte déjà tout ce que les sources exposent — rien à corriger côté parsing.
 
 **Piste d'amélioration (non implémentée, décision produit requise)** : générer des **slots récurrents synthétiques** à partir du planning hebdo fixe (table §9 : show → jour + heure KST), comme les anniversaires, pour que le calendrier affiche toujours les 6 shows de la semaine — enrichis du lineup quand une source le poste. Nécessite une dédup vs les events scrapés (même `start_at`/épisode) et tranche un choix produit (afficher un show sans lineup encore connu). Cf. BACKLOG.
+
+### M Countdown : le programme de la semaine passée (corrigé 2026-12-24)
+
+La page Mnet **n'a pas de date** et garde l'ancien programme jusqu'au mercredi. On le reportait sur le jeudi suivant ; quand l'épisode suivant était un spécial, rien ne venait jamais le corriger. `leftover.ts` : si 80 % des artistes lus étaient déjà dans l'épisode précédent, on n'écrit rien (`scrape_log.details.leftovers`). Toute nouvelle source sans date doit poser `undated: true`.
+
+### Best of et spéciaux
+
+- `show_episodes.best_of` : d'anciens passages, rien à attendre. Posé par le tableau de Show Champion, ou par `aired-shows` quand un épisode n'a aucune vidéo trois jours après.
+- Un spécial peut passer un autre jour (M Countdown « PLAY FESTA », un mercredi et un jeudi). La date d'un titre qui porte un numéro d'épisode est acceptée hors créneau.
+- Un spécial n'a pas de gagnant : `/shows` le dit sept jours après, le temps que Wikipedia soit à jour.
 
 ### Méthodologie de re-vérification de sources
 

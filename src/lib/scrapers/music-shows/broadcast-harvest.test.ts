@@ -59,6 +59,12 @@ describe('parseAirDate', () => {
     expect(parseAirDate('… | Mnet 260820 방송', 'music-bank', '2026-08-20T12:00:00Z')).toBeNull()
   })
 
+  it('accepte un spécial hors créneau quand le titre donne son numéro', () => {
+    const title =
+      'CORTIS - REDRED | M COUNTDOWN : PLAY FESTA #엠카운트다운 EP.951 | Mnet 261028 방송'
+    expect(parseAirDate(title, 'm-countdown', '2026-10-28T12:00:00Z')).toBe('2026-10-28')
+  })
+
   it('rejette une date trop ancienne pour la publication (compilation)', () => {
     expect(
       parseAirDate('무대 모음 @뮤직뱅크(Music Bank) 260403', 'music-bank', '2026-08-21T09:00:00Z'),

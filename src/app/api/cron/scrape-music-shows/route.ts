@@ -13,6 +13,7 @@ import {
   persistUnmatched,
   type UnmatchedCollector,
 } from '@/lib/scrapers/music-shows/unmatched'
+import { isLeftoverLineup, previousLineup } from '@/lib/scrapers/music-shows/leftover'
 import { enrichStageLinks } from '@/lib/scrapers/music-shows/stage-links'
 import { dropPreempted, syncSbsPreemptions } from '@/lib/scrapers/music-shows/preemptions'
 import {
@@ -155,6 +156,19 @@ export async function GET(req: Request) {
     memberGroupByName.set(key, cur === undefined || cur === m.group_id ? m.group_id : null)
   }
 
+  function resolveGroup(canonical: string): GroupRef | null {
+    const direct = matchGroup(canonical, groupRefs)
+    if (direct) return direct
+    // « MEMBRE (GROUPE) » : l'intérieur des parens porte le groupe.
+    const inner = /\(([^)]+)\)\s*$/.exec(canonical)?.[1]
+    const viaParens = inner ? matchGroup(inner, groupRefs) : null
+    if (viaParens) return viaParens
+    // Solo d'un membre sans mention du groupe (YEONJUN → TXT).
+    const bare = normalize(canonical.replace(/\s*\([^)]*\)\s*$/, ''))
+    const groupId = memberGroupByName.get(bare)
+    return (groupId && groupById.get(groupId)) || null
+  }
+
   const startedAt = new Date().toISOString()
   const aggregateResult = await aggregateLineups()
 
@@ -177,6 +191,8 @@ export async function GET(req: Request) {
   let created = 0
   let matchedTotal = 0
   const unmatched: string[] = []
+  /** Programmes de la semaine passée, écartés. */
+  const leftovers: string[] = []
   const unmatchedCollector: UnmatchedCollector = new Map()
   const byShow: Record<
     string,
@@ -188,6 +204,18 @@ export async function GET(req: Request) {
     const showStats = (byShow[lineup.show] ??= { matched: 0, created: 0, skipped: 0, updated: 0 })
     const showLabel = SHOW_DISPLAY_NAME[lineup.show]
     const matchedIds: string[] = []
+
+    const artists = lineup.artistsRaw.flatMap((raw) => {
+      const canonical = extractCanonicalName(raw)
+      return canonical ? [{ canonical, group: resolveGroup(canonical) }] : []
+    })
+    if (lineup.undated) {
+      const ids = artists.flatMap(({ group }) => (group ? [group.id] : []))
+      if (isLeftoverLineup(ids, await previousLineup(supabase, showLabel, lineup.startAtIso))) {
+        leftovers.push(lineup.show)
+        continue
+      }
+    }
 
     // Entité épisode (Lot N 2026-07-17) : une row stable par (show, jour KST)
     // — ancre des pages /show/[show]/[day] et de leurs commentaires. Upsert
@@ -223,6 +251,7 @@ export async function GET(req: Request) {
           ...(lineup.episodeNumber != null && existingEp?.episode_number == null
             ? { episode_number: lineup.episodeNumber }
             : {}),
+          ...(lineup.isHighlight ? { best_of: true } : {}),
         },
         { onConflict: 'show_title,kst_day' },
       )
@@ -230,21 +259,10 @@ export async function GET(req: Request) {
       // Table absente / erreur réseau : l'épisode ré-upsertera au prochain run.
     }
 
-    for (const artistRaw of lineup.artistsRaw) {
-      const canonical = extractCanonicalName(artistRaw)
-      if (!canonical) continue
-      let group = matchGroup(canonical, groupRefs)
-      if (!group) {
-        // « MEMBRE (GROUPE) » : l'intérieur des parens porte le groupe.
-        const inner = /\(([^)]+)\)\s*$/.exec(canonical)?.[1]
-        if (inner) group = matchGroup(inner, groupRefs)
-      }
-      if (!group) {
-        // Solo d'un membre sans mention du groupe (YEONJUN → TXT).
-        const bare = normalize(canonical.replace(/\s*\([^)]*\)\s*$/, ''))
-        const viaMember = memberGroupByName.get(bare)
-        if (viaMember) group = groupById.get(viaMember) ?? null
-      }
+    // Best of : personne n'y chante, l'épisode suffit.
+    if (lineup.isHighlight) continue
+
+    for (const { canonical, group } of artists) {
       if (!group) {
         unmatched.push(`${lineup.show}/${canonical}`)
         // File « artistes hors-app » (retour Rudy 2026-07-17) : persistés avec
@@ -323,7 +341,7 @@ export async function GET(req: Request) {
         title: showLabel,
         episode_number: lineup.episodeNumber,
         start_at: episodeStartIso,
-        status: lineup.isHighlight ? 'tentative' : 'confirmed',
+        status: 'confirmed',
         // Une ANNONCE, pas un fait : `aired-shows` la requalifiera en `aired`
         // ou `unconfirmed` une fois l'épisode diffusé et moissonné. Sans cette
         // distinction, un passage annoncé jamais diffusé s'affiche exactement
@@ -467,6 +485,7 @@ export async function GET(req: Request) {
     ).flatMap((list) => list.slice(0, 8)),
     by_show: byShow,
     stale_alerts: staleAlerts,
+    leftovers,
     preemptions,
     stage_links: stageLinks,
   }

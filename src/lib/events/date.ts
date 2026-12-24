@@ -234,6 +234,16 @@ export function shortDate(iso: string, locale: Locale, timeZone = 'Asia/Seoul'):
   }).format(new Date(iso))
 }
 
+/** « Thu 6:00 PM » — un rendez-vous de la semaine. */
+export function weekdayAndTime(iso: string, locale: Locale, timeZone: string): string {
+  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+    weekday: 'short',
+    hour: 'numeric',
+    minute: '2-digit',
+    timeZone,
+  }).format(new Date(iso))
+}
+
 /** « Jul 12, 2026 » — date complète courte (passages music-show : le jour
  * compte, et l'année distingue deux épisodes éloignés). */
 export function dayMonthYear(iso: string, locale: Locale, timeZone = 'Asia/Seoul'): string {

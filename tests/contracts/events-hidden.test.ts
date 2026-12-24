@@ -24,6 +24,8 @@ const EXEMPT = new Set([
   // aligné sur son épisode, il n'est simplement plus affiché.
   'lib/scrapers/music-shows/aired-lineups.ts',
   'lib/scrapers/music-shows/episode-authority.ts',
+  // Compare le programme lu à celui de la semaine passée, masqués compris.
+  'lib/scrapers/music-shows/leftover.ts',
   'app/api/cron/scrape-music-shows/route.ts',
   'lib/scrapers/youtube.ts',
   'lib/scrapers/comeback-ingest.ts',

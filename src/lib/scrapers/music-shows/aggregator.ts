@@ -20,6 +20,7 @@ import { kstDayKey } from '@/lib/events/date'
 import { kbsMusicBankSource } from './sources/kbs-music-bank'
 import { liveShowUpdatesSource } from './sources/live-show-updates'
 import { mbcMusicCoreSource } from './sources/mbc-music-core'
+import { mbcPlusShowChampionSource } from './sources/mbcplus-show-champion'
 import { mnetMcountdownSource } from './sources/mnet-mcountdown'
 import { sbsInkigayoSource } from './sources/sbs-inkigayo'
 import { showChampionSource } from './sources/show-champion'
@@ -34,6 +35,8 @@ export const FALLBACK_SOURCES: SourceScraper[] = [
   mnetMcountdownSource,
   mbcMusicCoreSource,
   sbsInkigayoSource,
+  // Le tableau d'abord (programme la veille) ; imbc ne connaît que le passé.
+  mbcPlusShowChampionSource,
   showChampionSource,
 ]
 
