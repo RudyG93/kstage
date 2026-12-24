@@ -4,6 +4,18 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Clips : seulement de vrais MV
+
+**Branche** : `feat/vrais-clips`.
+
+**Pourquoi** : 11 des 24 premiers clips affichés n'en étaient pas. Depuis le 21 août, une « Performance Video » devenait le clip de sa chanson quand celle-ci n'avait pas de MV : 510 vidéos sur 3 599, dont des reprises (8TURN qui danse sur CORTIS).
+
+**Quoi** : ces vidéos sortent de Clips, de l'accueil, du calendrier, de la recherche et des notifications. Elles restent sur la page du groupe, dans « Performance videos ». Règle : `SCRAPING.md §8`.
+
+**En base** : `mv_kind` passé à `performance` pour ces vidéos, et quatre émissions ou coulisses masquées. Rien de supprimé.
+
+**Au passage** : les notifications et l'image de partage d'un groupe ne regardaient pas `mv_kind`, elles pouvaient annoncer un remix.
+
 ## 2026-12-24 — Le site en français
 
 **Branche** : `feat/francais`. Migration `0081_profiles_locale.sql` (appliquée).

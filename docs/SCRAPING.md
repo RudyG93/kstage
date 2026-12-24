@@ -396,9 +396,11 @@ Système introduit par migration `0010_mv_versions.sql` (PR-B `feat/mv-versions-
 | Valeur          | Sémantique                              | Exemples de titres                                                                                           |
 | --------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
 | `main`          | Clip principal officiel                 | `aespa 'Whiplash' Official MV`, `(G)I-DLE 'Klaxon' Official Music Video`                                     |
-| `performance`   | Performance / Dance / Choreography ver. | `'Armageddon' MV (Performance Ver.)`, `'Queencard' M/V (Performance Ver.)`                                   |
+| `performance`   | Performance / Special Video, Dance ver. | `'Armageddon' MV (Performance Ver.)`, `'Painting' Special Video`, même si la chanson n'a pas de MV           |
 | `member`        | Version centrée sur un membre           | `ILLIT 'It's Me' Official MV (MOKA ver.)`, `(WONHEE ver.)` — `member_id` renseigné                           |
 | `other_version` | English / Remake / sub-unit / etc.      | `'Life's Too Short (English Ver.)' MV`, `'Better Things' MV (æ-aespa Ver.)`, `'(2024 aespa Remake Ver.)' MV` |
+
+**Un clip est un vrai MV, point** (décision Rudy 2026-12-24, revient sur celle du 2026-08-21). `isSecondaryVideo` écarte « Performance Video », « Special Video/Clip », « Dance ver. » et « Visualizer », à l'arrivée puis chaque jour dans `reconcileMainMvs`. « Special MV », « Self MV » et « Selfie MV » restent des clips.
 
 ### Algorithme de détection
 
@@ -420,6 +422,7 @@ Configurée dans `src/lib/events/queries.ts` :
 | --------------------------------------------------------------------------- | --------------------------------------------------------------- |
 | `/` (Upcoming), `/calendar`, `/my`, `/mvs` global, sidebar Recent comebacks | `main` uniquement (les non-MV passent via `OR mv_kind IS NULL`) |
 | `/groups/[slug]` section MVs                                                | `main` (depuis le 2026-12-23 : une chanson, une vignette)       |
+| `/groups/[slug]` bloc « Performance videos »                                | `performance` dont la chanson n'a pas de `main`                 |
 | `/mv/[slug]` bloc « Other versions »                                        | `main` + `performance` + `other_version` de la même chanson     |
 | `/artists/[slug]` (PR-C futur) via `getMemberMvs(memberId)`                 | tout MV où `member_id` = membre courant                         |
 

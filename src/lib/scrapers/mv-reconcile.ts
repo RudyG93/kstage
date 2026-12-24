@@ -1,5 +1,6 @@
 import type { ServiceClient } from '@/lib/supabase/service'
 import { fetchAllRows } from '@/lib/supabase/paginate'
+import { isSecondaryVideo } from './is-official-mv'
 import { songTitleKey } from './song-key'
 
 /**
@@ -68,9 +69,12 @@ export function promoteOrphanSongs(mains: readonly MvRow[], versions: readonly M
 
 /** Corrections à apporter aux clips `main` d'UN ou plusieurs groupes. Pur. */
 export function reconcileMainMvs(rows: readonly MvRow[]): MvFix[] {
-  const songs = bySong(rows)
+  const songs = bySong(rows.filter((r) => !isSecondaryVideo(r.title)))
 
-  const fixes: MvFix[] = []
+  // Même seule vidéo de sa chanson, une performance n'est pas un clip.
+  const fixes: MvFix[] = rows
+    .filter((r) => isSecondaryVideo(r.title))
+    .map((r) => ({ id: r.id, patch: { mv_kind: 'performance' } }))
   for (const clips of songs.values()) {
     if (clips.length < 2) continue
     const sorted = [...clips].sort((a, b) => a.startAt.localeCompare(b.startAt))
@@ -128,7 +132,13 @@ export async function reconcileRecentMvs(supabase: ServiceClient, days = 460): P
         groupName: e.groups.name,
       }))
   const mains = pick(true)
-  const fixes = [...reconcileMainMvs(mains), ...promoteOrphanSongs(mains, pick(false))]
+  const fixes = [
+    ...reconcileMainMvs(mains),
+    ...promoteOrphanSongs(
+      mains.filter((r) => !isSecondaryVideo(r.title)),
+      pick(false),
+    ),
+  ]
   for (const { id, patch } of fixes) {
     const { error: upErr } = await supabase
       .from('events')

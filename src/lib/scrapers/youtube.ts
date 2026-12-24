@@ -2,9 +2,8 @@ import type { Database } from '@/types/database'
 import { buildEventSlug, generateUniqueSlug } from '@/lib/events/slug'
 import { matchesGroup } from './group-match'
 import { decodeHtmlEntities } from './html-entities'
-import { isOfficialMvTitle } from './is-official-mv'
+import { isOfficialMvTitle, isSecondaryVideo } from './is-official-mv'
 import { detectMvVersion, type MemberRef } from './mv-version'
-import { mvKindForSecondary, songTitleKey } from './song-key'
 import { parseTeaser, type Teaser } from './teasers'
 import { isOlderThanDays } from '@/lib/events/date'
 import type { ServiceClient } from '@/lib/supabase/service'
@@ -498,22 +497,13 @@ export async function scrapeGroup(
   // chaîne précédente du même groupe sont visibles pour la suivante.
   const { data: existingMvs } = await supabase
     .from('events')
-    .select('title, start_at, mv_kind')
+    .select('title, start_at')
     .eq('group_id', source.group_id)
     .eq('type', 'mv')
   const knownMvs = (existingMvs ?? []).map((e) => ({
     norm: normalizeMvTitle(e.title),
     startAt: new Date(e.start_at).getTime(),
   }))
-  // Chansons du groupe qui ont DÉJÀ un clip principal : décide si un
-  // « Performance Video » / « Special Video » est le clip de référence de sa
-  // chanson (OURBIRTHDAY « HUNGRY », qui n'a pas de MV) ou une déclinaison
-  // (KISS OF LIFE « Bad News », qui en a un).
-  const mainSongKeys = new Set(
-    (existingMvs ?? [])
-      .filter((e) => e.mv_kind === 'main')
-      .map((e) => songTitleKey(e.title, groupName)),
-  )
 
   // Uploads paginés (récents → anciens), borné par maxPages. Le pageCache
   // (backfill multi-sources) évite de re-paginer une playlist partagée par
@@ -564,9 +554,6 @@ export async function scrapeGroup(
   // Gates titre (gratuits) AVANT le videos.list payant : on ne paie le détail
   // premiere que pour les vrais candidats MV (typiquement 0-5 par run).
   const candidates: UploadItem[] = []
-  // videoIds des clips « Performance Video » / « Special Video » : officiels
-  // mais dont le rang (main vs performance) dépend de la chanson.
-  const secondaryIds = new Set<string>()
   for (const item of items) {
     // P0.1 (audit 2026-06-12) : YouTube n'ingère QUE les MV officiels. Un upload
     // ne porte que sa date de publication — jamais la date d'un event réel
@@ -589,8 +576,6 @@ export async function scrapeGroup(
       skipped++
       continue
     }
-    // Clip officiel de format secondaire : retenu ici, classé à l'insertion.
-    if (check.secondary) secondaryIds.add(item.videoId)
 
     // Filtre nom de groupe : sur une chaîne d'agence (SMTOWN, YG, HYBE…),
     // évite d'ingérer les MVs des autres groupes signés à la même agence.
@@ -705,14 +690,10 @@ export async function scrapeGroup(
     // mv_kind + member_id : classification de version (main / performance /
     // member / other_version) — tout ce qui passe le gate est un MV.
     const version = detectMvVersion(item.title, members, groupName ?? undefined)
-    // Format secondaire (Performance/Special Video) : `main` seulement si sa
-    // chanson n'a aucun clip principal connu. `detectMvVersion` prime quand il
-    // a identifié une version de membre ou une autre déclinaison.
-    const songKey = songTitleKey(item.title, groupName)
+    // `detectMvVersion` prime quand il a identifié une version de membre ou une
+    // autre déclinaison.
     const mvKind =
-      secondaryIds.has(item.videoId) && version.kind === 'main'
-        ? mvKindForSecondary(songKey, mainSongKeys)
-        : version.kind
+      version.kind === 'main' && isSecondaryVideo(item.title) ? 'performance' : version.kind
 
     const { error } = await supabase.from('events').insert({
       group_id: source.group_id,
@@ -738,7 +719,6 @@ export async function scrapeGroup(
       // Visible pour les items suivants du même run (ex. la même vidéo postée
       // deux fois par la chaîne sous des videoId distincts).
       knownMvs.push({ norm, startAt: startAtMs })
-      if (mvKind === 'main' && songKey) mainSongKeys.add(songKey)
     }
   }
 

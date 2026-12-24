@@ -134,10 +134,9 @@ const MV_SELECT =
   'id, slug, title, type, start_at, source_url, image_url, mv_kind, groups!inner(slug, artist_slug, name, color_hex, image_url)'
 
 /**
- * Tous les MVs d'un groupe (passés inclus), pour la section "Music videos"
- * de la page /groups/[slug]. Garde main + performance (versions de groupe) ;
- * ne montre que le clip principal : une chanson, une vignette. Les versions
- * vivent sur la page du clip (`getOtherVersions`).
+ * Tous les MVs d'un groupe (passés inclus), pour la section « MVs » de sa page :
+ * une chanson, une vignette. Les autres versions vivent sur la page du clip
+ * (`getOtherVersions`), les chansons sans clip dans `getVideosWithoutMv`.
  *
  * `total` à part de `rows` pour la même raison que `getGroupStages` : le
  * titre affiche « Music videos (N) » et 3 groupes dépassent déjà la limite de
@@ -157,6 +156,24 @@ export async function getGroupMvs(slug: string, limit = 48) {
   if (error) throw error
   const rows = data ?? []
   return { rows, total: count ?? rows.length }
+}
+
+/** Performance / Special Videos d'un groupe dont la chanson n'a jamais eu de MV. */
+export async function getVideosWithoutMv(groupId: string) {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('events')
+    .select(MV_SELECT)
+    .eq('group_id', groupId)
+    .eq('type', 'mv')
+    .in('mv_kind', ['main', 'performance'])
+    .eq('hidden', false)
+    .order('start_at', { ascending: false })
+  if (error) throw error
+  const songOf = (v: { title: string; groups: { name: string } }) =>
+    songTitleKey(v.title, v.groups.name)
+  const songsWithMv = new Set(data.filter((v) => v.mv_kind === 'main').map(songOf))
+  return data.filter((v) => v.mv_kind === 'performance' && v.slug && !songsWithMv.has(songOf(v)))
 }
 
 /**

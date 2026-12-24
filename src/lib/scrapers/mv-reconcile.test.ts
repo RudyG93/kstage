@@ -51,13 +51,16 @@ describe('reconcileMainMvs', () => {
     ).toEqual([])
   })
 
-  it('sans MV, garde UNE vidéo de la chanson : la première', () => {
+  it('une performance n’est jamais un clip, même sans MV', () => {
     expect(
       reconcileMainMvs([
         mv('a', "KISS OF LIFE 'Painting' Performance Video", '2026-10-01', 'KISS OF LIFE'),
         mv('b', "KISS OF LIFE 'Painting' Special Video", '2026-10-03', 'KISS OF LIFE'),
       ]),
-    ).toEqual([{ id: 'b', patch: { mv_kind: 'other_version' } }])
+    ).toEqual([
+      { id: 'a', patch: { mv_kind: 'performance' } },
+      { id: 'b', patch: { mv_kind: 'performance' } },
+    ])
   })
 
   it('range une version japonaise sortie la même semaine', () => {
