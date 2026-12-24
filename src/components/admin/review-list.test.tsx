@@ -1,0 +1,38 @@
+// @vitest-environment jsdom
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { ReviewList } from './review-list'
+
+const rows = [
+  { id: 'a', name: 'A2O SOUL', facts: 'M Countdown' },
+  { id: 'b', name: 'N.TOP', facts: 'Inkigayo' },
+  { id: 'c', name: 'Lacuna', facts: 'Show Champion' },
+]
+const button = (name: string, index = 0) => screen.getAllByRole('button', { name })[index]
+
+describe('ReviewList', () => {
+  it('écarter retire la ligne', async () => {
+    const onDismiss = vi.fn().mockResolvedValue({})
+    render(<ReviewList rows={rows} onAdd={vi.fn()} onDismiss={onDismiss} />)
+    fireEvent.click(button('Écarter'))
+    await waitFor(() => expect(screen.queryByText('A2O SOUL')).toBeNull())
+    expect(onDismiss).toHaveBeenCalledWith('a')
+    expect(screen.getByText('N.TOP')).toBeTruthy()
+  })
+
+  it('un ajout en échec garde sa ligne, les autres suivent', async () => {
+    const onAdd = vi
+      .fn()
+      .mockResolvedValueOnce({ error: 'pas de fiche' })
+      .mockRejectedValueOnce(new Error('coupure'))
+      .mockResolvedValueOnce({ note: 'déjà là' })
+    render(<ReviewList rows={rows} onAdd={onAdd} onDismiss={vi.fn()} />)
+    for (const box of screen.getAllByRole('checkbox')) fireEvent.click(box)
+    expect(screen.getByText('3 sélectionnés')).toBeTruthy()
+    fireEvent.click(button('Ajouter', 3))
+    await waitFor(() => expect(screen.queryByText('Lacuna')).toBeNull())
+    expect(onAdd.mock.calls.flat()).toEqual(['a', 'b', 'c'])
+    expect(screen.getByText('A2O SOUL')).toBeTruthy()
+    expect(screen.getByText('N.TOP')).toBeTruthy()
+  })
+})

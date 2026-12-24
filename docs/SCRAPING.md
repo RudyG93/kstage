@@ -500,7 +500,7 @@ Le script existe : **`scripts/discover-mv-channels.ts slug1,slug2`** (histogramm
 
 ### File « Lineup unmatched » : artistes des music-shows hors roster (2026-07-17)
 
-Table `lineup_unmatched` (migration 0059, deny-all RLS) alimentée par le cron `scrape-music-shows` (collecteur PUR anti-bruit `unmatched.ts` : rejette `~`, préfixes `**`, segments MC/special-stage, parenthèses tronquées ; +1 occurrence/run, union des shows). Surfacée dans **/admin/debuts** (section « Lineup unmatched », tri par récurrence) : bouton **Create via fandom** (`ingestNamedGroups` = dossier complet) / **Ignore**. `already-in-db` sort de la file auto ; échec fandom reste `pending` pour création manuelle.
+Table `lineup_unmatched` (migration 0059, deny-all RLS) alimentée par le cron `scrape-music-shows` (collecteur PUR anti-bruit `unmatched.ts` : rejette `~`, préfixes `**`, segments MC/special-stage, parenthèses tronquées ; +1 occurrence/run, union des shows). Surfacée dans **/admin** (section « Lineup unmatched », tri par récurrence) : bouton **Create via fandom** (`ingestNamedGroups` = dossier complet) / **Ignore**. `already-in-db` sort de la file auto ; échec fandom reste `pending` pour création manuelle.
 
 ### Enrichissement MusicBrainz du dossier (2026-07-17)
 
@@ -562,7 +562,7 @@ WHERE title LIKE '%&#%' OR title LIKE '%&amp;%'
 ## 6. Triggers et cron
 
 - **Planification : `vercel.json`** depuis le 2026-12-23 (heures UTC, à n'importe quelle minute de l'heure sur Hobby ; 100 tâches, une fois par jour chacune). Vercel envoie `Authorization: Bearer $CRON_SECRET`. `.github/workflows/crons.yml` ne garde que `monitor` et le lancement à la main. **Pourquoi** : GitHub ne garantit pas l'heure — 11 h de retard moyen en décembre 2026, jusqu'à 23 h ; les rappels « jour J » partaient le lendemain.
-- **Lancer une tâche** : `/admin/health` → « Lancer une tâche ». Sinon GitHub → Actions → Scheduled scrapers → Run workflow.
+- **Lancer une tâche** : `/admin/robots`, bouton « Lancer ». Sinon GitHub → Actions → Scheduled scrapers → Run workflow.
 - **Observabilité (P0.3, 2026-06-12)** : chaque run de scraping écrit une ligne dans `scrape_log` (`source`, `status` ok/partial/error, `error_msg`, `details` jsonb avec les counts) via `src/lib/scrapers/scrape-log.ts`. Contrat d'échec : **HTTP 500 quand le run est inexploitable** (0 source/page/lineup OK) pour que le run ressorte en échec dans GitHub Actions (le step curl vérifie le code HTTP) ; `partial` (200) = sources en échec partiel, fallbacks utilisés, ou « pages 200 mais 0 entrée parsée » (signature d'un changement de markup). `last_scraped_at` n'est rafraîchi qu'en cas de récolte réelle.
 - **Diagnostic rapide** : `select source, status, error_msg, started_at from scrape_log order by started_at desc limit 10;`
 - **Trigger manuel** :
@@ -782,7 +782,7 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 
 1. **Détection** : `Category:{YYYY}_debuts` sur kpop.fandom (MediaWiki `api.php`, aucun anti-bot sur l'API contrairement aux pages HTML — un 403 remonte en `blocked`, jamais silencieux). Diff contre `debut_candidates` (idempotence par `fandom_pageid`), ≤ 12 parses/run. Rollover : dès novembre, N+1 surveillé aussi.
 2. **Parse infobox** : nom, date de debut (« August 5, 2026 » → ISO), label, membres (wikilinks `current`), handles SNS (`{{YouTube@|…}}`, `{{Instagram|…}}`), image (résolue via `imageinfo`, self-hostée bucket `group-photos`).
-3. **Gate d'auto-création** : date concrète **ET** notabilité ≥ 1 — présent dans « Debuting groups »/« Solo debuts » de la page Wikipedia annuelle (wikitext), **OU** chaîne YouTube vérifiée `forHandle` (1 unit) ≥ 10k subs, **OU** label déjà en `groups.agency`. Sinon → `pending`, revue `/admin/debuts` (Create/Dismiss). Protège le page-pruning acté : les projets nugu ne créent pas de pages vides.
+3. **Gate d'auto-création** : date concrète **ET** notabilité ≥ 1 — présent dans « Debuting groups »/« Solo debuts » de la page Wikipedia annuelle (wikitext), **OU** chaîne YouTube vérifiée `forHandle` (1 unit) ≥ 10k subs, **OU** label déjà en `groups.agency`. Sinon → `pending`, revue `/admin` (Create/Dismiss). Protège le page-pruning acté : les projets nugu ne créent pas de pages vides.
 4. **Création** : groupe + lineup (membres actifs) + **source `youtube_api` vérifiée** (channel_id posé → le cron scrape-youtube ingère les MVs tout seul dès le lendemain) + event `release` « {name} debut » (idempotent par (source_url fandom, group_id)). Pages pré-debut : badge « Pre-debut » + `noindex`.
 
 ### Premier drain (2026-07-13)

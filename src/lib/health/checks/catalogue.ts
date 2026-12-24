@@ -48,7 +48,7 @@ export function thinMvCatalogs({ now, groups, mvRows }: HealthContext): HealthCh
   const stillBuilding = rookies.filter((r) => !debutedNoMv.includes(r))
   checks.push({
     id: 'debuted_without_mv',
-    label: `Groupes DÉBUTÉS sans aucun MV — anormal (le MV est souvent sur la chaîne du label)`,
+    label: 'Groupes déjà débutés sans aucun clip',
     severity: 'warn',
     count: debutedNoMv.length,
     sample: debutedNoMv
@@ -57,14 +57,14 @@ export function thinMvCatalogs({ now, groups, mvRows }: HealthContext): HealthCh
   })
   checks.push({
     id: 'thin_rookies',
-    label: `Rookies (< 90 j) avec 1+ MV — catalogue en construction, normal`,
+    label: 'Groupes de moins de 90 jours avec peu de clips',
     severity: 'info',
     count: stillBuilding.length,
     sample: stillBuilding.slice(0, SAMPLE_MAX).map(({ g, n }) => `${g.name} (${g.slug}) — ${n} MV`),
   })
   checks.push({
     id: 'thin_mv_catalogs',
-    label: `Groupes à catalogue MV maigre (≤${THIN_MV_THRESHOLD}, hors debuts < 90 j)`,
+    label: `Groupes avec peu de clips (${THIN_MV_THRESHOLD} ou moins)`,
     severity: 'warn',
     count: thin.length,
     sample: thin.slice(0, SAMPLE_MAX).map(({ g, n }) => `${g.name} (${g.slug}) — ${n} MV`),
@@ -104,7 +104,7 @@ export async function rejectedMvTitles({ supabase }: HealthContext): Promise<Hea
   return [
     {
       id: 'mv_title_rejected',
-      label: `MV publiés que le filtre de titre rejette (${scanned} scannés)`,
+      label: `Clips affichés que le filtre actuel refuserait (${scanned} relus)`,
       severity: 'warn',
       count: suspects.length,
       sample: suspects.slice(0, SAMPLE_MAX),
@@ -133,7 +133,7 @@ export async function placeholderTitles({ supabase, now }: HealthContext): Promi
   return [
     {
       id: 'placeholder_titles',
-      label: 'Releases sans vrai titre (placeholder ou descripteur de format, ±30 j)',
+      label: 'Sorties sans leur vrai titre',
       severity: 'warn',
       count: placeholders.length,
       sample: placeholders
@@ -152,7 +152,7 @@ export async function agencyWikitext({ supabase }: HealthContext): Promise<Healt
   return [
     {
       id: 'agency_wikitext_residue',
-      label: 'Agences avec wikitext résiduel (parsing fandom)',
+      label: 'Agences mal lues',
       severity: 'warn',
       count: (badAgencies ?? []).length,
       sample: (badAgencies ?? []).slice(0, SAMPLE_MAX).map((g) => `${g.slug} — ${g.agency}`),

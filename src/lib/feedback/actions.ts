@@ -1,8 +1,9 @@
 'use server'
 
+import { revalidatePath } from 'next/cache'
 import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
-import { isAdmin } from '@/lib/auth/admin'
+import { requireAdmin } from '@/lib/auth/require-admin'
 import { trackEvent } from '@/lib/analytics/track'
 import { createServiceClient } from '@/lib/supabase/service'
 import type { PlainMessage } from '@/lib/i18n/translate'
@@ -75,55 +76,15 @@ async function submitAnonymously(message: {
   return { ok: true }
 }
 
-export interface FeedbackRow {
-  id: string
-  kind: string
-  body: string
-  page: string | null
-  status: string
-  created_at: string
-  username: string | null
-}
-
-/** Liste admin (service role — la table n'a pas de policy SELECT). */
-export async function getFeedbackList(): Promise<FeedbackRow[]> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user || !isAdmin(user.email)) return []
-
-  const svc = createServiceClient()
-  const { data } = await svc
-    .from('feedback')
-    .select('id, kind, body, page, status, created_at, user_id')
-    .order('created_at', { ascending: false })
-    .limit(200)
-  if (!data || data.length === 0) return []
-
-  const userIds = [...new Set(data.flatMap((f) => f.user_id ?? []))]
-  const { data: profiles } = await svc.from('profiles').select('id, username').in('id', userIds)
-  const nameById = new Map((profiles ?? []).map((p) => [p.id, p.username]))
-  return data.map((f) => ({
-    id: f.id,
-    kind: f.kind,
-    body: f.body,
-    page: f.page,
-    status: f.status,
-    created_at: f.created_at,
-    username: (f.user_id && nameById.get(f.user_id)) || null,
-  }))
-}
-
-export async function markFeedbackRead(id: string): Promise<void> {
-  const supabase = await createClient()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser()
-  if (!user || !isAdmin(user.email)) return
+/** Avis traité : il quitte la file « À faire » (administration). */
+export async function markFeedbackRead(id: string): Promise<{ error?: string }> {
+  const gate = await requireAdmin()
+  if ('error' in gate) return gate
   const { error } = await createServiceClient()
     .from('feedback')
     .update({ status: 'read' })
     .eq('id', id)
-  if (error) console.error(`markFeedbackRead(${id}) failed: ${error.message}`)
+  if (error) return { error: 'L’avis n’a pas pu être rangé.' }
+  revalidatePath('/admin')
+  return {}
 }

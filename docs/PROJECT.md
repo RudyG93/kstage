@@ -245,7 +245,7 @@ Projet repris après quatre mois de pause (développement arrêté le 2026-08-26
 
 **Sans compte (depuis le 2026-12-23)** : choix des groupes, accueil et calendrier personnels fonctionnent avec un cookie. Le compte sert à garder ses groupes partout, recevoir les rappels, noter et commenter.
 
-**Pages live** : `/` (landing / home 8 modules), `/calendar`, `/mvs`, `/mv/[slug]` (ratings + comments), `/comebacks/[month]`, `/concerts` et `/concerts/[country]`, `/show/[show]/[day]` (**épisode music-show** : logo, n°, lineup, stages YouTube, discussion), `/groups` (+tab solo, switch 100 % client), `/groups/[slug]`, `/artists/[slug]`, `/search`, `/u/[username]`, `/account` (notifs par type + calendar feed), `/admin/*`, `/api/ical/[token]`.
+**Pages live** : `/` (landing / home 8 modules), `/calendar`, `/mvs`, `/mv/[slug]` (ratings + comments), `/comebacks/[month]`, `/concerts` et `/concerts/[country]`, `/show/[show]/[day]` (**épisode music-show** : logo, n°, lineup, stages YouTube, discussion), `/groups` (+tab solo, switch 100 % client), `/groups/[slug]`, `/artists/[slug]`, `/search`, `/u/[username]`, `/account` (notifs par type + calendar feed), `/admin` (à faire), `/admin/content`, `/admin/robots`, `/admin/stats`, `/api/ical/[token]`.
 
 **Stack livrée** : Next.js 16 (Turbopack) + React 19 + TS strict + Tailwind v4 + shadcn/Base UI ; Supabase (RLS 100 %) ; **crons via GitHub Actions** (`.github/workflows/crons.yml`, 7 schedules — Vercel Hobby plafonnait le nombre de crons) ; push Web Push complet ; CI lint/tsc/vitest/build + e2e prod-build.
 

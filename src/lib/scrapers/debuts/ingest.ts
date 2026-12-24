@@ -6,7 +6,7 @@
  *      signal d'AUDIENCE réel — chaîne YouTube vérifiée (forHandle, ≥ 10k subs)
  *      OU fans Deezer ≥ 5k (R10 : plus de « label déjà en base » seul, qui
  *      laissait passer tout nugu d'une major). Le reste part en revue admin
- *      (/admin/debuts). Scan BACKFILLÉ sur les 3 années passées + année courante.
+ *      (/admin). Scan BACKFILLÉ sur les 3 années passées + année courante.
  *   3. CRÉATION   : groups + members (lineup annoncé, actifs) + source
  *      youtube_api vérifiée (le cron scrape-youtube prend le relais) + event
  *      release « {name} debut » — les crons existants (kpopofficial,
@@ -191,14 +191,14 @@ async function selfHostGroupImage(
 
 /**
  * Crée groupe + membres + source + event debut depuis un payload candidat.
- * Utilisé par le gate automatique ET par le bouton Create de /admin/debuts.
+ * Utilisé par le gate automatique ET par le bouton Ajouter de /admin.
  *
  * RÉCUPÉRABLE (Phase 3 Lot 3, action « création transactionnelle ou
  * récupérable ») : chaque étape est idempotente et un rappel REPREND une
  * création interrompue (groupe déjà là → resume, membres insérés par
  * différence, source tolérante au duplicate, event déjà idempotent). Pas de
  * RPC transactionnelle : l'upload Storage n'est pas transactionnable et le
- * bouton Create de /admin/debuts devient « retry = resume » gratuitement.
+ * bouton Ajouter de /admin devient « retry = resume » gratuitement.
  * Les échecs d'étapes remontent dans `stepErrors` (visibles en scrape_log).
  */
 export async function createFromPayload(
@@ -444,7 +444,7 @@ export async function createFromPayload(
   // recréées par la création du sub-unit UAU) : chaque nouveau membre est
   // canonical-lié à sa row d'origine si la preuve est FORTE (real_name, ou
   // birthday posé par MusicBrainz + stage name) et UNIQUE — l'ambigu reste
-  // NULL et remonte dans /admin/health. Placé APRÈS l'enrichissement MB (qui
+  // NULL et remonte dans /admin/robots. Placé APRÈS l'enrichissement MB (qui
   // fournit les birthdays). Best-effort.
   try {
     const { data: groupMembers } = await supabase
@@ -760,7 +760,7 @@ export async function ingestDebuts(
 /**
  * Enrichissement MÉDIA immédiat d'un groupe/soliste fraîchement créé (retour
  * Rudy 2026-08-20 : « je veux littéralement tout voir sur sa page, MVs y
- * compris ») : sans ça, un artiste créé depuis /admin/debuts attendait le
+ * compris ») : sans ça, un artiste créé depuis /admin attendait le
  * cron quotidien (source présente) ou le discover du lundi (sans source) —
  * page vide pendant des jours. Appelé en `after()` par les actions admin.
  *

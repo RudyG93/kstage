@@ -25,7 +25,7 @@ describe('evaluateSourceHealth', () => {
       NOW,
       SPECS,
     )
-    expect(alerts.some((a) => a.includes('2 runs consécutifs'))).toBe(true)
+    expect(alerts.some((a) => a.includes('2 passages de suite'))).toBe(true)
   })
 
   it('règle 1 : partial puis ok → pas d’alerte consécutive', () => {
@@ -35,7 +35,7 @@ describe('evaluateSourceHealth', () => {
       SPECS,
     )
     const yt = checks.find((c) => c.source === 'youtube')!
-    expect(yt.alerts.filter((a) => a.includes('consécutifs'))).toEqual([])
+    expect(yt.alerts.filter((a) => a.includes('de suite'))).toEqual([])
   })
 
   it('règle 2 : stale_alerts du dernier run music_shows → alerte immédiate', () => {
@@ -50,7 +50,7 @@ describe('evaluateSourceHealth', () => {
     )
     expect(alerts.some((a) => a.includes('M Countdown'))).toBe(true)
     // Un seul run partial → pas d'alerte règle 1 en plus.
-    expect(alerts.filter((a) => a.includes('consécutifs'))).toEqual([])
+    expect(alerts.filter((a) => a.includes('de suite'))).toEqual([])
   })
 
   it('règle 2 : details malformé (jsonb inattendu) → pas de crash, pas d’alerte', () => {
@@ -63,7 +63,7 @@ describe('evaluateSourceHealth', () => {
       NOW,
       SPECS,
     )
-    expect(alerts.filter((a) => a.includes('J-1'))).toEqual([])
+    expect(alerts.filter((a) => a.includes('lendemain'))).toEqual([])
   })
 
   it('règle 3 : source critique sans run ok depuis 2 × cadence → alerte', () => {
@@ -72,12 +72,16 @@ describe('evaluateSourceHealth', () => {
       NOW,
       SPECS,
     )
-    expect(alerts.some((a) => a.includes('YouTube MVs: aucun run ok depuis 60 h'))).toBe(true)
+    expect(alerts.some((a) => a.includes('YouTube MVs : aucun passage réussi depuis 60 h'))).toBe(
+      true,
+    )
   })
 
   it('règle 3 : source critique jamais loguée → alerte ; non-critique absente → silencieuse', () => {
     const { alerts, checks } = evaluateSourceHealth([row('music_shows', 'ok', 1)], NOW, SPECS)
-    expect(alerts.some((a) => a.includes('YouTube MVs: aucun run ok depuis jamais'))).toBe(true)
+    expect(alerts.some((a) => a.includes('YouTube MVs : aucun passage réussi en 7 jours'))).toBe(
+      true,
+    )
     const wiki = checks.find((c) => c.source === 'wikipedia')!
     expect(wiki.alerts).toEqual([])
     expect(wiki.lastRunAt).toBeNull()

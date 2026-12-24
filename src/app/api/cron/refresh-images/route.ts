@@ -67,7 +67,7 @@ export async function GET(req: Request) {
   // (quota) passait pour `ok` (2026-08-20 23:08). Même leçon que le `partial`
   // permanent de scrape-youtube : un statut qui crie au loup n'est plus lu.
   // Les mismatches restent visibles — details.images.mismatches et le check
-  // `spotify_link_mismatch` de /admin/health.
+  // `spotify_link_mismatch` de /admin/robots.
   const imagesBroken = images.aborted !== null || images.apiErrors > images.total / 4
   const degraded = imagesBroken || photosBroken(photos)
 

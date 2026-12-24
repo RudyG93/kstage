@@ -55,7 +55,7 @@ export function BannerCropper({
         setOpen(false)
         router.refresh()
       } catch {
-        setError('Something went wrong while processing the image.')
+        setError('L’image n’a pas pu être découpée.')
       }
     })
   }
@@ -63,11 +63,11 @@ export function BannerCropper({
   return (
     <>
       <Button type="button" variant="outline" size="sm" onClick={() => setOpen(true)}>
-        Adjust banner
+        Recadrer
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-w-[min(95vw,1400px)]">
-          <DialogTitle>Adjust banner — {name}</DialogTitle>
+          <DialogTitle>Bandeau de {name}</DialogTitle>
           <div
             className="bg-muted relative mt-4 w-full overflow-hidden rounded-xl"
             style={{ aspectRatio: '8 / 1' }}
@@ -103,10 +103,10 @@ export function BannerCropper({
           )}
           <div className="mt-5 flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
-              Cancel
+              Annuler
             </Button>
             <Button type="button" onClick={apply} disabled={pending || !areaPixels}>
-              {pending ? 'Saving…' : 'Save banner'}
+              {pending ? 'Envoi…' : 'Enregistrer'}
             </Button>
           </div>
         </DialogContent>

@@ -1,4 +1,4 @@
-// Lecture des stats d'activation pour la carte /admin (Phase 2). Pattern
+// Lecture des chiffres de /admin/stats. Pattern
 // monitoring/queries.ts : requireAdmin puis service role (product_events,
 // event_notifications et digest_log sont deny-all RLS). Volumes bêta → on
 // agrège en TS sur des fenêtres bornées plutôt que d'écrire des RPC SQL.
@@ -16,39 +16,26 @@ async function requireAdmin(): Promise<boolean> {
   return !!user && isAdmin(user.email)
 }
 
-// Ordre d'affichage du funnel (audit §10.4) — un sous-ensemble lisible, pas
-// les 17 events (le reste est requêtable en SQL).
+// Le parcours, dans l'ordre : les étapes lisibles, pas les 17 événements suivis.
 const FUNNEL_STEPS: readonly { event: ProductEvent; label: string }[] = [
-  { event: 'landing_cta_clicked', label: 'CTA landing' },
-  { event: 'signup_started', label: 'Signup started' },
-  { event: 'signup_completed', label: 'Signup completed' },
-  { event: 'onboarding_started', label: 'Onboarding' },
-  { event: 'first_group_followed', label: '1st follow' },
-  { event: 'three_groups_followed', label: '3 follows' },
-  { event: 'personal_calendar_ready', label: 'Calendar ready' },
-  { event: 'push_prompt_shown', label: 'Push prompt' },
-  { event: 'push_permission_granted', label: 'Push granted' },
-  { event: 'calendar_opened', label: 'Calendar opened' },
+  { event: 'landing_cta_clicked', label: 'Clic sur « S’inscrire » à l’accueil' },
+  { event: 'signup_started', label: 'Inscription commencée' },
+  { event: 'signup_completed', label: 'Inscription terminée' },
+  { event: 'onboarding_started', label: 'Choix des groupes ouvert' },
+  { event: 'first_group_followed', label: 'Premier groupe suivi' },
+  { event: 'three_groups_followed', label: 'Trois groupes suivis' },
+  { event: 'personal_calendar_ready', label: 'Calendrier prêt' },
+  { event: 'push_prompt_shown', label: 'Notifications proposées' },
+  { event: 'push_permission_granted', label: 'Notifications acceptées' },
+  { event: 'calendar_opened', label: 'Calendrier ouvert' },
 ]
 
 export type ActivationStats = {
   funnel: { event: string; label: string; last7: number; last30: number }[]
-  /** Série north-star : users distincts ayant ouvert leur calendrier, par
-   * semaine ISO (lundi), 8 dernières semaines, la plus récente en dernier. */
-  northStar: { weekStart: string; users: number }[]
-  emptySearches: { q: string; seg: string; at: string }[]
+  emptySearches: { q: string; at: string }[]
   /** Envois de notifs 7 j — lus des tables d'envoi existantes (pas de copie
    * dans product_events : une seule source de vérité). */
   notifSent: { kind: string; count: number }[]
-}
-
-/** Lundi (UTC) de la semaine ISO contenant l'instant donné, en 'YYYY-MM-DD'. */
-function isoWeekStart(iso: string): string {
-  const d = new Date(iso)
-  const day = d.getUTCDay() // 0 = dimanche
-  const diff = day === 0 ? 6 : day - 1
-  const monday = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() - diff))
-  return monday.toISOString().slice(0, 10)
 }
 
 export async function getActivationStats(): Promise<ActivationStats | null> {
@@ -57,17 +44,9 @@ export async function getActivationStats(): Promise<ActivationStats | null> {
   const now = Date.now()
   const since7 = new Date(now - 7 * 86_400_000).toISOString()
   const since30 = new Date(now - 30 * 86_400_000).toISOString()
-  const since56 = new Date(now - 56 * 86_400_000).toISOString()
 
-  const [eventsRes, northRes, searchRes, notifRes, digestRes] = await Promise.all([
+  const [eventsRes, searchRes, notifRes, digestRes] = await Promise.all([
     svc.from('product_events').select('event, created_at').gte('created_at', since30).limit(10000),
-    svc
-      .from('product_events')
-      .select('user_id, created_at')
-      .eq('event', 'calendar_opened')
-      .not('user_id', 'is', null)
-      .gte('created_at', since56)
-      .limit(10000),
     svc
       .from('product_events')
       .select('props, created_at')
@@ -92,24 +71,10 @@ export async function getActivationStats(): Promise<ActivationStats | null> {
     last30: counts30.get(event) ?? 0,
   }))
 
-  // North-star : distinct users par semaine ISO (8 semaines glissantes).
-  const byWeek = new Map<string, Set<string>>()
-  for (const row of northRes.data ?? []) {
-    if (!row.user_id) continue
-    const week = isoWeekStart(row.created_at)
-    const set = byWeek.get(week) ?? new Set<string>()
-    set.add(row.user_id)
-    byWeek.set(week, set)
-  }
-  const northStar = [...byWeek.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([weekStart, users]) => ({ weekStart, users: users.size }))
-
   const emptySearches = (searchRes.data ?? []).map((row) => {
     const props = (row.props ?? {}) as Record<string, unknown>
     return {
       q: typeof props.q === 'string' ? props.q : '',
-      seg: typeof props.seg === 'string' ? props.seg : 'all',
       at: row.created_at,
     }
   })
@@ -121,10 +86,10 @@ export async function getActivationStats(): Promise<ActivationStats | null> {
   const notifSent = [...notifCounts.entries()].map(([kind, count]) => ({ kind, count }))
   if ((digestRes.count ?? 0) > 0) notifSent.push({ kind: 'digest', count: digestRes.count ?? 0 })
 
-  return { funnel, northStar, emptySearches, notifSent }
+  return { funnel, emptySearches, notifSent }
 }
 
-// ── KPI dashboard (/admin/kpi, demande Rudy 2026-08-19) ─────────────────────
+// ── KPI dashboard (/admin/stats, demande Rudy 2026-08-19) ─────────────────────
 // Croissance / engagement / usage / catalogue — les chiffres qu'on regarde
 // chaque semaine, pas les 17 events bruts. Mêmes conventions : requireAdmin,
 // service role, agrégation TS bornée (volumes bêta), fenêtres 7 j / 30 j.

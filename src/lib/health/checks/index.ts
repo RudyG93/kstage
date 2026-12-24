@@ -1,6 +1,6 @@
 // Data-health monitor (round 2026-07-18) — codifie CHAQUE classe d'erreur data
 // déjà rencontrée en check automatique, pour que les régressions remontent
-// d'elles-mêmes (admin /admin/health + résumé quotidien via le cron monitor)
+// d'elles-mêmes (admin /admin/robots + résumé quotidien via le cron monitor)
 // au lieu d'être re-découvertes par Rudy surface par surface.
 //
 // Classes couvertes (origine entre parenthèses) :
@@ -31,7 +31,7 @@ export type { DataHealthReport, HealthCheck } from './context'
 
 type Check = (ctx: HealthContext) => HealthCheck[] | Promise<HealthCheck[]>
 
-// Ordre d'affichage dans /admin/health.
+// Ordre d'affichage dans /admin/robots.
 const CHECKS: readonly Check[] = [
   members.membersWithoutPhoto,
   members.membersSharingPhoto,

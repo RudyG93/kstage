@@ -1,0 +1,85 @@
+type Json = Record<string, unknown>
+
+const record = (value: unknown): Json =>
+  typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Json) : {}
+const count = (value: unknown): number =>
+  typeof value === 'number' ? value : Array.isArray(value) ? value.length : 0
+
+/** « 3 clips », ou rien quand il n'y en a pas. */
+const some = (n: number, one: string, many = `${one}s`) =>
+  n > 0 ? [`${n} ${n > 1 ? many : one}`] : []
+
+/** Ce que chaque robot a rapporté, tiré de son compte rendu (`scrape_log.details`). */
+const SUMMARIES: Record<string, (d: Json) => string[]> = {
+  youtube: (d) => {
+    const inserted = Object.values(record(d.results)).reduce<number>(
+      (total, result) => total + count(record(result).inserted),
+      0,
+    )
+    return [
+      ...some(inserted, 'nouveau clip', 'nouveaux clips'),
+      ...some(count(record(d.teasers).inserted), 'sortie annoncée', 'sorties annoncées'),
+      ...some(count(d.failedSources), 'chaîne illisible', 'chaînes illisibles'),
+      ...(d.quotaExhausted === true ? ['quota YouTube épuisé'] : []),
+    ]
+  },
+  recover_mvs: (d) => [
+    ...some(count(d.inserted), 'clip retrouvé', 'clips retrouvés'),
+    ...some(count(d.scanned), 'groupe relu', 'groupes relus'),
+  ],
+  refresh_images: (d) => {
+    const photos = record(d.photos)
+    const images = record(d.images)
+    return [
+      ...some(count(photos.updated), 'photo ajoutée', 'photos ajoutées'),
+      ...some(count(images.updated), 'image de groupe', 'images de groupes'),
+      ...some(count(record(d.banners).updated), 'bandeau', 'bandeaux'),
+      ...some(count(photos.misses), 'photo introuvable', 'photos introuvables'),
+      ...some(count(images.mismatches), 'lien Spotify à revoir', 'liens Spotify à revoir'),
+    ]
+  },
+  aired_shows: (d) => {
+    const authority = record(d.authority)
+    const numbers =
+      count(d.numbers_filled) +
+      count(d.numbers_synced) +
+      count(authority.filled) +
+      count(authority.corrected)
+    return [
+      ...some(count(d.episodes_created), 'épisode'),
+      ...some(count(d.events_created), 'passage'),
+      ...some(count(d.stages_linked), 'vidéo'),
+      ...some(numbers, 'numéro d’épisode', 'numéros d’épisode'),
+    ]
+  },
+  music_shows: (d) => [
+    ...some(count(d.created), 'passage annoncé', 'passages annoncés'),
+    ...some(count(d.errors), 'site illisible', 'sites illisibles'),
+  ],
+  channel_discovery: (d) => some(count(d.seeded), 'chaîne trouvée', 'chaînes trouvées'),
+  fandom_debuts: (d) => [
+    ...some(count(d.created), 'groupe ajouté', 'groupes ajoutés'),
+    ...some(count(d.pending), 'groupe à trier', 'groupes à trier'),
+  ],
+  roster_watch: (d) => some(count(d.added), 'membre ajouté', 'membres ajoutés'),
+  notify_comebacks: (d) => some(count(d.sent), 'alerte envoyée', 'alertes envoyées'),
+  send_digest: (d) => some(count(d.sent), 'résumé envoyé', 'résumés envoyés'),
+}
+const releases = (d: Json) => some(count(d.inserted), 'sortie ajoutée', 'sorties ajoutées')
+SUMMARIES.kpopofficial = releases
+SUMMARIES.wikipedia = releases
+SUMMARIES.kpop_wiki = releases
+SUMMARIES.kpop_wiki_concerts = (d) => some(count(d.inserted), 'concert')
+
+/** Un passage en une ligne : ce qu'il a rapporté, ou « rien de nouveau ». */
+export function summarizeRun(
+  source: string,
+  status: string,
+  details: unknown,
+  errorMsg: string | null,
+): string {
+  const parts = SUMMARIES[source]?.(record(details)) ?? []
+  if (errorMsg) parts.push(`erreur : ${errorMsg.slice(0, 140)}`)
+  else if (status === 'error') parts.push('échec')
+  return parts.join(' · ') || 'rien de nouveau'
+}

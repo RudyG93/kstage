@@ -6,7 +6,7 @@
  * 19/08/2026) : 84 uploads de Shorts et contenus quotidiens sur sa chaîne,
  * pendant que son MV « SQUEEZY » vit sur la chaîne **JYP Entertainment**.
  * Scraper sa chaîne mille fois n'aurait jamais rien donné — c'est pour ça que
- * le bouton « relancer » de /admin/health ne résolvait rien.
+ * le bouton « relancer » de /admin/robots ne résolvait rien.
  *
  * L'autre chemin (découverte par `search.list`) coûte 100 units par requête
  * sur un quota de recherche quotidien étroit, épuisé dès qu'on l'utilise pour

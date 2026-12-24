@@ -28,7 +28,7 @@ import { monthYear, shortDate } from '@/lib/events/date'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { displaySongTitle } from '@/lib/events/title'
 import { isAdmin } from '@/lib/auth/admin'
-import { getPendingSuggestionsCount } from '@/lib/suggestions/queries'
+import { getTodoCount } from '@/lib/admin/todo-count'
 import { getT } from '@/lib/i18n/server'
 
 const one = <T,>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v)
@@ -61,7 +61,7 @@ async function OwnerActions({ profile }: { profile: Profile }) {
   const { user } = await getViewer()
   if (user?.id !== profile.id) return null
   const admin = isAdmin(user.email)
-  const pendingCount = admin ? await getPendingSuggestionsCount() : 0
+  const pendingCount = admin ? await getTodoCount() : 0
   return (
     <div className="flex shrink-0 items-center gap-1">
       {admin && (

@@ -29,7 +29,7 @@
 - **Groupes non publiés faute d'image** (Cluez, Aura, Bliss, Nebula) : le robot leur en cherche une chaque jour. Migration 0079.
 - ✅ **Preuve sociale** : followers à partir de 50, « Be the first to rate » retiré (2026-12-23).
 - ⚖️ **Décision Rudy — couleur de marque** : garder le violet `#7d7aff` ou en changer (`--primary` dans `globals.css`, plus l'icône).
-- **Contrôler la source carrd à la reprise des shows** (Music Bank 08/01, Inkigayo 10/01) : `/admin/health`, ou `scrape_log` source `music_shows` — `fallbacks_used` ne doit plus contenir les 5 shows.
+- **Contrôler la source carrd à la reprise des shows** (Music Bank 08/01, Inkigayo 10/01) : `/admin/robots`, ou `scrape_log` source `music_shows` — `fallbacks_used` ne doit plus contenir les 5 shows.
 - **Pauses des autres shows** : le carrd les annonce (section Notices) mais elles ne sont pas lues ; seul Inkigayo est automatique. Les autres se saisissent dans `show_preemptions`.
 - **KBS et SBS** : les garder jusqu'à la reprise de janvier — ce sont eux qui ont porté les music shows de septembre à décembre, carrd muet. Les retirer dès que le carrd a tenu deux semaines.
 - ⚖️ **Décision Rudy — KBS et SBS** : la prospection du 2026-08-25 a noté leur `robots.txt` fermé, or `kbs-music-bank` et `sbs-inkigayo` tournent toujours en secours. Les retirer, ou assumer l'écart à la règle de `CLAUDE.md`.
@@ -98,7 +98,8 @@
 
 ### Décisions du 2026-12-24
 
-- **Communauté en pause** : rouvrir avec `COMMUNITY_OPEN` (`src/lib/features.ts`) quand il y a du passage. Avant de rouvrir, relire `/admin/reports`.
+- **Communauté en pause** : rouvrir avec `COMMUNITY_OPEN` (`src/lib/features.ts`) quand il y a du passage. Avant de rouvrir, regarder les signalements dans `/admin`.
+- **Fermer `event_suggestions` et `artist_suggestions` en écriture** : plus aucun formulaire ne s'en sert, mais tout compte connecté peut encore y écrire par l'API. Attend le feu vert de Rudy (suppression de deux règles d'accès).
 - **Music shows** : entretien seulement.
 - ✅ **Remplir le futur** : les teasers officiels annoncent les sorties (`SCRAPING.md §2`). À suivre dans `scrape_log` : de juillet à novembre, environ 3 clips sur 10 étaient annoncés avant leur sortie.
 - ✅ **Accueil en trois blocs**, affiche en tête des pages de groupe.
@@ -137,7 +138,7 @@
 
 ## Demandes 2026-08-08
 
-- **KPI dashboard admin** (demande Rudy, conseil d'un ami) : panneau de suivi dans `/admin` — candidats : signups & rétention (profiles/digest_log), DAU/WAU (l'infra analytics `trackEvent` + funnel Phase 2 existe déjà — `/api/e`), follows totaux et par user, push subs actives, digests envoyés/ouverts (`?src=push`), events servis, couverture data (groupes avec events futurs). À cadrer (choix des 6-8 KPI qui comptent) puis page `/admin/kpi` ou section du hub.
+- ✅ `/admin/stats` (2026-12-24) — **KPI dashboard admin** (demande Rudy, conseil d'un ami) : panneau de suivi dans `/admin` — candidats : signups & rétention (profiles/digest_log), DAU/WAU (l'infra analytics `trackEvent` + funnel Phase 2 existe déjà — `/api/e`), follows totaux et par user, push subs actives, digests envoyés/ouverts (`?src=push`), events servis, couverture data (groupes avec events futurs). À cadrer (choix des 6-8 KPI qui comptent) puis page `/admin/kpi` ou section du hub.
 - **Préemptions music-show (결방)** : le board SBS publie des avis officiels « 결방 공지 » (ex. Inkigayo déprogrammé les 2 et 9 août — alerte monitor du 08/08). Parser ces posts → stocker « pas d'épisode le X » → faire taire le check J-1 du monitor ET masquer le slot synthétique du calendrier (aujourd'hui il affiche un épisode fantôme « Lineup TBA »).
 - ✅ **Incident photos cassées** (constaté par Rudy le 08/08) : la purge d'orphelins du 07/08 avait supprimé à tort 8 photos NCT DREAM/ZEROBASEONE — cap silencieux PostgREST 1000 rows sur le croisement (members = 1142 photos bucket depuis fin juillet). Réparé (re-self-host vérifié) + classe corrigée sur 3 surfaces (script reprocess, checks data-health, `getAllMembers` du picker Bias qui perdait ~108 artistes). Cf. JOURNAL 2026-08-08.
 

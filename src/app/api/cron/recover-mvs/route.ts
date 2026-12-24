@@ -13,7 +13,7 @@ export const maxDuration = 300
  * Remplace `discover-channels` comme moteur principal du drain des catalogues
  * maigres. Pourquoi : la découverte par `search.list` coûte ~205 units par
  * groupe sur un quota de RECHERCHE quotidien étroit (429 constaté le 21/08 —
- * les remèdes de /admin/health ne résolvaient donc rien), et elle ne trouve
+ * les remèdes de /admin/robots ne résolvaient donc rien), et elle ne trouve
  * qu'une chaîne, alors que les MV d'un groupe sont souvent éclatés sur celle
  * de son label (OURBIRTHDAY « SQUEEZY » sur JYP Entertainment).
  *

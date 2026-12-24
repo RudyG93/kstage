@@ -24,21 +24,22 @@ export async function selfHostImage(
   try {
     res = await fetch(sourceUrl, { headers: { 'User-Agent': UA } })
   } catch {
-    return { error: 'Could not fetch the image URL.' }
+    return { error: 'Cette adresse ne répond pas.' }
   }
-  if (!res.ok) return { error: `Fetch failed (${res.status}).` }
+  if (!res.ok) return { error: `Le site refuse de donner l’image (${res.status}).` }
   const type = res.headers.get('content-type')?.split(';')[0].trim() ?? ''
-  if (!IMAGE_TYPES.has(type)) return { error: `Not an image (${type || 'unknown type'}).` }
+  if (!IMAGE_TYPES.has(type))
+    return { error: `Ce n’est pas une image (${type || 'type inconnu'}).` }
   const declaredLength = Number(res.headers.get('content-length') ?? 0)
-  if (declaredLength > MAX_SOURCE_BYTES) return { error: 'Image too large (>10 MB).' }
+  if (declaredLength > MAX_SOURCE_BYTES) return { error: 'Image trop lourde (plus de 10 Mo).' }
   const buf = Buffer.from(await res.arrayBuffer())
-  if (buf.byteLength < 1024) return { error: 'Image too small or invalid.' }
+  if (buf.byteLength < 1024) return { error: 'Image trop petite ou illisible.' }
 
   let optimized: Buffer
   try {
     optimized = await optimizeImageBuffer(buf, opts)
   } catch (e) {
-    return { error: `Image could not be processed (${String(e)}).` }
+    return { error: `Image illisible (${String(e)}).` }
   }
 
   const admin = createServiceClient()
