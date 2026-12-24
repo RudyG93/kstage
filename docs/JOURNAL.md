@@ -4,6 +4,21 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — « Un avis ? » sans compte
+
+**Branche** : `feat/avis`. Migration `0084_feedback_without_account.sql` (appliquée).
+
+**Pourquoi** : aucun message reçu en cinq mois. La fenêtre laissait écrire, puis refusait l'envoi à qui n'était pas connecté. Les choix « Idée / Bug / Donnée » ne parlaient qu'à un développeur.
+
+**Quoi**
+
+- Trois sujets en toutes lettres, chacun avec un exemple. Le message ne s'ouvre qu'après avoir choisi.
+- L'envoi marche sans compte. La page concernée est affichée, et on peut la retirer.
+- « Une erreur sur cette page ? » sur les groupes, artistes, épisodes et concerts : sujet et page déjà remplis.
+- Un envoi raté ne fait plus perdre le message.
+
+**Anti-spam** : 3 messages par jour et par expéditeur, 50 par jour en tout, comptés et écrits d'un seul geste dans la base. L'expéditeur est une empreinte de l'adresse réseau (clé secrète + date) qui s'efface après 24 h, et la fonction n'est appelable que par le serveur. S'y ajoute un champ piège pour les robots. Page de confidentialité à jour.
+
 ## 2026-12-24 — Le site en japonais
 
 **Branche** : `feat/japonais`. Migration `0083_locale_japanese.sql` (appliquée).

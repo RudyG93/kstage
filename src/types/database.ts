@@ -514,7 +514,8 @@ export type Database = {
           kind: string
           page: string | null
           status: string
-          user_id: string
+          sender_key: string | null
+          user_id: string | null
         }
         Insert: {
           body: string
@@ -523,7 +524,8 @@ export type Database = {
           kind: string
           page?: string | null
           status?: string
-          user_id: string
+          sender_key?: string | null
+          user_id?: string | null
         }
         Update: {
           body?: string
@@ -532,7 +534,8 @@ export type Database = {
           kind?: string
           page?: string | null
           status?: string
-          user_id?: string
+          sender_key?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -1174,6 +1177,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      submit_anonymous_feedback: {
+        Args: { p_body: string; p_kind: string; p_page: string; p_sender: string }
+        Returns: boolean
+      }
       consume_rate_limit: {
         Args: { p_action: string; p_max: number; p_window_seconds: number }
         Returns: boolean

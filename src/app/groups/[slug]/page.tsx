@@ -1,5 +1,6 @@
 import { cache, Suspense } from 'react'
 import type { Metadata, Route } from 'next'
+import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 import Link from '@/components/ui/link'
 import { Trophy } from 'lucide-react'
 import { notFound, redirect } from 'next/navigation'
@@ -378,6 +379,8 @@ async function GroupBody({ group }: { group: Group }) {
           {t('See all on calendar')}
         </Link>
       )}
+
+      <FeedbackDialog report className="pt-2 text-xs" />
     </div>
   )
 }

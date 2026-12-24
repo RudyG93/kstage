@@ -681,21 +681,24 @@ export const ja: Dictionary = {
 
   // ── Retours des visiteurs ──────────────────────────────────────────────────
   Feedback: 'ご意見',
-  'Send feedback': 'ご意見を送る',
-  'Feedback type': '種類',
-  Idea: 'アイデア',
-  Bug: '不具合',
-  Data: 'データ',
-  'What went wrong? Where, and what did you expect?':
-    'どこで何が起きましたか？本来どうなるはずでしたか？',
-  'Missing or wrong group, event, MV? Paste a link and tell us what’s off.':
-    'グループ、予定、MVの抜けや間違いですか？リンクを貼って教えてください。',
-  'What would make KStage better for you?': 'KStageがどうなればもっと便利ですか？',
+  'Tell us': 'ご意見をお聞かせください',
+  'What is it about?': '内容の種類',
+  'Something is wrong or missing': '情報が間違っている・足りない',
+  'A date, a group, a clip': '日付、グループ、MVなど',
+  'What should it say? A link helps.': '正しくはどうなりますか？リンクがあると助かります。',
+  'Something doesn’t work': 'うまく動かない',
+  'A page, a button, the display': 'ページ、ボタン、表示など',
+  'What did you do, and what happened?': '何をしたとき、どうなりましたか？',
+  'I have an idea': 'アイデアがある',
+  'Something you miss on KStage': 'KStageにあったらいいもの',
+  'What would you like to see?': 'どんなものがあるとうれしいですか？',
+  'Your message': 'メッセージ',
+  'It’s about this page: {page}': 'このページについて：{page}',
+  'Something wrong on this page?': 'このページに間違いがありますか？',
+  'Thank you! Every message is read.': 'ありがとうございます！すべて読んでいます。',
   Send: '送信',
-  'Thanks for the feedback!': 'ありがとうございます！',
-  'Sign in to send feedback.': 'ご意見を送るにはログインしてください。',
   'Tell us a bit more (min 10 characters).': 'もう少し詳しくお願いします（10文字以上）。',
-  'Keep it under 500 characters.': '500文字以内でお願いします。',
+  'Keep it under 1000 characters.': '1000文字以内でお願いします。',
   'Could not send feedback. Try again later.':
     '送信できませんでした。しばらくしてからお試しください。',
   'Daily feedback limit reached — thanks, come back tomorrow!':

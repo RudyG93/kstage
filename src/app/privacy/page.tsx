@@ -47,6 +47,11 @@ function English() {
           <strong>Activity</strong>: the groups you follow, your comments, ratings, and likes, any
           suggestions you submit, and the language you chose.
         </li>
+        <li>
+          <strong>Feedback without an account</strong>: your message, and for 24 hours a scrambled
+          fingerprint of your network address. It only limits spam, and cannot be traced back to
+          you.
+        </li>
       </ul>
 
       <h2>How we use it</h2>
@@ -118,6 +123,11 @@ function French() {
           <strong>Activité</strong> : les groupes que tu suis, tes commentaires, tes notes, tes «
           j’aime », les suggestions que tu envoies et la langue choisie.
         </li>
+        <li>
+          <strong>Avis envoyé sans compte</strong> : ton message et, pendant 24 heures, une
+          empreinte brouillée de ton adresse réseau. Elle sert seulement à limiter le spam et ne
+          permet pas de remonter jusqu’à toi.
+        </li>
       </ul>
       <h2>À quoi elles servent</h2>
       <p>
@@ -178,6 +188,10 @@ function Japanese() {
         <li>
           <strong>利用の記録</strong>
           ：フォローしているグループ、コメント、評価、いいね、送信したご意見、選んだ言語。
+        </li>
+        <li>
+          <strong>アカウントなしで送ったご意見</strong>
+          ：メッセージの内容と、24時間だけ、ネットワークアドレスを変換した値。迷惑行為を防ぐためだけに使い、そこから本人を特定することはできません。
         </li>
       </ul>
       <h2>使い道</h2>

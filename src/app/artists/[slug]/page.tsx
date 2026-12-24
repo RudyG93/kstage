@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import type { Route } from 'next'
 import Image from 'next/image'
+import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 import Link from '@/components/ui/link'
 import { notFound, redirect } from 'next/navigation'
 import { Badge } from '@/components/ui/badge'
@@ -275,6 +276,7 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
       )}
 
       <CareerSection career={career} currentSlug={member.slug ?? ''} />
+      <FeedbackDialog report className="text-xs" />
     </>
   )
 }
@@ -385,6 +387,7 @@ async function MemberBody({ member, group }: { member: Member; group: ArtistGrou
       )}
 
       <CareerSection career={career} currentSlug={member.slug ?? ''} />
+      <FeedbackDialog report className="text-xs" />
 
       {groupmates.length > 0 && group && (
         <section className="space-y-2">
