@@ -218,7 +218,7 @@ export async function fetchEditHistory(commentId: string): Promise<CommentEdit[]
   return getCommentEditHistory(parsed.value.commentId)
 }
 
-/** Signale un commentaire (modération admin via `/admin/reports`). */
+/** Signale un commentaire (modération admin via `/admin`). */
 export async function reportComment(
   commentId: string,
   reason: string,

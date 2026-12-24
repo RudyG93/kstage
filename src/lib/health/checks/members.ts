@@ -54,7 +54,7 @@ export function membersWithoutPhoto({ members, groupById }: HealthContext): Heal
   return [
     {
       id: 'members_without_photo',
-      label: 'Membres actifs sans photo',
+      label: 'Artistes sans photo',
       severity: 'warn',
       count: missing.length,
       sample,
@@ -90,7 +90,7 @@ export async function membersSharingPhoto({ supabase }: HealthContext): Promise<
   return [
     {
       id: 'members_sharing_photo',
-      label: 'Membres partageant la même photo (photo de groupe / pochette)',
+      label: 'Artistes qui portent la même image qu’un autre',
       severity: 'warn',
       count: shared.reduce((n, [, list]) => n + list.length, 0),
       sample: shared
@@ -117,7 +117,7 @@ export function incompletePredebuts({ now, groups, members }: HealthContext): He
   return [
     {
       id: 'predebut_incomplete',
-      label: 'Groupes (pre)debut récents à roster squelettique (≤2 membres)',
+      label: 'Nouveaux groupes sans leurs membres (2 ou moins)',
       severity: 'warn',
       count: skeletal.length,
       sample: skeletal
@@ -143,7 +143,7 @@ export async function solosWithoutSoloist({ supabase }: HealthContext): Promise<
   return [
     {
       id: 'solo_without_soloist_member',
-      label: 'Solistes sans membre Soloist (pas de page artiste/career)',
+      label: 'Solistes sans page artiste',
       severity: 'warn',
       count: broken.length,
       sample: broken.slice(0, SAMPLE_MAX).map((g) => `${g.name} (${g.slug})`),
@@ -170,7 +170,7 @@ export async function soloExtraMembers({ supabase }: HealthContext): Promise<Hea
   return [
     {
       id: 'solo_extra_members',
-      label: 'Membres parasites sur une page solo (groupe importé comme personne)',
+      label: 'Solistes avec un membre en trop',
       severity: 'warn',
       count: soloExtras.length,
       sample: soloExtras.slice(0, SAMPLE_MAX),
@@ -187,7 +187,7 @@ export function membersWithoutSlug({ members }: HealthContext): HealthCheck[] {
   return [
     {
       id: 'members_without_slug',
-      label: 'Membres sans slug — aucune page, absents de la recherche et du sitemap',
+      label: 'Artistes sans page',
       severity: 'warn',
       count: noSlug.length,
       sample: noSlug.slice(0, SAMPLE_MAX).map((m) => m.stage_name),
@@ -205,7 +205,7 @@ export function memberSortNames({ members }: HealthContext): HealthCheck[] {
   return [
     {
       id: 'member_sort_names',
-      label: 'Membres au format « Nom, Prénom » (doublon MusicBrainz probable)',
+      label: 'Artistes au nom inversé (« Nom, Prénom »), sans doute en double',
       severity: 'warn',
       count: sortNamed.length,
       sample: sortNamed.slice(0, SAMPLE_MAX).map((m) => `${m.stage_name} (${m.slug})`),
@@ -227,7 +227,7 @@ export async function groupsWithoutMembers({ supabase }: HealthContext): Promise
   return [
     {
       id: 'groups_without_members',
-      label: 'Groupes (non-solo) sans aucun membre — soliste raté ou roster manquant',
+      label: 'Groupes sans aucun membre',
       severity: 'info',
       count: memberless.length,
       sample: memberless.slice(0, SAMPLE_MAX).map((g) => `${g.name} (${g.slug})`),
@@ -251,7 +251,7 @@ export function duplicatePersons({ members }: HealthContext): HealthCheck[] {
   return [
     {
       id: 'duplicate_person_candidates',
-      label: 'Personnes en double cross-groupe (non canonical-liées)',
+      label: 'Même personne présente deux fois',
       severity: 'warn',
       count: dups.length,
       sample: dups.slice(0, SAMPLE_MAX),

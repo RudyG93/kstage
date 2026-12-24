@@ -117,7 +117,7 @@ export interface GroupImagesSummary {
   updated: number
   /** `slug (nom DB) ≠ nom Spotify` — lien probablement mal seedé, RIEN écrit.
       C'est un ÉTAT de la donnée à corriger à la main, pas une panne du run :
-      il remonte par le check `spotify_link_mismatch` de /admin/health. */
+      il remonte par le check `spotify_link_mismatch` de /admin/robots. */
   mismatches: string[]
   noLink: number
   /** id Spotify inconnu de l'API (artiste supprimé/fusionné) — par groupe. */
@@ -728,7 +728,7 @@ export async function refreshMemberPhotos(
     }
 
     for (const m of batch) {
-      // Override admin : une photo posée manuellement (éditeur /admin/images,
+      // Override admin : une photo posée manuellement (éditeur /admin/content,
       // photo_source_key='admin') n'est jamais écrasée par le cron fandom.
       if (m.photo_source_key === 'admin') continue
       summary.checked++

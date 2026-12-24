@@ -4,6 +4,26 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Administration : quatre pages au lieu de dix
+
+**Branche** : `feat/admin`.
+
+**Pourquoi** : dix onglets, moitié anglais moitié français, dont deux vides depuis toujours. Rien ne disait par quoi commencer.
+
+**Quoi**
+
+- **À faire** (`/admin`) : seulement ce qui attend une décision. Une rubrique vide ne s'affiche pas. En haut, une ligne dit si les robots tournent.
+- **Contenu** : une seule recherche pour un groupe, un artiste ou un titre. On y corrige un titre, on masque un événement, on change une photo ou un bandeau.
+- **Robots** : huit robots au lieu de quatorze sources, avec leur état, ce que chacun a rapporté et un bouton. Dessous, les données à compléter, rangées selon qui peut agir : un robot, toi, le temps, ou une séance de code.
+- **Chiffres** : comptes, usage, parcours d'un visiteur, recherches sans résultat.
+
+**Décisions**
+
+- Trier plusieurs artistes : un appel par artiste, l'un après l'autre. Plus de limite à cinq, et un échec n'arrête pas les suivants.
+- « En panne » se mérite : toutes les sources d'un robot ont échoué, ou une source indispensable est muette depuis deux passages. Le reste est « à surveiller » (`lib/monitoring/robots.ts`, testé).
+- Les lectures de l'administration sont sorties des fichiers `'use server'` : une fonction qui lit n'a pas à être appelable de l'extérieur.
+- Supprimés : les propositions d'événements et d'artistes (formulaire retiré depuis longtemps). Les signalements n'apparaissent que s'il y en a.
+
 ## 2026-12-24 — « Un avis ? » sans compte
 
 **Branche** : `feat/avis`. Migration `0084_feedback_without_account.sql` (appliquée).

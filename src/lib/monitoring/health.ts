@@ -29,38 +29,50 @@ export type SourceSpec = {
 }
 
 export const MONITORED_SOURCES: readonly SourceSpec[] = [
-  { source: 'music_shows', label: 'Music shows', cadenceHours: 12, critical: true },
-  { source: 'kpopofficial', label: 'Comebacks (kpopofficial)', cadenceHours: 24, critical: true },
-  { source: 'youtube', label: 'YouTube MVs', cadenceHours: 24, critical: true },
-  { source: 'wikipedia', label: 'Comebacks (Wikipedia)', cadenceHours: 24, critical: false },
-  { source: 'kpop_wiki', label: 'Comebacks (Kpop Wiki)', cadenceHours: 24, critical: false },
+  { source: 'music_shows', label: 'Programmes des émissions', cadenceHours: 12, critical: true },
+  { source: 'kpopofficial', label: 'Sorties (Kpop Official)', cadenceHours: 24, critical: true },
+  { source: 'youtube', label: 'Clips YouTube', cadenceHours: 24, critical: true },
+  { source: 'wikipedia', label: 'Sorties (Wikipedia)', cadenceHours: 24, critical: false },
+  { source: 'kpop_wiki', label: 'Sorties (Kpop Wiki)', cadenceHours: 24, critical: false },
   {
     source: 'kpop_wiki_concerts',
     label: 'Concerts (Kpop Wiki)',
     cadenceHours: 24,
     critical: false,
   },
-  { source: 'fandom_debuts', label: 'Debuts (fandom)', cadenceHours: 24, critical: false },
-  { source: 'roster_watch', label: 'Roster watch (pre-debuts)', cadenceHours: 24, critical: false },
+  {
+    source: 'fandom_debuts',
+    label: 'Nouveaux groupes (Fandom)',
+    cadenceHours: 24,
+    critical: false,
+  },
+  {
+    source: 'roster_watch',
+    label: 'Membres des nouveaux groupes (Fandom)',
+    cadenceHours: 24,
+    critical: false,
+  },
   { source: 'refresh_images', label: 'Images', cadenceHours: 24, critical: false },
-  { source: 'notify_comebacks', label: 'Push comebacks', cadenceHours: 24, critical: true },
-  { source: 'send_digest', label: 'Push digest', cadenceHours: 24, critical: true },
+  { source: 'notify_comebacks', label: 'Alertes de sortie', cadenceHours: 24, critical: true },
+  { source: 'send_digest', label: 'Résumé du jour', cadenceHours: 24, critical: true },
   // Hebdo (lundi) — non critique : un lundi raté se rattrape la semaine
   // suivante, la règle « périmé 2 cycles » ne s'applique qu'aux critiques.
-  { source: 'channel_discovery', label: 'Channel discovery', cadenceHours: 168, critical: false },
+  { source: 'channel_discovery', label: 'Chaînes YouTube', cadenceHours: 168, critical: false },
   // Ajoutés le 2026-08-25 : ils écrivaient dans `scrape_log` depuis le 21/08
   // sans être surveillés. `recover-mvs` a échoué 3 runs planifiés sur 4 — tué
   // à 304 s par son `maxDuration` de 300 — et un run tué n'écrit AUCUNE ligne,
   // donc l'échec était invisible des deux côtés à la fois : pas de ligne en
   // base, pas de source surveillée. Le cron le plus en panne était celui que
   // le monitor ne regardait pas.
-  { source: 'recover_mvs', label: 'Récupération MV (fandom)', cadenceHours: 24, critical: true },
-  { source: 'aired_shows', label: 'Réconciliation music shows', cadenceHours: 8, critical: true },
+  { source: 'recover_mvs', label: 'Clips manquants (Fandom)', cadenceHours: 24, critical: true },
+  { source: 'aired_shows', label: 'Épisodes diffusés', cadenceHours: 8, critical: true },
 ]
 
 export type SourceCheck = {
   source: string
   label: string
+  /** Source indispensable sans passage réussi depuis deux fois sa cadence. */
+  silent: boolean
   lastRunAt: string | null
   lastStatus: string | null
   lastOkAt: string | null
@@ -100,31 +112,34 @@ export function evaluateSourceHealth(
 
     // Règle 1 — deux runs consécutifs non-ok.
     if (runs.length >= 2 && runs[0].status !== 'ok' && runs[1].status !== 'ok') {
-      alerts.push(`${spec.label}: 2 runs consécutifs en ${runs[0].status}/${runs[1].status}`)
+      alerts.push(`${spec.label} : 2 passages de suite en échec`)
     }
 
     // Règle 2 — music show à J-1 sans données (promue depuis le scraper).
     if (spec.source === 'music_shows') {
       for (const stale of staleAlertsOf(last)) {
-        alerts.push(`Music show J-1 sans données: ${stale}`)
+        alerts.push(`Programme du lendemain introuvable : ${stale}`)
       }
     }
 
     // Règle 3 — source critique périmée : pas de run ok depuis 2 × cadence
     // (ou jamais loguée). Couvre le cron mort et le logging silencieusement cassé.
+    let silent = false
     if (spec.critical) {
-      const staleMs = 2 * spec.cadenceHours * 60 * 60 * 1000
       const lastOkMs = lastOk ? Date.parse(lastOk.started_at) : null
-      if (lastOkMs === null || now.getTime() - lastOkMs > staleMs) {
-        const age =
-          lastOkMs === null ? 'jamais' : `${Math.round((now.getTime() - lastOkMs) / 3_600_000)} h`
-        alerts.push(`${spec.label}: aucun run ok depuis ${age} (cadence ${spec.cadenceHours} h)`)
+      const hours = lastOkMs === null ? null : Math.round((now.getTime() - lastOkMs) / 3_600_000)
+      silent = hours === null || hours > 2 * spec.cadenceHours
+      if (silent) {
+        alerts.push(
+          `${spec.label} : aucun passage réussi ${hours === null ? 'en 7 jours' : `depuis ${hours} h`}`,
+        )
       }
     }
 
     checks.push({
       source: spec.source,
       label: spec.label,
+      silent,
       lastRunAt: last?.started_at ?? null,
       lastStatus: last?.status ?? null,
       lastOkAt: lastOk?.started_at ?? null,

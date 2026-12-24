@@ -122,7 +122,7 @@ export async function unmatchedLineups({ supabase }: HealthContext): Promise<Hea
   return [
     {
       id: 'lineup_unmatched_pending',
-      label: 'Artistes de lineup hors roster (pending)',
+      label: 'Artistes d’émissions inconnus du site',
       severity: 'info',
       count: count ?? 0,
       sample: (data ?? []).map(
@@ -156,7 +156,7 @@ export async function episodeNumbering({
   const conflicts = findNumberingConflicts(rows)
   checks.push({
     id: 'episode_numbering_conflicts',
-    label: 'Numérotation d’épisodes contradictoire',
+    label: 'Épisodes au numéro contradictoire',
     severity: 'warn',
     count: conflicts.length,
     sample: conflicts.slice(0, SAMPLE_MAX),
@@ -214,7 +214,7 @@ export async function episodeNumbering({
 
   checks.push({
     id: 'episodes_missing',
-    label: 'Épisodes diffusés jamais collectés (trou de numérotation)',
+    label: 'Épisodes diffusés absents du site',
     severity: 'warn',
     count: missing.length,
     sample: missing.slice(0, SAMPLE_MAX),
@@ -246,7 +246,7 @@ export async function unconfirmedLineups({ supabase }: HealthContext): Promise<H
   return [
     {
       id: 'episodes_unconfirmed_lineup',
-      label: 'Passages annoncés sans trace de diffusion',
+      label: 'Passages annoncés, jamais retrouvés en vidéo',
       severity: 'warn',
       count: unconfirmed.length,
       sample: unconfirmed.slice(0, SAMPLE_MAX),
@@ -290,7 +290,7 @@ export async function missingStages({ supabase, now }: HealthContext): Promise<H
   return [
     {
       id: 'episodes_missing_stages',
-      label: 'Épisodes diffusés avec stages manquants (fenêtre fermée)',
+      label: 'Épisodes où il manque des vidéos',
       severity: 'warn',
       count: incomplete.length,
       sample: incomplete

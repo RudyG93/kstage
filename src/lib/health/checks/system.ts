@@ -16,7 +16,7 @@ export async function staleSources({ supabase, now }: HealthContext): Promise<He
   return [
     {
       id: 'stale_sources',
-      label: 'Sources sans scrape depuis >48 h',
+      label: 'Chaînes YouTube non lues depuis 48 h',
       severity: 'warn',
       count: (sources ?? []).length,
       sample: (sources ?? [])
@@ -39,7 +39,7 @@ export async function recentScrapeErrors({ supabase, now }: HealthContext): Prom
   return [
     {
       id: 'scrape_errors_recent',
-      label: 'Runs scraper non-ok (48 h)',
+      label: 'Passages de robots en échec (48 h)',
       severity: 'info',
       count: (logs ?? []).length,
       sample: (logs ?? [])
@@ -81,7 +81,7 @@ export async function pushLoopDead({ supabase, now }: HealthContext): Promise<He
   return [
     {
       id: 'push_loop_dead',
-      label: "Boucle push sans abonné alors qu'elle envoyait encore",
+      label: 'Notifications envoyées sans plus aucun abonné',
       severity: 'warn',
       count: brokeRecently ? 1 : 0,
       sample: brokeRecently
@@ -116,7 +116,7 @@ export async function serverErrors({ supabase, now }: HealthContext): Promise<He
   return [
     {
       id: 'server_errors_24h',
-      label: 'Erreurs serveur (24 h)',
+      label: 'Erreurs du site (24 h)',
       severity: 'warn',
       count: total ?? rows.length,
       sample: rows

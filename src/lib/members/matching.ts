@@ -49,7 +49,7 @@ export function isSamePerson(a: PersonEvidence, b: PersonEvidence): boolean {
  * Lien seulement si : preuve forte, match UNIQUE, et cible elle-même canonique
  * (canonical_id null — pas de chaîne, invariant migration 0012). Ambigu
  * (2+ matches) → null : le check `duplicate_person_candidates` de
- * /admin/health le remonte pour décision humaine, on ne devine jamais.
+ * /admin/robots le remonte pour décision humaine, on ne devine jamais.
  */
 export function findCanonicalMatch(
   member: PersonEvidence,

@@ -12,7 +12,7 @@ import { expect, it } from 'vitest'
 // Pages légales : un texte par langue, dans la page. global-error : dernier
 // recours, s'affiche même quand le reste est en panne.
 const NOT_TRANSLATED =
-  /^app\/(admin|about|terms|privacy)\/|opengraph-image|global-error|^components\/(admin|debuts|suggestions|feedback\/feedback-admin-list|mv\/comments\/reports-list)/
+  /^app\/(admin|about|terms|privacy)\/|opengraph-image|global-error|^components\/admin/
 const NAMES = new Set([
   'K',
   'Stage',

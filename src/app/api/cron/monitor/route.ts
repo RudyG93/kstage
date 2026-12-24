@@ -37,7 +37,7 @@ export async function GET(req: Request) {
 
   // Data-health (round 2026-07-18) : les classes d'erreur data connues, en
   // résumé quotidien dans scrape_log (historique/burn-down — détail sur
-  // /admin/health). Best-effort : un échec ici n'alerte pas et ne casse pas le
+  // /admin/robots). Best-effort : un échec ici n'alerte pas et ne casse pas le
   // monitor, et les counts ne déclenchent pas de 500 (backlog ≠ incident).
   let dataHealth: Record<string, number> | null = null
   const startedAt = new Date().toISOString()

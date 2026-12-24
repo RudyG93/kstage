@@ -22,7 +22,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 // les 10 000/jour avec le scrape quotidien (~1 900).
 // Débit ramené 20 → 3 (nuit 2026-08-21) : ce cron a consommé 3 884 units le
 // 20/08 et fini en HTTP 429, épuisant le quota de RECHERCHE pour la journée —
-// c'est lui qui rendait les remèdes de /admin/health inopérants. La
+// c'est lui qui rendait les remèdes de /admin/robots inopérants. La
 // récupération des MV passe désormais par `recover-mvs` (discographie fandom,
 // ~2 units/groupe, tout le pool en un run). `discover-channels` reste utile
 // pour DÉCOUVRIR une chaîne à scraper en continu, mais devient un complément

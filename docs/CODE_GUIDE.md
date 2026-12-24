@@ -21,7 +21,7 @@ Les imports vont **toujours vers la droite**. `lib` ne connaît ni `components` 
 | une source de données                     | `src/lib/scrapers/`, puis `src/app/api/cron/`          |
 | l'heure d'une tâche planifiée             | `vercel.json`                                          |
 | une table, une règle d'accès              | une **nouvelle** migration dans `supabase/migrations/` |
-| un contrôle de qualité de `/admin/health` | `src/lib/health/checks/`                               |
+| un contrôle des données (`/admin/robots`) | `src/lib/health/checks/`, puis `remedies.ts`           |
 
 `queries.ts` lit, `actions.ts` écrit, `validation.ts` vérifie les entrées. Cette convention vaut dans tous les domaines.
 
@@ -50,7 +50,7 @@ Ouvre les fichiers dans l'ordre : c'est la façon la plus rapide de comprendre l
 2. `app/api/cron/scrape-comebacks/route.ts` vérifie `CRON_SECRET` et enchaîne les sources.
 3. `lib/scrapers/kpopofficial.ts` — une fonction **pure** (`parseComebacks`) transforme le HTML en objets : c'est elle qui est testée.
 4. `lib/scrapers/comeback-ingest.ts` — associe au bon groupe, évite les doublons, écrit.
-5. `scrape_log` garde la trace du passage, lue par `/admin/health`.
+5. `scrape_log` garde la trace du passage, lue par `/admin/robots`.
 
 ## 3. Quatre clients Supabase, quatre pouvoirs
 

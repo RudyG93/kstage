@@ -13,16 +13,16 @@ export async function updateEventTitle(
   if ('error' in gate) return gate
 
   const clean = title.trim()
-  if (!clean) return { error: 'Title cannot be empty.' }
+  if (!clean) return { error: 'Il faut un titre.' }
 
   const { error } = await createServiceClient()
     .from('events')
     .update({ title: clean })
     .eq('id', eventId)
-  if (error) return { error: 'Could not update the title.' }
+  if (error) return { error: 'Le titre n’a pas pu être enregistré.' }
 
   revalidatePath('/', 'layout')
-  revalidatePath('/admin/events')
+  revalidatePath('/admin/content')
   return { ok: true }
 }
 
@@ -38,9 +38,9 @@ export async function setEventHidden(
   if ('error' in gate) return gate
 
   const { error } = await createServiceClient().from('events').update({ hidden }).eq('id', eventId)
-  if (error) return { error: 'Could not update visibility.' }
+  if (error) return { error: 'Le changement n’a pas pu être enregistré.' }
 
   revalidatePath('/', 'layout')
-  revalidatePath('/admin/events')
+  revalidatePath('/admin/content')
   return { ok: true }
 }

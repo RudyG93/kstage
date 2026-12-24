@@ -127,7 +127,7 @@ export async function GET(req: Request) {
 
   // --- Étage 3 : auto-découverte des debuts (R4-I) — optionnel, best-effort.
   // Détecte les nouveaux groupes sur kpop.fandom, auto-crée ceux qui passent
-  // le gate (date concrète + notabilité), met le reste en revue /admin/debuts.
+  // le gate (date concrète + notabilité), met le reste en revue /admin.
   let debutResult: unknown = null
   {
     const startedDebuts = new Date().toISOString()

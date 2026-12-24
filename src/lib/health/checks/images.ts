@@ -96,7 +96,7 @@ export async function spotifyLinkMismatch({ supabase }: HealthContext): Promise<
   return [
     {
       id: 'spotify_link_mismatch',
-      label: 'Liens Spotify refusés par le garde de nom',
+      label: 'Liens Spotify vers un autre artiste',
       severity: 'warn',
       count: mismatches.length,
       sample: mismatches.slice(0, SAMPLE_MAX),
@@ -139,14 +139,14 @@ export async function oversizedPhotos({
   const orphans = oversized.filter((o) => !referenced.has(o.name))
   checks.push({
     id: 'oversized_photos',
-    label: 'Objets Storage surdimensionnés SERVIS (>400 Ko, référencés)',
+    label: 'Photos trop lourdes (plus de 400 Ko)',
     severity: 'warn',
     count: served.length,
     sample: served.slice(0, SAMPLE_MAX).map((o) => `${o.name} — ${(o.size / 1e6).toFixed(2)} Mo`),
   })
   checks.push({
     id: 'oversized_orphans',
-    label: 'Objets Storage surdimensionnés orphelins (déchet, purge via reprocess --purge-orphans)',
+    label: 'Fichiers lourds qui ne servent plus',
     severity: 'info',
     count: orphans.length,
     sample: orphans.slice(0, SAMPLE_MAX).map((o) => `${o.name} — ${(o.size / 1e6).toFixed(2)} Mo`),
@@ -218,7 +218,7 @@ export async function deadImageUrls({
   return [
     {
       id: 'dead_image_urls',
-      label: `URLs d'images mortes (échantillon ${samples.length} testées)`,
+      label: `Images qui ne s’affichent plus (${samples.length} testées au hasard)`,
       severity: 'warn',
       count: dead.length,
       sample: dead.slice(0, SAMPLE_MAX),

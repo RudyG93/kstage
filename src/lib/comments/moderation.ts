@@ -107,7 +107,7 @@ export async function getOpenReports(): Promise<OpenReport[]> {
     reason: r.reason,
     created_at: r.created_at,
     commentId: r.comment?.id ?? '',
-    body: r.comment?.body ?? '[deleted]',
+    body: r.comment?.body ?? '[supprimé]',
     deleted: Boolean(r.comment?.deleted_at),
     authorUsername: r.comment ? (usernameById.get(r.comment.user_id) ?? null) : null,
     ...cibleDe(r.comment),
@@ -124,7 +124,7 @@ export async function resolveReport(reportId: string): Promise<ActionResult> {
     .select('comment_id')
     .eq('id', reportId)
     .maybeSingle()
-  if (!report) return { error: 'Report not found.' }
+  if (!report) return { error: 'Signalement introuvable.' }
 
   // L'erreur n'était pas lue : quand le retrait échouait (le trigger cassé de
   // 0067 le faisait échouer SYSTÉMATIQUEMENT), l'action rendait `ok`, le
@@ -135,16 +135,16 @@ export async function resolveReport(reportId: string): Promise<ActionResult> {
     .from('comments')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', report.comment_id)
-  if (retraitErr) return { error: 'Could not remove the comment.' }
+  if (retraitErr) return { error: 'Le commentaire n’a pas pu être retiré.' }
 
   const { error } = await admin
     .from('comment_report')
     .update({ status: 'resolved', reviewed_by: user.id, reviewed_at: new Date().toISOString() })
     .eq('comment_id', report.comment_id)
     .eq('status', 'open')
-  if (error) return { error: 'Could not resolve the report.' }
+  if (error) return { error: 'Le signalement n’a pas pu être fermé.' }
 
-  revalidatePath('/admin/reports')
+  revalidatePath('/admin')
   return { ok: true }
 }
 
@@ -158,8 +158,8 @@ export async function dismissReport(reportId: string): Promise<ActionResult> {
     .update({ status: 'dismissed', reviewed_by: user.id, reviewed_at: new Date().toISOString() })
     .eq('id', reportId)
     .eq('status', 'open')
-  if (error) return { error: 'Could not dismiss the report.' }
+  if (error) return { error: 'Le signalement n’a pas pu être fermé.' }
 
-  revalidatePath('/admin/reports')
+  revalidatePath('/admin')
   return { ok: true }
 }

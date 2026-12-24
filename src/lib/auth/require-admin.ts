@@ -13,7 +13,7 @@ export async function requireAdmin(): Promise<{ error: string } | { ok: true; em
     data: { user },
   } = await supabase.auth.getUser()
   if (!user) redirect('/login')
-  if (!isAdmin(user.email)) return { error: 'Forbidden.' }
+  if (!isAdmin(user.email)) return { error: 'Réservé à l’administration.' }
   return { ok: true, email: user.email! }
 }
 

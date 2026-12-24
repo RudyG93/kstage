@@ -19,7 +19,7 @@ Toute la chaîne music shows (carrd primaire + fallbacks broadcasters, cf. `SCRA
 
 L'app tourne **seule** : 6 crons quotidiens (scraping, digest, notifs, images), zéro op manuelle requise. Le minimum pour la garder en vie :
 
-- **1 check hebdo (~10 min)** : dashboard Vercel Crons (runs en erreur — `scrape_log` rend les échecs visibles) + `/admin/feedback` + `/admin/suggestions`.
+- **1 check hebdo (~10 min)** : `/admin`. La page dit ce qui attend une décision et si un robot est en panne.
 - **Rien d'autre n'est obligatoire.** Deux semaines sans y toucher ne cassent rien ; la seule surface qui pourrit est les parsers de scraping quand une source change de structure — et `scrape_log` le signale, pas besoin de le deviner.
 
 **Règle** : les pauses sont prévues par le design, pas une faute. Reprendre par le check hebdo, pas par le backlog.

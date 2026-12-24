@@ -16,7 +16,8 @@ const SRC = resolve(process.cwd(), 'src')
 // writer/admin sciemment — ne jamais y mettre une lecture user-facing.
 const EXEMPT = new Set([
   'lib/events/actions.ts',
-  'app/admin/events/page.tsx',
+  // Recherche de l'administration : les masqués y sont, pour les remettre.
+  'lib/admin/content.ts',
   'lib/scrapers/debuts/ingest.ts',
   'lib/scrapers/music-shows/stage-links.ts',
   // Reconstruction post-diffusion : crée les passages, pose stage_url et
@@ -31,7 +32,6 @@ const EXEMPT = new Set([
   'lib/scrapers/comeback-ingest.ts',
   // Lecture filtrée sur `hidden` ; c'est l'UPDATE du lien qui tombe ici.
   'lib/scrapers/teaser-ingest.ts',
-  'lib/suggestions/actions.ts',
   // Promotion d'un membre en soliste : la LECTURE (`eventsANommer`, les events
   // du groupe qui nomment la personne) filtre bien `hidden` — un event masqué
   // ne doit pas changer de fiche en silence. C'est l'UPDATE qui suit, un
