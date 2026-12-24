@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { findDuplicatePersonCandidates, type MemberRow } from './members'
+import type { HealthContext } from './context'
+import { findDuplicatePersonCandidates, peopleHiddenBySolo, type MemberRow } from './members'
 
 const base: Omit<MemberRow, 'id' | 'slug' | 'stage_name' | 'group_id' | 'group_name'> = {
   real_name: null,
@@ -115,5 +116,26 @@ describe('findDuplicatePersonCandidates', () => {
       },
     ]
     expect(findDuplicatePersonCandidates(rows)).toHaveLength(0)
+  })
+})
+
+describe('peopleHiddenBySolo', () => {
+  const group = (id: string, image_url: string | null) => ({ id, name: id, image_url })
+  const context = (soloImage: string | null) =>
+    ({
+      members: [
+        { id: 'm', stage_name: 'Lee Know', group_id: 'skz', canonical_id: 's' },
+        { id: 's', stage_name: 'Lee Know', group_id: 'solo', canonical_id: null },
+      ],
+      groupById: new Map([
+        ['skz', group('Stray Kids', 'https://x/skz.webp')],
+        ['solo', group('Lee Know', soloImage)],
+      ]),
+    }) as unknown as HealthContext
+
+  it('signale une personne cachée par sa fiche solo sans image', () => {
+    const [check] = peopleHiddenBySolo(context(null))
+    expect(check).toMatchObject({ count: 1, sample: ['Lee Know (Stray Kids)'] })
+    expect(peopleHiddenBySolo(context('https://x/lk.webp'))[0].count).toBe(0)
   })
 })

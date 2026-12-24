@@ -168,6 +168,28 @@ export async function agencyWikitext({ supabase }: HealthContext): Promise<Healt
 // personne ne le voit — la page d'un groupe culte affiche « debut 2013 » nu
 // pendant qu'un rookie inconnu affiche son agence.
 // `info` : c'est un backlog de complétude, pas un incident.
+/** Un clip « d'un membre » n'a pas de sens chez un soliste, et sa page ne le montre pas. */
+export async function hiddenSoloClips({ supabase }: HealthContext): Promise<HealthCheck[]> {
+  const { data, error } = await supabase
+    .from('events')
+    .select('title, groups!inner(name, is_solo)')
+    .eq('type', 'mv')
+    .eq('mv_kind', 'member')
+    .eq('hidden', false)
+    .eq('groups.is_solo', true)
+    .limit(100)
+  if (error) throw new Error(`clips de solistes : ${error.message}`)
+  return [
+    {
+      id: 'hidden_solo_clips',
+      label: 'Clips de solistes absents de leur page',
+      severity: 'warn',
+      count: data.length,
+      sample: data.slice(0, SAMPLE_MAX).map((e) => `${e.groups.name} : ${e.title}`),
+    },
+  ]
+}
+
 export async function groupsWithoutAgency({ supabase }: HealthContext): Promise<HealthCheck[]> {
   const { data: metaRows } = await supabase
     .from('groups')

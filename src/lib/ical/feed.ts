@@ -34,6 +34,11 @@ function absoluteUrl(href: string, siteUrl: string): string {
   return href.startsWith('/') ? `${siteUrl}${href}` : href
 }
 
+/** « aespa — Karina — 27 », mais « Jennie — 31 » : une soliste EST son groupe. */
+function withGroup(title: string, group: string | undefined): string {
+  return !group || title.startsWith(`${group} — `) ? title : `${group} — ${title}`
+}
+
 export function buildCalendarFeed(input: {
   events: readonly FeedEventRow[]
   anniversaries: readonly UpcomingEvent[]
@@ -87,7 +92,7 @@ export function buildCalendarFeed(input: {
       // L'id généré (anniv-bday-…) n'a pas l'année → on l'ajoute, sinon
       // l'occurrence 2027 réutiliserait l'UID 2026.
       uid: `${a.id}-${day.slice(0, 4)}@kstage`,
-      summary: `${a.groups?.name ?? ''} — ${a.title}`.replace(/^ — /, ''),
+      summary: withGroup(a.title, a.groups?.name),
       start: { kind: 'date', day },
       end: { kind: 'date', day: addDays(day, 1) },
       description: t('{type} · via KStage', { type: t('Birthday') }),

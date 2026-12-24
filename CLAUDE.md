@@ -78,6 +78,22 @@ Validation : voir `feedback-pre-clear-ritual`, `feedback-real-data-over-fixtures
 
 ---
 
+## Corriger une erreur (demande de Rudy, 2026-12-24)
+
+Réparer ne suffit pas : une erreur doit être **comprise**, puis **empêchée de revenir**.
+
+1. **La cause, pas le symptôme.** Remonter à la ligne et au commit qui l'ont introduite (`git log -L`). « Je l'ai corrigé » sans « voilà pourquoi c'est arrivé » n'est pas fini.
+2. **Ailleurs aussi.** Chercher les autres endroits qui ont la même cause.
+3. **Un garde-fou qui échoue sans la correction** — le vérifier en l'enlevant :
+   - une erreur de code → un test qui part des données et lit **ce que l'écran affiche**, pas seulement une fonction au milieu ;
+   - une donnée fausse → un contrôle quotidien dans `src/lib/health/checks/`, visible dans `/admin/robots` ;
+   - une règle que tout le code doit suivre → un contrat dans `tests/contracts/`.
+4. **Le dire à Rudy et au journal**, en une phrase chacun : la cause, le garde-fou.
+
+Exemple : « Jennie — 31 » affichait « 31 ». Corrigé une première fois avec un test sur la fonction qui écrit le titre ; l'écran, lui, retirait toujours le nom. Le contrat `birthday-names` lit maintenant l'écran et l'agenda.
+
+---
+
 ## Git
 
 - **Une branche par feature** : `feat/auth`, `feat/scraping-youtube`, `fix/timezone-bug`…

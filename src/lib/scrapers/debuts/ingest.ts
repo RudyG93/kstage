@@ -644,6 +644,27 @@ export async function ingestNamedGroups(
 /** Ajouts d'office par passage : chacun prend 10 à 25 secondes. */
 const MAX_LATE_ADDS = 3
 
+interface Waiting {
+  id: string
+  payload: DebutCandidatePayload
+}
+
+/** Parmi ceux qui attendent, ceux qui passent la barre aujourd'hui, les plus suivis d'abord. */
+export function whoGrew(
+  waiting: readonly Waiting[],
+  subscribers: ReadonlyMap<string, number>,
+): Waiting[] {
+  return waiting
+    .flatMap(({ id, payload }) => {
+      const channelId = payload.ytVerified?.channelId
+      const subs = channelId && subscribers.get(channelId)
+      return subs ? [{ id, subs, payload: { ...payload, ytVerified: { channelId, subs } } }] : []
+    })
+    .filter(({ payload }) => debutGateDecision(payload, payload.deezerFans ?? 0).autoCreate)
+    .sort((a, b) => b.subs - a.subs)
+    .slice(0, MAX_LATE_ADDS)
+}
+
 /**
  * Relit l'audience de ceux qui attendent. Un groupe se juge le jour où Fandom le
  * liste, souvent la veille de ses débuts : A2O LITE avait 1 340 abonnés, et la
@@ -681,17 +702,7 @@ async function addThoseWhoGrew(
       subscribers.set(item.id, Number(item.statistics?.subscriberCount ?? 0))
   }
 
-  const grown = waiting
-    .map(({ id, payload }) => {
-      const { channelId, subs } = payload.ytVerified!
-      const ytVerified = { channelId, subs: subscribers.get(channelId) ?? subs }
-      return { id, payload: { ...payload, ytVerified } }
-    })
-    .filter(({ payload }) => debutGateDecision(payload, payload.deezerFans ?? 0).autoCreate)
-    .sort((a, b) => b.payload.ytVerified.subs - a.payload.ytVerified.subs)
-    .slice(0, MAX_LATE_ADDS)
-
-  for (const { id, payload } of grown) {
+  for (const { id, payload } of whoGrew(waiting, subscribers)) {
     const made = await createFromPayload(supabase, payload)
     if ('error' in made) {
       result.errors.push(`${payload.name}: ${made.error}`)

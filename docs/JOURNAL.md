@@ -4,6 +4,23 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Comprendre chaque erreur, et l'empêcher de revenir
+
+**Branche** : `fix/garde-fous`. Migration `0085_close_suggestions.sql` (appliquée).
+
+**Pourquoi** : Rudy demande que chaque erreur corrigée soit aussi expliquée et prévenue. Repasse sur celles du jour ; règle ajoutée à `CLAUDE.md`.
+
+| Erreur                                         | Cause                                                                                                                                   | Garde-fou                                                                               |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| « 31 » au lieu de « Jennie — 31 »              | Une soliste a le nom de son « groupe », que l'affichage retire des titres. Déjà corrigé une fois, mais le test s'arrêtait avant l'écran | Contrat `birthday-names`, qui lit l'écran et l'agenda                                   |
+| « Jennie — Jennie — 31 » dans l'agenda exporté | Même cause, trouvée en la cherchant ailleurs                                                                                            | Le même contrat                                                                         |
+| Artistes ajoutés introuvables                  | L'administration annonçait un succès sans le vérifier, et l'image arrivait le lendemain                                                 | Image cherchée à l'ajout, testée sur les cas réels ; liste « Ajoutés, mais invisibles » |
+| Lee Know disparu de Stray Kids                 | Sa fiche de groupe renvoyait vers une fiche solo non publiée                                                                            | Contrôle quotidien `people_hidden_by_solo`                                              |
+| A2O LITE absente pendant deux mois             | Jugée une seule fois, la veille de ses débuts, puis écartée par un nettoyage automatique                                                | Audience relue chaque jour (`whoGrew`, testé) ; contrat `no-silent-dismissal`           |
+| Clips de solistes invisibles                   | La promotion en soliste gardait l'étiquette « clip d'un membre »                                                                        | Étiquette changée à la promotion ; contrôle quotidien `hidden_solo_clips`               |
+
+**Aussi** : `event_suggestions` et `artist_suggestions` ne sont plus ouvertes en écriture.
+
 ## 2026-12-24 — Artistes ajoutés introuvables, et une vraie page pour chaque membre
 
 **Branche** : `fix/ajouts`.

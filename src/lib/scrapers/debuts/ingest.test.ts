@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { debutGateDecision } from './ingest'
+import { debutGateDecision, whoGrew, type DebutCandidatePayload } from './ingest'
 import { passesConfidenceGate } from '@/lib/notifications/comebacks'
 
 // GATE DE SORTIE Phase 3 (audit §12) — testé DANS LES DEUX SENS :
@@ -51,6 +51,40 @@ describe('debutGateDecision (le score/quarantaine — pur)', () => {
     expect(debutGateDecision({ debutDate: '2026-08-01', ytVerified: null }, 0).autoCreate).toBe(
       false,
     )
+  })
+})
+
+describe('whoGrew : un groupe jugé trop tôt a droit à une deuxième lecture', () => {
+  const candidate = (name: string, subs: number, debutDate: string | null = '2026-10-13') => ({
+    id: name,
+    payload: { name, debutDate, ytVerified: { channelId: name, subs } } as DebutCandidatePayload,
+  })
+
+  it('A2O LITE : 1 340 abonnés la veille, 210 000 ensuite → elle entre', () => {
+    const waiting = [candidate('A2O LITE', 1_340), candidate('petit groupe', 900)]
+    const now = new Map([
+      ['A2O LITE', 210_000],
+      ['petit groupe', 1_100],
+    ])
+    const grown = whoGrew(waiting, now)
+    expect(grown.map((row) => row.id)).toEqual(['A2O LITE'])
+    // L'audience relue remplace l'ancienne : c'est elle qui sera enregistrée.
+    expect(grown[0].payload.ytVerified?.subs).toBe(210_000)
+  })
+
+  it('trois au plus, les plus suivis d’abord ; une chaîne disparue ne compte pas', () => {
+    const names = ['a', 'b', 'c', 'd', 'fermée']
+    const now = new Map([
+      ['a', 20_000],
+      ['b', 90_000],
+      ['c', 50_000],
+      ['d', 70_000],
+    ])
+    const grown = whoGrew(
+      names.map((name) => candidate(name, 15_000)),
+      now,
+    )
+    expect(grown.map((row) => row.id)).toEqual(['b', 'd', 'c'])
   })
 })
 

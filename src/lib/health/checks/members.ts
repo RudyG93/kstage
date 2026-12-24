@@ -235,6 +235,30 @@ export async function groupsWithoutMembers({ supabase }: HealthContext): Promise
   ]
 }
 
+/**
+ * Une personne n'a qu'une page : sa fiche de groupe renvoie vers sa fiche solo.
+ * Si la solo n'est pas publiée (pas d'image), la personne disparaît des deux.
+ */
+export function peopleHiddenBySolo({ members, groupById }: HealthContext): HealthCheck[] {
+  const byId = new Map(members.map((m) => [m.id, m]))
+  const isPublished = (groupId: string) => Boolean(groupById.get(groupId)?.image_url)
+  const hidden = members.filter((m) => {
+    const main = m.canonical_id ? byId.get(m.canonical_id) : undefined
+    return main && isPublished(m.group_id) && !isPublished(main.group_id)
+  })
+  return [
+    {
+      id: 'people_hidden_by_solo',
+      label: 'Artistes introuvables à cause de leur fiche solo sans image',
+      severity: 'warn',
+      count: hidden.length,
+      sample: hidden
+        .slice(0, SAMPLE_MAX)
+        .map((m) => `${m.stage_name} (${groupById.get(m.group_id)?.name})`),
+    },
+  ]
+}
+
 // Personnes dupliquées cross-groupe non liées (canonical_id NULL des 2 côtés).
 export function duplicatePersons({ members }: HealthContext): HealthCheck[] {
   const rows: MemberRow[] = members.map((m) => ({
