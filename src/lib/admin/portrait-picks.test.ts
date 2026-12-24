@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pickImages, picksFor } from './portrait-picks'
+import { pickImages, picksFor, whatAnswers } from './portrait-picks'
 
 const member = (id: string, stage_name: string, real_name: string | null = null) => ({
   id,
@@ -43,6 +43,13 @@ describe('picksFor', () => {
   it('ne propose rien plutôt qu’une vidéo du groupe', () => {
     expect(picksFor([member('x', 'Tayang')], videos).x).toEqual([])
   })
+})
+
+it('whatAnswers : une chaîne morte ne prive pas de l’autre (PINKVERSE en a une)', async () => {
+  const dead = () => Promise.reject(new Error('404'))
+  await expect(whatAnswers([Promise.resolve(['a', 'b']), dead()])).resolves.toEqual(['a', 'b'])
+  await expect(whatAnswers([dead(), dead()])).rejects.toThrow('404')
+  await expect(whatAnswers([])).resolves.toEqual([])
 })
 
 it('pickImages : la grande image a un repli', () => {
