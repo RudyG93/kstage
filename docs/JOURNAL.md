@@ -4,6 +4,13 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — La cause des doublons, dans l'autre robot aussi
+
+**Branche** : `fix/doublons-veille`.
+
+- **Même cause ailleurs** : `roster-watch`, qui complète chaque jour les groupes tout juste débutés, comparait lui aussi les noms lettre pour lettre. Il utilise maintenant `samePersonInGroup`. Garde-fou : un test, et le contrôle quotidien `members_listed_twice`.
+- **À supprimer** (accord de Rudy ; Supabase attend sa confirmation) : « Sakurada Kenshin » et « Jeon Min Wook » (CLOSE YOUR EYES), « Honda, Hitomi » (SAY MY NAME). Ni clip ni bias rattaché. Restent Kenshin, J-MIN et Hitomi.
+
 ## 2026-12-24 — Des portraits libres, et chacun le sien
 
 **Branche** : `feat/portraits-commons`. Migration `0086_photo_credit.sql` (appliquée).
