@@ -22,6 +22,11 @@ describe('un clip s’appelle par le nom de sa chanson, sans rien autour', () =>
       'Jay Park',
       'NEED TO KNOW',
     ],
+    [
+      '[RIIZE - Boom Boom Bass] AmbiO(엠비오) ver. | Dance Performance Video',
+      'AmbiO',
+      'Boom Boom Bass',
+    ],
   ])('%s', (title, group, song) => {
     expect(displaySongTitle(title, group)).toBe(song)
   })

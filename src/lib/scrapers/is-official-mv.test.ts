@@ -234,6 +234,10 @@ describe('vidéos prises pour des clips (retour Rudy 2026-12-24)', () => {
     "What's your favourite scene in the MV? 😁#1VERSE",
     '강다니엘(KANGDANIEL) - Antidote M/V 코멘터리',
     'KARD - GUNSHOT _ M/V 해석',
+    '[Special Video] 2026 HIGHLIGHT FAN CON [18년차 아이돌인 내가 이세계에선 데뷔조 연습생?!] D-1',
+    '[Special Clip] RESCENE (리센느) 2026 설 인사 영상',
+    '비투비(BTOB) - Special Clip (유튜브 골드버튼 언박싱)',
+    '100 DAYS WITH AM8IC – Special Video',
   ])('écarte « %s »', (title) => {
     expect(isOfficialMvTitle(title).official).toBe(false)
   })
@@ -241,6 +245,7 @@ describe('vidéos prises pour des clips (retour Rudy 2026-12-24)', () => {
     'VERIVERY - 불러줘 (Ring Ring Ring) DIY M/V (Produced by VERIVERY)',
     'OH MY GIRL(오마이걸)_NONSTOP(살짝 설렜어) MV',
     "ATEEZ(에이티즈) - 'WAVE' Official MV",
+    "AHOF(아홉) 'Our Story' Special Clip | 500 Days with AHOF💌",
   ])('garde « %s »', (title) => {
     expect(isOfficialMvTitle(title).official).toBe(true)
   })

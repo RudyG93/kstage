@@ -53,6 +53,8 @@
 
 **Base** : 57 vidéos masquées (rien de supprimé), chaîne « Kevin Kade » détachée.
 
+**Suite** (`fix/pas-des-chansons`) : 13 autres masquées, qui ne sont pas des chansons (annonces de fan meeting, vœux de fin d'année, déballage, anniversaires). Quatre règles de plus dans le filtre.
+
 ## 2026-12-24 — Contrôle du soir : clips et teasers
 
 **Branche** : `fix/chaine-morte`.
