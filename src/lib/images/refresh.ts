@@ -15,7 +15,13 @@
 import { parseSpotifyArtistId, spotifyArtistById, spotifyNameMatches } from '@/lib/spotify'
 import { mentionsArtist } from '@/lib/scrapers/group-match'
 import { optimizeImageBuffer } from '@/lib/images/optimize'
-import { loadRoster, samePerson, showsPerson, type RosterMember } from '@/lib/images/portraits'
+import {
+  isChosenByHand,
+  loadRoster,
+  samePerson,
+  showsPerson,
+  type RosterMember,
+} from '@/lib/images/portraits'
 import { uploadWebpVerified } from '@/lib/images/upload'
 import type { ServiceClient } from '@/lib/supabase/service'
 
@@ -740,7 +746,7 @@ export async function refreshMemberPhotos(
     for (const m of batch) {
       // Override admin : une photo posée manuellement (éditeur /admin/content,
       // photo_source_key='admin') n'est jamais écrasée par le cron fandom.
-      if (m.photo_source_key === 'admin') continue
+      if (isChosenByHand(m.photo_source_key)) continue
       summary.checked++
       const groupKey = norm(m.groups.name)
       let source = m.fandomTitles

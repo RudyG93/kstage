@@ -35,6 +35,27 @@ export async function selfHostImage(
   const buf = Buffer.from(await res.arrayBuffer())
   if (buf.byteLength < 1024) return { error: 'Image trop petite ou illisible.' }
 
+  return host(buf, bucket, idBase, opts)
+}
+
+/** Une image envoyée depuis l'administration, déjà recadrée par le navigateur. */
+export async function hostUpload(
+  file: FormDataEntryValue | null,
+  bucket: string,
+  idBase: string,
+): Promise<{ url: string } | { error: string }> {
+  if (!(file instanceof File) || file.size === 0) return { error: 'Il manque l’image.' }
+  if (file.size > MAX_SOURCE_BYTES) return { error: 'Image trop lourde (plus de 10 Mo).' }
+  return host(Buffer.from(await file.arrayBuffer()), bucket, idBase)
+}
+
+/** Relue, réduite, réencodée : un fichier qui n'est pas une image s'arrête ici. */
+async function host(
+  buf: Buffer,
+  bucket: string,
+  idBase: string,
+  opts: { maxSide?: number } = {},
+): Promise<{ url: string } | { error: string }> {
   let optimized: Buffer
   try {
     optimized = await optimizeImageBuffer(buf, opts)

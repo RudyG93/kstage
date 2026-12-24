@@ -2,6 +2,7 @@ import { globSync, readFileSync } from 'node:fs'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it, vi } from 'vitest'
 import { PhotoCredit } from '@/components/member/photo-credit'
+import { isChosenByHand, originOf } from '@/lib/images/portraits'
 
 vi.mock('@/lib/i18n/server', () => ({
   getT:
@@ -25,6 +26,19 @@ describe('le crédit d’une photo libre', () => {
     expect(html.replace(/<[^>]+>/g, '')).toBe('Photo: TV10, CC BY 3.0, cropped')
     expect(html).toContain(credit.sourceUrl)
     expect(html).toContain(credit.licenseUrl)
+  })
+
+  it('un portrait tiré d’une vidéo mène à la vidéo', async () => {
+    const { photo_credit } = originOf({ id: 'BCpZV4kt_EY', channel: 'KANDIS' })
+    const html = await read(photo_credit)
+    expect(html.replace(/<[^>]+>/g, '')).toBe('Photo: KANDIS, YouTube, cropped')
+    expect(html).toContain('https://www.youtube.com/watch?v=BCpZV4kt_EY')
+  })
+
+  it('aucun robot ne remplace un portrait choisi à la main', () => {
+    for (const video of [null, { id: 'BCpZV4kt_EY', channel: 'KANDIS' }])
+      expect(isChosenByHand(originOf(video).photo_source_key)).toBe(true)
+    expect(isChosenByHand('commons:12')).toBe(false)
   })
 
   it('n’affiche rien pour les autres photos, ni pour une adresse piégée', async () => {

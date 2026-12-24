@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/auth/admin'
 import { requireAdmin } from '@/lib/auth/require-admin'
 import { HAND_PICKED } from '@/lib/images/refresh'
-import { selfHostImage } from '@/lib/images/self-host'
+import { hostUpload, selfHostImage } from '@/lib/images/self-host'
 import { createServiceClient } from '@/lib/supabase/service'
 
 export type BannerResult = { error: string } | { ok: true; bannerUrl: string }
@@ -69,13 +69,34 @@ export async function setGroupImage(
 
   const hosted = await selfHostImage(url.trim(), 'group-photos', `${HAND_PICKED}${groupId}`)
   if ('error' in hosted) return hosted
+  return saveGroupImage(groupId, hosted.url)
+}
+
+/** Pose l'image d'un groupe depuis le téléphone de Rudy. */
+export async function uploadGroupImage(
+  groupId: string,
+  form: FormData,
+): Promise<{ error: string } | { ok: true; photoUrl: string }> {
+  const gate = await requireAdmin()
+  if ('error' in gate) return gate
+
+  const path = `${HAND_PICKED}${groupId}`
+  const hosted = await hostUpload(form.get('photo'), 'group-photos', path)
+  if ('error' in hosted) return hosted
+  return saveGroupImage(groupId, hosted.url)
+}
+
+async function saveGroupImage(
+  groupId: string,
+  photoUrl: string,
+): Promise<{ error: string } | { ok: true; photoUrl: string }> {
   const { error } = await createServiceClient()
     .from('groups')
-    .update({ image_url: hosted.url })
+    .update({ image_url: photoUrl })
     .eq('id', groupId)
   if (error) return { error: 'L’image n’a pas pu être enregistrée.' }
 
   for (const tag of ['groups', 'members', 'events']) revalidateTag(tag, { expire: 0 })
   revalidatePath('/', 'layout')
-  return { ok: true, photoUrl: hosted.url }
+  return { ok: true, photoUrl }
 }

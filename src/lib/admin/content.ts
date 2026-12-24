@@ -1,4 +1,4 @@
-import { COMMONS_KEY } from '@/lib/images/portraits'
+import { COMMONS_KEY, isChosenByHand } from '@/lib/images/portraits'
 import { sanitizeIlike } from '@/lib/search/queries'
 import { createServiceClient } from '@/lib/supabase/service'
 import type { Database } from '@/types/database'
@@ -16,6 +16,7 @@ export interface AdminEvent {
 
 export interface AdminMember {
   id: string
+  groupId: string
   name: string
   detail: string
   photo: string | null
@@ -60,7 +61,8 @@ export async function searchContent(query: string): Promise<ContentResults> {
     .slice(0, MAX_GROUPS)
   const ids = found.map((group) => group.id)
 
-  const memberFields = 'id, stage_name, photo_url, photo_source_key, groups!inner(name)' as const
+  const memberFields =
+    'id, group_id, stage_name, photo_url, photo_source_key, groups!inner(name)' as const
   const eventFields = 'id, title, type, start_at, hidden, groups!inner(name)' as const
   const [byName, ofGroups, byTitle, groupEvents] = await Promise.all([
     supabase.from('members').select(memberFields).ilike('stage_name', like).limit(MAX_MEMBERS),
@@ -85,11 +87,12 @@ export async function searchContent(query: string): Promise<ContentResults> {
       .slice(0, MAX_MEMBERS)
       .map((member) => ({
         id: member.id,
+        groupId: member.group_id,
         name: member.stage_name,
         // Choisie à la main : le robot Images n'y touche plus.
         detail:
           member.groups.name +
-          (member.photo_source_key === 'admin' ? ' · photo choisie par toi' : '') +
+          (isChosenByHand(member.photo_source_key) ? ' · photo choisie par toi' : '') +
           (member.photo_source_key?.startsWith(COMMONS_KEY) ? ' · photo Wikimedia' : ''),
         photo: member.photo_url,
       })),

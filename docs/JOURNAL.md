@@ -4,6 +4,26 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Les 156 sans portrait : proposer, et laisser choisir
+
+**Branche** : `feat/sans-portrait`. Migration `0087_photo_from_video.sql` (appliquée).
+
+**Pourquoi** : Rudy demande s'il n'y a vraiment aucune solution. Environ 95 des 156 sont dans des groupes de 2025-2026, que Wikimedia n'a pas encore ; une trentaine sont des personnages virtuels ; Fandom refuse ses images.
+
+**Mesuré** : sur 40 artistes, 37 ont une vidéo à leur nom sur la chaîne officielle de leur groupe, mais une vignette sur trois seulement montre la bonne personne. Un robot referait les faux visages du matin. En revanche, YouTube garde trois images extraites de chaque vidéo (`maxres1` à `maxres3`), sans texte par-dessus.
+
+**Quoi** : `/admin/content`, rubrique « Sans portrait ». On ouvre un groupe, on touche une image de ses vidéos, on cadre, c'est en ligne. Ou « Ma photo », depuis le téléphone. La même fenêtre sert aux groupes invisibles et aux artistes trouvés par la recherche.
+
+| Erreur                                               | Cause                                                                                       | Garde-fou                                                                          |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| « Colle l'adresse d'une image » échouait avec Fandom | C'est notre serveur qui va chercher l'image, et Fandom le refuse : le conseil était mauvais | L'envoi depuis l'appareil ne dépend d'aucun site ; les textes d'aide sont corrigés |
+
+**Décisions**
+
+- Un portrait tiré d'une vidéo garde le lien vers elle, en bas de la page de l'artiste. La base l'exige.
+- Un portrait choisi à la main n'est jamais remplacé par un robot.
+- Coût : cinq unités YouTube par groupe ouvert, sur 10 000 par jour.
+
 ## 2026-12-24 — Premier passage des portraits libres
 
 **Branche** : `fix/jpeg-imparfait`.

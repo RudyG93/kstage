@@ -131,7 +131,7 @@ export const REMEDIES: Record<string, Remedy> = {
   },
   members_without_photo: {
     ...FIX_CONTENT,
-    note: 'Ni Fandom ni Wikimedia Commons n’ont leur portrait, le plus souvent parce que le groupe débute. Colle une photo depuis Contenu ; sinon, le robot Images retente chaque jour.',
+    note: 'Ni Fandom ni Wikimedia Commons n’ont leur portrait, le plus souvent parce que le groupe débute. Choisis une image dans Contenu, « Sans portrait » ; sinon, le robot Images retente chaque jour.',
   },
   members_wrong_photo: {
     kind: 'one_click',

@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react'
 import { ChevronRightIcon, SearchIcon } from 'lucide-react'
+import { AdminSection } from '@/components/admin/admin-section'
 import { ContentEvents } from '@/components/admin/content-events'
 import { ContentGroup } from '@/components/admin/content-group'
+import { MissingPortraits } from '@/components/admin/missing-portraits'
 import { PhotoList } from '@/components/admin/photo-list'
 import { searchContent } from '@/lib/admin/content'
+import { getMissingPortraits } from '@/lib/admin/portraits'
 import { requireAdminPage } from '@/lib/auth/require-admin'
-import { setGroupImage } from '@/lib/groups/banner-actions'
-import { setMemberPhoto } from '@/lib/members/actions'
+import { setGroupImage, uploadGroupImage } from '@/lib/groups/banner-actions'
+import { setMemberPhoto, uploadMemberPhoto } from '@/lib/members/actions'
 
 export const metadata = { title: 'Contenu' }
 
@@ -41,16 +44,23 @@ export default async function AdminContentPage({
           className="border-input bg-card focus-visible:ring-ring/50 h-12 w-full rounded-xl border pr-3 pl-10 text-base outline-none focus-visible:ring-2"
         />
       </form>
-      {query.length >= MIN_LENGTH ? (
-        <Results query={query} />
-      ) : (
-        <ul className="text-muted-foreground mt-6 space-y-2 text-sm">
-          <li>Un titre faux ou un événement qui n’existe pas : corrige-le ou masque-le.</li>
-          <li>Une photo ratée : colle l’adresse d’une meilleure image.</li>
-          <li>Un bandeau mal cadré : déplace-le à la main.</li>
-        </ul>
-      )}
+      {query.length >= MIN_LENGTH ? <Results query={query} /> : <WithoutPortrait />}
     </>
+  )
+}
+
+async function WithoutPortrait() {
+  const groups = await getMissingPortraits()
+  const count = groups.reduce((sum, group) => sum + group.members.length, 0)
+  if (count === 0) return null
+  return (
+    <AdminSection
+      title="Sans portrait"
+      count={count}
+      hint="Ouvre un groupe : touche une image tirée de ses vidéos officielles, ou envoie la tienne."
+    >
+      <MissingPortraits groups={groups} />
+    </AdminSection>
   )
 }
 
@@ -73,6 +83,7 @@ async function Results({ query }: { query: string }) {
                 photo: image_url,
               }))}
               onSave={setGroupImage}
+              onUpload={uploadGroupImage}
             />
             {groups.map((group) => (
               <ContentGroup key={group.id} group={group} />
@@ -82,7 +93,7 @@ async function Results({ query }: { query: string }) {
       )}
       {members.length > 0 && (
         <Block title="Photos" count={members.length}>
-          <PhotoList items={members} onSave={setMemberPhoto} />
+          <PhotoList items={members} onSave={setMemberPhoto} onUpload={uploadMemberPhoto} />
         </Block>
       )}
       {events.length > 0 && (
