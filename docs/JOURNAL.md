@@ -4,6 +4,19 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Vérifier avec les yeux d'un visiteur
+
+**Branche** : `feat/regard-visiteur`. Migration `0088_video_gone.sql` (appliquée).
+
+| Erreur                                                                   | Cause                                                                                                   | Garde-fou                                                                                                                                                                                |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Artistes « ajoutés » que Rudy ne trouvait pas                            | Tous les contrôles lisaient la base avec tous les droits ; aucun ne regardait le site comme un visiteur | Contrôle quotidien `unseen_by_visitors` : clé publique, recherche par son nom pour tous ; pour les ajouts de 30 jours, la vraie page, l'image et un clip                                 |
+| Un clip supprimé par son label laissait un cadre gris (« DEUS » de N-ID) | Une vidéo n'était lue qu'à son arrivée                                                                  | `syncDeadClips`, chaque nuit dans `recover-mvs` : tout le catalogue, environ 90 unités YouTube. Masque, et remontre si la vidéo revient. Refuse d'agir si plus de 3 % manquent d'un coup |
+
+**Vérification** : les 331 artistes qui ont un clip se trouvent tous par leur nom. Pages lues en local : le bon nom, et 404 pour un inconnu.
+
+**Sécurité** : `npm audit` signale 9 failles de lenteur dans `cheerio` et ses dépendances (HTML piégé). Aucune version corrigée de `cheerio` n'existe. Un seul fichier s'en sert, sur des pages que nous choisissons, hors de portée d'un visiteur. À mettre à jour dès qu'elle paraît.
+
 ## 2026-12-24 — Le nom d'un clip : la chanson, et rien d'autre
 
 **Branche** : `feat/titres-de-clips`.

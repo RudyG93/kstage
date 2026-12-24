@@ -113,22 +113,32 @@ const searchGroupList = unstable_cache(
   { revalidate: 3600, tags: ['groups'] },
 )
 
-export async function searchGroups(q: string, limit = 5) {
-  const needle = q.trim()
-  if (!needle) return []
+interface Findable {
+  id: string
+  name: string
+  slug: string
+  name_aliases: string[] | null
+}
+
+/** Les groupes qui répondent à une saisie, les plus pertinents d'abord. Pur. */
+export function rankGroups<T extends Findable>(
+  groups: readonly T[],
+  subs: ReadonlyMap<string, number>,
+  q: string,
+  limit: number,
+): T[] {
   // Matching NORMALISÉ en TS, pas un ilike brut : « idle » doit trouver
   // « i-dle » (le tiret cassait le LIKE — retour Rudy 2026-07-12). Même
   // pattern que resolveGroupTokens ; ~112 rows, coût négligeable.
-  const [data, subs] = await Promise.all([searchGroupList(), getYoutubeFans()])
-  const norm = normalize(needle)
+  const norm = normalize(q.trim())
   if (!norm) return []
   const target = SEARCH_ALIASES[norm] ?? norm
   // Deux niveaux : correspondance FRANCHE d'abord, approximative ensuite
   // (fautes de frappe et inversions — cf. lib/search/fuzzy). `rank` garde
   // l'exact et le préfixe devant, pour qu'un « à peu près » ne double jamais
   // un vrai résultat.
-  const scored: { g: (typeof data)[number]; rank: number }[] = []
-  for (const g of data ?? []) {
+  const scored: { g: T; rank: number }[] = []
+  for (const g of groups) {
     const n = normalize(g.name)
     const s = normalize(g.slug)
     if (n.includes(norm) || n.includes(target) || s.includes(target)) {
@@ -152,6 +162,12 @@ export async function searchGroups(q: string, limit = 5) {
     .sort((a, b) => a.rank - b.rank || (subs.get(b.g.id) ?? 0) - (subs.get(a.g.id) ?? 0))
     .slice(0, limit)
     .map(({ g }) => g)
+}
+
+export async function searchGroups(q: string, limit = 5) {
+  if (!q.trim()) return []
+  const [groups, subs] = await Promise.all([searchGroupList(), getYoutubeFans()])
+  return rankGroups(groups, subs, q, limit)
 }
 
 export type SearchGroup = Awaited<ReturnType<typeof searchGroups>>[number]

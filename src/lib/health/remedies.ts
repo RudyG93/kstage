@@ -129,6 +129,12 @@ export const REMEDIES: Record<string, Remedy> = {
     href: '/admin',
     linkLabel: 'Ouvrir À faire',
   },
+  unseen_by_visitors: {
+    kind: 'here',
+    note: 'Vérifié sur le vrai site, sans compte. Sans image, un artiste reste invisible : donne-lui-en une dans À faire. Les clips manquants, le robot les cherche chaque nuit.',
+    href: '/admin',
+    linkLabel: 'Ouvrir À faire',
+  },
   members_without_photo: {
     ...FIX_CONTENT,
     note: 'Ni Fandom ni Wikimedia Commons n’ont leur portrait, le plus souvent parce que le groupe débute. Choisis une image dans Contenu, « Sans portrait » ; sinon, le robot Images retente chaque jour.',

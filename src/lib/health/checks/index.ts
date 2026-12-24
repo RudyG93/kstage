@@ -20,6 +20,7 @@ import * as images from './images'
 import * as catalogue from './catalogue'
 import * as episodes from './episodes'
 import * as system from './system'
+import * as visitor from './visitor'
 import {
   loadHealthContext,
   type DataHealthReport,
@@ -33,6 +34,7 @@ type Check = (ctx: HealthContext) => HealthCheck[] | Promise<HealthCheck[]>
 
 // Ordre d'affichage dans /admin/robots.
 const CHECKS: readonly Check[] = [
+  visitor.whatVisitorsFind,
   members.membersWithoutPhoto,
   members.membersWithWrongPhoto,
   members.membersListedTwice,
