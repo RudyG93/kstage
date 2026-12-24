@@ -2,7 +2,13 @@ import { LegalPage } from '@/components/layout/legal-page'
 import { getLocale } from '@/lib/i18n/server'
 import { CONTACT_EMAIL } from '@/lib/site'
 
-const TITLES = { en: 'Privacy Policy', fr: 'Politique de confidentialité' }
+const TITLES = {
+  en: 'Privacy Policy',
+  fr: 'Politique de confidentialité',
+  ja: 'プライバシーポリシー',
+}
+const UPDATED = { en: 'December 2026', fr: 'décembre 2026', ja: '2026年12月' }
+const TEXTS = { en: English, fr: French, ja: Japanese }
 
 export async function generateMetadata() {
   return { title: TITLES[await getLocale()] }
@@ -10,10 +16,10 @@ export async function generateMetadata() {
 
 export default async function PrivacyPage() {
   const locale = await getLocale()
-  const french = locale === 'fr'
+  const Text = TEXTS[locale]
   return (
-    <LegalPage title={TITLES[locale]} updated={french ? 'décembre 2026' : 'December 2026'}>
-      {french ? <French /> : <English />}
+    <LegalPage title={TITLES[locale]} updated={UPDATED[locale]}>
+      <Text />
     </LegalPage>
   )
 }
@@ -149,6 +155,61 @@ function French() {
       <p>
         Une question sur cette page ? Écris à{' '}
         <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+      </p>
+    </>
+  )
+}
+
+function Japanese() {
+  return (
+    <>
+      <p>
+        KStageが集めるデータと、その使い道を説明します。サービスの運営に必要な、最小限のデータだけを集めます。
+      </p>
+      <h2>集めるデータ</h2>
+      <ul>
+        <li>
+          <strong>アカウント</strong>：メールアドレス、ユーザー名、（任意で）プロフィール写真。
+        </li>
+        <li>
+          <strong>Google、Discord、Xでのログイン</strong>
+          ：いずれかを選んだ場合、メールアドレスと、そのサービスが共有する基本プロフィール（名前、写真、アカウントID）を受け取ります。使うのはログインのためだけで、名前や写真がKStageに表示されることはありません。パスワードを受け取ることも、そのアカウントのほかの情報を見ることもありません。
+        </li>
+        <li>
+          <strong>利用の記録</strong>
+          ：フォローしているグループ、コメント、評価、いいね、送信したご意見、選んだ言語。
+        </li>
+      </ul>
+      <h2>使い道</h2>
+      <p>
+        サービスの提供だけに使います。ログイン、フォローや利用記録の表示、オンにした通知の送信、公開プロフィール（ユーザー名、写真、コメント）の表示です。データを販売したり、広告のために共有したりすることはありません。
+      </p>
+      <h2>利用しているサービス</h2>
+      <ul>
+        <li>
+          <strong>Supabase</strong>：データベースとログイン。
+        </li>
+        <li>
+          <strong>Vercel</strong>
+          ：サイトの公開と、匿名のアクセス統計（Cookieや個人を特定する情報は使いません）。
+        </li>
+        <li>
+          <strong>Have I Been Pwned</strong>
+          ：新しいパスワードが過去に流出していないかを確認します。送るのは変換後の値の最初の5文字だけで、パスワード、メールアドレス、ユーザー名は送りません。
+        </li>
+      </ul>
+      <h2>Cookie</h2>
+      <p>
+        KStageが使うのは自サイトのCookieだけです。ログイン状態、タイムゾーン、アカウントなしでフォローしたグループ、言語などの表示設定、訪問数を数えるためのランダムなID。広告用や第三者のCookieはありません。
+      </p>
+      <h2>できること</h2>
+      <p>
+        プロフィールと通知の設定はいつでも変更できます。アカウントの削除やデータの消去を希望する場合は、
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>までご連絡ください。
+      </p>
+      <h2>お問い合わせ</h2>
+      <p>
+        ご質問は<a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>までお願いします。
       </p>
     </>
   )

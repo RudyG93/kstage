@@ -34,8 +34,10 @@ const keepTogether = (text: string) =>
 export function createTranslate(locale: Locale, dictionary: Dictionary | null): Translate {
   const plurals = new Intl.PluralRules(INTL_LOCALES[locale])
   // Pas de dictionnaire en anglais : le texte du code est déjà le bon.
-  const find = (message: string) =>
-    dictionary ? keepTogether(dictionary[message as Message] ?? message) : message
+  const find = (message: string) => {
+    const text = dictionary?.[message as Message] ?? message
+    return locale === 'fr' ? keepTogether(text) : text
+  }
   const fill = (message: string, values: Record<string, unknown> = {}) =>
     find(message)
       .split(HOLE)

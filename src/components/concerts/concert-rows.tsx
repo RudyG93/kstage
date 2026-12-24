@@ -40,7 +40,7 @@ export function ConcertRows({
     <ul className="divide-y">
       {concerts.map((concert) => (
         <li key={concert.id} className="flex items-center gap-3 py-2 pl-3">
-          <span className="tabular w-[62px] shrink-0 text-xs leading-snug font-semibold">
+          <span className="tabular w-[72px] shrink-0 text-xs leading-snug font-semibold">
             {dayRange(concert.start_at, concert.end_at, locale)}
             <span className="text-faint block text-[11px] font-normal">
               {formatKst(concert.start_at, locale, { weekday: 'short' })}

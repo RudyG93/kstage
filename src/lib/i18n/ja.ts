@@ -1,0 +1,820 @@
+import type { Dictionary } from './translate'
+
+/**
+ * Le site en japonais. Mêmes règles que `fr.ts` : à gauche le texte du code, à
+ * droite ce que voit le visiteur, les `{trous}` gardés tels quels.
+ *
+ * Vocabulaire des fans : カムバック (comeback), 推し (bias), 音楽番組 (émission),
+ * ステージ (passage). Poli (です・ます), sans 敬語 appuyé.
+ */
+export const ja: Dictionary = {
+  // ── Navigation, pied de page, éléments communs ─────────────────────────────
+  Home: 'ホーム',
+  Calendar: 'カレンダー',
+  Search: '検索',
+  Drops: 'MV',
+  Groups: 'グループ',
+  Shows: '音楽番組',
+  Concerts: 'コンサート',
+  Comebacks: 'カムバック',
+  'Music shows': '音楽番組',
+  About: 'KStageについて',
+  Terms: '利用規約',
+  Privacy: 'プライバシー',
+  Contact: 'お問い合わせ',
+  Footer: 'フッター',
+  Primary: 'メインメニュー',
+  Language: '言語',
+  Menu: 'メニュー',
+  Theme: 'テーマ',
+  Back: '戻る',
+  Close: '閉じる',
+  Cancel: 'キャンセル',
+  Continue: '次へ',
+  Later: 'あとで',
+  'Not now': '今はしない',
+  'Loading…': '読み込み中…',
+  'Saving…': '保存中…',
+  'Sending…': '送信中…',
+  'Try again': 'もう一度試す',
+  'Skip to content': '本文へ移動',
+  'Switch to light mode': 'ライトモードにする',
+  'Switch to dark mode': 'ダークモードにする',
+  'Indie project, not affiliated with any of the agencies or artists listed.':
+    '個人のプロジェクトです。掲載している事務所やアーティストとは関係ありません。',
+  'Source:': '出典：',
+  'Opens YouTube': 'YouTubeを開きます',
+  'opens an external site': '外部サイトを開きます',
+
+  // ── Types d'événements ─────────────────────────────────────────────────────
+  MV: 'MV',
+  Release: 'リリース',
+  'Music Show': '音楽番組',
+  Live: 'ライブ',
+  Birthday: '誕生日',
+  Concert: 'コンサート',
+  Other: 'その他',
+
+  // ── Dates et durées ────────────────────────────────────────────────────────
+  'D-DAY': 'D-DAY',
+  'D-{n}': 'D-{n}',
+  'D+{n}': 'D+{n}',
+  D: 'D',
+  'in {time}': 'あと{time}',
+  soon: 'まもなく',
+  today: '今日',
+  tomorrow: '明日',
+  'just now': 'たった今',
+  '{n}m ago': '{n}分前',
+  '{n}h ago': '{n}時間前',
+  '{n}d ago': '{n}日前',
+  '{n}w ago': '{n}週間前',
+  '{n}mo ago': '{n}か月前',
+  '1y ago': '1年前',
+  '{n}y ago': '{n}年前',
+  'Time TBA': '時間未定',
+  '{date}, time to be announced': '{date}、時間は未定',
+  '{date}, {time} your time ({kst} KST)': '{date} {time}（韓国時間 {kst}）',
+  '{time} your time ({kst} KST)': '{time}（韓国時間 {kst}）',
+
+  // ── Accueil ────────────────────────────────────────────────────────────────
+  'KStage — your k-pop calendar': 'KStage — あなたのK-POPカレンダー',
+  'Your k-pop calendar': 'あなたのK-POPカレンダー',
+  'Your k-pop calendar — releases, music videos, music shows, concerts and birthdays.':
+    'あなたのK-POPカレンダー。リリース、MV、音楽番組、コンサート、誕生日をまとめてチェック。',
+  'Next comeback': '次のカムバック',
+  'Latest clip': '最新MV',
+  'Latest drop': '最新MV',
+  'Latest from your groups': 'フォロー中のグループの最新MV',
+  'Out {date}': '{date}公開',
+  'Watch teaser': 'ティザーを見る',
+  'Your week': '今週の予定',
+  'This week, all groups': '今週の予定（全グループ）',
+  'Nothing in the next seven days.': 'これから7日間の予定はありません。',
+  'After that': 'その後の予定',
+  'Fresh drops': '新着MV',
+  'All drops': 'すべてのMV',
+  'My groups': 'マイグループ',
+  ', something this week': '、今週予定あり',
+  Add: '追加',
+  'Keep your groups, get reminders': 'グループを保存して、通知を受け取る',
+  'They’re only saved in this browser. A free account keeps them on every device and pings you before each drop.':
+    '今はこのブラウザにだけ保存されています。無料アカウントを作ると、どの端末でも使えて、リリース前に通知が届きます。',
+  'Create account': 'アカウントを作る',
+
+  // ── Page de présentation ───────────────────────────────────────────────────
+  'Never miss a{br}comeback again.': 'カムバックを、{br}もう見逃さない。',
+  'The personal calendar for k-pop fans. Follow your groups and see every release, concert and music show in one place.':
+    'K-POPファンのための、自分だけのカレンダー。グループをフォローすると、リリースもコンサートも音楽番組もまとめて見られます。',
+  'Pick your groups': 'グループを選ぶ',
+  'Browse the calendar first': 'まずカレンダーを見る',
+  'Next up on KStage': 'もうすぐの予定',
+  'Full calendar': 'カレンダー全体',
+  'Just dropped': '公開されたばかり',
+  '{n} groups & soloists': '{n}組のグループとソロ',
+  '{n} more groups': 'ほか{n}グループ',
+  'Follow your groups': 'グループをフォロー',
+  'One tap, and everything else filters itself out.':
+    'ワンタップで、好きなグループの予定だけになります。',
+  'Get a reminder in time': '忘れる前に通知',
+  'The day before and the day of every drop, in your timezone.':
+    'リリースの前日と当日に、あなたの時間帯でお知らせします。',
+  'Sync it to your calendar': 'いつものカレンダーに追加',
+  'One link puts your groups in Google or Apple Calendar, always up to date.':
+    'リンクひとつで、GoogleカレンダーやAppleカレンダーに予定が入ります。更新も自動です。',
+  'Add it to your home screen from your browser — no app store needed.':
+    'ブラウザからホーム画面に追加できます。アプリストアは不要です。',
+  '{events} events from {groups} groups and soloists, refreshed daily.':
+    '{groups}組のグループとソロ、{events}件の予定を毎日更新しています。',
+
+  // ── Calendrier ─────────────────────────────────────────────────────────────
+  'Every k-pop comeback, MV drop, music show and birthday — day by day, in KST.':
+    'K-POPのカムバック、MV、音楽番組、誕生日を日ごとにチェック。',
+  'Month navigation': '月の移動',
+  'Previous month': '前の月',
+  'Next month': '次の月',
+  'Today, {date}': '今日、{date}',
+  '{n} event': '{n}件の予定',
+  '{n} events': '{n}件の予定',
+  'No events this month.': '今月の予定はありません。',
+  'No events this day.': 'この日の予定はありません。',
+  Birthdays: '誕生日',
+  All: 'すべて',
+  Filters: '絞り込み',
+  'Filter groups': '絞り込む',
+  'All groups': 'すべて',
+  'Search groups…': 'グループを検索…',
+  'Search groups': 'グループを検索',
+  'Search groups to filter': '絞り込むグループを検索',
+  'No match.': '見つかりませんでした。',
+  Reset: 'リセット',
+  manage: '編集',
+  'Pick a few and this becomes your calendar.':
+    'グループを選ぶと、ここがあなたのカレンダーになります。',
+  'No account needed.': 'アカウントは不要です。',
+  '{n} more': 'ほか{n}件',
+  '{n} group': '{n}グループ',
+  '{n} groups': '{n}グループ',
+  '{n} upcoming': '予定{n}件',
+  'More dates': 'ほかの予定',
+  'Comebacks by month': '月別カムバック',
+  'Concerts by country': '国別コンサート',
+  'Just announced': '新しく発表',
+  'Lineup TBA': '出演者未発表',
+  'Next episodes': '次の放送',
+  '{n} artist announced': '出演者{n}組発表',
+  '{n} artists announced': '出演者{n}組発表',
+  'Line-up usually out the day before': '出演者は前日に発表',
+  'On break': '休止中',
+  'Back {date}': '{date}再開',
+  'at the earliest': '早ければ',
+  'Best of, past stages': '総集編',
+  'Special episode, no winner': '特別回、1位発表なし',
+  'Best-of episode: past stages, nobody performed live.':
+    '総集編です。過去のステージの再放送で、新しいステージはありません。',
+  'The line-up usually comes out the day before.': '出演者はたいてい前日に発表されます。',
+  'We don’t have the line-up of this episode.': 'この回の出演者情報はありません。',
+  '{names} & {n} more': '{names} ほか{n}組',
+
+  // ── Comebacks par mois ─────────────────────────────────────────────────────
+  'K-pop comebacks in {month}': '{month}のK-POPカムバック',
+  'K-pop comebacks announced for {month}, updated daily.':
+    '{month}に予定されているK-POPカムバック。毎日更新。',
+  'All {n} k-pop comebacks and new releases in {month}, with {artists}. Dates in Korea time, updated daily.':
+    '{month}のK-POPカムバックと新曲{n}件（{artists}など）。日付は韓国時間、毎日更新。',
+  'Nothing announced yet. This page fills up as agencies share dates.':
+    'まだ発表はありません。事務所の発表に合わせて追加されます。',
+  '{n} release so far, with {artists}. Dates and times in Korea (KST), updated daily.':
+    '現在{n}件（{artists}など）。日時は韓国時間（KST）、毎日更新。',
+  '{n} releases so far, with {artists}. Dates and times in Korea (KST), updated daily.':
+    '現在{n}件（{artists}など）。日時は韓国時間（KST）、毎日更新。',
+  'No comebacks yet': 'カムバックの予定はまだありません',
+  'Follow your groups to get a reminder the day before each release.':
+    'グループをフォローすると、リリース前日に通知が届きます。',
+  'Browse groups': 'グループを見る',
+  'Coming up': 'これから',
+  'Already out': 'リリース済み',
+  'Other months': 'ほかの月',
+  'Watch the {title} MV': '「{title}」のMVを見る',
+
+  // ── Concerts ───────────────────────────────────────────────────────────────
+  'K-pop concerts and world tours': 'K-POPコンサート・ワールドツアー',
+  'Every upcoming k-pop concert in one list: world tours, venues and dates, by month and by country.':
+    'これから開催のK-POPコンサート一覧。ワールドツアーの会場と日程を月別・国別に。',
+  'K-pop concerts': 'K-POPコンサート',
+  'K-pop concerts in {country}': 'K-POPコンサート：{country}',
+  'Upcoming k-pop concerts in {country}: dates and venues for {artists} and more.':
+    '{country}で開催されるK-POPコンサート。{artists}などの日程と会場。',
+  'No dates announced yet.': 'まだ日程の発表はありません。',
+  '{dates} from {artists}, checked daily. Confirm with the organiser before you book.':
+    '{artists}、{dates}。毎日確認しています。予約の前に主催者の情報もご確認ください。',
+  '{n} upcoming date': '{n}公演',
+  '{n} upcoming dates': '{n}公演',
+  '{n} artist': '{n}組',
+  '{n} artists': '{n}組',
+  '{n} date': '{n}公演',
+  '{n} dates': '{n}公演',
+  'No concerts right now': '現在予定されているコンサートはありません',
+  'New tour dates land here as soon as they are announced.':
+    '新しい日程は発表され次第ここに追加されます。',
+  'By country': '国別',
+  Country: '国',
+  'All countries': 'すべての国',
+  'Dates from the {source} community, under {licence}.':
+    '日程は{source}コミュニティ提供（{licence}）。',
+  'Tour dates ({n})': 'ツアー日程（{n}）',
+  'All concerts': 'すべてのコンサート',
+  'Show {n} more': 'ほか{n}件を表示',
+
+  // ── Groupes ────────────────────────────────────────────────────────────────
+  'Filter by kind': 'グループ／ソロ',
+  Solo: 'ソロ',
+  Group: 'グループ',
+  Soloist: 'ソロ',
+  Sort: '並べ替え',
+  Popular: '人気順',
+  'A–Z': 'A–Z',
+  'Z–A': 'Z–A',
+  'All groups ({n})': 'すべてのグループ（{n}）',
+  'All soloists ({n})': 'すべてのソロ（{n}）',
+  'No group matches “{query}”.': '「{query}」に合うグループはありません。',
+  'On hiatus': '活動休止中',
+  Inactive: '活動なし',
+  Follow: 'フォロー',
+  Following: 'フォロー中',
+  Unfollow: 'フォローをやめる',
+  'Saved in this browser': 'このブラウザに保存しました',
+  'Create a free account to keep your groups and get reminders.':
+    '無料アカウントを作ると、グループを保存して通知を受け取れます。',
+  'Couldn’t update follow — please try again.': 'うまくいきませんでした。もう一度お試しください。',
+  'You can follow 60 groups without an account. Sign up to add more.':
+    'アカウントなしでフォローできるのは60グループまでです。登録するともっと追加できます。',
+  'Tap a heart to follow a group. Its dates join your calendar.':
+    'ハートをタップしてフォロー。予定がカレンダーに入ります。',
+  'In the spotlight': '注目のアーティスト',
+  'New releases, from the most followed artists first.': '最近のリリースを、フォロワーの多い順に。',
+  'Comeback {dday}': 'カムバック {dday}',
+  'Comeback · {dday}': 'カムバック · {dday}',
+  'MV out · {when}': 'MV公開 · {when}',
+  'Release · {when}': 'リリース · {when}',
+  'New on KStage': 'KStageに新登場',
+  'added {when}': '{when}に追加',
+  'Debut class of {year}': '{year}年デビュー組',
+  'Debuted around {year}': '{year}年ごろデビュー',
+  'Rookies · debuted this year': '今年デビューした新人',
+  'All groups →': 'すべてのグループ →',
+
+  // ── Page d'un groupe ou d'un artiste ───────────────────────────────────────
+  '{name} — comebacks & schedule': '{name} — カムバックとスケジュール',
+  'Upcoming events, comebacks, MVs and member birthdays for {name} on KStage.':
+    '{name}の予定、カムバック、MV、メンバーの誕生日。',
+  '{name} — profile & schedule': '{name} — プロフィールとスケジュール',
+  '{name} — upcoming events, MVs and profile on KStage.': '{name}の予定、MV、プロフィール。',
+  '{name} on KStage.': 'KStageの{name}。',
+  'Artist not found · KStage': 'アーティストが見つかりません · KStage',
+  '{n} member': 'メンバー{n}人',
+  '{n} members': 'メンバー{n}人',
+  'debut {year}': '{year}年デビュー',
+  'Pre-debut': 'デビュー前',
+  'Disbanded {year}': '{year}年解散',
+  'Last drop': '最新リリース',
+  'Avg score': '平均スコア',
+  Followers: 'フォロワー',
+  '{nth} win': '{nth}の1位',
+  '{nth} win on {show}': '{show}で{nth}の1位',
+  'Members ({n})': 'メンバー（{n}）',
+  'In memoriam': '追悼',
+  'Former & pre-debut': '元メンバー・デビュー前',
+  Former: '元メンバー',
+  'Former member': '元メンバー',
+  Active: '活動中',
+  'Your bias': 'あなたの推し',
+  '{n} yrs': '{n}歳',
+  '{n} yr': '{n}歳',
+  Upcoming: '今後の予定',
+  'Upcoming for {name}': '{name}の今後の予定',
+  'No upcoming events': '予定はありません',
+  'Nothing scheduled yet.': 'まだ予定はありません。',
+  'Nothing scheduled yet. Browse this group’s MVs below, or check the calendar.':
+    'まだ予定はありません。下のMVを見るか、カレンダーをチェックしてください。',
+  'Open calendar': 'カレンダーを開く',
+  'See all on calendar': 'カレンダーですべて見る',
+  'MVs ({n})': 'MV（{n}）',
+  'More MVs ({n})': 'ほかのMV（{n}）',
+  'Showing the {n} most recent.': '新しい順に{n}件を表示しています。',
+  'Show all {n}': '{n}件すべて表示',
+  'Stages ({n})': '音楽番組のステージ（{n}）',
+  'Recent {name} stages': '{name}の最近のステージ',
+  '{name} music videos': '{name}のMV',
+  '{name} members': '{name}のメンバー',
+  'Solo releases': 'ソロ作品',
+  'All →': 'すべて見る →',
+  Career: '経歴',
+  'Real name': '本名',
+  Position: 'ポジション',
+  Status: '活動状況',
+  'No video': '動画なし',
+  'Video soon': '動画はまもなく',
+  '{title} — watch the stage': '{title}：ステージを見る',
+  '{title} — episode page': '{title}：放送回のページ',
+
+  // ── Clips ──────────────────────────────────────────────────────────────────
+  'Browse all k-pop music videos tracked on KStage.': 'KStageに掲載中のK-POPのMV一覧。',
+  'Latest drops': '新着MV',
+  'Feed filter': 'MVの絞り込み',
+  'Sort drops': 'MVの並べ替え',
+  'Sort:': '並べ替え：',
+  Newest: '新しい順',
+  Top: '評価順',
+  'No music videos from your groups yet.': 'フォロー中のグループのMVはまだありません。',
+  'No music videos tracked yet.': 'MVはまだありません。',
+  'Load more': 'もっと見る',
+  'MV not found · KStage': 'MVが見つかりません · KStage',
+  'MV not found': 'MVが見つかりません',
+  'This music video doesn’t exist or has been removed.': 'このMVは存在しないか、削除されました。',
+  '← Back to KStage': '← KStageに戻る',
+  'Watch {title} by {artist}, released {date}. Live stages, other versions and more MVs on KStage.':
+    '{artist}「{title}」（{date}公開）。音楽番組のステージや別バージョンも。',
+  'Video unavailable': '動画を再生できません',
+  'Play {title}': '「{title}」を再生',
+  'On music shows ({n})': '音楽番組（{n}）',
+  'Other versions ({n})': '別バージョン（{n}）',
+  'Music video': '公式MV',
+  'Performance video': 'パフォーマンス',
+  'Special video': 'スペシャル映像',
+  Teaser: 'ティザー',
+  'Alternate version': '別バージョン',
+  'Performance videos ({n})': 'パフォーマンス映像（{n}）',
+  'More from {name}': '{name}のほかのMV',
+  'All MVs →': 'すべてのMV →',
+  'Released around the same time': '同じ時期のMV',
+  Like: 'いいね',
+  Unlike: 'いいねを取り消す',
+  'Couldn’t update like — please try again.': 'うまくいきませんでした。もう一度お試しください。',
+  'Full calendar →': 'カレンダー全体 →',
+
+  // ── Émissions musicales ────────────────────────────────────────────────────
+  'Music shows — KStage': '音楽番組 — KStage',
+  'Every music show episode covered by KStage — lineups, winners and stages.':
+    '韓国の音楽番組の出演者、1位、ステージ動画をまとめて。',
+  'Every music show episode covered by KStage.': '韓国の音楽番組の放送回一覧。',
+  'Winners, lineups and stages from the six Korean music shows.':
+    '韓国の音楽番組6つの1位、出演者、ステージ。',
+  '{weekday}s': '毎週{weekday}',
+  'Irregular schedule': '不定期',
+  '{n} episode': '{n}回',
+  '{n} episodes': '{n}回',
+  'No episode recorded yet.': '放送回はまだありません。',
+  'Show {n} older': '過去の{n}回を表示',
+  Winner: '1位',
+  'Episode not found': '放送回が見つかりません',
+  '{episode} — lineup, winner and stages on KStage.': '{episode}の出演者、1位、ステージ。',
+  'Episode navigation': '放送回の移動',
+  'All episodes': 'すべての放送回',
+  'Stages ({n}), {missing} announced without a new stage': 'ステージ（{n}）、発表のみ{missing}組',
+  'Watch stage': 'ステージを見る',
+  'Announced, no new stage': '発表のみ、新しいステージなし',
+  Announced: '出演予定',
+  'Stage video pending': '動画は公開待ち',
+  'Music show wins · this week': '今週の1位',
+  'On music shows · 30 days': '音楽番組の出演 · 30日間',
+  '{n} stage': '{n}回',
+  '{n} stages': '{n}回',
+
+  // ── Recherche ──────────────────────────────────────────────────────────────
+  'Search k-pop groups, artists, MVs and events on KStage.':
+    'K-POPのグループ、アーティスト、MV、予定を検索。',
+  'Groups, MVs, events…': 'グループ、MV、予定…',
+  'Search…': '検索…',
+  'Search scope': '検索する範囲',
+  Artists: 'アーティスト',
+  Artist: 'アーティスト',
+  MVs: 'MV',
+  Events: '予定',
+  'Search covers groups, artists, MVs and events — one box for everything.':
+    'グループ、アーティスト、MV、予定をまとめて検索できます。',
+  'No results for “{query}”': '「{query}」の検索結果はありません',
+  'Try another spelling, or browse the full directory.':
+    '別のつづりで試すか、グループ一覧をご覧ください。',
+  'Top result': 'トップの結果',
+  '{n} results available': '{n}件の結果',
+  'No results': '結果はありません',
+  'Search results': '検索結果',
+  'All results for “{query}” →': '「{query}」の結果をすべて見る →',
+  'Clear search': '検索を消す',
+
+  // ── Premiers pas ───────────────────────────────────────────────────────────
+  'Pick at least 3 to fill your calendar.': '3つ以上選ぶと、カレンダーに予定が入ります。',
+  'Search your groups…': '好きなグループを検索…',
+  'No group matches “{query}” — try another spelling.':
+    '「{query}」に合うグループはありません。別のつづりでお試しください。',
+  'See everything': 'すべて見る',
+  'Skip for now': 'スキップ',
+  'See my calendar': 'カレンダーを見る',
+  'Follow {n} & continue': '{n}組をフォローして次へ',
+  'Couldn’t save your follows — please try again.':
+    'フォローを保存できませんでした。もう一度お試しください。',
+  'Your calendar is ready': 'カレンダーができました',
+  '{n} group followed — every comeback, MV and music show now shows up in your calendar.':
+    '{n}グループをフォローしました。カムバック、MV、音楽番組の予定がカレンダーに表示されます。',
+  '{n} groups followed — every comeback, MV and music show now shows up in your calendar.':
+    '{n}グループをフォローしました。カムバック、MV、音楽番組の予定がカレンダーに表示されます。',
+  'See your calendar': 'カレンダーを見る',
+  'Back to where you were': '元のページに戻る',
+  'Go to your home feed': 'ホームへ',
+  'Pick your username': 'ユーザー名を決める',
+  'It’s the only name other fans see — not your real one.':
+    'ほかのファンに見えるのはこの名前だけです。本名は表示されません。',
+
+  // ── Connexion et inscription ───────────────────────────────────────────────
+  'Sign in': 'ログイン',
+  'Sign up': '新規登録',
+  'Log in': 'ログイン',
+  'Sign out': 'ログアウト',
+  'Account menu': 'アカウントメニュー',
+  'My profile': 'マイページ',
+  'Continue with {service}': '{service}で続ける',
+  'or with email': 'またはメールアドレスで',
+  Email: 'メールアドレス',
+  'Email or username': 'メールアドレスまたはユーザー名',
+  Username: 'ユーザー名',
+  Password: 'パスワード',
+  'Show password': 'パスワードを表示',
+  'Hide password': 'パスワードを隠す',
+  'Forgot password?': 'パスワードを忘れましたか？',
+  'No account yet?': 'アカウントをお持ちでない方は',
+  'Already have an account?': 'すでにアカウントをお持ちの方は',
+  'At least {n} characters. A short sentence works well.':
+    '{n}文字以上。短い文章にすると覚えやすいです。',
+  'Verify your email': 'メールアドレスの確認',
+  'Enter the code below to finish creating your account.':
+    'コードを入力すると、アカウントの作成が完了します。',
+  'Enter the email you signed up with and the code we sent you to finish creating your account.':
+    '登録したメールアドレスと、届いたコードを入力してください。',
+  'We sent a {n}-digit code to {email}.': '{email}に{n}桁のコードを送りました。',
+  'Verification code': '確認コード',
+  'Digit {n}': '{n}桁目',
+  Verify: '確認する',
+  'Verifying…': '確認中…',
+  'Resend code': 'コードを再送する',
+  'Resend code in {n}s': '{n}秒後に再送できます',
+  'A new code is on its way.': '新しいコードを送りました。',
+  'Enter your email first.': '先にメールアドレスを入力してください。',
+  'Reset password': 'パスワードの再設定',
+  'Enter your email and we’ll send you a code to set a new password.':
+    'メールアドレスを入力すると、新しいパスワードを設定するためのコードが届きます。',
+  'Send reset code': 'コードを送る',
+  'Remembered it?': '思い出しましたか？',
+  'Set a new password': '新しいパスワード',
+  'If an account exists for {email}, a code was sent. Enter it with your new password.':
+    '{email}のアカウントがあれば、コードを送りました。新しいパスワードと一緒に入力してください。',
+  'Set new password': 'パスワードを変更する',
+  'That sign-in didn’t go through. Please try again, or use your email.':
+    'ログインできませんでした。もう一度試すか、メールアドレスをお使いください。',
+  'Sign-in cancelled — nothing was created.':
+    'ログインをキャンセルしました。アカウントは作られていません。',
+  'Enter your email/username and password.':
+    'メールアドレスまたはユーザー名と、パスワードを入力してください。',
+  'Invalid email/username or password.':
+    'メールアドレス、ユーザー名、またはパスワードが正しくありません。',
+  'Enter a valid email address.': '正しいメールアドレスを入力してください。',
+  'Password must be at least 15 characters.': 'パスワードは15文字以上にしてください。',
+  'This password has appeared in a data breach. Please choose a different one.':
+    'このパスワードは過去に流出しています。別のものにしてください。',
+  'This password is too weak. Please choose a longer one.':
+    'このパスワードは弱すぎます。もっと長くしてください。',
+  'That username is already taken.': 'このユーザー名はすでに使われています。',
+  'Username is required.': 'ユーザー名を入力してください。',
+  'Username must be 3–20 characters.': 'ユーザー名は3〜20文字にしてください。',
+  'Username can only contain letters, numbers and underscores.':
+    '使えるのは英数字とアンダースコア（_）だけです。',
+  'Could not create the account. Try a different email or username.':
+    'アカウントを作成できませんでした。別のメールアドレスかユーザー名でお試しください。',
+  'Enter the code from the email.': 'メールに届いたコードを入力してください。',
+  'Invalid or expired code.': 'コードが違うか、期限が切れています。',
+  'Could not resend the code.': 'コードを再送できませんでした。',
+  'Could not update the password.': 'パスワードを変更できませんでした。',
+  'Current password is incorrect.': '現在のパスワードが違います。',
+
+  // ── Compte ─────────────────────────────────────────────────────────────────
+  'Account settings': 'アカウント設定',
+  'Your username and avatar appear on your profile page.':
+    'ユーザー名と写真はプロフィールページに表示されます。',
+  Avatar: 'プロフィール写真',
+  'Change avatar': '写真を変更',
+  'Upload avatar': '写真をアップロード',
+  'Crop your avatar': '写真を切り抜く',
+  Zoom: 'ズーム',
+  'Processing…': '処理中…',
+  Apply: '決定',
+  'Something went wrong while processing the image.': '画像を処理できませんでした。',
+  'PNG, JPEG or WebP, up to 2 MB · saved instantly.':
+    'PNG・JPEG・WebP、2MBまで。すぐに保存されます。',
+  '{min}–{max} characters · letters, numbers and underscores.':
+    '{min}〜{max}文字。英数字とアンダースコア（_）。',
+  Timezone: 'タイムゾーン',
+  'Times, D-days and your calendar are shown in this timezone.':
+    '時刻、D-day、カレンダーはこのタイムゾーンで表示されます。',
+  'Changes saved.': '変更を保存しました。',
+  'Save changes': '保存する',
+  'You’ll need your current one. Changing it signs you out on every other device.':
+    '現在のパスワードが必要です。変更すると、ほかの端末からはログアウトされます。',
+  'Current password': '現在のパスワード',
+  'New password': '新しいパスワード',
+  'Password updated — your other devices are signed out.':
+    'パスワードを変更しました。ほかの端末からはログアウトされました。',
+  'Updating…': '更新中…',
+  'Update password': 'パスワードを変更',
+  'Could not save your bias.': '推しを保存できませんでした。',
+  'Could not save your favorite.': 'お気に入りを保存できませんでした。',
+  'Could not save your profile. Please try again.':
+    'プロフィールを保存できませんでした。もう一度お試しください。',
+  'No image provided.': '画像がありません。',
+  'Avatar must be 2 MB or smaller.': '写真は2MB以下にしてください。',
+  'Avatar must be a PNG, JPEG or WebP image.': '写真はPNG・JPEG・WebPにしてください。',
+  'Could not upload the avatar. Please try again.':
+    '写真をアップロードできませんでした。もう一度お試しください。',
+  'Could not save your avatar. Please try again.':
+    '写真を保存できませんでした。もう一度お試しください。',
+
+  // ── Agenda Google ou Apple ─────────────────────────────────────────────────
+  'Calendar feed': 'カレンダー連携',
+  'Subscribe your groups': 'グループの予定を連携',
+  'Subscribe from Google or Apple Calendar — your groups’ events, always in sync.':
+    'GoogleカレンダーやAppleカレンダーに、グループの予定を自動で反映します。',
+  'Enable calendar feed': 'カレンダー連携を有効にする',
+  Enable: '有効にする',
+  'Enabling…': '設定中…',
+  Disable: '無効にする',
+  'Calendar feed URL': 'カレンダーのURL',
+  'Copy feed URL': 'URLをコピー',
+  'Feed URL copied': 'URLをコピーしました',
+  'Add to Apple Calendar': 'Appleカレンダーに追加',
+  'Add to Google Calendar': 'Googleカレンダーに追加',
+  'Or paste the URL manually — Google Calendar: Settings → Add calendar → From URL. Apple Calendar: File → New Calendar Subscription.':
+    'URLを貼り付けることもできます。Googleカレンダー：設定 → カレンダーを追加 → URLで追加。Appleカレンダー：ファイル → 新規カレンダー照会。',
+  'Reset URL (if it leaked)': 'URLを変更（流出したとき）',
+  'Reset the feed URL? Calendars subscribed to the old URL will stop syncing until you re-subscribe with the new one.':
+    'URLを変更しますか？古いURLを使っているカレンダーは、新しいURLを登録するまで更新されなくなります。',
+  'New URL generated — the old one no longer works.':
+    '新しいURLを作りました。古いURLは使えません。',
+  'Could not enable the calendar feed. Please try again.':
+    'カレンダー連携を有効にできませんでした。もう一度お試しください。',
+  'Could not reset the URL. Please try again.':
+    'URLを変更できませんでした。もう一度お試しください。',
+  'Could not copy — select the URL manually.':
+    'コピーできませんでした。URLを選択してコピーしてください。',
+  '{type} · via KStage': '{type} · KStage',
+
+  // ── Notifications : réglages ───────────────────────────────────────────────
+  Notifications: '通知',
+  'Notification settings': '通知の設定',
+  'Push notifications': 'プッシュ通知',
+  'Daily & weekly digests of your upcoming events, plus comeback alerts.':
+    '予定のまとめ（毎日・毎週）と、カムバックのお知らせ。',
+  'Enable notifications': '通知をオンにする',
+  'Disable notifications': '通知をオフにする',
+  'Turn on notifications': '通知をオンにする',
+  'Not supported': '非対応',
+  'Notifications are blocked in your browser settings.':
+    'ブラウザの設定で通知がブロックされています。',
+  'Notifications are blocked in your browser settings. Re-enable them for this site to turn on push reminders.':
+    'ブラウザの設定で通知がブロックされています。このサイトの通知を許可してから、もう一度お試しください。',
+  'Couldn’t update notifications. Please try again.':
+    '通知の設定を変更できませんでした。もう一度お試しください。',
+  'What to get pushed about': '受け取る通知',
+  'You get at most two kinds of pushes: a {digest} — one summary of your groups’ next 48 hours, around {time} (Mondays it covers the whole week) — and {alerts}, sent the day before a drop and once it’s out. These toggles pick which event types appear in them.':
+    '届く通知は2種類だけです。{digest}は{time}ごろ、これから48時間の予定のまとめ（月曜は1週間分）。{alerts}は、リリースの前日と当日。通知に入れる内容をここで選べます。',
+  'daily digest': '毎日のまとめ',
+  'comeback alerts': 'カムバック通知',
+  'Enable push notifications above first — these preferences take effect once notifications are on.':
+    '先に上の通知をオンにしてください。オンにすると、ここの設定が反映されます。',
+  'MV drops': 'MV公開',
+  'New music videos from your groups': 'フォロー中のグループの新しいMV',
+  Releases: 'リリース',
+  'Album & single release dates': 'アルバムとシングルの発売日',
+  'Music Bank, Inkigayo… lineups': 'Music Bank、Inkigayoなどの出演者',
+  'Birthdays & anniversaries': '誕生日・記念日',
+  'Member birthdays, debut days': 'メンバーの誕生日、デビュー日',
+  '{type} notifications on': '{type}の通知をオンにしました',
+  '{type} notifications off': '{type}の通知をオフにしました',
+  On: 'オン',
+  Off: 'オフ',
+  'Could not save your preference. Please try again.':
+    '設定を保存できませんでした。もう一度お試しください。',
+  'Get a reminder before each drop': 'リリース前に通知を受け取る',
+  'Reminders are on': '通知はオンです',
+  'Turn on': 'オンにする',
+  'Turning on…': '設定中…',
+  'Set it up': '設定する',
+  'A notification the day before and on the day, on this device.':
+    'この端末に、前日と当日に通知が届きます。',
+  'On iPhone, add KStage to your Home Screen first: tap Share, then “Add to Home Screen”.':
+    'iPhoneでは、先にホーム画面に追加してください。共有 → 「ホーム画面に追加」。',
+  'This browser can’t receive notifications. Put your groups in Google or Apple Calendar instead.':
+    'このブラウザは通知に対応していません。GoogleカレンダーかAppleカレンダーに予定を追加してください。',
+  'Done — we’ll ping you the day before and on the day.':
+    '設定しました。前日と当日にお知らせします。',
+  'Notifications are blocked for KStage. Allow them in your browser settings, then try again.':
+    'KStageの通知がブロックされています。ブラウザの設定で許可してから、もう一度お試しください。',
+  'That didn’t work. Please try again.': 'うまくいきませんでした。もう一度お試しください。',
+  'Notifications on — we’ll ping you before every drop.':
+    '通知をオンにしました。リリースの前にお知らせします。',
+  'Never miss a drop': 'リリースを見逃さない',
+  'Get a push before every comeback, MV and music show of your groups — in your timezone.':
+    'フォロー中のグループのカムバック、MV、音楽番組の前に、あなたの時間帯で通知します。',
+  'Notifications are blocked in your browser — you can enable them anytime from your browser settings, then from your account page.':
+    '通知がブロックされています。いつでもブラウザの設定で許可して、アカウントページからオンにできます。',
+  'Could not enable notifications right now — you can retry later from your account page.':
+    '通知をオンにできませんでした。あとでアカウントページからもう一度お試しください。',
+  'Install KStage for a full-screen calendar and instant launch.':
+    'KStageをインストールすると、全画面ですぐに開けます。',
+  Install: 'インストール',
+  'To get notifications on iPhone, add KStage to your Home Screen: tap the Share button, then “Add to Home Screen”.':
+    'iPhoneで通知を受け取るには、ホーム画面に追加してください。共有ボタン → 「ホーム画面に追加」。',
+
+  // ── Notifications : contenu ────────────────────────────────────────────────
+  '🔥 Out now: {label}': '🔥 公開中：{label}',
+  '⏳ Tomorrow: {label}': '⏳ 明日：{label}',
+  'Just dropped — go watch': '公開されました。今すぐチェック',
+  'Dropping tomorrow': '明日リリース',
+  '{title} ({n} artists)': '{title}（{n}組）',
+  '{day}: {event}': '{day}：{event}',
+  '+{n} more': 'ほか{n}件',
+  'Your k-pop week: {n} event': '今週のK-POP：{n}件',
+  'Your k-pop week: {n} events': '今週のK-POP：{n}件',
+
+  // ── E-mail de bienvenue ────────────────────────────────────────────────────
+  'Hi {name},': '{name}さん、こんにちは。',
+  'Hi,': 'こんにちは。',
+  'Welcome to KStage!': 'KStageへようこそ！',
+  'Your account is active. KStage is your k-pop calendar: releases, music videos, music shows, concerts and birthdays, all in one place.':
+    'アカウントが使えるようになりました。KStageは、リリース、MV、音楽番組、コンサート、誕生日をまとめたK-POPカレンダーです。',
+  'Get started:': 'まずはここから：',
+  'Follow more groups': 'もっとグループをフォローする',
+  'Open your calendar': 'カレンダーを開く',
+  'You’re receiving this because you signed up for KStage.':
+    'KStageに登録された方にお送りしています。',
+
+  // ── Profil ─────────────────────────────────────────────────────────────────
+  User: 'ユーザー',
+  'Fan since {date}': '{date}から利用',
+  Stats: '記録',
+  Rated: '評価',
+  Avg: '平均',
+  Likes: 'いいね',
+  Bias: '推し',
+  Favorite: 'お気に入り',
+  'Set {what}': '{what}を選ぶ',
+  'Choose your {what}': '{what}を選ぶ',
+  'Clear {what}': '{what}を外す',
+  Change: '変更',
+  'Liked MVs': 'いいねしたMV',
+  'No liked MVs yet': 'いいねしたMVはまだありません',
+  'Tap the heart on a music video to keep it here.':
+    'MVのハートをタップすると、ここに保存されます。',
+  'This user hasn’t liked any MV yet.': 'いいねしたMVはまだありません。',
+  'Explore MVs': 'MVを見る',
+  'Followed groups ({n})': 'フォロー中のグループ（{n}）',
+  'Your recent ratings': '最近の評価',
+  'Recent ratings': '最近の評価',
+
+  // ── Retours des visiteurs ──────────────────────────────────────────────────
+  Feedback: 'ご意見',
+  'Send feedback': 'ご意見を送る',
+  'Feedback type': '種類',
+  Idea: 'アイデア',
+  Bug: '不具合',
+  Data: 'データ',
+  'What went wrong? Where, and what did you expect?':
+    'どこで何が起きましたか？本来どうなるはずでしたか？',
+  'Missing or wrong group, event, MV? Paste a link and tell us what’s off.':
+    'グループ、予定、MVの抜けや間違いですか？リンクを貼って教えてください。',
+  'What would make KStage better for you?': 'KStageがどうなればもっと便利ですか？',
+  Send: '送信',
+  'Thanks for the feedback!': 'ありがとうございます！',
+  'Sign in to send feedback.': 'ご意見を送るにはログインしてください。',
+  'Tell us a bit more (min 10 characters).': 'もう少し詳しくお願いします（10文字以上）。',
+  'Keep it under 500 characters.': '500文字以内でお願いします。',
+  'Could not send feedback. Try again later.':
+    '送信できませんでした。しばらくしてからお試しください。',
+  'Daily feedback limit reached — thanks, come back tomorrow!':
+    '今日の上限に達しました。ありがとうございます、また明日お願いします！',
+
+  // ── Erreurs ────────────────────────────────────────────────────────────────
+  Error: 'エラー',
+  'Something went wrong': '問題が発生しました',
+  'This page failed to load. It’s on us — try again.':
+    'ページを表示できませんでした。もう一度お試しください。',
+  'Page not found': 'ページが見つかりません',
+  'This page doesn’t exist or has moved.': 'このページは存在しないか、移動しました。',
+  'Back to home': 'ホームに戻る',
+  'Last updated: {date}': '最終更新：{date}',
+
+  // ── Notes et commentaires (cachés : cf. COMMUNITY_OPEN) ────────────────────
+  '{n} rating': '{n}件の評価',
+  '{n} ratings': '{n}件の評価',
+  'Average {score} out of 10 from {n} votes': '平均{score}点（10点満点、{n}件）',
+  'Rating distribution across {n} ratings': '{n}件の評価の分布',
+  'Your rating': 'あなたの評価',
+  'Your rating from 0 to 10': 'あなたの評価（0〜10）',
+  'to rate this drop.': 'して評価する。',
+  '0 — 10 · step 0.5': '0〜10、0.5点きざみ',
+  Save: '保存',
+  Saved: '保存しました',
+  'Rating saved': '評価を保存しました',
+  'Invalid score.': '点数が正しくありません。',
+  'Score must be between 0 and 10.': '点数は0〜10です。',
+  'Score must be a multiple of 0.5.': '点数は0.5点きざみです。',
+  'Could not save your rating. Please try again.':
+    '評価を保存できませんでした。もう一度お試しください。',
+  'Top rated': '高評価',
+  'Top rated period': '期間',
+  'Top rated this month': '今月の高評価',
+  Month: '月',
+  Year: '年',
+  New: '新着',
+  'No rated drops released this month yet.': '今月の評価はまだありません。',
+  'No rated drops released this year yet.': '今年の評価はまだありません。',
+  'No rated drops yet.': '評価はまだありません。',
+  'Full chart →': 'ランキング全体 →',
+  'Recent discussions': '最近の話題',
+  '{n} comment': '{n}件のコメント',
+  '{n} comments': '{n}件のコメント',
+  Discussion: 'コメント',
+  'Share what you think about this release…': 'この作品の感想をどうぞ…',
+  'to join the discussion.': 'してコメントする。',
+  'No comments yet': 'コメントはまだありません',
+  'Be the first to share what you think about this release.': '最初の感想を書いてみませんか。',
+  'Share your thoughts…': '感想をどうぞ…',
+  'Write a comment': 'コメントを書く',
+  'Write a reply': '返信を書く',
+  Post: '投稿',
+  Reply: '返信',
+  'Posting…': '投稿中…',
+  'Posting your comment': 'コメントを投稿中',
+  'Comment posted': 'コメントを投稿しました',
+  'Reply posted': '返信を投稿しました',
+  'Thread started by {name}': '{name}さんのスレッド',
+  'Reply to {name}…': '{name}さんに返信…',
+  'In reply to': '返信先',
+  'Profile of {name}': '{name}さんのプロフィール',
+  'Rated this drop {score}/10': 'この作品を{score}/10と評価',
+  'Comment removed': '削除されたコメント',
+  edited: '編集済み',
+  Edit: '編集',
+  'Edit your comment': 'コメントを編集',
+  'Edit history': '編集履歴',
+  Current: '現在',
+  'Loading edit history': '編集履歴を読み込み中',
+  'Edit history loaded': '編集履歴を読み込みました',
+  'No previous versions.': '以前のバージョンはありません。',
+  'Saving your comment': 'コメントを保存中',
+  'Comment updated': 'コメントを更新しました',
+  Delete: '削除',
+  'Delete this comment?': 'このコメントを削除しますか？',
+  'Deleting…': '削除中…',
+  Report: '報告',
+  'Report this comment': 'このコメントを報告',
+  'Reason (optional)': '理由（任意）',
+  'Why are you reporting this comment? (optional)': '報告の理由（任意）',
+  'Reporting…': '送信中…',
+  'Thanks — this comment has been reported.': '報告しました。ありがとうございます。',
+  'Sort comments': 'コメントの並べ替え',
+  'Score {n}': 'スコア {n}',
+  Upvote: '高評価',
+  Downvote: '低評価',
+  'Pick a username in Account settings before commenting.':
+    'コメントする前に、アカウント設定でユーザー名を決めてください。',
+  'Could not post your comment. Please try again.':
+    'コメントを投稿できませんでした。もう一度お試しください。',
+  'You are commenting too fast. Please wait a moment.':
+    '投稿の間隔が短すぎます。少しお待ちください。',
+  'Could not save your edit. Please try again.':
+    '編集を保存できませんでした。もう一度お試しください。',
+  'Could not delete your comment. Please try again.':
+    'コメントを削除できませんでした。もう一度お試しください。',
+  'You cannot vote on your own comment.': '自分のコメントには投票できません。',
+  'Could not toggle your vote. Please try again.':
+    '投票を取り消せませんでした。もう一度お試しください。',
+  'Could not save your vote. Please try again.':
+    '投票を保存できませんでした。もう一度お試しください。',
+  'Could not submit your report. Please try again.':
+    '報告を送信できませんでした。もう一度お試しください。',
+  'Too many reports at once. Please wait a moment.': '報告の回数が多すぎます。少しお待ちください。',
+  'Invalid comment target.': 'コメントの対象が正しくありません。',
+  'Invalid comment reference.': 'コメントが見つかりません。',
+  'Invalid event reference.': '予定が見つかりません。',
+  'Invalid episode reference.': '放送回が見つかりません。',
+  'Invalid parent reference.': '返信先のコメントが見つかりません。',
+  'Vote value must be +1 or -1.': '投票が正しくありません。',
+  'Comment cannot be empty.': 'コメントを入力してください。',
+  'Comment is too long (2000 chars max).': 'コメントが長すぎます（2000文字まで）。',
+  'Too many line breaks — please tighten your comment.': '改行が多すぎます。短くまとめてください。',
+  'Your comment was blocked by our spam filter.':
+    'スパムフィルターによりコメントがブロックされました。',
+
+  // ── Blocs latéraux ─────────────────────────────────────────────────────────
+  'Birthdays this week': '今週の誕生日',
+  'On this day': 'この日の思い出',
+}

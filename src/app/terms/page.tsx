@@ -1,7 +1,9 @@
 import { LegalPage } from '@/components/layout/legal-page'
 import { getLocale } from '@/lib/i18n/server'
 
-const TITLES = { en: 'Terms of Service', fr: 'Conditions d’utilisation' }
+const TITLES = { en: 'Terms of Service', fr: 'Conditions d’utilisation', ja: '利用規約' }
+const UPDATED = { en: 'June 2026', fr: 'juin 2026', ja: '2026年6月' }
+const TEXTS = { en: English, fr: French, ja: Japanese }
 
 export async function generateMetadata() {
   return { title: TITLES[await getLocale()] }
@@ -9,10 +11,10 @@ export async function generateMetadata() {
 
 export default async function TermsPage() {
   const locale = await getLocale()
-  const french = locale === 'fr'
+  const Text = TEXTS[locale]
   return (
-    <LegalPage title={TITLES[locale]} updated={french ? 'juin 2026' : 'June 2026'}>
-      {french ? <French /> : <English />}
+    <LegalPage title={TITLES[locale]} updated={UPDATED[locale]}>
+      <Text />
     </LegalPage>
   )
 }
@@ -108,6 +110,42 @@ function French() {
       <p>
         Ces conditions peuvent évoluer. Continuer à utiliser KStage après un changement vaut
         acceptation.
+      </p>
+    </>
+  )
+}
+
+function Japanese() {
+  return (
+    <>
+      <p>
+        KStageを利用することで、この規約に同意したものとみなされます。同意できない場合は、利用をお控えください。KStageは、ファンのための個人の非営利プロジェクトです。
+      </p>
+      <h2>アカウント</h2>
+      <p>
+        ログイン情報の管理と、アカウントで行われた操作については、ご本人の責任となります。他人やブランドになりすますユーザー名は使えません。
+      </p>
+      <h2>投稿する内容</h2>
+      <p>
+        コメントやご意見など、送信した内容の責任はご本人にあります。投稿すると、KStageがその内容をサイト内に表示することを許可したことになります。規約に反するもの、または迷惑行為、嫌がらせ、違法、話題と無関係と判断したものは、確認・編集・削除することがあります。
+      </p>
+      <h2>禁止事項</h2>
+      <ul>
+        <li>スパム、嫌がらせ、差別的な発言、違法な内容。</li>
+        <li>サービスの妨害、過度な負荷をかける行為、リバースエンジニアリング。</li>
+        <li>許可のない自動収集や大量アクセス。</li>
+      </ul>
+      <h2>保証について</h2>
+      <p>
+        KStageは現状のまま提供され、いかなる保証もありません。日程や詳細は公開情報を集めたもので、抜けや間違いがある場合があります。掲載情報を利用したことによる損害について、責任を負いません。
+      </p>
+      <h2>公式との関係</h2>
+      <p>
+        KStageはファンによるプロジェクトです。掲載している事務所やアーティストと提携しておらず、承認や支援も受けていません。商標はそれぞれの権利者に帰属します。
+      </p>
+      <h2>変更</h2>
+      <p>
+        この規約は変更されることがあります。変更後もKStageを利用した場合、新しい規約に同意したものとみなされます。
       </p>
     </>
   )
