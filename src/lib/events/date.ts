@@ -307,7 +307,7 @@ function ddayFromKeys(t: Translate, eventKey: string, todayKey: string): string 
   return days > 0 ? t('D-{n}', { n: days }) : t('D+{n}', { n: -days })
 }
 
-/** « Jan 16–17 », « Jan 31 – Feb 1 », « Feb 27 » ; en français « 16–17 janv. ». */
+/** « Jan 16–17 », « Jan 31 – Feb 1 », « Feb 27 » ; « 16–17 janv. » ; « 1月16–17日 ». */
 export function dayRange(startIso: string, endIso: string | null, locale: Locale): string {
   const short = (iso: string) => formatKst(iso, locale, { month: 'short', day: 'numeric' })
   const part = (iso: string, unit: 'month' | 'day') => formatKst(iso, 'en', { [unit]: 'numeric' })
@@ -317,5 +317,13 @@ export function dayRange(startIso: string, endIso: string | null, locale: Locale
   if (!endIso || start === end) return start
   if (part(startIso, 'month') !== part(endIso, 'month')) return `${start} – ${end}`
   const days = `${part(startIso, 'day')}–${part(endIso, 'day')}`
-  return start.replace(part(startIso, 'day'), days)
+  // Par morceaux : en japonais, « 1月1日 » contient deux fois le même nombre.
+  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+    month: 'short',
+    day: 'numeric',
+    timeZone: 'Asia/Seoul',
+  })
+    .formatToParts(new Date(startIso))
+    .map(({ type, value }) => (type === 'day' ? days : value))
+    .join('')
 }

@@ -1,5 +1,5 @@
 /** Langues du site. L'anglais est la langue des textes dans le code. */
-export const LOCALES = ['en', 'fr'] as const
+export const LOCALES = ['en', 'fr', 'ja'] as const
 export type Locale = (typeof LOCALES)[number]
 
 export const DEFAULT_LOCALE: Locale = 'en'
@@ -7,10 +7,10 @@ export const DEFAULT_LOCALE: Locale = 'en'
 export const LOCALE_COOKIE = 'locale'
 
 /** Nom de chaque langue, écrit dans cette langue. */
-export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', fr: 'Français' }
+export const LOCALE_NAMES: Record<Locale, string> = { en: 'English', fr: 'Français', ja: '日本語' }
 
 /** Réglage régional pour `Intl` : l'anglais du site est américain (« Dec 24 », « 6:00 PM »). */
-export const INTL_LOCALES: Record<Locale, string> = { en: 'en-US', fr: 'fr-FR' }
+export const INTL_LOCALES: Record<Locale, string> = { en: 'en-US', fr: 'fr-FR', ja: 'ja-JP' }
 
 export function isLocale(value: unknown): value is Locale {
   return LOCALES.includes(value as Locale)
@@ -18,7 +18,7 @@ export function isLocale(value: unknown): value is Locale {
 
 /**
  * Première langue du site parmi celles du navigateur, dans l'ordre préféré :
- * `fr-CA,ja;q=0.9,en;q=0.8` → `fr`.
+ * `fr-CA,ko;q=0.9,en;q=0.8` → `fr`.
  */
 export function matchLocale(acceptLanguage: string | null | undefined): Locale {
   const wanted = (acceptLanguage ?? '')

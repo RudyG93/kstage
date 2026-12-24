@@ -113,7 +113,7 @@ export function GroupCard({
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(180deg, transparent 45%, color-mix(in srgb, var(--page) 85%, transparent))',
+            'linear-gradient(180deg, transparent 35%, color-mix(in srgb, var(--page) 92%, transparent))',
         }}
         aria-hidden
       />

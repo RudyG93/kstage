@@ -6,6 +6,7 @@ import { ordinal } from './ordinal'
 
 const en = translatorFor('en')
 const fr = translatorFor('fr')
+const ja = translatorFor('ja')
 
 describe('matchLocale', () => {
   it.each([
@@ -13,10 +14,11 @@ describe('matchLocale', () => {
     ['fr-CA', 'fr'],
     ['en-US,en;q=0.9,fr;q=0.8', 'en'],
     // Une langue que le site ne parle pas : la suivante dans l'ordre du visiteur.
-    ['ja,fr;q=0.8,en;q=0.5', 'fr'],
+    ['ko,fr;q=0.8,en;q=0.5', 'fr'],
     ['ja;q=0.5,en;q=0.2,fr;q=0.9', 'fr'],
+    ['ja,en-US;q=0.9', 'ja'],
     ['fr;q=0,en', 'en'],
-    ['ja', 'en'],
+    ['ko', 'en'],
     ['*', 'en'],
     ['', 'en'],
     [null, 'en'],
@@ -41,6 +43,14 @@ describe('t', () => {
     ])
   })
 
+  it('le japonais n’accorde rien et ne met pas d’espaces', () => {
+    expect([1, 2].map((n) => ja.count(n, '{n} event', '{n} events'))).toEqual([
+      '1件の予定',
+      '2件の予定',
+    ])
+    expect(ja('No results for “{query}”', { query: 'IU' })).toBe('「IU」の検索結果はありません')
+  })
+
   it('ne laisse pas une ponctuation française passer seule à la ligne', () => {
     expect(fr('Forgot password?')).toBe('Mot de passe oublié\u00a0?')
     expect(fr('No results for “{query}”', { query: 'a' })).toBe(
@@ -56,23 +66,25 @@ describe('t', () => {
 
 describe('ordinal', () => {
   it.each([
-    [1, '1st', '1re'],
-    [2, '2nd', '2e'],
-    [11, '11th', '11e'],
-    [23, '23rd', '23e'],
-  ])('%i', (n, english, french) => {
+    [1, '1st', '1re', '1回目'],
+    [2, '2nd', '2e', '2回目'],
+    [11, '11th', '11e', '11回目'],
+    [23, '23rd', '23e', '23回目'],
+  ])('%i', (n, english, french, japanese) => {
     expect(ordinal(n, 'en')).toBe(english)
     expect(ordinal(n, 'fr')).toBe(french)
+    expect(ordinal(n, 'ja')).toBe(japanese)
   })
 })
 
 describe('countryName', () => {
   it.each([
-    ['Japan', 'Japon'],
-    ['United States', 'États-Unis'],
-    ['Hong Kong', 'Hong Kong'],
-    ['Atlantis', 'Atlantis'],
-  ])('%s → %s', (name, french) => {
+    ['Japan', 'Japon', '日本'],
+    ['United States', 'États-Unis', 'アメリカ'],
+    ['Hong Kong', 'Hong Kong', '香港'],
+    ['Atlantis', 'Atlantis', 'Atlantis'],
+  ])('%s → %s', (name, french, japanese) => {
+    expect(countryName(name, 'ja')).toBe(japanese)
     expect(countryName(name, 'fr')).toBe(french)
     expect(countryName(name, 'en')).toBe(name)
   })

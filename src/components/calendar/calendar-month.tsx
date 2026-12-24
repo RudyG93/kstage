@@ -140,7 +140,8 @@ export function CalendarMonth({
     ...Array.from({ length: trailing }, (_, i) => ({ day: i + 1, inMonth: false })),
   ]
 
-  const monthShort = new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
+  const monthLabel = new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
+    year: 'numeric',
     month: 'short',
     timeZone: 'UTC',
   }).format(new Date(Date.UTC(year, month - 1, 1)))
@@ -208,7 +209,7 @@ export function CalendarMonth({
             </Link>
           )}
           <span className={`tabular px-1.5 text-xs font-semibold ${loading ? 'opacity-60' : ''}`}>
-            {monthShort} {year}
+            {monthLabel}
           </span>
           {onNavigate ? (
             <button

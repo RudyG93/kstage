@@ -204,6 +204,17 @@
     font-family: var(--font-heading);
     letter-spacing: -0.02em;
   }
+  /* Japonais : nos polices sont latines, le téléphone fournit la sienne. Les
+     titres se coupent entre deux groupes de mots, jamais au milieu. */
+  html:lang(ja) body {
+    font-family:
+      var(--font-geist-sans), 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+  }
+  html:lang(ja) :is(h1, h2, h3, h4) {
+    font-family: var(--font-bricolage), 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+    letter-spacing: normal;
+    word-break: auto-phrase;
+  }
   /* chiffres : countdowns, D-days, heures, scores, compteurs */
   .tabular,
   [data-numeric] {

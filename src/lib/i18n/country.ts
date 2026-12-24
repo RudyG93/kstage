@@ -9,9 +9,17 @@ const codesByName = cache(() => {
   return new Map(codes.map((code) => [english.of(code), code]))
 })
 
+/** `Intl` donne ici le nom officiel (« 中華人民共和国香港特別行政区 ») : l'usage, plutôt. */
+const EVERYDAY_JAPANESE: Record<string, string> = {
+  'Hong Kong': '香港',
+  Macau: 'マカオ',
+  'United States': 'アメリカ',
+}
+
 /** Nom d'un pays dans la langue du site. Inconnu : le nom anglais de la source. */
 export function countryName(name: string, locale: Locale): string {
   if (locale === 'en') return name
+  if (locale === 'ja' && EVERYDAY_JAPANESE[name]) return EVERYDAY_JAPANESE[name]
   const code = codesByName().get(name)
   return (code && new Intl.DisplayNames(locale, { type: 'region' }).of(code)) || name
 }

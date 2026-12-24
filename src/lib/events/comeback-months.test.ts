@@ -93,4 +93,9 @@ describe('dayRange', () => {
     const [start, end] = ['2027-01-15T15:00:00Z', '2027-01-16T15:00:00Z']
     expect(dayRange(start, end, 'fr')).toBe('16–17 janv.')
   })
+
+  it('en japonais, le mois et le jour portent parfois le même nombre', () => {
+    const [start, end] = ['2026-12-31T15:00:00Z', '2027-01-01T15:00:00Z']
+    expect(dayRange(start, end, 'ja')).toBe('1月1–2日')
+  })
 })

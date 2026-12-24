@@ -1,7 +1,8 @@
 import { LegalPage } from '@/components/layout/legal-page'
 import { getLocale } from '@/lib/i18n/server'
 
-const TITLES = { en: 'About KStage', fr: 'À propos de KStage' }
+const TITLES = { en: 'About KStage', fr: 'À propos de KStage', ja: 'KStageについて' }
+const TEXTS = { en: English, fr: French, ja: Japanese }
 
 export async function generateMetadata() {
   return { title: TITLES[await getLocale()] }
@@ -9,7 +10,12 @@ export async function generateMetadata() {
 
 export default async function AboutPage() {
   const locale = await getLocale()
-  return <LegalPage title={TITLES[locale]}>{locale === 'fr' ? <French /> : <English />}</LegalPage>
+  const Text = TEXTS[locale]
+  return (
+    <LegalPage title={TITLES[locale]}>
+      <Text />
+    </LegalPage>
+  )
 }
 
 function English() {
@@ -59,6 +65,27 @@ function French() {
       <p>
         KStage est un projet de fan, non commercial, sans lien avec les agences ou les artistes
         cités.
+      </p>
+    </>
+  )
+}
+
+function Japanese() {
+  return (
+    <>
+      <p>
+        KStageは、個人が運営するK-POPカレンダーです。リリース、MV、音楽番組、コンサート、誕生日をまとめて、好きなグループの予定を見逃さないようにします。
+      </p>
+      <p>
+        次々と出る新曲を、ひとつの場所ですっきり追いかけたい。そんなひとりのファンが始めたプロジェクトです。グループをフォローして、通知を受け取り、気に入ったMVを保存できます。
+      </p>
+      <h2>データの出どころ</h2>
+      <p>
+        日程は、公式チャンネル、放送局、ファンコミュニティなどの公開情報を集めて整えたものです。間違いを見つけたら、ページ下の
+        <strong>ご意見</strong>から教えてください。
+      </p>
+      <p>
+        KStageは非営利のファンプロジェクトです。掲載している事務所やアーティストとは関係ありません。
       </p>
     </>
   )

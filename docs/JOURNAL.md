@@ -4,6 +4,17 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Le site en japonais
+
+**Branche** : `feat/japonais`. Migration `0083_locale_japanese.sql` (appliquée).
+
+**Quoi** : les 650 textes, les dates (« 12月24日 », « 毎週水曜日 »), les notifications, l'agenda et les pages légales. Un navigateur en japonais l'affiche tout seul ; sinon, menu des langues en haut.
+
+- Vocabulaire des fans plutôt que mot à mot : カムバック, 推し (bias), 音楽番組 (émission), 総集編 (best of). Noms d'artistes et titres inchangés.
+- `Intl` donne le nom officiel des pays (« 中華人民共和国香港特別行政区 ») : trois noms courants sont écrits à la main dans `country.ts`.
+- Les polices du site sont latines : le téléphone fournit la sienne, et les titres se coupent entre deux groupes de mots.
+- **À faire relire** par quelqu'un dont c'est la langue, en priorité l'accueil, le calendrier et les notifications.
+
 ## 2026-12-24 — Émissions : pauses, best of, et un programme qui n'était pas le bon
 
 **Branche** : `feat/emissions`. Migration `0082_show_best_of.sql`.
