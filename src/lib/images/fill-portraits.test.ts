@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { planPortraits } from './fill-portraits'
+import { planPortraits, portraitsBroken } from './fill-portraits'
 import type { RosterMember } from './portraits'
 
 // Réponses réelles de Wikidata et de Commons, relevées le 2026-12-24 puis réduites.
@@ -64,6 +64,13 @@ function serve(sparql: unknown, pages: unknown[]) {
   return fetched
 }
 afterEach(() => vi.unstubAllGlobals())
+
+it('portraitsBroken : une photo récalcitrante n’est pas une panne', () => {
+  const run = { missing: 9, copied: 0, found: 0, cleared: 0, failures: 1, firstError: null }
+  expect(portraitsBroken(run)).toBe(false)
+  expect(portraitsBroken({ ...run, failures: 5 })).toBe(true)
+  expect(portraitsBroken({ ...run, failures: 5, found: 40 })).toBe(false)
+})
 
 describe('planPortraits', () => {
   it('donne la photo libre la plus récente, avec son auteur et sa licence', async () => {

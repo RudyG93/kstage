@@ -4,6 +4,17 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Premier passage des portraits libres
+
+**Branche** : `fix/jpeg-imparfait`.
+
+**Constat** (robot Images lancé par Rudy à 16 h 23, 1 min 40, statut `ok`) : 60 portraits libres, 9 repris d'une autre fiche, 63 fausses photos retirées, 1 échec. BESTie est visible avec ses quatre portraits.
+
+| Erreur                                             | Cause                                                                                         | Garde-fou                                                                 |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- |
+| Portrait de Jeongwoo (Treasure) refusé             | `sharp` rejette par défaut un JPEG au moindre défaut d'écriture, que les navigateurs tolèrent | `failOn: 'error'`, testé avec le même défaut                              |
+| Une photo illisible aurait sonné l'alerte par jour | Un seul échec sans autre ajout suffisait à dégrader le passage                                | `portraitsBroken` : cinq échecs et aucun succès, comme pour Fandom. Testé |
+
 ## 2026-12-24 — La cause des doublons, dans l'autre robot aussi
 
 **Branche** : `fix/doublons-veille`.

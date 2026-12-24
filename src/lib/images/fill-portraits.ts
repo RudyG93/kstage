@@ -35,6 +35,14 @@ export interface PortraitsSummary {
   firstError: string | null
 }
 
+/** Sous ce nombre, ce sont des photos récalcitrantes, pas une panne à signaler. */
+const MIN_FAILURES_FOR_OUTAGE = 5
+
+/** Une seule photo illisible, retentée chaque jour, ne doit pas sonner l'alerte chaque jour. */
+export function portraitsBroken({ failures, found, copied }: PortraitsSummary): boolean {
+  return failures >= MIN_FAILURES_FOR_OUTAGE && found + copied === 0
+}
+
 export interface PortraitPlan {
   copies: { member: RosterMember; from: RosterMember }[]
   downloads: { member: RosterMember; file: FreeFile }[]

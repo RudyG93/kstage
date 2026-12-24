@@ -26,7 +26,9 @@ export async function optimizeImageBuffer(
     throw new Error(`image source ${(buf.byteLength / 1_000_000).toFixed(1)} MB > cap 10 MB`)
   }
   const maxSide = opts.maxSide ?? DEFAULT_MAX_SIDE
-  return sharp(buf)
+  // `error` et non `warning` (le réglage par défaut) : un JPEG au petit défaut
+  // d'écriture s'affiche partout. Un fichier vraiment illisible échoue toujours.
+  return sharp(buf, { failOn: 'error' })
     .rotate()
     .resize(maxSide, maxSide, { fit: 'inside', withoutEnlargement: true })
     .webp({ quality: WEBP_QUALITY })
