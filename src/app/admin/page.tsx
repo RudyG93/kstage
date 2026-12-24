@@ -18,7 +18,12 @@ import {
   restoreDebutCandidate,
   restoreLineupArtist,
 } from '@/lib/debuts/actions'
-import { getDebutQueue, getLineupQueue, getUnpicturedGroups } from '@/lib/debuts/queue'
+import {
+  getDebutQueue,
+  getIgnoredLineup,
+  getLineupQueue,
+  getUnpicturedGroups,
+} from '@/lib/debuts/queue'
 import { getFeedback } from '@/lib/feedback/queue'
 import { setGroupImage, uploadGroupImage } from '@/lib/groups/banner-actions'
 import { getSourceHealth } from '@/lib/monitoring/queries'
@@ -34,11 +39,11 @@ export default async function AdminTodoPage() {
     getFeedback('read'),
     getUnpicturedGroups(),
     getLineupQueue(),
-    getLineupQueue('ignored'),
+    getIgnoredLineup(),
     getDebutQueue(),
     getOpenReports(),
   ])
-  const waiting = [feedback, unpictured, lineup, debuts, reports]
+  const waiting = [feedback, unpictured, lineup.first, debuts.first, reports]
   const nothing = waiting.every((list) => list.length === 0)
 
   return (
@@ -76,14 +81,14 @@ export default async function AdminTodoPage() {
         </AdminSection>
       )}
 
-      {lineup.length > 0 && (
+      {lineup.first.length > 0 && (
         <AdminSection
           title="Vus dans les émissions, absents de KStage"
-          count={lineup.length}
+          count={lineup.first.length}
           hint="Ajouter crée la fiche complète depuis Fandom (10 à 25 secondes). Un artiste écarté ne revient pas tout seul."
         >
           <ReviewList
-            rows={lineup}
+            rows={lineup.first}
             onAdd={createLineupArtist}
             onDismiss={ignoreLineupUnmatched}
             onRestore={restoreLineupArtist}
@@ -91,19 +96,50 @@ export default async function AdminTodoPage() {
         </AdminSection>
       )}
 
-      {debuts.length > 0 && (
+      {debuts.first.length > 0 && (
         <AdminSection
-          title="Nouveaux groupes à valider"
-          count={debuts.length}
-          hint="Repérés sur Fandom, encore trop peu suivis pour entrer tout seuls. Le robot relit leur audience chaque jour."
+          title="Nouveaux artistes à valider"
+          count={debuts.first.length}
+          hint="Repérés sur Fandom. Ils sont suivis, leur audience monte, ou ils débutent ces jours-ci."
         >
           <ReviewList
-            rows={debuts}
+            rows={debuts.first}
             onAdd={approveDebutCandidate}
             onDismiss={dismissDebutCandidate}
             onRestore={restoreDebutCandidate}
           />
         </AdminSection>
+      )}
+
+      {lineup.later.length + debuts.later.length > 0 && (
+        <details className="mt-8">
+          <summary className="text-muted-foreground cursor-pointer text-sm font-medium">
+            Encore peu suivis ({lineup.later.length + debuts.later.length})
+          </summary>
+          <p className="text-muted-foreground mt-2 text-sm">
+            Rien à faire : le robot relit leur audience, et les remonte dès qu’ils comptent.
+          </p>
+          {lineup.later.length > 0 && (
+            <AdminSection title="Vus dans les émissions">
+              <ReviewList
+                rows={lineup.later}
+                onAdd={createLineupArtist}
+                onDismiss={ignoreLineupUnmatched}
+                onRestore={restoreLineupArtist}
+              />
+            </AdminSection>
+          )}
+          {debuts.later.length > 0 && (
+            <AdminSection title="Repérés sur Fandom">
+              <ReviewList
+                rows={debuts.later}
+                onAdd={approveDebutCandidate}
+                onDismiss={dismissDebutCandidate}
+                onRestore={restoreDebutCandidate}
+              />
+            </AdminSection>
+          )}
+        </details>
       )}
 
       {ignored.length > 0 && (

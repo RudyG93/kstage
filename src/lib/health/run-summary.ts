@@ -70,6 +70,7 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
   fandom_debuts: (d) => [
     ...some(count(d.created), 'groupe ajouté', 'groupes ajoutés'),
     ...some(count(d.pending), 'groupe à trier', 'groupes à trier'),
+    ...some(count(record(d.lineup).recognized), 'nom reconnu', 'noms reconnus'),
   ],
   roster_watch: (d) => some(count(d.added), 'membre ajouté', 'membres ajoutés'),
   notify_comebacks: (d) => some(count(d.sent), 'alerte envoyée', 'alertes envoyées'),

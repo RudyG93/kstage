@@ -6,6 +6,7 @@ import { scrapeWikiConcerts } from '@/lib/scrapers/kpop-wiki/concerts'
 import { scrapeWikiReleases } from '@/lib/scrapers/kpop-wiki/releases'
 import { scrapeWikipediaReleases } from '@/lib/scrapers/wikipedia-releases'
 import { ingestDebuts } from '@/lib/scrapers/debuts/ingest'
+import { rateLineupArtists } from '@/lib/scrapers/debuts/lineup-audience'
 import { refreshRecentRosters } from '@/lib/scrapers/debuts/roster-watch'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { createServiceClient, type ServiceClient } from '@/lib/supabase/service'
@@ -62,6 +63,13 @@ async function runBackupSource(
 }
 
 // Vercel Cron déclenche en GET et ajoute l'en-tête Authorization: Bearer ${CRON_SECRET}.
+/** Ceux qu'on a vus à la télé sans les connaître : leur audience, ou leur nom latin. */
+async function rateLineup(supabase: ServiceClient) {
+  const youtubeKey = process.env.YOUTUBE_API_KEY
+  if (!youtubeKey) return null
+  return rateLineupArtists(supabase, youtubeKey).catch((e: unknown) => ({ errors: [String(e)] }))
+}
+
 export async function GET(req: Request) {
   if (!isAuthorizedCron(req)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -142,7 +150,7 @@ export async function GET(req: Request) {
           : result.errors.length > 0
             ? result.errors.slice(0, 3).join(' ; ')
             : null,
-        details: { ...result },
+        details: { ...result, lineup: await rateLineup(supabase) },
       })
     } catch (err) {
       debutResult = { error: String(err) }

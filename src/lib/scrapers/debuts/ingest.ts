@@ -22,30 +22,35 @@ import { findCanonicalMatch, type PersonEvidence } from '@/lib/members/matching'
 import { samePersonInGroup } from '@/lib/members/names'
 import { samePersonName, unsortPersonName } from '@/lib/scrapers/person-name'
 import { fetchMbEnrichment } from '@/lib/scrapers/musicbrainz'
-import { fetchDebutCategory, fetchInfobox, resolveImageUrl, searchPageIds } from './fandom'
+import {
+  fetchDebutCategory,
+  fetchInfobox,
+  findOnFandom,
+  resolveImageUrl,
+  searchPageIds,
+  type FandomInfobox,
+} from './fandom'
 import { fetchMemberBirthday } from './fandom-birthdays'
 import { fetchWikipediaDebutNames, normalizeDebutName } from './wikipedia-debuts'
 import { discoverChannelsForGroup, seedAndBackfillChannel } from '@/lib/scrapers/channel-discovery'
 import { scrapeGroup } from '@/lib/scrapers/youtube'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
+import { MIN_DEEZER_FANS, MIN_YT_SUBS } from '@/lib/debuts/standing'
 
 // Bornes de run : la catégorie fandom contient ~100+ pages au premier scan —
 // on avale le stock en quelques jours sans faire déborder le cron (parse =
 // 1 requête/page). En régime établi : 0-2 nouvelles pages/jour.
 const MAX_PARSES_PER_RUN = 12
-const MIN_YT_SUBS = 10_000
-// Seuil de popularité Deezer (aligné sur build-roster MIN_FANS). Le gate exige
-// désormais un signal d'AUDIENCE réel (YT subs OU fans Deezer) — l'ancien
+// Le gate exige un signal d'AUDIENCE réel (YT subs OU fans Deezer) — l'ancien
 // « label déjà en base » laissait passer tout nugu d'une major (biais 2026).
-const MIN_DEEZER_FANS = 5_000
 // Sans date de début, l'audience doit porter la décision seule : on double la
 // barre. 10 000 fans Deezer ou 20 000 abonnés, ce n'est plus un nugu.
 const STRONG_AUDIENCE_FACTOR = 2
 const GROUP_PHOTO_BUCKET = 'group-photos'
 
 /** Fans Deezer d'un artiste (match exact du nom, meilleur nb_fan) — signal de popularité du gate. */
-async function deezerFans(name: string): Promise<number> {
+export async function deezerFans(name: string): Promise<number> {
   try {
     const res = await fetch(
       `https://api.deezer.com/search/artist?limit=5&q=${encodeURIComponent(name)}`,
@@ -57,6 +62,8 @@ async function deezerFans(name: string): Promise<number> {
         .toLowerCase()
         .normalize('NFKD')
         .replace(/[^a-z0-9]/g, '')
+    // Un nom tout en coréen se réduit à rien, et « rien » les égale tous.
+    if (!n(name)) return 0
     return (
       items.filter((a) => a?.name && n(a.name) === n(name)).sort((a, b) => b.nb_fan - a.nb_fan)[0]
         ?.nb_fan ?? 0
@@ -84,6 +91,8 @@ export interface DebutCandidatePayload {
   /** Nature de la page fandom (2026-08-20) : « members vide » ≠ soliste —
    * absent sur les payloads legacy (re-résolu best-effort à la création). */
   kind?: 'group' | 'artist' | 'unknown'
+  /** Dernière lecture de sa chaîne. `ytVerified` garde le chiffre du premier jour. */
+  audience?: { subs: number; readAt: string }
 }
 
 /**
@@ -141,7 +150,7 @@ export const slugify = (s: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
 
-async function verifyYouTubeHandle(
+export async function verifyYouTubeHandle(
   handle: string,
   apiKey: string,
 ): Promise<{ channelId: string; subs: number } | null> {
@@ -623,50 +632,43 @@ export async function ingestNamedGroups(
       skipped.push({ name, reason: 'already-in-db' })
       continue
     }
-    let pageids: number[] = []
+    let infobox: FandomInfobox | null
     try {
-      const res = await fetch(
-        `https://kpop.fandom.com/api.php?action=query&format=json&list=search&srsearch=${encodeURIComponent(name)}&srlimit=5`,
-        { headers: { 'User-Agent': USER_AGENT } },
-      )
-      pageids =
-        ((await res.json()) as { query?: { search?: { pageid: number }[] } }).query?.search?.map(
-          (s) => s.pageid,
-        ) ?? []
+      infobox = await findOnFandom(name)
     } catch {
       skipped.push({ name, reason: 'search-failed' })
       continue
     }
-
-    let handled = false
-    for (const pageid of pageids) {
-      const { infobox } = await fetchInfobox(pageid)
-      if (!infobox?.name || normalizeDebutName(infobox.name) !== normalizeDebutName(name)) continue
-      const ytVerified =
-        infobox.youtubeHandle && opts.youtubeKey
-          ? await verifyYouTubeHandle(infobox.youtubeHandle, opts.youtubeKey)
-          : null
-      const imageUrl = infobox.imageFile ? await resolveImageUrl(infobox.imageFile) : null
-      const out = await createFromPayload(supabase, {
-        name: infobox.name,
-        debutDate: infobox.debutDate,
-        label: infobox.label,
-        members: infobox.members,
-        youtubeHandle: infobox.youtubeHandle,
-        instagram: infobox.instagram,
-        imageUrl,
-        wikipediaListed: wikipediaNames.has(normalizeDebutName(infobox.name)),
-        ytVerified,
-        fandomUrl: `https://kpop.fandom.com/wiki/${encodeURIComponent(infobox.name.replace(/ /g, '_'))}`,
-        kind: infobox.kind,
-      })
-      if ('groupId' in out)
-        created.push({ name: infobox.name, groupId: out.groupId, visible: out.visible })
-      else skipped.push({ name, reason: out.error })
-      handled = true
-      break
+    if (!infobox) {
+      skipped.push({ name, reason: 'no-infobox-match' })
+      continue
     }
-    if (!handled) skipped.push({ name, reason: 'no-infobox-match' })
+    // « 베이비돈크라이 » : c'est Baby DONT Cry, déjà là sous son nom latin.
+    if (knownNames.has(normalizeDebutName(infobox.name))) {
+      skipped.push({ name, reason: 'already-in-db' })
+      continue
+    }
+    const ytVerified =
+      infobox.youtubeHandle && opts.youtubeKey
+        ? await verifyYouTubeHandle(infobox.youtubeHandle, opts.youtubeKey)
+        : null
+    const imageUrl = infobox.imageFile ? await resolveImageUrl(infobox.imageFile) : null
+    const out = await createFromPayload(supabase, {
+      name: infobox.name,
+      debutDate: infobox.debutDate,
+      label: infobox.label,
+      members: infobox.members,
+      youtubeHandle: infobox.youtubeHandle,
+      instagram: infobox.instagram,
+      imageUrl,
+      wikipediaListed: wikipediaNames.has(normalizeDebutName(infobox.name)),
+      ytVerified,
+      fandomUrl: `https://kpop.fandom.com/wiki/${encodeURIComponent(infobox.name.replace(/ /g, '_'))}`,
+      kind: infobox.kind,
+    })
+    if ('groupId' in out)
+      created.push({ name: infobox.name, groupId: out.groupId, visible: out.visible })
+    else skipped.push({ name, reason: out.error })
   }
   return { created, skipped }
 }
@@ -732,7 +734,20 @@ async function addThoseWhoGrew(
       subscribers.set(item.id, Number(item.statistics?.subscriberCount ?? 0))
   }
 
-  for (const { id, payload } of whoGrew(waiting, subscribers)) {
+  const added = whoGrew(waiting, subscribers)
+  const readAt = new Date().toISOString()
+  for (const { id, payload } of waiting) {
+    const subs = subscribers.get(payload.ytVerified!.channelId)
+    const last = payload.audience?.subs ?? payload.ytVerified!.subs
+    // En dessous de 5 % d'écart, l'écrire n'apprend rien.
+    if (subs === undefined || Math.abs(subs - last) < last * 0.05) continue
+    await supabase
+      .from('debut_candidates')
+      .update({ payload: { ...payload, audience: { subs, readAt } } as unknown as Json })
+      .eq('id', id)
+  }
+
+  for (const { id, payload } of added) {
     const made = await createFromPayload(supabase, payload)
     if ('error' in made) {
       result.errors.push(`${payload.name}: ${made.error}`)
@@ -743,6 +758,40 @@ async function addThoseWhoGrew(
       .from('debut_candidates')
       .update({ status: 'created', group_id: made.groupId, decided_at: new Date().toISOString() })
       .eq('id', id)
+  }
+}
+
+const SILENT_PER_RUN = 10
+
+/**
+ * Ceux qui n'avaient pas de chaîne le jour où Fandom les a listés : elle ouvre
+ * souvent quelques semaines plus tard, et leur audience restait à zéro pour
+ * toujours. Dix par jour, les plus anciennement relus d'abord.
+ */
+async function findLateChannels(supabase: ServiceClient, apiKey: string): Promise<void> {
+  const { data } = await supabase
+    .from('debut_candidates')
+    .select('id, fandom_pageid, payload')
+    .eq('status', 'pending')
+    .is('payload->ytVerified->>channelId', null)
+    .not('payload->>name', 'is', null)
+    .order('payload->audience->>readAt', { ascending: true, nullsFirst: true })
+    .limit(SILENT_PER_RUN)
+  for (const row of data ?? []) {
+    const { infobox, blocked } = await fetchInfobox(row.fandom_pageid)
+    if (blocked) return
+    const ytVerified =
+      infobox?.youtubeHandle && (await verifyYouTubeHandle(infobox.youtubeHandle, apiKey))
+    const payload = {
+      ...(row.payload as unknown as DebutCandidatePayload),
+      ...(ytVerified ? { ytVerified, youtubeHandle: infobox.youtubeHandle } : {}),
+      ...(infobox?.debutDate ? { debutDate: infobox.debutDate } : {}),
+      audience: { subs: ytVerified ? ytVerified.subs : 0, readAt: new Date().toISOString() },
+    }
+    await supabase
+      .from('debut_candidates')
+      .update({ payload: payload as unknown as Json })
+      .eq('id', row.id)
   }
 }
 
@@ -762,9 +811,12 @@ export async function ingestDebuts(
   }
 
   if (opts.youtubeKey) {
-    await addThoseWhoGrew(supabase, opts.youtubeKey, result).catch((e: unknown) => {
-      result.errors.push(`relecture des candidats : ${String(e)}`)
-    })
+    // Les chaînes d'abord : une ouverte hier peut suffire à entrer aujourd'hui.
+    await findLateChannels(supabase, opts.youtubeKey)
+      .then(() => addThoseWhoGrew(supabase, opts.youtubeKey!, result))
+      .catch((e: unknown) => {
+        result.errors.push(`relecture des candidats : ${String(e)}`)
+      })
   }
 
   // Année courante KST (+ rollover : dès novembre, on surveille aussi N+1) ET

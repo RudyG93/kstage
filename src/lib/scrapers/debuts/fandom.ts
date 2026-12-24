@@ -7,6 +7,7 @@
  * jamais d'échec silencieux.
  */
 
+import { normalize } from '@/lib/scrapers/group-match'
 import { USER_AGENT } from '@/lib/user-agent'
 
 const API = 'https://kpop.fandom.com/api.php'
@@ -293,6 +294,25 @@ export async function fetchInfobox(
         : null,
     },
   }
+}
+
+/** La page désigne-t-elle ce nom, en latin ou dans une de ses autres écritures ? */
+export function isPageOf(
+  page: Pick<FandomInfobox, 'name' | 'aliases'>,
+  displayName: string,
+): boolean {
+  const wanted = normalize(displayName)
+  return wanted !== '' && [page.name, ...page.aliases].some((name) => normalize(name) === wanted)
+}
+
+/** La page Fandom d'un nom lu dans un programme, coréen compris. */
+export async function findOnFandom(displayName: string): Promise<FandomInfobox | null> {
+  for (const pageid of await searchPageIds(displayName)) {
+    const { infobox, blocked } = await fetchInfobox(pageid)
+    if (blocked) throw new Error('Fandom refuse le robot (403)')
+    if (infobox?.name && isPageOf(infobox, displayName)) return infobox
+  }
+  return null
 }
 
 /** URL directe (static.wikia) d'un fichier image de l'infobox. */

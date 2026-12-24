@@ -4,6 +4,22 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Le tri de l'admin : ceux qui comptent, et les autres à part
+
+**Branche** : `feat/tri-allege`. Migration `0089_lineup_audience.sql` (appliquée).
+
+**Pourquoi** : 209 artistes repérés sur Fandom et 44 vus à la télé attendaient une décision, tous sur le même plan. Pour environ 240 d'entre eux, la seule bonne réponse est « pas encore ».
+
+**Quoi** : À faire ne montre que ceux qui passent la barre d'audience, montent vite (+50 % et 1 000 abonnés), ou débutent à moins de 30 jours. Mesuré : une quinzaine sur 209. Les autres sont sous « Encore peu suivis ». Personne n'est écarté : dès que l'audience monte, la ligne remonte.
+
+| Erreur                                                                                    | Cause                                                                                   | Garde-fou                                                                                                                                 |
+| ----------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Rien ne distinguait TEEN TOP d'un inconnu                                                 | L'audience lue chaque jour servait à ajouter d'office, sans jamais être enregistrée     | `payload.audience` et `lineup_unmatched.audience`, relus par le robot Sorties                                                             |
+| 122 candidats sans chaîne YouTube n'étaient jamais relus                                  | La chaîne n'était cherchée que le jour où Fandom listait l'artiste                      | `findLateChannels` : dix par jour, les plus anciens d'abord                                                                               |
+| « 베이비돈크라이 » à trier, alors que Baby DONT Cry est sur le site ; ses passages perdus | Son nom coréen manquait à ses alias                                                     | `rateLineupArtists` lit la fiche Fandom dans toutes ses écritures, ajoute l'alias et ferme la ligne. « Ajouter » comprend aussi le coréen |
+| Un artiste nommé « HEART OF WOMAN _\* 출연자는 사정상… »                                  | SBS écrit sa mention légale en italique depuis novembre ; la règle attendait une puce   | `parseInkigayoPostLineup` et `cleanUnmatchedName` testés avec le vrai texte                                                               |
+| Un nom tout en coréen recevait les fans Deezer d'un autre                                 | Réduit aux lettres latines, il devenait vide, et « vide » égalait tous les noms coréens | `deezerFans` rend zéro. Sans fiche Fandom, on ne compte aucun fan                                                                         |
+
 ## 2026-12-24 — Vérifier avec les yeux d'un visiteur
 
 **Branche** : `feat/regard-visiteur`. Migration `0088_video_gone.sql` (appliquée).

@@ -680,6 +680,7 @@ export type Database = {
       }
       lineup_unmatched: {
         Row: {
+          audience: Json | null
           display_name: string
           first_seen: string
           last_seen: string
@@ -689,6 +690,7 @@ export type Database = {
           status: string
         }
         Insert: {
+          audience?: Json | null
           display_name: string
           first_seen?: string
           last_seen?: string
@@ -698,6 +700,7 @@ export type Database = {
           status?: string
         }
         Update: {
+          audience?: Json | null
           display_name?: string
           first_seen?: string
           last_seen?: string
