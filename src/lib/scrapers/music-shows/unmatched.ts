@@ -18,6 +18,9 @@ export function cleanUnmatchedName(raw: string): { nameNorm: string; display: st
   if (display.length < 2) return null // « ~ », vides
   // Stages spéciaux / segments MC — pas des artistes à créer.
   if (/^mc\b/i.test(display) || /special stage/i.test(display)) return null
+  // « 출연자는 사정상 변동이 있을 수 있습니다 » : la mention légale du programme,
+  // collée au dernier nom (« HEART OF WOMAN _* 출연자는… », 2026-12-24).
+  if (display.includes('출연자')) return null
   // Parenthèse ouverte jamais fermée = nom tronqué par le parsing.
   const opens = (display.match(/\(/g) ?? []).length
   const closes = (display.match(/\)/g) ?? []).length

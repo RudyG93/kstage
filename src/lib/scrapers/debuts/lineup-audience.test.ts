@@ -1,0 +1,82 @@
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { ServiceClient } from '@/lib/supabase/service'
+import type { FandomInfobox } from './fandom'
+
+const find = vi.fn<(name: string) => Promise<Partial<FandomInfobox> | null>>()
+vi.mock('./fandom', async (original) => ({ ...(await original<object>()), findOnFandom: find }))
+vi.mock('./ingest', () => ({
+  deezerFans: vi.fn().mockResolvedValue(4_000),
+  verifyYouTubeHandle: vi.fn().mockResolvedValue({ channelId: 'UC1', subs: 900_000 }),
+}))
+
+const { isPageOf } = await import('./fandom')
+const { rateLineupArtists } = await import('./lineup-audience')
+
+/** Une base minuscule : elle rend ses lignes, et note ce qu'on y écrit. */
+function fakeDb(tables: Record<string, object[]>) {
+  const writes: { table: string; patch: Record<string, unknown>; key: unknown }[] = []
+  const from = (table: string) => {
+    const read = Object.assign(Promise.resolve({ data: tables[table] }), {
+      eq: () => read,
+      order: () => read,
+      limit: () => read,
+    })
+    return {
+      select: () => read,
+      update: (patch: Record<string, unknown>) => ({
+        eq: async (_: string, key: unknown) => void writes.push({ table, patch, key }),
+      }),
+    }
+  }
+  return { client: { from } as unknown as ServiceClient, writes }
+}
+const waiting = (display_name: string) => ({
+  name_norm: display_name,
+  display_name,
+  audience: null,
+})
+
+afterEach(() => find.mockReset())
+
+describe('isPageOf', () => {
+  it('reconnaît un nom dans toutes ses écritures', () => {
+    const page = { name: 'Baby DONT Cry', aliases: ['베이비돈크라이'] }
+    expect(isPageOf(page, '베이비 돈 크라이')).toBe(true)
+    expect(isPageOf(page, 'BABY DONT CRY')).toBe(true)
+    expect(isPageOf(page, 'Baby')).toBe(false)
+  })
+})
+
+describe('rateLineupArtists', () => {
+  it('un groupe déjà là reçoit son nom coréen, et la ligne se ferme', async () => {
+    find.mockResolvedValue({ name: 'Baby DONT Cry', aliases: ['베이비돈크라이'] })
+    const { client, writes } = fakeDb({
+      lineup_unmatched: [waiting('베이비돈크라이')],
+      groups: [{ id: 'g1', name: 'Baby DONT Cry', is_solo: false, name_aliases: null }],
+    })
+    const result = await rateLineupArtists(client, 'clé')
+    expect(result.recognized).toEqual(['베이비돈크라이 = Baby DONT Cry'])
+    expect(writes).toEqual([
+      { table: 'groups', patch: { name_aliases: ['베이비돈크라이'] }, key: 'g1' },
+      { table: 'lineup_unmatched', patch: { status: 'created' }, key: '베이비돈크라이' },
+    ])
+  })
+
+  it('un soliste du même nom reste à vérifier : les homonymes sont nombreux', async () => {
+    find.mockResolvedValue({ name: 'Mark', aliases: [], youtubeHandle: 'mark' })
+    const { client, writes } = fakeDb({
+      lineup_unmatched: [waiting('Mark')],
+      groups: [{ id: 'g1', name: 'Mark', is_solo: true, name_aliases: null }],
+    })
+    await rateLineupArtists(client, 'clé')
+    expect(writes).toHaveLength(1)
+    expect(writes[0].patch.audience).toMatchObject({ onSite: 'Mark', subs: 900_000, fans: 4_000 })
+  })
+
+  it('sans fiche Fandom, pas de fans : ce seraient ceux d’un homonyme', async () => {
+    find.mockResolvedValue(null)
+    const { client, writes } = fakeDb({ lineup_unmatched: [waiting('Lacuna')], groups: [] })
+    await rateLineupArtists(client, 'clé')
+    expect(writes[0].patch.audience).toMatchObject({ name: null, subs: 0, fans: 0 })
+  })
+})

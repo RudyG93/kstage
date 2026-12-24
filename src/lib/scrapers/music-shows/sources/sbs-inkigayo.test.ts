@@ -60,6 +60,14 @@ describe('parseInkigayoPostLineup (post Ep 1312 2026-05-29)', () => {
   })
 })
 
+describe('parseInkigayoPostLineup — mention légale en italique (décembre 2026)', () => {
+  it('ne la colle pas au dernier artiste', () => {
+    const post =
+      '# 1340 회 인기가요 출연자 #\n\nIVE, HEART OF WOMAN\n\n_* 출연자는 사정상 변동이 있을 수 있습니다. *_\n'
+    expect(parseInkigayoPostLineup(post)).toEqual(['IVE', 'HEART OF WOMAN'])
+  })
+})
+
 describe('parseInkigayoPostLineup — markdown sans marker', () => {
   it('renvoie []', () => {
     expect(parseInkigayoPostLineup('no marker here')).toEqual([])

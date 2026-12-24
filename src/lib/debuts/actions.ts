@@ -113,9 +113,10 @@ export async function createLineupArtist(nameNorm: string): Promise<Decision> {
     const reason = skipped[0]?.reason ?? 'unknown'
     if (reason === 'already-in-db') {
       // Variante de nom d'un groupe existant : rien à créer, on sort de la file.
+      // Pas « écarté » : il est sur le site.
       await supabase
         .from('lineup_unmatched')
-        .update({ status: 'ignored' })
+        .update({ status: 'created' })
         .eq('name_norm', nameNorm)
       revalidatePath('/admin')
       return { note: 'déjà sur KStage sous un autre nom.' }

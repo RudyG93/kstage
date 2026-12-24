@@ -31,7 +31,7 @@ export function parseInkigayoPostLineup(postMarkdown: string): string[] {
   for (const raw of lines) {
     const line = raw.trim()
     if (!line) continue
-    if (/^\*\s*출연자/.test(line)) break // disclaimer
+    if (/^[_*\s]*출연자는/.test(line)) break // disclaimer : « * … » ou « _* … *_ »
     if (/^\[이전\]/.test(line)) break // nav
     if (/^\*\s*\[/.test(line)) break // bullet link
     if (/^\*\s/.test(line)) break // bullet

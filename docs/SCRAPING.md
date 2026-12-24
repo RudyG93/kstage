@@ -512,6 +512,8 @@ Le script existe : **`scripts/discover-mv-channels.ts slug1,slug2`** (histogramm
 
 Table `lineup_unmatched` (migration 0059, deny-all RLS) alimentée par le cron `scrape-music-shows` (collecteur PUR anti-bruit `unmatched.ts` : rejette `~`, préfixes `**`, segments MC/special-stage, parenthèses tronquées ; +1 occurrence/run, union des shows). Surfacée dans **/admin** (section « Lineup unmatched », tri par récurrence) : bouton **Create via fandom** (`ingestNamedGroups` = dossier complet) / **Ignore**. `already-in-db` sort de la file auto ; échec fandom reste `pending` pour création manuelle.
 
+Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-audience.ts` : fiche Fandom, abonnés YouTube, fans Deezer), 40 par passage, relue tous les 14 jours. Un groupe déjà sur le site sous son nom latin est reconnu par sa fiche : son nom coréen rejoint `name_aliases`. L'admin ne montre que ceux que `standsOut` retient.
+
 ### Enrichissement MusicBrainz du dossier (2026-07-17)
 
 `createFromPayload` appelle `fetchMbEnrichment` (best-effort) : réseaux/streaming officiels (13 clés `LinksBar` par domaine) + membres/birthdays. **Noms membres MB en hangul → romanisé dans `sort-name`** ; match strict score ≥ 90. Détails et pièges : [[reference_musicbrainz_enrichment]].
