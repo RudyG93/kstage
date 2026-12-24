@@ -1,5 +1,6 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@supabase/supabase-js'
+import { isMainOrNonMv } from '@/lib/events/queries'
 import type { Database } from '@/types/database'
 import { displayEventTitle } from '@/lib/events/title'
 import { formatKst } from '@/lib/events/date'
@@ -31,6 +32,7 @@ export default async function OpengraphImage({ params }: { params: Promise<{ slu
       .select('title, start_at, type')
       .eq('group_id', group.id)
       .in('type', ['mv', 'release'])
+      .or(isMainOrNonMv)
       .gte('start_at', new Date().toISOString())
       .neq('status', 'cancelled')
       .eq('hidden', false)

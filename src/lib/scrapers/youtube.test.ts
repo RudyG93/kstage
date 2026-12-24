@@ -75,9 +75,8 @@ describe('detectEventType', () => {
     it('performance video EST un clip (rang decide a l ingestion)', () => {
       // Change le 2026-08-21 : une partie des sorties k-pop n a pour seul
       // visuel officiel qu un Performance/Special Video (OURBIRTHDAY
-      // « HUNGRY », KISS OF LIFE « Painting »). On les classe donc en 'mv' ;
-      // c est `mvKindForSecondary` qui decide ensuite main vs performance
-      // selon l existence d un vrai MV pour la chanson.
+      // « HUNGRY », KISS OF LIFE « Painting »). On les garde donc en 'mv', mais
+      // `isSecondaryVideo` les range a part des vrais clips.
       expect(detectEventType("aespa 'WDA (Whole Different Animal)' Performance Video", '')).toBe(
         'mv',
       )

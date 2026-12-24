@@ -1,3 +1,4 @@
+import { isMainOrNonMv } from '@/lib/events/queries'
 import type { ServiceClient } from '@/lib/supabase/service'
 
 export type HealthCheck = {
@@ -26,6 +27,7 @@ async function fetchAllMvEvents(supabase: ServiceClient) {
       .from('events')
       .select('group_id, start_at, type')
       .in('type', ['mv', 'release'])
+      .or(isMainOrNonMv)
       .eq('hidden', false)
       .range(from, from + 999)
     if (error) throw new Error(`events mv: ${error.message}`)

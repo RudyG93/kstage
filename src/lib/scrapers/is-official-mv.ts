@@ -140,7 +140,8 @@ const BLACKLIST: { term: string; re: RegExp }[] = [
 ].map(([term, re]) => ({ term: term as string, re: re as RegExp }))
 
 /**
- * Formats de clip OFFICIELS mais secondaires (retour Rudy 2026-08-21).
+ * Formats de clip OFFICIELS mais secondaires (retour Rudy 2026-08-21, revu le
+ * 2026-12-24 : la page Clips ne montre que de vrais MV).
  *
  * Une part des sorties k-pop n'a PAS de « MV » : leur seul visuel officiel est
  * un « Performance Video » ou un « Special Video » — KISS OF LIFE « Painting »
@@ -149,18 +150,20 @@ const BLACKLIST: { term: string; re: RegExp }[] = [
  * existe (« Bad News », « Get Loud »), le Performance Video n'est qu'une
  * déclinaison.
  *
- * Ils passent donc le gate, marqués `secondary` : l'appelant les classe
- * `mv_kind='performance'` s'il connaît déjà un MV principal pour la chanson,
- * sinon `main` (c'est le clip de référence). Cf. `mvKindForSecondary`.
+ * Ils passent donc le gate, et `isSecondaryVideo` les classe TOUJOURS
+ * `mv_kind='performance'` : visibles sur la page du groupe et sous le clip de la
+ * même chanson, jamais dans Clips, l'accueil ou les notifications.
  */
 const SECONDARY_VISUAL = /\b(performance|special)\s+(video|clip)\b/i
+/** Titres qui portent « MV » sans en être un : « CACTUS MV Dance ver. ». */
+const MV_IN_NAME_ONLY = /\b(performance|dance|choreography)\s+ver(sion)?\b|\bvisuali[sz]er\b/i
+
+export const isSecondaryVideo = (title: string): boolean =>
+  SECONDARY_VISUAL.test(title) || MV_IN_NAME_ONLY.test(title)
 
 export interface OfficialMvCheck {
   official: boolean
   reason: string // pourquoi rejeté/accepté (pour scrape_log)
-  /** Clip officiel d'un format secondaire (Performance/Special Video) : à
-      classer `main` seulement si la chanson n'a pas de vrai MV. */
-  secondary?: boolean
 }
 
 /**
@@ -203,10 +206,8 @@ export function isOfficialMvTitle(title: string): OfficialMvCheck {
   // 1. Derives : ils invalident tout, y compris un format secondaire.
   const derivative = DERIVATIVE_BLOCKERS.find((b) => b.re.test(title) || b.re.test(plain))
   if (derivative) return { official: false, reason: `blacklist:${derivative.term}` }
-  // 2. Format secondaire officiel (Performance/Special Video) : accepte, mais
-  //    marque — son rang depend de l'existence d'un vrai MV pour la chanson.
-  if (SECONDARY_VISUAL.test(title))
-    return { official: true, reason: 'secondary-visual', secondary: true }
+  // 2. Format secondaire officiel (Performance/Special Video).
+  if (SECONDARY_VISUAL.test(title)) return { official: true, reason: 'secondary-visual' }
   // 3. Blacklist complete puis whitelist, comme avant.
   const hit = BLACKLIST.find((b) => b.re.test(title) || b.re.test(plain))
   if (hit) return { official: false, reason: `blacklist:${hit.term}` }

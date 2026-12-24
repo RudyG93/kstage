@@ -13,6 +13,7 @@ import { QueueRow } from '@/components/events/queue-row'
 import { ArtistHero } from '@/components/group/artist-hero'
 import { StatsStrip, type StatCell } from '@/components/group/stats-strip'
 import { MvCard } from '@/components/group/mv-card'
+import { PerformanceVideos } from '@/components/mv/other-versions'
 import { ClipPoster } from '@/components/events/clip-poster'
 import { ComebackPoster } from '@/components/events/comeback-poster'
 import { isComeback } from '@/lib/events/hero'
@@ -22,6 +23,7 @@ import { StageCard } from '@/components/group/stage-card'
 import {
   getUpcomingEvents,
   getGroupMvs,
+  getVideosWithoutMv,
   getGroupStages,
   getLastReleaseForGroup,
   getLatestShowWin,
@@ -80,17 +82,17 @@ type Group = NonNullable<Awaited<ReturnType<typeof getGroupBySlug>>>
 // comeback du hero, stats, listes) — cache() dédoublonne par args (Lot G).
 const getGroupPageData = cache(async (slug: string, groupId: string) => {
   const timeZone = await getViewerTimeZone()
-  const [dbEvents, stages, anniversaries, mvs, members, followCounts, concerts] = await Promise.all(
-    [
+  const [dbEvents, stages, anniversaries, mvs, performances, members, followCounts, concerts] =
+    await Promise.all([
       getUpcomingEvents({ groupSlug: slug, limit: 20 }),
       getGroupStages(slug),
       getUpcomingAnniversaries([groupId], 90, timeZone),
       getGroupMvs(slug, 48),
+      getVideosWithoutMv(groupId),
       getMembersForGroup(groupId),
       getGroupFollowCounts(),
       getUpcomingConcerts({ groupId }),
-    ],
-  )
+    ])
   // Anniversaires des membres fusionnés au flux : une page groupe sans event
   // programmé n'est pas un dead-end (contenu plancher P0.6).
   const events = [...dbEvents, ...anniversaries].sort((a, b) =>
@@ -103,6 +105,7 @@ const getGroupPageData = cache(async (slug: string, groupId: string) => {
     stageTotal: stages.total,
     mvs: mvs.rows,
     mvTotal: mvs.total,
+    performances,
     members,
     followCounts,
     concerts,
@@ -172,8 +175,8 @@ async function GroupBody({ group }: { group: Group }) {
     getLastReleaseForGroup(group.id),
     getLatestShowWin(group.id),
   ])
-  const { timeZone, events, stages, stageTotal, mvs, mvTotal, members, followCounts, concerts } =
-    pageData
+  const { timeZone, events, stages, stageTotal, mvs, mvTotal, performances } = pageData
+  const { members, followCounts, concerts } = pageData
   // Seule à attendre les clips : elle a besoin de leur liste.
   const ratings = await getRatingsForEvents(mvs.map((m) => m.id))
   // La sortie du moment, en tête : la prochaine si elle est annoncée, sinon la
@@ -344,6 +347,8 @@ async function GroupBody({ group }: { group: Group }) {
           )}
         </section>
       )}
+
+      <PerformanceVideos videos={performances} timeZone={timeZone} />
 
       {/* Passages music-show diffusés (2026-08-21). Ces lignes existaient sans
           surface : la page ne montrait que l'À VENIR, donc une scène diffusée

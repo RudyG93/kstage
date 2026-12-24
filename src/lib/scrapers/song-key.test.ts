@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { mvKindForSecondary, songTitleKey, versionLabel } from './song-key'
+import { translatorFor } from '@/lib/i18n/dictionaries'
+import { songTitleKey, versionLabel } from './song-key'
 
 // Titres RÉELS (chaînes officielles, vérifiés le 2026-08-21).
 describe('songTitleKey', () => {
@@ -26,17 +27,6 @@ describe('songTitleKey', () => {
   })
 })
 
-describe('mvKindForSecondary', () => {
-  const known = new Set(['badnews', 'getloud'])
-  it('performance quand la chanson a déjà un vrai MV', () => {
-    expect(mvKindForSecondary('badnews', known)).toBe('performance')
-  })
-  it('main quand la chanson n’a aucun MV (seul clip officiel)', () => {
-    expect(mvKindForSecondary('painting', known)).toBe('main')
-    expect(mvKindForSecondary('hungry', known)).toBe('main')
-  })
-})
-
 describe('versionLabel', () => {
   it.each([
     ["aespa 에스파 'LEMONADE (Zedd Remix)' MV", 'Zedd Remix'],
@@ -44,6 +34,6 @@ describe('versionLabel', () => {
     ["aespa 에스파 'Dirty Work' Performance Video", 'Performance video'],
     ["ENHYPEN (엔하이픈) 'I Want You' MV (for ENGENE)", 'Alternate version'],
   ])('%s → %s', (title, label) => {
-    expect(versionLabel(title)).toBe(label)
+    expect(versionLabel(title, translatorFor('en'))).toBe(label)
   })
 })

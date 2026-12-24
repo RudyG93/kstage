@@ -1,4 +1,5 @@
 import { displaySongTitle } from '@/lib/events/title'
+import type { Translate } from '@/lib/i18n/translate'
 
 /**
  * Clé de CHANSON depuis un titre de vidéo : deux clips qui s'affichent sous le
@@ -26,23 +27,11 @@ export function songTitleKey(videoTitle: string, groupName?: string | null): str
 }
 
 /** Ce qui distingue une version des autres, pour l'étiqueter à l'écran. */
-export function versionLabel(videoTitle: string): string {
+export function versionLabel(videoTitle: string, t: Translate): string {
   const variant = videoTitle.match(VARIANT_PAREN_RE)?.at(-1)
   if (variant) return variant.slice(1, -1).trim()
-  if (/\b(performance|dance|choreography)\b/i.test(videoTitle)) return 'Performance video'
-  if (/\bspecial\b/i.test(videoTitle)) return 'Special video'
-  if (/\bteaser\b/i.test(videoTitle)) return 'Teaser'
-  return 'Alternate version'
-}
-
-/**
- * `mv_kind` d'un clip de format secondaire : `main` quand la chanson n'a aucun
- * MV connu (c'est alors LE clip de référence de cette chanson), `performance`
- * sinon.
- */
-export function mvKindForSecondary(
-  songKey: string,
-  knownMainSongKeys: ReadonlySet<string>,
-): 'main' | 'performance' {
-  return songKey && knownMainSongKeys.has(songKey) ? 'performance' : 'main'
+  if (/\b(performance|dance|choreography)\b/i.test(videoTitle)) return t('Performance video')
+  if (/\bspecial\b/i.test(videoTitle)) return t('Special video')
+  if (/\bteaser\b/i.test(videoTitle)) return t('Teaser')
+  return t('Alternate version')
 }

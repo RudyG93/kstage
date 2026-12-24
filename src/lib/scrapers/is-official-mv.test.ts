@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { destylize, isOfficialMvTitle } from './is-official-mv'
+import { destylize, isOfficialMvTitle, isSecondaryVideo } from './is-official-mv'
 
 describe('isOfficialMvTitle', () => {
   const official = [
@@ -106,15 +106,15 @@ describe('isOfficialMvTitle', () => {
 // disparaître de l'app. Titres réels des chaînes officielles.
 describe('isOfficialMvTitle — Performance / Special Video', () => {
   it('accepte un Performance Video en le marquant secondaire', () => {
-    const r = isOfficialMvTitle('OURBIRTHDAY "HUNGRY (Side A)" Performance Video')
-    expect(r.official).toBe(true)
-    expect(r.secondary).toBe(true)
+    const title = 'OURBIRTHDAY "HUNGRY (Side A)" Performance Video'
+    expect(isOfficialMvTitle(title).official).toBe(true)
+    expect(isSecondaryVideo(title)).toBe(true)
   })
 
   it('accepte un Special Video en le marquant secondaire', () => {
-    const r = isOfficialMvTitle("KISS OF LIFE (키스오브라이프) 'Painting' Special Video")
-    expect(r.official).toBe(true)
-    expect(r.secondary).toBe(true)
+    const title = "KISS OF LIFE (키스오브라이프) 'Painting' Special Video"
+    expect(isOfficialMvTitle(title).official).toBe(true)
+    expect(isSecondaryVideo(title)).toBe(true)
   })
 
   it('rejette toujours leurs DÉRIVÉS', () => {
@@ -126,9 +126,9 @@ describe('isOfficialMvTitle — Performance / Special Video', () => {
   })
 
   it('un vrai MV reste principal (non secondaire)', () => {
-    const r = isOfficialMvTitle("aespa 에스파 'Whiplash' MV")
-    expect(r.official).toBe(true)
-    expect(r.secondary).toBeUndefined()
+    const title = "aespa 에스파 'Whiplash' MV"
+    expect(isOfficialMvTitle(title).official).toBe(true)
+    expect(isSecondaryVideo(title)).toBe(false)
   })
 
   it('les autres dérivés restent rejetés', () => {
@@ -200,4 +200,22 @@ describe('dérivés trouvés à l’audit des 3 047 MV en base (2026-08-21)', ()
   it.each(vraisClips)('garde %s', (title) => {
     expect(isOfficialMvTitle(title).official).toBe(true)
   })
+})
+
+// Titres RÉELS de la base, relevés le 2026-12-24.
+describe('isSecondaryVideo', () => {
+  it.each([
+    '8TURN | FaSHioN - CORTIS Performance Video | 2026 8TURN 2nd World Tour',
+    "SHINee 샤이니 '줄리엣 (Juliette)' MV Dance Ver.",
+    '[MV] BEWAVE(비웨이브) - SING ! (Performance Video)',
+    '[M/V] 13Found ‘RETRY’ Visualizer',
+  ])('écarte %s', (title) => expect(isSecondaryVideo(title)).toBe(true))
+
+  it.each([
+    'TWICE "Dance The Night Away" M/V',
+    "ILLIT (아일릿) '빌려온 고양이 (Do the Dance)' Official MV",
+    'Apink Special Single [기적 같은 이야기] M/V',
+    'SF9 – Together SPECIAL MUSIC VIDEO',
+    "P1Harmony (피원하모니) - 'More Than Words' Self MV",
+  ])('garde %s', (title) => expect(isSecondaryVideo(title)).toBe(false))
 })

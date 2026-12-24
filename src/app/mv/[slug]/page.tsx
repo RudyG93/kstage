@@ -311,7 +311,7 @@ async function MvBody({
         </section>
       )}
 
-      <OtherVersions versions={versions} timeZone={timeZone} />
+      <OtherVersions videos={versions} timeZone={timeZone} />
 
       {/* lg:hidden : sur desktop le catalogue vit dans le rail droit. */}
       {moreFromGroup.length > 0 && (

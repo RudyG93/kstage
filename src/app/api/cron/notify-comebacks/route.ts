@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server'
+import { isMainOrNonMv } from '@/lib/events/queries'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import webpush from 'web-push'
 import {
@@ -57,6 +58,7 @@ export async function GET(req: Request) {
       .from('events')
       .select(EVENT_FIELDS)
       .in('type', ['mv', 'release'])
+      .or(isMainOrNonMv)
       .neq('status', 'cancelled')
       .eq('hidden', false)
       .gte('start_at', new Date(now.getTime() - DAY_MS).toISOString())

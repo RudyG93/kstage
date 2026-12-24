@@ -8,6 +8,7 @@ import { ArtistHero } from '@/components/group/artist-hero'
 import { CollapsibleMvs } from '@/components/group/collapsible-mvs'
 import { LinksBar } from '@/components/group/links-bar'
 import { MvCard } from '@/components/group/mv-card'
+import { PerformanceVideos } from '@/components/mv/other-versions'
 import { ClipPoster } from '@/components/events/clip-poster'
 import { ComebackPoster } from '@/components/events/comeback-poster'
 import { isComeback } from '@/lib/events/hero'
@@ -26,7 +27,13 @@ import {
   getMembersForGroup,
 } from '@/lib/members/queries'
 import { StageCard } from '@/components/group/stage-card'
-import { getUpcomingEvents, getGroupMvs, getGroupStages, getMemberMvs } from '@/lib/events/queries'
+import {
+  getGroupMvs,
+  getGroupStages,
+  getMemberMvs,
+  getUpcomingEvents,
+  getVideosWithoutMv,
+} from '@/lib/events/queries'
 import { getUpcomingAnniversaries } from '@/lib/events/anniversaries'
 import { getRatingsForEvents } from '@/lib/events/community'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
@@ -169,19 +176,21 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
   // timeZone avant le reste : les anniversaires se calculent dans le jour civil
   // du viewer (comme getGroupPageData sur la page groupe).
   const timeZone = await getViewerTimeZone()
-  const [dbEvents, stagesRes, mvsRes, career, anniversaries, concerts] = await Promise.all([
-    getUpcomingEvents({ groupSlug: group.slug, limit: 20 }),
-    getGroupStages(group.slug),
-    getGroupMvs(group.slug, 48),
-    getCareerPath(member.id),
-    // La page groupe fusionne les anniversaires depuis toujours ; la vue solo,
-    // non — et comme /groups/[slug] redirige les solos ici, c'était LEUR seule
-    // page. Un soliste sans event programmé affichait « No upcoming events »
-    // pendant que le compteur « N upcoming » et le calendrier lui comptaient
-    // son anniversaire.
-    getUpcomingAnniversaries([group.id], 90, timeZone),
-    getUpcomingConcerts({ groupId: group.id }),
-  ])
+  const [dbEvents, stagesRes, mvsRes, performances, career, anniversaries, concerts] =
+    await Promise.all([
+      getUpcomingEvents({ groupSlug: group.slug, limit: 20 }),
+      getGroupStages(group.slug),
+      getGroupMvs(group.slug, 48),
+      getVideosWithoutMv(group.id),
+      getCareerPath(member.id),
+      // La page groupe fusionne les anniversaires depuis toujours ; la vue solo,
+      // non — et comme /groups/[slug] redirige les solos ici, c'était LEUR seule
+      // page. Un soliste sans event programmé affichait « No upcoming events »
+      // pendant que le compteur « N upcoming » et le calendrier lui comptaient
+      // son anniversaire.
+      getUpcomingAnniversaries([group.id], 90, timeZone),
+      getUpcomingConcerts({ groupId: group.id }),
+    ])
   const events = [...dbEvents, ...anniversaries].sort((a, b) =>
     a.start_at.localeCompare(b.start_at),
   )
@@ -244,6 +253,8 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
           )}
         </section>
       )}
+
+      <PerformanceVideos videos={performances} timeZone={timeZone} />
 
       {/* Passages music-show diffusés — même manque que sur la page groupe
           (2026-08-21) : la section events ne montre que l'À VENIR. */}
