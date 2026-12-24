@@ -369,6 +369,11 @@ export interface MemberPhotosSummary {
   misses: number
   /** Échecs PAR MEMBRE (téléchargement / optimisation / upload). */
   failures: number
+  /**
+   * Téléchargements REFUSÉS (403) : Fandom ne veut pas donner ses images à notre
+   * robot. Ce n'est pas une panne à réparer, c'est une réponse à respecter.
+   */
+  refused: number
   /** Première de ces erreurs, pour diagnostiquer sans accès aux logs Vercel. */
   firstError: string | null
   /** Appels MediaWiki qui ont JETÉ (réseau, DNS, TLS) — par lot de 5 membres. */
@@ -381,6 +386,9 @@ export interface MemberPhotosSummary {
   /** api.php inaccessible (Cloudflare ?) : phase à re-router si persistant. */
   apiBlocked: boolean
 }
+
+/** Après autant de refus sans un seul succès, on cesse de demander jusqu'au lendemain. */
+const MAX_REFUSALS = 5
 
 /** Sous ce nombre d'échecs, un run sans aucun succès peut être un hasard. */
 const MIN_FAILURES_FOR_OUTAGE = 5
@@ -534,6 +542,7 @@ export async function refreshMemberPhotos(
     updated: 0,
     misses: 0,
     failures: 0,
+    refused: 0,
     firstError: null,
     batchFailures: 0,
     apiErrors: 0,
@@ -789,6 +798,11 @@ export async function refreshMemberPhotos(
       // Nouvelle photo (ou jamais sourcée fandom) : self-host puis bascule.
       try {
         const dl = await fetch(source, { headers: { 'User-Agent': DOWNLOAD_UA } })
+        if (dl.status === 403) {
+          summary.refused++
+          if (summary.refused >= MAX_REFUSALS && summary.updated === 0) return summary
+          continue
+        }
         const type = dl.headers.get('content-type')?.split(';')[0].trim() ?? ''
         if (!dl.ok || !type.startsWith('image/')) throw new Error(`HTTP ${dl.status} ${type}`)
         const bytes = await dl.arrayBuffer()

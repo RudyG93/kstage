@@ -4,6 +4,22 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Premiers passages après les corrections du matin
+
+**Branche** : `fix/refus-fandom`.
+
+**Constat** (robots de 12 h 28 et 13 h 29, JST)
+
+- A2O LITE est entrée d'elle-même (608 000 abonnés, contre 1 340 à sa découverte), avec oftheblue et ARISE. A2O SOUL et N.TOP ont leur image. Kpop Wiki : 197 concerts et 20 sorties, sans doublon.
+- Les photos échouent toutes pour une raison enfin connue : **Fandom répond 403** à notre robot sur ses images. On ne contourne pas.
+
+| Erreur                                            | Cause                                             | Garde-fou                                                                        |
+| ------------------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Le robot Images aurait sonné l'alerte chaque jour | Un refus était compté comme une panne             | `refused`, à part : cinq refus et il cesse de demander jusqu'au lendemain. Testé |
+| N.TOP encore à trier alors qu'il est sur le site  | Deux files d'attente, l'ajout n'en fermait qu'une | `closeQueues` ferme les deux. Testé                                              |
+
+**À décider** : une autre source de portraits (voir BACKLOG).
+
 ## 2026-12-24 — Comprendre chaque erreur, et l'empêcher de revenir
 
 **Branche** : `fix/garde-fous`. Migration `0085_close_suggestions.sql` (appliquée).

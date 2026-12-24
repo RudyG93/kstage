@@ -99,6 +99,7 @@
 ### Décisions du 2026-12-24
 
 - **Communauté en pause** : rouvrir avec `COMMUNITY_OPEN` (`src/lib/features.ts`) quand il y a du passage. Avant de rouvrir, regarder les signalements dans `/admin`.
+- **Portraits** : Fandom refuse ses images à notre robot (403). Piste : Wikimedia Commons, via Wikidata, sous licence libre avec crédit de l'auteur à afficher. En attendant, photo à coller depuis `/admin/content`.
 - **Fiches des membres** : lieu de naissance, taille, rôle, nom coréen. Wikidata les donne sous licence libre ; il faudrait des colonnes et un robot hebdomadaire. À décider.
 - **Alertes de sécurité `cheerio`** (parse5, domutils, css-what) : déni de service sur du HTML piégé, et seuls nos sites sources passent par là. Aucune version de cheerio ne les corrige encore ; revoir en janvier.
 - **Music shows** : entretien seulement.

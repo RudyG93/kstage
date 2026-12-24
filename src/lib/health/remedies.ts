@@ -70,11 +70,6 @@ const FIX_CONTENT = { kind: 'here', href: '/admin/content', linkLabel: 'Ouvrir C
 
 export const REMEDIES: Record<string, Remedy> = {
   // ── Un robot sait faire ──────────────────────────────────────────────────
-  members_without_photo: {
-    kind: 'one_click',
-    note: 'Le robot Images cherche leur portrait chaque jour. Pour une photo précise, passe par Contenu.',
-    cron: 'refresh-images',
-  },
   dead_image_urls: {
     kind: 'one_click',
     note: 'Le robot Images les remplace.',
@@ -133,6 +128,10 @@ export const REMEDIES: Record<string, Remedy> = {
     note: 'Donne une image à la fiche solo, dans « Ajoutés, mais invisibles » : la personne revient aussitôt.',
     href: '/admin',
     linkLabel: 'Ouvrir À faire',
+  },
+  members_without_photo: {
+    ...FIX_CONTENT,
+    note: 'Fandom, notre source de portraits, refuse ses images à notre robot depuis septembre. Il redemande chaque jour ; en attendant, colle une photo depuis Contenu.',
   },
   oversized_photos: {
     ...FIX_CONTENT,
