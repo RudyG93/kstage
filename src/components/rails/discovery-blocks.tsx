@@ -141,10 +141,10 @@ export async function SpotlightBlock({ excludeSlug }: { excludeSlug?: string }) 
   const others = groups.filter((g) => g.slug !== excludeSlug)
   return (
     <SpotlightList
-      entries={pickSpotlight(others, releases, fans, t, timeZone).map(({ item, reason }) => ({
+      entries={pickSpotlight(others, releases, fans, t, timeZone).map(({ item, news }) => ({
         group: item,
         isFollowing: followedIds.has(item.id),
-        reason,
+        news,
       }))}
     />
   )

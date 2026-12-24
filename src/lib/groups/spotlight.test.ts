@@ -1,25 +1,33 @@
 import { describe, expect, it } from 'vitest'
 import { translatorFor } from '@/lib/i18n/dictionaries'
-import { pickSpotlight, spotlightReason } from './spotlight'
+import { pickSpotlight, spotlightNews } from './spotlight'
 
 const t = translatorFor('en')
 const NOW = Date.parse('2026-12-24T03:00:00Z')
 const days = (n: number) => new Date(NOW + n * 86_400_000).toISOString()
 
-describe('spotlightReason', () => {
-  it('à venir : le compte à rebours ; sortie : depuis quand', () => {
-    const reason = (type: string, n: number) =>
-      spotlightReason({ type, start_at: days(n) }, t, 'Asia/Seoul', NOW)
-    expect(reason('release', 3)).toBe('Comeback · D-3')
-    expect(reason('mv', -7)).toBe('MV out · 1w ago')
-    expect(reason('release', -2)).toBe('Release · 2d ago')
+describe('spotlightNews', () => {
+  const news = (type: string, title: string, n: number) =>
+    spotlightNews({ type, title, start_at: days(n) }, 'aespa', t, 'Asia/Seoul', NOW)
+
+  it('nomme ce qui sort, clip ou disque', () => {
+    expect(news('mv', "aespa 에스파 'Love Riot' MV", -7)).toEqual({
+      title: 'Love Riot',
+      when: '1w ago',
+      isClip: true,
+    })
+    expect(news('release', 'aespa 7th Mini Album – KISS (2026)', 3)).toEqual({
+      title: 'KISS',
+      when: 'D-3',
+      isClip: false,
+    })
   })
 
   it('le compte à rebours suit le fuseau du visiteur', () => {
     // 25 déc. à 3 h à Tokyo, encore le 24 à Los Angeles.
-    const release = { type: 'release', start_at: '2026-12-24T18:00:00Z' }
-    expect(spotlightReason(release, t, 'Asia/Tokyo', NOW)).toBe('Comeback · D-1')
-    expect(spotlightReason(release, t, 'America/Los_Angeles', NOW)).toBe('Comeback · D-1')
+    const release = { type: 'release', title: 'X', start_at: '2026-12-24T18:00:00Z' }
+    expect(spotlightNews(release, 'aespa', t, 'Asia/Tokyo', NOW).when).toBe('D-1')
+    expect(spotlightNews(release, 'aespa', t, 'America/Los_Angeles', NOW).when).toBe('D-1')
   })
 })
 
@@ -37,9 +45,9 @@ describe('pickSpotlight', () => {
     ['bts', 80_000_000],
   ])
   const releases = new Map([
-    ['begritz', { type: 'mv', start_at: days(-1) }],
-    ['skz', { type: 'mv', start_at: days(-7) }],
-    ['triples', { type: 'release', start_at: days(2) }],
+    ['begritz', { type: 'mv', title: 'X', start_at: days(-1) }],
+    ['skz', { type: 'mv', title: 'X', start_at: days(-7) }],
+    ['triples', { type: 'release', title: 'X', start_at: days(2) }],
   ])
 
   it('du plus suivi au moins suivi, et seulement ceux qui sortent quelque chose', () => {

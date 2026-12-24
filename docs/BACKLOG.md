@@ -99,6 +99,8 @@
 ### Décisions du 2026-12-24
 
 - **Communauté en pause** : rouvrir avec `COMMUNITY_OPEN` (`src/lib/features.ts`) quand il y a du passage. Avant de rouvrir, regarder les signalements dans `/admin`.
+- **Fiches des membres** : lieu de naissance, taille, rôle, nom coréen. Wikidata les donne sous licence libre ; il faudrait des colonnes et un robot hebdomadaire. À décider.
+- **Alertes de sécurité `cheerio`** (parse5, domutils, css-what) : déni de service sur du HTML piégé, et seuls nos sites sources passent par là. Aucune version de cheerio ne les corrige encore ; revoir en janvier.
 - **Fermer `event_suggestions` et `artist_suggestions` en écriture** : plus aucun formulaire ne s'en sert, mais tout compte connecté peut encore y écrire par l'API. Attend le feu vert de Rudy (suppression de deux règles d'accès).
 - **Music shows** : entretien seulement.
 - ✅ **Remplir le futur** : les teasers officiels annoncent les sorties (`SCRAPING.md §2`). À suivre dans `scrape_log` : de juillet à novembre, environ 3 clips sur 10 étaient annoncés avant leur sortie.

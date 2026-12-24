@@ -2,8 +2,8 @@ import { MAX_SOURCE_BYTES, optimizeImageBuffer } from '@/lib/images/optimize'
 import { uploadWebpVerified } from '@/lib/images/upload'
 import { createServiceClient } from '@/lib/supabase/service'
 
-const UA =
-  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36'
+// On se présente : Fandom refuse les faux navigateurs depuis septembre 2026.
+const UA = 'KStageBot/0.1 (+https://kstage.vercel.app)'
 const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif'])
 
 /**

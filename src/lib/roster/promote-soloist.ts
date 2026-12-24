@@ -242,6 +242,13 @@ export async function promouvoir(
       )
     if (error) console.error(`  ✗ events ${artistSlug}: ${error.message}`)
     else eventsDeplaces = events.length
+    // « Clip d'un membre » chez le groupe, clip tout court chez lui : sans ça, sa
+    // propre page ne les montre pas (12 clips cachés, dont quatre de Yeonjun).
+    await supabase
+      .from('events')
+      .update({ mv_kind: 'main' })
+      .eq('group_id', groupe.id)
+      .eq('mv_kind', 'member')
   }
 
   // Relire en base : le trigger a-t-il posé artist_slug ? Sans lui la page

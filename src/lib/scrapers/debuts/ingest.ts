@@ -16,6 +16,7 @@ import type { Json } from '@/types/database'
 import { kstToUtcISO } from '@/lib/events/date'
 import { optimizeImageBuffer } from '@/lib/images/optimize'
 import { uploadWebpVerified } from '@/lib/images/upload'
+import { findFirstImage } from '@/lib/images/first-image'
 import { refreshMemberPhotos } from '@/lib/images/refresh'
 import { findCanonicalMatch, type PersonEvidence } from '@/lib/members/matching'
 import { samePersonName, unsortPersonName } from '@/lib/scrapers/person-name'
@@ -204,7 +205,9 @@ async function selfHostGroupImage(
 export async function createFromPayload(
   supabase: ServiceClient,
   payload: DebutCandidatePayload,
-): Promise<{ groupId: string; resumed: boolean; stepErrors: string[] } | { error: string }> {
+): Promise<
+  { groupId: string; resumed: boolean; visible: boolean; stepErrors: string[] } | { error: string }
+> {
   if (!payload.name) return { error: 'payload sans nom' }
   const stepErrors: string[] = []
 
@@ -540,7 +543,31 @@ export async function createFromPayload(
     stepErrors.push(`photos: ${String(e)}`)
   }
 
-  return { groupId, resumed, stepErrors }
+  // Il attendait peut-être aussi dans la file des émissions : plus rien à trier.
+  await supabase
+    .from('lineup_unmatched')
+    .update({ status: 'created' })
+    .eq('status', 'pending')
+    .ilike(
+      'display_name',
+      payload.name.replace(/[\\%_]/g, (c) => `\\${c}`),
+    )
+
+  // Sans image, pas de publication : la chercher maintenant, pas demain.
+  let visible = false
+  try {
+    visible = await findFirstImage(supabase, groupId, process.env.YOUTUBE_API_KEY)
+  } catch (e) {
+    stepErrors.push(String(e))
+  }
+
+  return { groupId, resumed, visible, stepErrors }
+}
+
+export interface NamedIngestResult {
+  /** `visible` : il a une image, donc il est déjà sur le site. */
+  created: { name: string; groupId: string; visible: boolean }[]
+  skipped: { name: string; reason: string }[]
 }
 
 /**
@@ -554,9 +581,9 @@ export async function ingestNamedGroups(
   supabase: ServiceClient,
   names: string[],
   opts: { youtubeKey?: string } = {},
-): Promise<{ created: string[]; skipped: { name: string; reason: string }[] }> {
-  const created: string[] = []
-  const skipped: { name: string; reason: string }[] = []
+): Promise<NamedIngestResult> {
+  const created: NamedIngestResult['created'] = []
+  const skipped: NamedIngestResult['skipped'] = []
   const { data: existingGroups } = await supabase.from('groups').select('name')
   const knownNames = new Set((existingGroups ?? []).map((g) => normalizeDebutName(g.name)))
   const wikipediaNames = await fetchWikipediaDebutNames(new Date().getUTCFullYear())
@@ -603,7 +630,8 @@ export async function ingestNamedGroups(
         fandomUrl: `https://kpop.fandom.com/wiki/${encodeURIComponent(infobox.name.replace(/ /g, '_'))}`,
         kind: infobox.kind,
       })
-      if ('groupId' in out) created.push(infobox.name)
+      if ('groupId' in out)
+        created.push({ name: infobox.name, groupId: out.groupId, visible: out.visible })
       else skipped.push({ name, reason: out.error })
       handled = true
       break
@@ -611,6 +639,70 @@ export async function ingestNamedGroups(
     if (!handled) skipped.push({ name, reason: 'no-infobox-match' })
   }
   return { created, skipped }
+}
+
+/** Ajouts d'office par passage : chacun prend 10 à 25 secondes. */
+const MAX_LATE_ADDS = 3
+
+/**
+ * Relit l'audience de ceux qui attendent. Un groupe se juge le jour où Fandom le
+ * liste, souvent la veille de ses débuts : A2O LITE avait 1 340 abonnés, et la
+ * première place de Melon deux jours plus tard. Personne ne l'a jamais relu.
+ * Une requête YouTube (1 unité) pour 50 candidats.
+ */
+async function addThoseWhoGrew(
+  supabase: ServiceClient,
+  apiKey: string,
+  result: DebutIngestResult,
+): Promise<void> {
+  const { data } = await supabase
+    .from('debut_candidates')
+    .select('id, payload')
+    .eq('status', 'pending')
+    .not('payload->ytVerified->>channelId', 'is', null)
+    .order('detected_at', { ascending: false })
+    .limit(500)
+  const waiting = (data ?? []).map((row) => ({
+    id: row.id,
+    payload: row.payload as unknown as DebutCandidatePayload,
+  }))
+
+  const subscribers = new Map<string, number>()
+  for (let i = 0; i < waiting.length; i += 50) {
+    const ids = waiting.slice(i, i + 50).map(({ payload }) => payload.ytVerified!.channelId)
+    const res = await fetch(
+      `https://www.googleapis.com/youtube/v3/channels?part=statistics&maxResults=50&id=${ids.join(',')}&key=${apiKey}`,
+    )
+    if (!res.ok) throw new Error(`channels.list HTTP ${res.status}`)
+    const { items = [] } = (await res.json()) as {
+      items?: { id: string; statistics?: { subscriberCount?: string } }[]
+    }
+    for (const item of items)
+      subscribers.set(item.id, Number(item.statistics?.subscriberCount ?? 0))
+  }
+
+  const grown = waiting
+    .map(({ id, payload }) => {
+      const { channelId, subs } = payload.ytVerified!
+      const ytVerified = { channelId, subs: subscribers.get(channelId) ?? subs }
+      return { id, payload: { ...payload, ytVerified } }
+    })
+    .filter(({ payload }) => debutGateDecision(payload, payload.deezerFans ?? 0).autoCreate)
+    .sort((a, b) => b.payload.ytVerified.subs - a.payload.ytVerified.subs)
+    .slice(0, MAX_LATE_ADDS)
+
+  for (const { id, payload } of grown) {
+    const made = await createFromPayload(supabase, payload)
+    if ('error' in made) {
+      result.errors.push(`${payload.name}: ${made.error}`)
+      continue
+    }
+    result.created.push(payload.name)
+    await supabase
+      .from('debut_candidates')
+      .update({ status: 'created', group_id: made.groupId, decided_at: new Date().toISOString() })
+      .eq('id', id)
+  }
 }
 
 export async function ingestDebuts(
@@ -626,6 +718,12 @@ export async function ingestDebuts(
     dismissed: 0,
     blocked: false,
     errors: [],
+  }
+
+  if (opts.youtubeKey) {
+    await addThoseWhoGrew(supabase, opts.youtubeKey, result).catch((e: unknown) => {
+      result.errors.push(`relecture des candidats : ${String(e)}`)
+    })
   }
 
   // Année courante KST (+ rollover : dès novembre, on surveille aussi N+1) ET
@@ -792,6 +890,13 @@ export async function enrichNewGroupMedia(
     .eq('group_id', groupId)
     .eq('type', 'youtube_api')
 
+  // Une chaîne trouvée en route apporte aussi son avatar, donc la publication.
+  const picture = () =>
+    findFirstImage(supabase, groupId, apiKey).catch((e: unknown) => {
+      notes.push(String(e))
+      return false
+    })
+
   if (sources && sources.length > 0) {
     for (const source of sources) {
       try {
@@ -805,6 +910,7 @@ export async function enrichNewGroupMedia(
         notes.push(`scrape ${source.url}: ${String(e)}`)
       }
     }
+    await picture()
     return { inserted, seeded, units, notes }
   }
 
@@ -824,5 +930,6 @@ export async function enrichNewGroupMedia(
   } catch (e) {
     notes.push(`discover: ${String(e)}`)
   }
+  await picture()
   return { inserted, seeded, units, notes }
 }

@@ -85,9 +85,9 @@ export default async function GroupsPage({
         activity: statusOf(item.id),
       }
     }),
-    spotlight: pickSpotlight(items, releases, fans, t, timeZone).map(({ item, reason }) => ({
+    spotlight: pickSpotlight(items, releases, fans, t, timeZone).map(({ item, news }) => ({
       groupId: item.id,
-      reason,
+      news,
     })),
   })
 

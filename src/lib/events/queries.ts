@@ -3,6 +3,7 @@ import {
   SPOTLIGHT_PAST_DAYS,
   type SpotlightRelease,
 } from '@/lib/groups/spotlight'
+import { isOwnClip } from '@/lib/members/own-clips'
 import { songTitleKey } from '@/lib/scrapers/song-key'
 import { unstable_cache } from 'next/cache'
 import { COMMUNITY_OPEN } from '@/lib/features'
@@ -323,23 +324,27 @@ export async function getMvsReleasedAround(
 }
 
 /**
- * MVs SOLO d'un membre (mv_kind='member', member_id) — surfacés sur sa page
- * /artists/[slug] (R10). Ces MVs étaient collectés mais jamais affichés
- * (getGroupMvs les exclut, la branche membre ne les requêtait pas).
+ * Les clips d'une personne au sein de son groupe : ceux que le robot lui a
+ * attribués, et ceux dont le crédit la nomme (cf. `isOwnClip`).
  */
-export async function getMemberMvs(memberId: string, limit = 24) {
+export async function getMemberMvs(
+  member: { id: string; stage_name: string },
+  groupId: string,
+  limit = 24,
+) {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('events')
-    .select(MV_SELECT)
-    .eq('member_id', memberId)
+    .select(`${MV_SELECT}, member_id`)
+    .eq('group_id', groupId)
     .eq('type', 'mv')
-    .eq('mv_kind', 'member')
+    .in('mv_kind', ['main', 'member', 'performance'])
     .eq('hidden', false)
     .order('start_at', { ascending: false })
-    .limit(limit)
   if (error) throw error
-  return data ?? []
+  return data
+    .filter((mv) => mv.member_id === member.id || isOwnClip(mv.title, member.stage_name))
+    .slice(0, limit)
 }
 
 /**
@@ -629,7 +634,7 @@ const getSpotlightPairsCached = unstable_cache(
     const nowIso = new Date(now).toISOString()
     const { data, error } = await createPublicClient()
       .from('events')
-      .select('group_id, type, start_at')
+      .select('group_id, type, title, start_at')
       .in('type', ['mv', 'release'])
       .eq('hidden', false)
       .or(isMainOrNonMv)
@@ -639,14 +644,15 @@ const getSpotlightPairsCached = unstable_cache(
       .order('start_at', { ascending: true })
     if (error) throw error
     const out = new Map<string, SpotlightRelease>()
-    for (const { group_id, type, start_at } of data) {
+    for (const { group_id, type, title, start_at } of data) {
       const known = group_id && out.get(group_id)
       // La prochaine sortie s'il y en a une, sinon la plus récente.
-      if (group_id && (!known || known.start_at < nowIso)) out.set(group_id, { type, start_at })
+      if (group_id && (!known || known.start_at < nowIso))
+        out.set(group_id, { type, title, start_at })
     }
     return [...out]
   },
-  ['spotlight-releases'],
+  ['spotlight-releases-titled'],
   { revalidate: 900, tags: ['events'] },
 )
 

@@ -4,6 +4,24 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-24 — Artistes ajoutés introuvables, et une vraie page pour chaque membre
+
+**Branche** : `fix/ajouts`.
+
+**Le problème** : Rudy ajoute A2O SOUL, N.TOP, BESTie et Lee Know. L'administration annonce « est sur KStage », la recherche ne trouve rien. Un groupe sans image n'est pas publié (0079), Fandom refuse ses images au robot, et l'image de secours n'arrivait qu'au passage du lendemain. Pire pour Lee Know : sa fiche solo, invisible, cachait aussi le membre de Stray Kids.
+
+**Quoi**
+
+- L'image est cherchée au moment de l'ajout (`images/first-image.ts`) : la photo dans le groupe d'origine, puis Spotify, puis l'avatar de sa propre chaîne YouTube. Jamais une recherche par nom : un homonyme gagnerait.
+- L'administration dit la vérité, et liste « Ajoutés, mais invisibles » avec de quoi coller une image. Une image posée à la main n'est plus remplacée par les robots.
+- Écarter se confirme et s'annule. Les écartés vus dans une émission ce mois-ci restent consultables.
+
+**A2O LITE manquait depuis octobre.** Repérée la veille de ses débuts avec 1 340 abonnés, jugée trop petite, puis écartée d'office au bout de 30 jours. Plus rien n'est écarté tout seul : une ligne ancienne ne s'affiche plus, mais son audience est relue chaque jour (1 unité YouTube pour 50) et elle entre d'elle-même si elle grandit.
+
+**Pages des membres** : la personne d'abord (grand portrait, groupe à un clic, âge, décompte avant l'anniversaire, signe, maknae), les clips qui la créditent, puis son groupe. Le bias se choisit depuis la page. Le cadre jaune est remplacé par une ligne sous le nom, et le bias passe en tête.
+
+**Aussi** : « Jennie — 31 » avait perdu son nom (une soliste porte le nom de son « groupe »). « Sous les projecteurs » affiche le titre de ce qui sort. Dix clips de solistes, classés « clip d'un membre » avant leur promotion, étaient invisibles sur leur propre page.
+
 ## 2026-12-24 — Administration : quatre pages au lieu de dix
 
 **Branche** : `feat/admin`.

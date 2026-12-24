@@ -194,7 +194,6 @@ async function GroupBody({ group }: { group: Group }) {
   const memorialMembers = members.filter((m) => m.status === 'deceased')
   const inactiveMembers = members.filter((m) => m.status !== 'active' && m.status !== 'deceased')
 
-  // Bias du viewer → ring dorée dans le rail membres (§7.6.5).
   const biasMemberId = viewerProfile?.bias_member_id ?? null
 
   const links = group.links as Record<string, string> | null

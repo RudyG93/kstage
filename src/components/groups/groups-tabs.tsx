@@ -4,7 +4,9 @@ import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
 import { Search } from 'lucide-react'
 import { GroupCard } from '@/components/groups/group-card'
 import { GroupsGrid, type GroupGridItem } from '@/components/groups/groups-grid'
+import { SpotlightLine } from '@/components/group/spotlight-line'
 import { GroupSort } from '@/components/home/group-sort'
+import type { SpotlightNews } from '@/lib/groups/spotlight'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
@@ -13,7 +15,7 @@ export type TabKey = 'groups' | 'solo'
 export interface GroupsTabData {
   items: GroupGridItem[]
   /** « Sous les projecteurs », par référence aux `items` (pas de 2e copie dans le HTML). */
-  spotlight: { groupId: string; reason: string }[]
+  spotlight: { groupId: string; news: SpotlightNews }[]
 }
 
 /**
@@ -124,7 +126,7 @@ export function GroupsTabs({
                 {t('New releases, from the most followed artists first.')}
               </p>
               <ul className="-mx-3 mt-2.5 flex snap-x scrollbar-none gap-[9px] overflow-x-auto px-3 md:mx-0 md:grid md:grid-cols-5 md:px-0">
-                {spotlight.map(({ groupId, reason }) => {
+                {spotlight.map(({ groupId, news }) => {
                   const item = items.find((it) => it.group.id === groupId)
                   return (
                     item && (
@@ -137,7 +139,7 @@ export function GroupsTabs({
                           href={item.href}
                           isFollowing={followed.has(groupId)}
                           timeZone={timeZone}
-                          note={reason}
+                          note={<SpotlightLine news={news} />}
                           priority
                         />
                       </li>

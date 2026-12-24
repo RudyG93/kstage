@@ -5,14 +5,15 @@ import { Panel, PanelHeader } from '@/components/ui/panel'
 import { FollowButton } from '@/components/follow-button'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { groupHref } from '@/lib/events/href'
+import type { SpotlightNews } from '@/lib/groups/spotlight'
+import { SpotlightLine } from './spotlight-line'
 import type { GroupCardData } from '@/components/groups/group-card'
 import { useT } from '#i18n'
 
 export interface SpotlightEntry {
   group: GroupCardData
   isFollowing: boolean
-  /** Pourquoi il est là : « Comeback · D-3 ». */
-  reason: string
+  news: SpotlightNews
 }
 
 /** Pas de numéros : c'est une sélection, pas un classement. Règle : `lib/groups/spotlight`. */
@@ -23,7 +24,7 @@ export function SpotlightList({ entries }: { entries: SpotlightEntry[] }) {
     <Panel>
       <PanelHeader label={t('In the spotlight')} />
       <ul>
-        {entries.map(({ group, isFollowing, reason }) => (
+        {entries.map(({ group, isFollowing, news }) => (
           <li key={group.id} className="relative border-b last:border-b-0">
             <Link
               href={groupHref(group) as Route}
@@ -49,7 +50,7 @@ export function SpotlightList({ entries }: { entries: SpotlightEntry[] }) {
               )}
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-xs font-semibold">{group.name}</span>
-                <span className="text-muted-foreground block truncate text-[11px]">{reason}</span>
+                <SpotlightLine news={news} />
               </span>
             </Link>
             <div className="absolute top-1/2 right-2 -translate-y-1/2">
