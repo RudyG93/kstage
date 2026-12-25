@@ -778,6 +778,18 @@ Le **futur** du calendrier (releases datées annoncées) reposait à 100 % sur `
 
 Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = un parser, une ligne dans `sources`, un appel.
 
+### Séparations, pauses, départs, arrivées, noms (2026-12-25)
+
+`kpop-wiki/group-status.ts`, chaque jour à la fin du cron `scrape-comebacks` (`scrape_log.source = group_status`). `fetchLeads` lit 50 pages par requête : la fiche et les catégories, soit une vingtaine de requêtes pour tous les groupes.
+
+- **Trouver la page** : `Nom`, `NOM`, `Nom (group)`, puis les liens d'une page d'homonymie. `isSameGroup` tranche : même date de débuts à 45 jours près, ou la moitié des membres. Le nom seul ne suffit pas : deux VVS se sont séparés en 2026.
+- **Séparé** : champ `disbanded`, sinon la catégorie « 2025 disbandments ». Une année seule devient le 31 décembre, jamais une date future. Reformé (`reformations`, années « 2023; 2026 », « present ») : en activité.
+- **En pause** : « hiatus » ou « inactive » dans `years`. Ce n'est PAS un silence : douze mois sans sortie s'affichent « Rien depuis 2025 ».
+- **Annoncé mais pas fini** : KARD a annoncé sa fin pour après sa tournée. Le wiki attend, nous aussi.
+- **Membres** : `former` d'un groupe en activité = parti. À la séparation, tous y passent, et la page garde son line-up. Le lien `[[JAYN (singer)|Junghoon]]` porte deux noms, l'actuel et celui d'alors.
+- **Arrivées** : seulement si tous nos membres sont reconnus. Sinon « Joohoney » entrerait à côté de Jooheon. Les noms non reconnus sont comptés dans le résumé du robot (« membres à rapprocher »).
+- **Nom changé** : champ `formerly`, hors « pre-debut ». Le nouveau nom remplace l'ancien, qui devient un alias. L'adresse de la page ne change pas.
+
 ### Sources examinées et écartées (2026-12-23)
 
 - **dbkpop** : refuse les robots (HTTP 403 au premier passage réel). Retiré le jour même.

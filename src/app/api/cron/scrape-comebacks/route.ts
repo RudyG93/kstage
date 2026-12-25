@@ -3,6 +3,7 @@ import { isAuthorizedCron } from '@/lib/cron/auth'
 import { scrapeComebacks } from '@/lib/scrapers/kpopofficial'
 import type { GroupRef } from '@/lib/scrapers/comeback-ingest'
 import { scrapeWikiConcerts } from '@/lib/scrapers/kpop-wiki/concerts'
+import { refreshGroupStatus } from '@/lib/scrapers/kpop-wiki/group-status'
 import { scrapeWikiReleases } from '@/lib/scrapers/kpop-wiki/releases'
 import { scrapeWikipediaReleases } from '@/lib/scrapers/wikipedia-releases'
 import { ingestDebuts } from '@/lib/scrapers/debuts/ingest'
@@ -194,6 +195,33 @@ export async function GET(req: Request) {
     }
   }
 
+  // --- Étage 5 : séparations, pauses, arrivées et départs de tous les groupes.
+  const startedStatus = new Date().toISOString()
+  let statusResult: unknown = null
+  try {
+    const result = await refreshGroupStatus(supabase)
+    statusResult = result
+    await logScrapeRun(supabase, {
+      source: 'group_status',
+      // Moins de la moitié des groupes reconnus : c'est le wiki qui a changé.
+      status: result.found * 2 < result.checked ? 'partial' : 'ok',
+      startedAt: startedStatus,
+      errorMsg:
+        result.found * 2 < result.checked
+          ? `${result.found} groupes reconnus sur ${result.checked}`
+          : null,
+      details: { ...result },
+    })
+  } catch (err) {
+    statusResult = { error: String(err) }
+    await logScrapeRun(supabase, {
+      source: 'group_status',
+      status: 'error',
+      startedAt: startedStatus,
+      errorMsg: String(err),
+    })
+  }
+
   // Le cron échoue (500, visible dans Vercel Crons) uniquement si la primaire est
   // inexploitable. Les renforts et les debuts sont des filets : leur état vit dans
   // scrape_log.
@@ -207,5 +235,6 @@ export async function GET(req: Request) {
     backups,
     debutResult,
     rosterResult,
+    statusResult,
   })
 }

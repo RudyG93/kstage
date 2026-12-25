@@ -734,6 +734,7 @@ export type Database = {
           name_aliases: string[]
           slug: string
           spotify_followers: number | null
+          on_hiatus: boolean
         }
         Insert: {
           agency?: string | null
@@ -757,6 +758,7 @@ export type Database = {
           name_aliases?: string[]
           slug: string
           spotify_followers?: number | null
+          on_hiatus?: boolean
         }
         Update: {
           agency?: string | null
@@ -780,6 +782,7 @@ export type Database = {
           name_aliases?: string[]
           slug?: string
           spotify_followers?: number | null
+          on_hiatus?: boolean
         }
         Relationships: []
       }
@@ -801,6 +804,7 @@ export type Database = {
           slug: string | null
           stage_name: string
           status: Database["public"]["Enums"]["member_status"]
+          on_hiatus: boolean
         }
         Insert: {
           birthday?: string | null
@@ -819,6 +823,7 @@ export type Database = {
           slug?: string | null
           stage_name: string
           status?: Database["public"]["Enums"]["member_status"]
+          on_hiatus?: boolean
         }
         Update: {
           birthday?: string | null
@@ -837,6 +842,7 @@ export type Database = {
           slug?: string | null
           stage_name?: string
           status?: Database["public"]["Enums"]["member_status"]
+          on_hiatus?: boolean
         }
         Relationships: [
           {

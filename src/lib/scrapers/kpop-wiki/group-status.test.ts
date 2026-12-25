@@ -1,0 +1,189 @@
+import { describe, expect, it } from 'vitest'
+import {
+  isSameGroup,
+  memberChanges,
+  newName,
+  readStatus,
+  type KnownGroup,
+  type MemberChanges,
+} from './group-status'
+
+// Fiches RÉELLES de kpop.fandom.com, relevées le 2026-12-25.
+const lead = (title: string, fields: Record<string, string>, categories: string[] = []) => ({
+  title,
+  categories,
+  wikitext: `{{Infobox_musical_artist\n${Object.entries(fields)
+    .map(([key, value]) => `| ${key} = ${value}`)
+    .join('\n')}\n}}`,
+})
+
+const TODAY = '2026-12-25'
+const VVS_GIRLS = lead(
+  'VVS (girl group)',
+  {
+    name: 'VVS',
+    debut: 'April 22, 2025',
+    disbanded: 'October 10, 2026',
+    years: '2021–2026',
+    former: '* [[Lena (VVS)|Lena]]\n* [[Brittney]]\n* [[Rana (VVS)|Rana]]\n* [[Ilee]]',
+  },
+  ['2026 disbandments'],
+)
+const BESTIE = lead(
+  'BESTie',
+  {
+    name: 'BESTie',
+    debut: 'July 11, 2013',
+    disbanded: 'c. 2018 {{small|(initial)}}',
+    reformed: 'October 16, 2026',
+    years: '2013–2018<br>2026–present',
+    current: '* [[Kang Hye Yeon|Hyeyeon]]\n* [[U.Ji]]',
+  },
+  ['2018 disbandments', '2026 reformations'],
+)
+
+describe('readStatus', () => {
+  it('une séparation datée, au jour ou à l’année', () => {
+    expect(readStatus(VVS_GIRLS, TODAY).disbandedOn).toBe('2026-10-10')
+    const triBe = lead('TRI.BE', { disbanded: 'c. 2025', years: '2020–2025' }, [
+      '2025 disbandments',
+    ])
+    expect(readStatus(triBe, TODAY).disbandedOn).toBe('2025-12-31')
+  })
+  it('jamais dans l’avenir : BEWAVE, « c.2026 » lu en décembre 2026', () => {
+    const bewave = lead('BEWAVE', { disbanded: 'c.2026', years: '2024–2026' })
+    expect(readStatus(bewave, TODAY).disbandedOn).toBe(TODAY)
+  })
+  it('une catégorie suffit quand la fiche se tait', () => {
+    expect(
+      readStatus(lead('X', { years: '2023–2025' }, ['2025 disbandments']), TODAY).disbandedOn,
+    ).toBe('2025-12-31')
+  })
+  it('un groupe reformé est en activité : BESTie, HEARTSTEEL', () => {
+    expect(readStatus(BESTIE, TODAY)).toEqual({
+      disbandedOn: null,
+      onHiatus: false,
+      reformed: true,
+    })
+    const heartsteel = lead('HEARTSTEEL', { years: '2023; 2026' }, ['2023 disbandments'])
+    expect(readStatus(heartsteel, TODAY).disbandedOn).toBeNull()
+  })
+  it('une pause se lit dans les années d’activité : AB6IX', () => {
+    const ab6ix = lead('AB6IX', { years: '2019–2026 {{small|(indefinite hiatus)}}' })
+    expect(readStatus(ab6ix, TODAY)).toEqual({
+      disbandedOn: null,
+      onHiatus: true,
+      reformed: false,
+    })
+  })
+  it('CIX est noté des deux façons : la séparation, datée, l’emporte', () => {
+    const cix = lead(
+      'CIX',
+      { disbanded: 'May 31, 2026', years: '2019–2026 {{small|(indefinite hiatus)}}' },
+      ['2026 disbandments'],
+    )
+    expect(readStatus(cix, TODAY)).toMatchObject({ disbandedOn: '2026-05-31', onHiatus: false })
+  })
+})
+
+const group = (name: string, debut_date: string | null, members: string[]): KnownGroup => ({
+  id: name,
+  name,
+  debut_date,
+  members: members.map((stage_name) => ({
+    id: stage_name,
+    stage_name,
+    real_name: null,
+    birthday: null,
+    status: 'active',
+    on_hiatus: false,
+  })),
+})
+
+describe('isSameGroup', () => {
+  it('deux VVS se sont séparés en 2026 : la date de débuts, ou les membres', () => {
+    expect(isSameGroup(VVS_GIRLS, group('VVS', '2025-04-22', []))).toBe(true)
+    expect(isSameGroup(VVS_GIRLS, group('VVS', null, ['Lena', 'Rana', 'Ilee']))).toBe(true)
+    expect(isSameGroup(VVS_GIRLS, group('VVS', '2015-01-06', ['Hwang', 'Jin', 'Kei']))).toBe(false)
+  })
+})
+
+describe('newName', () => {
+  const ofcore = lead("OF'CORE", {
+    name: "OF'CORE",
+    formerly: 'NWH:I (뉴이) {{small|(2025–2026)}}',
+  })
+  it('NWH:I s’appelle maintenant OF’CORE', () => {
+    expect(newName(ofcore, 'NWH:I')).toBe("OF'CORE")
+    expect(newName(ofcore, "OF'CORE")).toBeNull()
+  })
+  it('un nom d’avant les débuts n’a jamais été le leur', () => {
+    const triBe = lead('TRI.BE', {
+      name: 'TRI.BE',
+      formerly: 'LIONGIRLS {{small|(pre-debut)}}<br>TRI.ANGLE {{small|(pre-debut)}}',
+    })
+    expect(newName(triBe, 'LIONGIRLS')).toBeNull()
+  })
+})
+
+describe('memberChanges', () => {
+  const NONE: MemberChanges = { left: [], paused: [], resumed: [], joined: [], unknown: [] }
+
+  it('ENHYPEN : la page s’appelle Evan, le lien dit encore Heeseung', () => {
+    const page = lead('ENHYPEN', {
+      current: '* [[Jay (ENHYPEN)|Jay]]\n* [[NI-KI]]',
+      former: '* [[Evan (born 2001)|Heeseung]]',
+    })
+    expect(memberChanges(page, group('ENHYPEN', null, ['Jay', 'Ni-ki', 'Heeseung']))).toEqual({
+      ...NONE,
+      left: ['Heeseung'],
+    })
+  })
+  it('KATSEYE : deux membres en pause que nous n’avions pas', () => {
+    const page = lead('KATSEYE', {
+      current: '* [[Lara (KATSEYE)|Lara]]\n* [[Megan]]',
+      inactive: '* [[Manon]]\n* [[Sophia]]',
+    })
+    expect(memberChanges(page, group('KATSEYE', null, ['Lara', 'Megan']))).toEqual({
+      ...NONE,
+      joined: [
+        { name: 'Manon', onHiatus: true },
+        { name: 'Sophia', onHiatus: true },
+      ],
+    })
+  })
+  it('pause, puis reprise', () => {
+    const away = lead('BABYMONSTER', { current: '* [[Ruka]]', inactive: '* [[Rami]]' })
+    const back = lead('BABYMONSTER', { current: '* [[Ruka]]\n* [[Rami]]' })
+    const ours = group('BABYMONSTER', null, ['Ruka', 'Rami'])
+    expect(memberChanges(away, ours)).toEqual({ ...NONE, paused: ['Rami'] })
+    ours.members[1].on_hiatus = true
+    expect(memberChanges(away, ours)).toEqual(NONE)
+    expect(memberChanges(back, ours)).toEqual({ ...NONE, resumed: ['Rami'] })
+  })
+  it('Highlight : « Doojoon » et « Dujun » sont une seule personne', () => {
+    const page = lead('Highlight', { current: '* [[Yoon Dujun]]\n* [[Yang Yoseop]]' })
+    expect(memberChanges(page, group('Highlight', null, ['Doojoon', 'Yoseob']))).toEqual(NONE)
+  })
+  it('« Choi Han Bin » n’est pas « Choi Han Seok »', () => {
+    const page = lead('X', { current: '* [[Choi Han Bin]]' })
+    expect(memberChanges(page, group('X', null, ['Choi Han Seok']))).toEqual({
+      ...NONE,
+      unknown: ['Choi Han Seok'],
+    })
+  })
+  it('un nom à nous introuvable : personne n’est ajouté (Jooheon, devenu Joohoney)', () => {
+    const page = lead('MONSTA X', { current: '* [[Shownu]]\n* [[Joohoney]]' })
+    expect(memberChanges(page, group('MONSTA X', null, ['Shownu', 'Jooheon']))).toEqual({
+      ...NONE,
+      unknown: ['Jooheon'],
+    })
+  })
+  it('aucun membre chez nous : le line-up entier, même d’un groupe séparé', () => {
+    const { joined } = memberChanges(VVS_GIRLS, group('VVS', null, []))
+    expect(joined.map(({ name }) => name)).toEqual(['Lena', 'Brittney', 'Rana', 'Ilee'])
+  })
+  it('un groupe séparé garde son line-up : tous y sont « former »', () => {
+    expect(memberChanges(VVS_GIRLS, group('VVS', null, ['Lena', 'Rana']))).toEqual(NONE)
+  })
+})

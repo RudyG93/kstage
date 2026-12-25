@@ -8,6 +8,10 @@ describe('detectInfoboxKind', () => {
   it('{{Infobox musical artist}} = groupe (aespa, TOZ — malgré le nom)', () => {
     expect(detectInfoboxKind('{{Infobox musical artist\n| name = aespa')).toBe('group')
   })
+  it('le même modèle avec des tirets bas (ILLIT, BABYMONSTER)', () => {
+    expect(detectInfoboxKind('{{Infobox_musical_artist\n| name = ILLIT')).toBe('group')
+    expect(detectInfoboxKind('{{Infobox_person\n| name = Hebi')).toBe('artist')
+  })
   it('page sans infobox connue = unknown', () => {
     expect(detectInfoboxKind('{{Quote|...}}\ntexte')).toBe('unknown')
   })

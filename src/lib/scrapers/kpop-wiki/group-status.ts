@@ -1,0 +1,347 @@
+import { compact, nameKeys } from '@/lib/members/names'
+import { normalize } from '@/lib/scrapers/group-match'
+import { fetchAllRows } from '@/lib/supabase/paginate'
+import type { ServiceClient } from '@/lib/supabase/service'
+import { slugify } from '../debuts/ingest'
+import { fetchLeads, type WikiLead } from './client'
+import { infoboxField, linkTargets, parseWikiDate, parseWikiDates, stripMarkup } from './wikitext'
+
+/**
+ * Séparations, pauses, départs et changements de nom, lus chaque jour sur Kpop
+ * Wiki. Une vingtaine de requêtes pour tous les groupes : la fiche et les
+ * catégories de 50 pages tiennent dans une seule.
+ */
+
+export interface GroupStatus {
+  /** « 2026-10-10 » ; une année seule devient son dernier jour, seule l'année s'affiche. */
+  disbandedOn: string | null
+  onHiatus: boolean
+  /** Séparé un jour, de nouveau en activité : BESTie. */
+  reformed: boolean
+}
+
+const yearsOf = (text: string) => [...text.matchAll(/\b(?:19|20)\d{2}\b/g)].map(Number)
+const latest = (years: readonly number[]) => (years.length > 0 ? Math.max(...years) : null)
+
+/** « October 10, 2026 », « August 2025 », « c. 2025 » → une date, ou null. */
+function looseDate(text: string): string | null {
+  const day = parseWikiDates(text)[0]
+  if (day) return day
+  const month = parseWikiDate(text.replace(/^([A-Za-z]+)\s+(\d{4})/, '$1 1, $2'))
+  if (month) return month
+  const year = latest(yearsOf(text))
+  return year ? `${year}-12-31` : null
+}
+
+const inCategories = (categories: readonly string[], kind: 'disbandments' | 'reformations') =>
+  latest(categories.flatMap((name) => (name.endsWith(kind) ? yearsOf(name) : [])))
+
+/**
+ * Pur. Un groupe reformé (BESTie, 2018 puis 2026) est en activité : ses années
+ * dépassent celle de la séparation, ou finissent par « present ».
+ */
+export function readStatus({ wikitext, categories }: WikiLead, today: string): GroupStatus {
+  const active = infoboxField(wikitext, 'years') ?? ''
+  const field = looseDate(stripMarkup(infoboxField(wikitext, 'disbanded') ?? ''))
+  const year = inCategories(categories, 'disbandments')
+  const announced = field ?? (year ? `${year}-12-31` : null)
+  const reformed = inCategories(categories, 'reformations')
+
+  const over = announced ? Number(announced.slice(0, 4)) : null
+  const goesOn =
+    /present/i.test(active) ||
+    (over !== null && ((latest(yearsOf(active)) ?? 0) > over || (reformed ?? 0) >= over))
+  // « 31 décembre 2026 » lu en juillet : une séparation n'est pas datée dans l'avenir.
+  if (announced && !goesOn)
+    return { disbandedOn: announced > today ? today : announced, onHiatus: false, reformed: false }
+  const onHiatus = /hiatus|inactive/i.test(active)
+  return { disbandedOn: null, onHiatus, reformed: announced !== null && !onHiatus }
+}
+
+/**
+ * « [[Rana (VVS)|Rana]] » → Rana. « [[JAYN (singer)|Junghoon]] » → Junghoon, et
+ * JAYN : le nom d'alors, puis celui de sa page.
+ */
+const membersIn = (wikitext: string, field: 'current' | 'inactive' | 'former'): string[][] =>
+  [
+    ...(infoboxField(wikitext, field) ?? '').matchAll(/\[\[([^\]|#]+)[^\]|]*(?:\|([^\]]+))?\]\]/g),
+  ].map(([, page, label]) => {
+    const names = [label ?? page, page].map((name) => name.replace(/\s*\([^)]*\)\s*$/, '').trim())
+    return [...new Set(names)]
+  })
+
+export interface KnownGroup {
+  id: string
+  name: string
+  debut_date: string | null
+  members: {
+    id: string
+    stage_name: string
+    real_name: string | null
+    birthday: string | null
+    status: string
+    on_hiatus: boolean
+  }[]
+}
+
+const isGroupPage = ({ wikitext }: WikiLead) =>
+  /\{\{(?:Infobox[ _](?:musical[ _]artist|group)|Group infobox)/i.test(wikitext)
+
+/** Dans un groupe connu, plus d'arrivées d'un coup serait une page mal lue. */
+const MAX_JOINED = 8
+const DEBUT_TOLERANCE_MS = 45 * 86_400_000
+
+/**
+ * La page parle-t-elle de CE groupe ? Deux VVS se sont séparés en 2026, un de
+ * filles et un de garçons : le nom ne suffit pas. Il faut la même date de débuts,
+ * ou la moitié des membres.
+ */
+export function isSameGroup(page: WikiLead, group: KnownGroup): boolean {
+  if (!isGroupPage(page)) return false
+  const { debut_date: debut, members } = group
+  const debuts = parseWikiDates(stripMarkup(infoboxField(page.wikitext, 'debut') ?? ''))
+  if (
+    debut &&
+    debuts.some((date) => Math.abs(Date.parse(date) - Date.parse(debut)) < DEBUT_TOLERANCE_MS)
+  )
+    return true
+  const listed = (['current', 'inactive', 'former'] as const).flatMap((field) =>
+    membersIn(page.wikitext, field),
+  )
+  const shared = members.filter((member) => listed.some((names) => isMember(member, names)))
+  return shared.length >= 2 && shared.length * 2 >= members.length
+}
+
+/** « Doojoon » et « Dujun », « Yoseob » et « Yoseop » : le même son, écrit autrement. */
+const bySound = (name: string) => compact(name).replace(/oo/g, 'u').replace(/b$/, 'p')
+
+/** L'un des noms est l'autre, avec ou sans nom de famille. */
+const sameName = (a: string, b: string) =>
+  [...nameKeys(a)].some((key) => bySound(key) === bySound(b)) ||
+  [...nameKeys(b)].some((key) => bySound(key) === bySound(a))
+
+/** Dans un même groupe seulement, où deux noms si proches sont une seule personne. */
+const isMember = (member: KnownGroup['members'][number], names: readonly string[]) =>
+  names.some(
+    (name) =>
+      normalize(member.stage_name) === normalize(name) ||
+      sameName(member.stage_name, name) ||
+      (member.real_name !== null && sameName(member.real_name, name)),
+  )
+
+/** Le nouveau nom, si la fiche dit que le nôtre est l'ancien : « NWH:I » → « OF'CORE ». */
+export function newName({ wikitext }: WikiLead, name: string): string | null {
+  const current = stripMarkup(infoboxField(wikitext, 'name') ?? '')
+  const formerly = (infoboxField(wikitext, 'formerly') ?? '').split(/<br\s*\/?>/i)
+  const wasOurs = formerly.some((former) => {
+    // Le nom d'avant les débuts n'a jamais été le nôtre.
+    if (/pre-debut/i.test(former)) return false
+    return normalize(stripMarkup(former).split('(')[0]) === normalize(name)
+  })
+  return current && wasOurs && normalize(current) !== normalize(name) ? current : null
+}
+
+export interface MemberChanges {
+  /** Identifiants de nos fiches. */
+  left: string[]
+  paused: string[]
+  resumed: string[]
+  /** Noms du wiki que nous n'avons pas. */
+  joined: { name: string; onHiatus: boolean }[]
+  /** Nos membres que le wiki ne nomme pas : une graphie à rapprocher à la main. */
+  unknown: string[]
+}
+
+/**
+ * Pur : qui a changé. Un départ se lit quand le wiki range le membre parmi les
+ * anciens d'un groupe encore en activité ; à la séparation, tous y passent, et
+ * la page garde son line-up.
+ *
+ * Un nouveau n'est ajouté que si TOUS les nôtres sont reconnus. Sinon « Jeon Min
+ * Wook » entrerait à côté de J-MIN, et « Joohoney » à côté de Jooheon.
+ */
+export function memberChanges({ wikitext }: WikiLead, group: KnownGroup): MemberChanges {
+  const current = membersIn(wikitext, 'current')
+  const inactive = membersIn(wikitext, 'inactive')
+  const former = membersIn(wikitext, 'former')
+  const changes: MemberChanges = { left: [], paused: [], resumed: [], joined: [], unknown: [] }
+  const arrival = (names: string[]) => ({ name: names[0], onHiatus: inactive.includes(names) })
+  // Aucun membre chez nous : on prend le line-up entier, même celui d'un groupe séparé.
+  if (group.members.length === 0) {
+    const together = [...current, ...inactive]
+    const lineup = together.length > 0 ? together : former
+    if (lineup.length > 1) changes.joined = lineup.map(arrival)
+    return changes
+  }
+  if (current.length === 0) return changes
+  for (const member of group.members) {
+    if (member.status !== 'active') continue
+    const among = (list: readonly string[][]) => list.some((names) => isMember(member, names))
+    if (among(current)) {
+      if (member.on_hiatus) changes.resumed.push(member.id)
+    } else if (among(inactive)) {
+      if (!member.on_hiatus) changes.paused.push(member.id)
+    } else if (among(former)) changes.left.push(member.id)
+    else changes.unknown.push(member.stage_name)
+  }
+  if (changes.unknown.length === 0) {
+    changes.joined = [...current, ...inactive]
+      .filter((names) => !group.members.some((member) => isMember(member, names)))
+      .map(arrival)
+  }
+  return changes
+}
+
+/** La page de chaque groupe : d'abord son nom, puis ce que propose une homonymie. */
+async function findPages(groups: readonly KnownGroup[]): Promise<Map<string, WikiLead>> {
+  const own = new Map<string, WikiLead>()
+  // « Verivery » s'écrit VERIVERY sur le wiki, et rien n'y renvoie.
+  const titlesOf = ({ name }: KnownGroup) => [name, name.toUpperCase(), `${name} (group)`]
+  const first = await fetchLeads([...new Set(groups.flatMap(titlesOf))])
+  const others = new Map<string, string[]>()
+  for (const group of groups) {
+    const pages = titlesOf(group).flatMap((title) => first.get(title) ?? [])
+    const page = pages.find((candidate) => isSameGroup(candidate, group))
+    if (page) own.set(group.id, page)
+    else {
+      const links = pages
+        .filter(({ wikitext }) => /\{\{(?:Disambig|For\||Distinguish)/i.test(wikitext))
+        .flatMap(({ wikitext }) => linkTargets(wikitext))
+        .filter((title) => normalize(title).startsWith(normalize(group.name)))
+      others.set(group.id, [
+        ...new Set([...links, `${group.name} (girl group)`, `${group.name} (boy group)`]),
+      ])
+    }
+  }
+  const second = await fetchLeads([...new Set([...others.values()].flat())])
+  for (const group of groups) {
+    const page = others
+      .get(group.id)
+      ?.flatMap((title) => second.get(title) ?? [])
+      .find((candidate) => isSameGroup(candidate, group))
+    if (page) own.set(group.id, page)
+  }
+  return own
+}
+
+export interface GroupStatusSummary {
+  checked: number
+  found: number
+  disbanded: string[]
+  reformed: string[]
+  paused: string[]
+  resumed: string[]
+  left: string[]
+  joined: string[]
+  renamed: string[]
+  /** À rapprocher à la main : nos noms que le wiki n'a pas. */
+  unknown: string[]
+  /** Groupes sans page reconnue : souvent une date de débuts fausse chez nous. */
+  missing: string[]
+}
+
+export async function refreshGroupStatus(supabase: ServiceClient): Promise<GroupStatusSummary> {
+  const { data, error } = await supabase
+    .from('groups')
+    .select('id, slug, name, debut_date, disbanded_on, on_hiatus, name_aliases')
+    .eq('is_solo', false)
+    .limit(1000)
+  if (error) throw new Error(`groupes : ${error.message}`)
+  const rows = await fetchAllRows((from, to) =>
+    supabase
+      .from('members')
+      .select('id, group_id, slug, stage_name, real_name, birthday, status, on_hiatus')
+      .order('id')
+      .range(from, to),
+  )
+  const membersOf = Map.groupBy(rows, (member) => member.group_id)
+  const groups = data.map((group) => ({ ...group, members: membersOf.get(group.id) ?? [] }))
+
+  const pages = await findPages(groups)
+  const today = new Date().toISOString().slice(0, 10)
+  const summary: GroupStatusSummary = {
+    checked: groups.length,
+    found: pages.size,
+    disbanded: [],
+    reformed: [],
+    paused: [],
+    resumed: [],
+    left: [],
+    joined: [],
+    renamed: [],
+    unknown: [],
+    missing: groups.filter(({ id }) => !pages.has(id)).map(({ name }) => name),
+  }
+
+  for (const group of groups) {
+    const page = pages.get(group.id)
+    if (!page) continue
+    const { disbandedOn, onHiatus, reformed } = readStatus(page, today)
+    const patch: {
+      name?: string
+      debut_date?: string
+      disbanded_on?: string | null
+      on_hiatus?: boolean
+      name_aliases?: string[]
+    } = {}
+    const debut = parseWikiDates(infoboxField(page.wikitext, 'debut') ?? '')[0]
+    if (!group.debut_date && debut) patch.debut_date = debut
+    // Une date déjà connue reste : elle a pu être corrigée à la main.
+    if (disbandedOn && !group.disbanded_on) {
+      patch.disbanded_on = disbandedOn
+      summary.disbanded.push(group.name)
+    } else if (reformed && group.disbanded_on) {
+      patch.disbanded_on = null
+      summary.reformed.push(group.name)
+    }
+    if (onHiatus !== group.on_hiatus) {
+      patch.on_hiatus = onHiatus
+      summary[onHiatus ? 'paused' : 'resumed'].push(group.name)
+    }
+    const renamed = newName(page, group.name)
+    if (renamed) {
+      // L'ancien nom reste un alias : les clips et les programmes d'hier le portent.
+      patch.name = renamed
+      patch.name_aliases = [...new Set([...group.name_aliases, group.name])]
+      summary.renamed.push(`${group.name} → ${renamed}`)
+    }
+    if (Object.keys(patch).length > 0) {
+      const { error: failed } = await supabase.from('groups').update(patch).eq('id', group.id)
+      if (failed) throw new Error(`${group.name} : ${failed.message}`)
+    }
+
+    if (disbandedOn && group.members.length > 0) continue
+    const { left, paused, resumed, joined, unknown } = memberChanges(page, group)
+    summary.unknown.push(...unknown.map((name) => `${name} (${group.name})`))
+    const named = (ids: readonly string[]) =>
+      group.members
+        .filter(({ id }) => ids.includes(id))
+        .map(({ stage_name }) => `${stage_name} (${group.name})`)
+    for (const [ids, change, list] of [
+      [left, { status: 'former' as const, on_hiatus: false }, summary.left],
+      [paused, { on_hiatus: true }, summary.paused],
+      [resumed, { on_hiatus: false }, summary.resumed],
+    ] as const) {
+      if (ids.length === 0) continue
+      const { error: failed } = await supabase.from('members').update(change).in('id', ids)
+      if (failed) throw new Error(`${group.name} : ${failed.message}`)
+      list.push(...named(ids))
+    }
+    const taken = new Set(group.members.map(({ slug }) => slug))
+    const arrivals = joined
+      .map(({ name, onHiatus: paused }) => ({
+        group_id: group.id,
+        stage_name: name,
+        slug: `${group.slug}-${slugify(name)}`,
+        on_hiatus: paused,
+      }))
+      .filter(({ slug }) => !taken.has(slug))
+      .slice(0, group.members.length > 0 ? MAX_JOINED : undefined)
+    if (arrivals.length > 0) {
+      const { error: failed } = await supabase.from('members').insert(arrivals)
+      if (failed) throw new Error(`${group.name} : ${failed.message}`)
+      summary.joined.push(...arrivals.map(({ stage_name }) => `${stage_name} (${group.name})`))
+    }
+  }
+  return summary
+}

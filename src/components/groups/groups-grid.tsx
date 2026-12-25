@@ -3,14 +3,13 @@
 import { startTransition, useEffect, useRef, useState } from 'react'
 import type { Route } from 'next'
 import { GroupCard, type GroupCardData, type NextEventInfo } from '@/components/groups/group-card'
-import type { ActivityStatus } from '@/lib/groups/activity'
 import { cn } from '@/lib/utils'
 
 export type GroupGridItem = {
   group: GroupCardData
   href?: Route
   nextEvent?: NextEventInfo | null
-  activity?: ActivityStatus
+  activity?: string | null
 }
 
 /**

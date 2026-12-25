@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 
 const GROUP_FIELDS =
   // `artist_slug` : cible réelle d'un soliste — cf. groupHref (0068).
-  'id, slug, artist_slug, name, fandom_name, debut_date, color_hex, image_url'
+  'id, slug, artist_slug, name, fandom_name, debut_date, disbanded_on, on_hiatus, color_hex, image_url'
 
 /**
  * Liste publique des groupes, mise en cache (§2 perf). Data identique pour tous

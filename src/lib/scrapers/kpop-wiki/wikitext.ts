@@ -72,6 +72,13 @@ export function parseWikiDate(text: string): string | null {
   return `${m[3]}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
 }
 
+/** Toutes les dates complètes d'un texte : « April 1, 2020 (Japan)<br>May 2, 2021 ». */
+export function parseWikiDates(text: string): string[] {
+  return [...text.matchAll(/[A-Za-z]+\s+\d{1,2},\s*\d{4}/g)].flatMap(
+    ([date]) => parseWikiDate(date) ?? [],
+  )
+}
+
 type Span = { text: string; rows: number }
 
 /**

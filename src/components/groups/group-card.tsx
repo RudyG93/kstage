@@ -6,7 +6,6 @@ import { FollowButton } from '@/components/follow-button'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { formatDDay } from '@/lib/events/date'
 import { EVENT_TYPE_COLORS, EVENT_TYPE_LABELS } from '@/lib/events/labels'
-import { activityLabel, type ActivityStatus } from '@/lib/groups/activity'
 import { groupHref } from '@/lib/events/href'
 import type { GroupSummary } from '@/lib/groups/queries'
 import type { Database } from '@/types/database'
@@ -49,9 +48,8 @@ export function GroupCard({
   timeZone: string
   href?: Route
   nextEvent?: NextEventInfo | null
-  /** Statut d'activité (2026-08-21) : badge discret sur les artistes en pause
-      ou inactifs — rien sur les actifs, pour ne pas surcharger la grille. */
-  activity?: ActivityStatus
+  /** « En pause », « Séparé en 2025 » (`activityLabel`) — rien pour un artiste en activité. */
+  activity?: string | null
   /** Remplace la ligne de statut : « Clip sorti · il y a 2 j ». */
   note?: ReactNode
   /** Tuile au-dessus de la fold : désactive le lazy-load (LCP, audit 2026-08-20). */
@@ -67,8 +65,6 @@ export function GroupCard({
       ? t('Comeback {dday}', { dday: formatDDay(nextEvent.start_at, timeZone, t) })
       : `${t(EVENT_TYPE_LABELS[nextEvent.type])} ${formatDDay(nextEvent.start_at, timeZone, t)}`
     : null
-
-  const activityText = activityLabel(activity ?? 'active')
 
   return (
     <div
@@ -134,9 +130,9 @@ export function GroupCard({
           {group.name}
         </p>
         {note && <div className="mt-0.5">{note}</div>}
-        {!note && !statusLabel && activityText && (
+        {!note && !statusLabel && activity && (
           <p className="mt-0.5">
-            <span className="label-data-inline text-faint text-[11px]">{t(activityText)}</span>
+            <span className="label-data-inline text-faint text-[11px]">{activity}</span>
           </p>
         )}
         {!note && statusLabel && statusColor && (
