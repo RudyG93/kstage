@@ -14,7 +14,7 @@
  * exhaustivité) ; (3) la page de l'année suivante n'est lue qu'à partir de
  * novembre (cf. `releasePageYears`).
  */
-import { kstToUtcISO } from '@/lib/events/date'
+import { kstDayBounds, kstToUtcISO } from '@/lib/events/date'
 import { ingestComebacks, type GroupRef, type ParsedComeback } from './comeback-ingest'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
@@ -245,7 +245,8 @@ export async function scrapeWikipediaReleases(
   // Futur seulement : le passé est couvert par le scraper YouTube (MV) ; on
   // n'inonde pas la DB des releases déjà sorties cette année.
   const nowIso = now.toISOString()
-  const future = all.filter((e) => e.startAt >= nowIso)
+  // Le robot passe à midi : une sortie du jour, rangée à minuit, compte encore.
+  const future = all.filter((e) => e.startAt >= kstDayBounds(nowIso).from)
 
   const r = await ingestComebacks(future, source.id, groups, supabase, { crossSourceDedupeDays: 3 })
 

@@ -106,7 +106,7 @@ export function ComebackPoster({
           </h2>
           <p className="text-muted-foreground text-sm">
             {timeUnknown
-              ? t('{date}, time to be announced', { date })
+              ? date
               : t.rich('{date}, {time} your time ({kst} KST)', {
                   date,
                   time: <LocalTime iso={event.start_at} withZone={false} fallback="—" />,

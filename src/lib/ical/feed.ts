@@ -2,15 +2,15 @@
 // rows (superset d'UpcomingEvent avec end_at/created_at) et les anniversaires
 // générés ; on produit le VCALENDAR complet.
 //
-// Music shows : mêmes règles que l'affichage in-app (groupMusicShowEpisodes) —
+// Music shows : mêmes règles que l'affichage in-app (foldEvents) —
 // 1 VEVENT par épisode pré-diffusion ; post-enrichissement stage-links les
 // lignes portent chacune leur stage YouTube et restent individuelles (miroir
 // exact du feed in-app, assumé).
 
-import { kstDayKey } from '@/lib/events/date'
+import { isTimeTBA, kstDayKey } from '@/lib/events/date'
 import { displayEventTitle } from '@/lib/events/title'
 import { eventHref } from '@/lib/events/href'
-import { groupMusicShowEpisodes, lineupLabel } from '@/lib/events/grouping'
+import { foldEvents, lineupLabel } from '@/lib/events/grouping'
 import { EVENT_TYPE_LABELS } from '@/lib/events/labels'
 import { slugify } from '@/lib/events/slug'
 import type { UpcomingEvent } from '@/lib/events/queries'
@@ -30,6 +30,11 @@ function addDays(day: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
 
+const wholeDay = (day: string) => ({
+  start: { kind: 'date' as const, day },
+  end: { kind: 'date' as const, day: addDays(day, 1) },
+})
+
 function absoluteUrl(href: string, siteUrl: string): string {
   return href.startsWith('/') ? `${siteUrl}${href}` : href
 }
@@ -48,7 +53,7 @@ export function buildCalendarFeed(input: {
   const { t } = input
   const icsEvents: IcsEvent[] = []
 
-  for (const e of groupMusicShowEpisodes(input.events)) {
+  for (const e of foldEvents(input.events)) {
     const row = e as FeedEventRow
     const lineup = e.lineup && e.lineup.length >= 2 ? e.lineup : null
     const title = displayEventTitle(
@@ -72,12 +77,18 @@ export function buildCalendarFeed(input: {
     icsEvents.push({
       uid,
       summary,
-      start: { kind: 'datetime', iso: e.start_at },
-      // Pas de durée fiable en DB → bloc d'1 h, lisible en grille calendrier.
-      end: {
-        kind: 'datetime',
-        iso: row.end_at ?? new Date(startMs + HOUR_MS).toISOString(),
-      },
+      // Sans heure connue, une journée entière : minuit à Séoul s'affichait la
+      // veille à 16 h à Paris.
+      ...(isTimeTBA(e)
+        ? wholeDay(kstDayKey(e.start_at))
+        : {
+            start: { kind: 'datetime' as const, iso: e.start_at },
+            // Pas de durée fiable en DB → bloc d'1 h, lisible en grille calendrier.
+            end: {
+              kind: 'datetime' as const,
+              iso: row.end_at ?? new Date(startMs + HOUR_MS).toISOString(),
+            },
+          }),
       description: t('{type} · via KStage', { type: t(EVENT_TYPE_LABELS[e.type]) }),
       url: absoluteUrl(lineup ? '/calendar' : eventHref(e), input.siteUrl),
       dtstampIso: row.created_at ?? e.start_at,
@@ -93,8 +104,7 @@ export function buildCalendarFeed(input: {
       // l'occurrence 2027 réutiliserait l'UID 2026.
       uid: `${a.id}-${day.slice(0, 4)}@kstage`,
       summary: withGroup(a.title, a.groups?.name),
-      start: { kind: 'date', day },
-      end: { kind: 'date', day: addDays(day, 1) },
+      ...wholeDay(day),
       description: t('{type} · via KStage', { type: t('Birthday') }),
       url: absoluteUrl(eventHref(a), input.siteUrl),
       dtstampIso: a.start_at,

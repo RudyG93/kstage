@@ -18,6 +18,7 @@ import { Panel, PanelHeader } from '@/components/ui/panel'
 import { getUpcomingAnniversaries } from '@/lib/events/anniversaries'
 import { getRatingsForEvents } from '@/lib/events/community'
 import { getUpcomingConcerts } from '@/lib/events/concerts'
+import { foldEvents } from '@/lib/events/grouping'
 import { isComeback } from '@/lib/events/hero'
 import { groupHref } from '@/lib/events/href'
 import {
@@ -117,8 +118,8 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
       getUpcomingAnniversaries([group.id], 90, timeZone),
       getUpcomingConcerts({ groupId: group.id }),
     ])
-  const events = [...dbEvents, ...anniversaries].sort((a, b) =>
-    a.start_at.localeCompare(b.start_at),
+  const events = foldEvents(
+    [...dbEvents, ...anniversaries].sort((a, b) => a.start_at.localeCompare(b.start_at)),
   )
   const { rows: stages, total: stageTotal } = stagesRes
   const { rows: mvs, total: mvTotal } = mvsRes

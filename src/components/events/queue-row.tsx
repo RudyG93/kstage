@@ -8,6 +8,7 @@ import {
   eventDDay,
   eventDayKey,
   isEventToday,
+  isOut,
   isTimeTBA,
   kstTime24h,
 } from '@/lib/events/date'
@@ -44,7 +45,7 @@ export function QueueRow({
   const t = useT()
   const color = EVENT_TYPE_COLORS[event.type]
   const group = event.groups
-  // Épisode groupé (music show multi-groupes, cf. groupMusicShowEpisodes) :
+  // Épisode groupé (music show multi-groupes, cf. foldEvents) :
   // le seul « lieu » commun au lineup est le jour dans le calendrier — jamais
   // la page d'un groupe arbitraire.
   const lineup = event.lineup && event.lineup.length >= 2 ? event.lineup : null
@@ -76,7 +77,7 @@ export function QueueRow({
       : lineupLabel(names, t)
     : slot
       ? t('Lineup TBA')
-      : groupName
+      : [groupName, event.album].filter(Boolean).join(' · ')
 
   return (
     <Link
@@ -126,9 +127,10 @@ export function QueueRow({
             {dayRange(event.start_at, event.end_at, t.locale)}
           </span>
         )}
-        {allDay ? null : isTimeTBA(event) ? (
-          <span className="tabular text-muted-foreground text-[11px]">{t('Time TBA')}</span>
-        ) : (
+        {/* Une sortie est un jour. Son heure ne sert qu'avant, et si on la connaît. */}
+        {isOut(event, timeZone) ? (
+          <span className="text-muted-foreground text-[11px] font-medium">{t('Out')}</span>
+        ) : allDay || isTimeTBA(event) ? null : (
           <>
             <span className="tabular text-muted-foreground flex items-center gap-1 text-[11px]">
               <LocalTime iso={event.start_at} withZone={false} fallback="—" />
@@ -143,9 +145,11 @@ export function QueueRow({
             </span>
           </>
         )}
-        {withCountdown && !allDay && isEventToday(event, timeZone) && !isTimeTBA(event) && (
-          <Countdown targetIso={event.start_at} variant="inline" />
-        )}
+        {withCountdown &&
+          !allDay &&
+          isEventToday(event, timeZone) &&
+          !isTimeTBA(event) &&
+          !isOut(event, timeZone) && <Countdown targetIso={event.start_at} variant="inline" />}
       </span>
     </Link>
   )

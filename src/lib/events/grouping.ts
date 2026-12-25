@@ -1,5 +1,6 @@
 import { kstDayKey } from './date'
 import { eventHref, isExternalHref } from './href'
+import { displayEventTitle } from './title'
 import type { UpcomingEvent } from './queries'
 import type { Translate } from '@/lib/i18n/translate'
 
@@ -7,6 +8,8 @@ import type { Translate } from '@/lib/i18n/translate'
  *  sur un anniversaire. */
 export type GroupedUpcomingEvent = UpcomingEvent & {
   lineup?: UpcomingEvent[]
+  /** Sur un clip : l'album ou le single sorti avec lui, le même jour. */
+  album?: string
   photo_url?: string | null
 }
 
@@ -60,7 +63,33 @@ function dedupePerGroupEpisode(events: readonly UpcomingEvent[]): UpcomingEvent[
   return out
 }
 
-export function groupMusicShowEpisodes(events: readonly UpcomingEvent[]): GroupedUpcomingEvent[] {
+/**
+ * Une sortie, une ligne. L'album (jour connu, souvent sans heure) et son clip (à
+ * l'heure exacte) sont le même rendez-vous : on garde le clip, qui nomme l'album.
+ */
+function foldReleases(events: readonly GroupedUpcomingEvent[]): GroupedUpcomingEvent[] {
+  const key = (e: UpcomingEvent) => `${e.group_id}|${kstDayKey(e.start_at)}`
+  const clips = new Set(events.filter((e) => e.type === 'mv').map(key))
+  const albums = new Map(
+    events
+      .filter((e) => e.type === 'release' && clips.has(key(e)))
+      .map((e) => [key(e), displayEventTitle(e.title, e.groups?.name, null, e.type)]),
+  )
+  return events
+    .filter((e) => e.type !== 'release' || !clips.has(key(e)))
+    .map((e) => {
+      const album = e.type === 'mv' ? albums.get(key(e)) : undefined
+      const song = displayEventTitle(e.title, e.groups?.name, null, e.type)
+      return album && album.toLowerCase() !== song.toLowerCase() ? { ...e, album } : e
+    })
+}
+
+/** Ce que voit le visiteur : une ligne par épisode, une ligne par sortie. */
+export function foldEvents(events: readonly UpcomingEvent[]): GroupedUpcomingEvent[] {
+  return foldReleases(foldEpisodes(events))
+}
+
+function foldEpisodes(events: readonly UpcomingEvent[]): GroupedUpcomingEvent[] {
   const byEpisode = new Map<string, GroupedUpcomingEvent>()
   const out: GroupedUpcomingEvent[] = []
 

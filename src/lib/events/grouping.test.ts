@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { clusterByGroup, groupMusicShowEpisodes, lineupLabel } from './grouping'
+import { clusterByGroup, foldEvents, lineupLabel } from './grouping'
 import type { UpcomingEvent } from './queries'
 import { translatorFor } from '@/lib/i18n/dictionaries'
 
@@ -33,12 +33,12 @@ const show = (
     groups: { slug: groupName.toLowerCase(), name: groupName },
   }) as unknown as UpcomingEvent
 
-describe('groupMusicShowEpisodes', () => {
+describe('foldEvents', () => {
   it('fusionne un épisode à 5 groupes en 1 carte avec lineup (cas prod 2026-07-10)', () => {
     const events = ['ATEEZ', 'Hearts2Hearts', 'izna', 'MEOVV', 'RIIZE'].map((g, i) =>
       show(`e${i}`, g),
     )
-    const grouped = groupMusicShowEpisodes(events)
+    const grouped = foldEvents(events)
     expect(grouped).toHaveLength(1)
     expect(grouped[0].id).toBe('e0') // représentant = 1re occurrence
     expect(grouped[0].lineup?.map((e) => e.groups?.name)).toEqual([
@@ -61,7 +61,7 @@ describe('groupMusicShowEpisodes', () => {
       show('d', 'MEOVV'),
       show('e', 'RIIZE'),
     ]
-    const grouped = groupMusicShowEpisodes(events)
+    const grouped = foldEvents(events)
     expect(grouped).toHaveLength(1)
     expect(grouped[0].lineup?.map((e) => e.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
   })
@@ -72,7 +72,7 @@ describe('groupMusicShowEpisodes', () => {
       show('b', 'RIIZE', { episode_number: 328 }),
       show('c', 'izna'),
     ]
-    const [rep] = groupMusicShowEpisodes(events)
+    const [rep] = foldEvents(events)
     expect(rep.episode_number).toBe(328)
   })
 
@@ -94,7 +94,7 @@ describe('groupMusicShowEpisodes', () => {
       show('ink1', 'aespa', { title: 'Inkigayo', start_at: '2026-07-12T06:50:00Z' }),
       show('ink2', 'izna', { title: 'Inkigayo', start_at: '2026-07-12T06:50:00Z' }),
     ]
-    const grouped = groupMusicShowEpisodes(events)
+    const grouped = foldEvents(events)
     expect(grouped.map((e) => e.id)).toEqual(['mv1', 'mb1', 'anniv', 'ink1'])
     expect(grouped.find((e) => e.id === 'mb1')?.lineup).toHaveLength(2)
     expect(grouped.find((e) => e.id === 'ink1')?.lineup).toHaveLength(2)
@@ -111,7 +111,7 @@ describe('groupMusicShowEpisodes', () => {
       show('b-stage', 'RIIZE', { stage_url: 'https://www.youtube.com/watch?v=def' }),
       show('b-carrd', 'RIIZE'),
     ]
-    const grouped = groupMusicShowEpisodes(events)
+    const grouped = foldEvents(events)
     // La dédup garde la row ENRICHIE par (groupe, épisode), puis les deux
     // fusionnent en une carte épisode (routage interne depuis le Lot N).
     expect(grouped).toHaveLength(1)
@@ -119,13 +119,13 @@ describe('groupMusicShowEpisodes', () => {
   })
 
   it('singleton : pas de champ lineup → rendu identique à aujourd’hui', () => {
-    const [rep] = groupMusicShowEpisodes([show('solo', 'ATEEZ')])
+    const [rep] = foldEvents([show('solo', 'ATEEZ')])
     expect(rep.lineup).toBeUndefined()
     expect(rep.id).toBe('solo')
   })
 
   it('liste vide → liste vide', () => {
-    expect(groupMusicShowEpisodes([])).toEqual([])
+    expect(foldEvents([])).toEqual([])
   })
 })
 
@@ -153,7 +153,7 @@ describe('time-shift carrd (fix 2026-07-12)', () => {
       show('b-1515', 'BABYMONSTER', { title: 'Music Core', start_at: '2026-07-11T06:15:00Z' }),
       show('b-1520', 'BABYMONSTER', { title: 'Music Core', start_at: '2026-07-11T06:20:00Z' }),
     ]
-    const grouped = groupMusicShowEpisodes(events)
+    const grouped = foldEvents(events)
     expect(grouped).toHaveLength(1)
     expect(grouped[0].lineup).toHaveLength(2) // un par groupe, pas quatre
   })

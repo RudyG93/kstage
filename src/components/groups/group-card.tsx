@@ -4,17 +4,17 @@ import type { Route } from 'next'
 import Link from '@/components/ui/link'
 import { FollowButton } from '@/components/follow-button'
 import { faceCrop } from '@/lib/images/cloudinary'
-import { formatDDay } from '@/lib/events/date'
+import { eventDDay } from '@/lib/events/date'
 import { EVENT_TYPE_COLORS, EVENT_TYPE_LABELS } from '@/lib/events/labels'
 import { groupHref } from '@/lib/events/href'
 import type { GroupSummary } from '@/lib/groups/queries'
 import type { Database } from '@/types/database'
 import { useT } from '#i18n'
 
-export type NextEventInfo = {
-  type: Database['public']['Enums']['event_type']
-  start_at: string
-}
+export type NextEventInfo = Pick<
+  Database['public']['Tables']['events']['Row'],
+  'type' | 'status' | 'start_at'
+>
 
 /**
  * Sous-ensemble de GroupSummary réellement affiché par la tuile — les pages
@@ -62,8 +62,8 @@ export function GroupCard({
   const statusColor = nextEvent ? EVENT_TYPE_COLORS[nextEvent.type] : null
   const statusLabel = nextEvent
     ? nextEvent.type === 'mv' || nextEvent.type === 'release'
-      ? t('Comeback {dday}', { dday: formatDDay(nextEvent.start_at, timeZone, t) })
-      : `${t(EVENT_TYPE_LABELS[nextEvent.type])} ${formatDDay(nextEvent.start_at, timeZone, t)}`
+      ? t('Comeback {dday}', { dday: eventDDay(nextEvent, timeZone, t) })
+      : `${t(EVENT_TYPE_LABELS[nextEvent.type])} ${eventDDay(nextEvent, timeZone, t)}`
     : null
 
   return (

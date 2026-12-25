@@ -1,4 +1,4 @@
-import { kstToUtcISO } from '@/lib/events/date'
+import { kstDayBounds, kstToUtcISO } from '@/lib/events/date'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { ingestComebacks, type GroupRef, type ParsedComeback } from '../comeback-ingest'
 import { announcementYears, fetchCategoryPages, wikiPageUrl, type WikiPage } from './client'
@@ -54,7 +54,8 @@ export async function scrapeWikiReleases(
   }
 
   const nowIso = now.toISOString()
-  const future = all.filter((e) => e.startAt >= nowIso)
+  // Le robot passe à midi : une sortie du jour, rangée à minuit, compte encore.
+  const future = all.filter((e) => e.startAt >= kstDayBounds(nowIso).from)
   const result = await ingestComebacks(future, source.id, groups, supabase, {
     crossSourceDedupeDays: 3,
   })

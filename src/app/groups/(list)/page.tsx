@@ -82,7 +82,7 @@ export default async function GroupsPage({
           'memberSlug' in item && item.memberSlug
             ? (`/artists/${item.memberSlug}` as Route)
             : undefined,
-        nextEvent: next ? { type: next.type, start_at: next.start_at } : null,
+        nextEvent: next ? { type: next.type, status: next.status, start_at: next.start_at } : null,
         activity: activityLabel(activityFor(item), t),
       }
     })

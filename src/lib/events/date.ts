@@ -92,8 +92,8 @@ export function kstToUtcISO(
 
 /**
  * Un event `tentative` stocké à MINUIT KST (heure technique par défaut de
- * kstToUtcISO) = jour connu, heure inconnue → les surfaces affichent « Time TBA »
- * et suppriment le countdown minute ; le D-day reste honnête. Le test minuit
+ * kstToUtcISO) = jour connu, heure inconnue. Une sortie est alors un JOUR, comme
+ * un anniversaire : on n'écrit ni « 00:00 », ni « heure à venir ». Le test minuit
  * exclut les slots music-show (tentative mais à l'heure réelle du show).
  */
 export const isTimeTBA = (e: { status?: string | null; start_at?: string | null }): boolean =>
@@ -139,7 +139,7 @@ export function kstDayBounds(iso: string): { from: string; to: string } {
  *   tous les fuseaux). Les générateurs l'ancrent à minuit KST → la lire en KST
  *   retrouve la date civile ; la lire dans le fuseau du viewer la ferait
  *   glisser à J-1 partout à l'ouest de Séoul (bug du 2026-07-17).
- * - `tentative` à 00:00 KST (« Time TBA ») = DATE PURE elle aussi : le jour est
+ * - `tentative` à 00:00 KST (sortie sans heure) = DATE PURE elle aussi : le jour est
  *   annoncé, l'heure ne l'est pas, et l'ancrage à minuit KST est une
  *   convention de stockage, pas un horaire. La lire dans le fuseau du viewer
  *   la faisait glisser à J-1 à l'ouest de Séoul — même bug que les
@@ -163,7 +163,24 @@ export function eventDayKey(
   return localDayKey(event.start_at, eventZone(event, timeZone))
 }
 
-/** Regroupe des events par jour, dates pures (anniversaires, Time TBA) comprises. */
+type Dated = { start_at: string; type?: string | null; status?: string | null }
+
+/**
+ * Encore à venir ? Sans heure connue, une sortie l'est toute la journée : rangée
+ * à minuit à Séoul, elle quittait l'accueil à 00:01, le jour même.
+ */
+export function isAhead(event: Dated, timeZone: string, nowIso = new Date().toISOString()) {
+  return isTimeTBA(event)
+    ? eventDayKey(event, timeZone) >= localDayKey(nowIso, timeZone)
+    : Date.parse(event.start_at) >= Date.parse(nowIso)
+}
+
+/** Un album ou un clip déjà disponible : son heure n'apprend plus rien. */
+export function isOut(event: Dated, timeZone: string, nowIso = new Date().toISOString()): boolean {
+  return (event.type === 'release' || event.type === 'mv') && !isAhead(event, timeZone, nowIso)
+}
+
+/** Regroupe des events par jour, dates pures (anniversaires, sorties sans heure) comprises. */
 export function groupEventsByEventDay<
   T extends { start_at: string; type?: string | null; status?: string | null },
 >(events: readonly T[], timeZone: string): Map<string, T[]> {

@@ -27,7 +27,7 @@ const IS_SCOPED = [
   /head: true/,
   /\.in\('id'/,
   // Une ligne par groupe, lue par la tuile de ce groupe.
-  /select\('group_id, (?:type, )?start_at/,
+  /select\('group_id, (?:type, )?(?:status, )?start_at/,
 ]
 
 describe('les artistes discrets restent hors des listes générales', () => {

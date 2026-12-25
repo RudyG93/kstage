@@ -1,5 +1,5 @@
 import type { Route } from 'next'
-import { kstDayKey, kstTime24h, isTimeTBA } from './date'
+import { isOut, isTimeTBA, kstDayKey, kstTime24h } from './date'
 import { displayEventTitle } from './title'
 import type { UpcomingEvent } from './queries'
 import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
@@ -88,6 +88,8 @@ export interface ComebackEntry {
   day: string
   /** « 18:00 » KST, `null` si l'heure n'est pas annoncée. */
   time: string | null
+  /** Déjà disponible : son heure n'apprend plus rien. */
+  isOut: boolean
   title: string
   group: NonNullable<UpcomingEvent['groups']>
   mvSlug: string | null
@@ -100,13 +102,17 @@ const DAY_MS = 86_400_000
  * Une ligne par sortie : l'album et son clip, parus le même jour ou à un jour
  * près, n'en font qu'une (le titre de l'album, avec un lien vers le clip).
  */
-export function buildComebackEntries(events: readonly UpcomingEvent[]): ComebackEntry[] {
+export function buildComebackEntries(
+  events: readonly UpcomingEvent[],
+  nowIso: string = new Date().toISOString(),
+): ComebackEntry[] {
   const entries: ComebackEntry[] = []
   const withGroup = events.filter((e) => e.groups)
   const toEntry = (e: UpcomingEvent): ComebackEntry => ({
     id: e.id,
     day: kstDayKey(e.start_at),
     time: isTimeTBA(e) ? null : kstTime24h(e.start_at),
+    isOut: isOut(e, 'Asia/Seoul', nowIso),
     title: displayEventTitle(e.title, e.groups?.name, null, e.type),
     group: e.groups!,
     mvSlug: e.type === 'mv' ? e.slug : null,
@@ -123,8 +129,11 @@ export function buildComebackEntries(events: readonly UpcomingEvent[]): Comeback
         r.mvSlug === null &&
         Math.abs(Date.parse(r.day) - Date.parse(day)) <= DAY_MS,
     )
-    if (album) album.mvSlug = e.slug
-    else entries.push(toEntry(e))
+    if (album) {
+      album.mvSlug = e.slug
+      // Le clip est en ligne : la sortie aussi, même si personne n'en a donné l'heure.
+      album.isOut ||= isOut(e, 'Asia/Seoul', nowIso)
+    } else entries.push(toEntry(e))
   }
   return entries.sort(
     (a, b) =>
