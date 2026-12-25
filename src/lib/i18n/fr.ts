@@ -223,9 +223,14 @@ export const fr = {
   'All countries': 'Tous les pays',
   'Dates from the {source} community, under {licence}.':
     'Dates de la communauté {source}, sous licence {licence}.',
+  'Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.':
+    'Dates tirées de {wiki} et de {wikipedia}, sous licence {licence}, et de Kpop Official.',
+  'Listen to {title} on {service}': 'Écouter {title} sur {service}',
   'Tour dates ({n})': 'Dates de tournée ({n})',
   'All concerts': 'Tous les concerts',
+  '(map)': '(plan)',
   'Show {n} more': 'Afficher {n} dates de plus',
+  'Show less': 'Réduire',
 
   // ── Groupes ────────────────────────────────────────────────────────────────
   'Filter by kind': 'Groupes ou solistes',
@@ -286,6 +291,8 @@ export const fr = {
   '{nth} win on {show}': '{nth} victoire, {show}',
   'Members ({n})': 'Membres ({n})',
   'In memoriam': 'In memoriam',
+  'Sub-units ({n})': 'Sous-unités ({n})',
+  'Sub-unit of {name}': 'Sous-unité de {name}',
   'Former & pre-debut': 'Anciens membres et avant les débuts',
   Former: 'Ex-membre',
   'Former member': 'Ex-membre',

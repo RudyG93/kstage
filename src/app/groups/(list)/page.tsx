@@ -1,7 +1,7 @@
 import type { Route } from 'next'
 import { Suspense } from 'react'
 import { GroupStrip } from '@/components/home/group-strip'
-import { RailStack } from '@/components/rails/rail-stack'
+import { Rail, RailStack } from '@/components/rails/rail-stack'
 import { NewGroupsBlock, PromotingNowBlock } from '@/components/rails/discovery-blocks'
 import { ShowWinsBlock } from '@/components/rails/recap-blocks'
 import { RailSkeleton } from '@/components/ui/rail-skeleton'
@@ -116,7 +116,7 @@ export default async function GroupsPage({
           }
         />
 
-        <aside className="shrink-0 lg:w-80">
+        <Rail className="lg:w-80">
           <Suspense fallback={<RailSkeleton />}>
             <RailStack>
               <ShowWinsBlock />
@@ -124,7 +124,7 @@ export default async function GroupsPage({
               <PromotingNowBlock />
             </RailStack>
           </Suspense>
-        </aside>
+        </Rail>
       </div>
     </div>
   )

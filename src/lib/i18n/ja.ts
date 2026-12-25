@@ -223,9 +223,14 @@ export const ja: Dictionary = {
   'All countries': 'すべての国',
   'Dates from the {source} community, under {licence}.':
     '日程は{source}コミュニティ提供（{licence}）。',
+  'Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.':
+    '日程の出典：{wiki}、{wikipedia}（{licence}）、Kpop Official',
+  'Listen to {title} on {service}': '{service}で「{title}」を聴く',
   'Tour dates ({n})': 'ツアー日程（{n}）',
   'All concerts': 'すべてのコンサート',
+  '(map)': '（地図）',
   'Show {n} more': 'ほか{n}件を表示',
+  'Show less': '閉じる',
 
   // ── Groupes ────────────────────────────────────────────────────────────────
   'Filter by kind': 'グループ／ソロ',
@@ -284,6 +289,8 @@ export const ja: Dictionary = {
   '{nth} win on {show}': '{show}で{nth}の1位',
   'Members ({n})': 'メンバー（{n}）',
   'In memoriam': '追悼',
+  'Sub-units ({n})': 'ユニット（{n}）',
+  'Sub-unit of {name}': '{name}のユニット',
   'Former & pre-debut': '元メンバー・デビュー前',
   Former: '元メンバー',
   'Former member': '元メンバー',

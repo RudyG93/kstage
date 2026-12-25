@@ -321,7 +321,7 @@ export async function searchMvs(q: string, limit = 6, opts: { withRatings?: bool
 export type SearchMv = Awaited<ReturnType<typeof searchMvs>>[number]
 
 const EVENT_SELECT =
-  'id, group_id, slug, title, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, discreet)'
+  'id, group_id, slug, title, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, discreet)'
 
 export async function searchEvents(q: string, limit = 6) {
   const needle = sanitizeIlike(q)

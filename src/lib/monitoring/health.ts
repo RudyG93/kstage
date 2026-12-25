@@ -64,6 +64,12 @@ export const MONITORED_SOURCES: readonly SourceSpec[] = [
     cadenceHours: 24,
     critical: false,
   },
+  {
+    source: 'apple_music',
+    label: 'Liens d’écoute (Apple Music)',
+    cadenceHours: 24,
+    critical: false,
+  },
   { source: 'refresh_images', label: 'Images', cadenceHours: 24, critical: false },
   { source: 'notify_comebacks', label: 'Alertes de sortie', cadenceHours: 24, critical: true },
   { source: 'send_digest', label: 'Résumé du jour', cadenceHours: 24, critical: true },

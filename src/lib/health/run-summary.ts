@@ -48,6 +48,10 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
       ...some(count(images.mismatches), 'lien Spotify à revoir', 'liens Spotify à revoir'),
     ]
   },
+  apple_music: (d) => [
+    ...some(count(d.found), 'disque relié', 'disques reliés'),
+    ...some(count(d.missing), 'disque introuvable', 'disques introuvables'),
+  ],
   aired_shows: (d) => {
     const authority = record(d.authority)
     const numbers =

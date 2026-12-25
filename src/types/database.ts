@@ -405,6 +405,7 @@ export type Database = {
       }
       events: {
         Row: {
+          apple_music_id: number | null
           city: string | null
           country: string | null
           created_at: string
@@ -432,6 +433,7 @@ export type Database = {
           video_gone_at: string | null
         }
         Insert: {
+          apple_music_id?: number | null
           city?: string | null
           country?: string | null
           created_at?: string
@@ -459,6 +461,7 @@ export type Database = {
           video_gone_at?: string | null
         }
         Update: {
+          apple_music_id?: number | null
           city?: string | null
           country?: string | null
           created_at?: string

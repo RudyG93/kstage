@@ -1,0 +1,127 @@
+// @vitest-environment jsdom
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { ConcertRows } from '@/components/concerts/concert-rows'
+import { TourDates } from '@/components/concerts/tour-dates'
+import { ReleaseList } from '@/components/events/release-list'
+import { buildComebackEntries } from '@/lib/events/comeback-months'
+import type { Concert } from '@/lib/events/concerts'
+import type { UpcomingEvent } from '@/lib/events/queries'
+
+/**
+ * Retours de Rudy du 2026-12-25 : un nom de site sans lien, un lien vers la page
+ * de toute une année, des miniatures qui ne mènent nulle part, des salles liées à
+ * un plan sur iPhone et pas ailleurs, une liste dépliée qu'on ne peut plus replier.
+ * Ce contrat part des données de ce jour-là et lit l'écran.
+ */
+afterEach(cleanup)
+
+const release = (name: string, title: string, source_url: string, over = {}) =>
+  ({
+    id: title,
+    slug: null,
+    type: 'release',
+    status: 'confirmed',
+    title,
+    start_at: '2026-12-21T09:00:00Z',
+    source_url,
+    apple_music_id: null,
+    groups: { slug: name.toLowerCase(), artist_slug: null, name, image_url: null },
+    ...over,
+  }) as UpcomingEvent
+
+const linksOf = (events: UpcomingEvent[]) => {
+  const entries = buildComebackEntries(events, '2026-12-25T07:47:00Z')
+  const { container } = render(<ReleaseList entries={entries} isPast />)
+  return { container, hrefs: [...container.querySelectorAll('a')].map((a) => a.href) }
+}
+
+describe('une sortie mène au disque', () => {
+  const SKZ = release(
+    'Stray Kids',
+    'Stray Kids Album – SKZ-REPLAY 2026 Pt.2 (2026)',
+    'https://en.wikipedia.org/wiki/2026_in_South_Korean_music#2026-12-21_skz',
+  )
+  const CLASSY = release(
+    'CLASSy',
+    'CLASSy Digital Single – White Lullaby (2026)',
+    'https://kpopofficial.com/album/classy-white-lullaby/',
+  )
+
+  it('Apple Music et Spotify, une fois le disque reconnu', () => {
+    const { hrefs } = linksOf([{ ...SKZ, apple_music_id: 6847935047 }])
+    expect(hrefs).toContain('https://geo.music.apple.com/album/6847935047')
+    expect(
+      hrefs.some((h) => h.startsWith('https://open.spotify.com/search/Stray%20Kids%20SKZ')),
+    ).toBe(true)
+  })
+
+  it('jamais un nom de site sans lien, ni la page de toute une année', () => {
+    const { container, hrefs } = linksOf([SKZ, CLASSY])
+    expect(container.textContent).not.toMatch(/Kpop Official|Wikipedia/)
+    expect(hrefs.every((h) => h.includes('/groups/'))).toBe(true)
+  })
+})
+
+const concert = (city: string, venue: string | null) =>
+  ({
+    id: `${city}-${venue}`,
+    title: `${city} — Zero to All`,
+    start_at: '2027-01-15T15:00:00Z',
+    end_at: '2027-01-15T15:00:00Z',
+    venue,
+    city,
+    country: 'Japan',
+    source_url: null,
+    groups: { slug: 'stray-kids', artist_slug: null, name: 'Stray Kids', image_url: null },
+  }) as Concert
+
+describe('un concert mène à sa salle', () => {
+  it.each([true, false])('chaque salle a son plan (liste générale : %s)', (showGroup) => {
+    render(
+      <ConcertRows
+        concerts={[concert('Tokyo', 'Ariake Arena'), concert('Osaka', null)]}
+        showGroup={showGroup}
+      />,
+    )
+    const maps = screen.getAllByRole<HTMLAnchorElement>('link', { name: /map/ })
+    expect(maps.map((a) => new URL(a.href).searchParams.get('query'))).toEqual([
+      'Ariake Arena, Tokyo, Japan',
+    ])
+  })
+
+  it('la miniature mène au groupe, comme son nom', () => {
+    const { container } = render(<ConcertRows concerts={[concert('Tokyo', null)]} />)
+    const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
+    expect(hrefs).toEqual(['/groups/stray-kids#tour-dates', '/groups/stray-kids#tour-dates'])
+  })
+})
+
+describe('une liste dépliée se replie', () => {
+  it('« Voir plus », puis « Réduire »', () => {
+    Element.prototype.scrollIntoView = vi.fn()
+    render(
+      <TourDates concerts={Array.from({ length: 26 }, (_, i) => concert(`Ville ${i}`, null))} />,
+    )
+    const last = screen.getByText('Ville 25')
+    expect(last.closest('[hidden]')).not.toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show 20 more' }))
+    expect(last.closest('[hidden]')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Show less' }))
+    expect(last.closest('[hidden]')).not.toBeNull()
+  })
+
+  // Un <details> dont le bouton disparaît à l'ouverture ne se referme plus.
+  it('aucun bouton ne disparaît à l’ouverture, aucune colonne n’est fixée à part', () => {
+    const files = readdirSync('src', { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.tsx'))
+      .map((file) => ({ file, source: readFileSync(join('src', file), 'utf8') }))
+    const having = (pattern: RegExp) =>
+      files.filter(({ source }) => pattern.test(source)).map(({ file }) => file)
+    expect(having(/group-open:hidden/)).toEqual([])
+    // `Rail` fait défiler les trois colonnes ensemble : pas d'autre <aside>.
+    expect(having(/<aside/)).toEqual(['components/rails/rail-stack.tsx'])
+  })
+})

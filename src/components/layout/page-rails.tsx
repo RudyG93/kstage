@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from 'react'
 import { SidebarLeft } from '@/components/home/sidebar-left'
 import { SidebarRight } from '@/components/home/sidebar-right'
+import { Rail } from '@/components/rails/rail-stack'
 import { RailSkeleton } from '@/components/ui/rail-skeleton'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getViewer } from '@/lib/supabase/viewer'
@@ -20,11 +21,11 @@ import { getViewer } from '@/lib/supabase/viewer'
  * Colonne « My groups », qui décide elle-même de son rendu.
  *
  * Exportée depuis le 2026-08-21 : /groups, /mvs et /calendar montaient
- * `SidebarLeft` dans leur PROPRE `<aside>`, hors de ce gate. Un visiteur
+ * `SidebarLeft` dans leur propre colonne, hors de ce gate. Un visiteur
  * déconnecté recevait donc un panneau mort — « You don't follow any groups
  * yet. · 0 groups · 0 upcoming » — vérifié en prod sur les trois pages, et
- * visible aussi en mobile puisque leur aside n'est pas `hidden`. Le gate doit
- * POSSÉDER l'aside, sinon la colonne réserve sa largeur pour du vide.
+ * visible aussi en mobile puisque leur colonne n'est pas `hidden`. Le gate doit
+ * POSSÉDER la colonne, sinon la colonne réserve sa largeur pour du vide.
  *
  * Depuis le 2026-12-23 on suit des groupes sans compte : la colonne apparaît
  * dès qu'il y en a un. `invite` la garde même vide, sur les pages où l'on
@@ -35,7 +36,7 @@ import { getViewer } from '@/lib/supabase/viewer'
  * (`order-2 lg:order-1`), les pages détail leur variante desktop-only.
  */
 export async function LeftRail({
-  className = 'hidden shrink-0 lg:block lg:w-60',
+  className = 'hidden lg:w-60',
   groupFilter,
   showFilters = false,
   invite = false,
@@ -50,13 +51,13 @@ export async function LeftRail({
     if (!user && (await getFollowedGroupIds()).size === 0) return null
   }
   return (
-    <aside className={className}>
-      {/* Suspense DANS l'aside : la colonne prend sa place tout de suite, le
+    <Rail className={className}>
+      {/* Suspense DANS la colonne : elle prend sa place tout de suite, le
           contenu central ne se décale plus quand la liste arrive. */}
       <Suspense fallback={<RailSkeleton />}>
         <SidebarLeft groupFilter={groupFilter} showFilters={showFilters} />
       </Suspense>
-    </aside>
+    </Rail>
   )
 }
 
@@ -70,9 +71,9 @@ export function PageRails({ right, children }: { right?: ReactNode; children: Re
           <LeftRail />
         </Suspense>
         <div className="min-w-0 flex-1">{children}</div>
-        <aside className="hidden shrink-0 lg:block lg:w-80">
+        <Rail className="hidden lg:w-80">
           <Suspense fallback={<RailSkeleton />}>{right ?? <SidebarRight />}</Suspense>
-        </aside>
+        </Rail>
       </div>
     </div>
   )

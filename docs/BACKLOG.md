@@ -16,7 +16,10 @@
 - **SMTP Gmail dans Supabase** (Rudy) : rétablit l'inscription par email sans domaine.
 - **Search Console** (Rudy) : déclarer `https://kstage.vercel.app/`, envoyer `sitemap.xml`.
 - ✅ **Pages mensuelles** `/comebacks/january-2027`, source affichée sur chaque date (2026-12-23).
-- ✅ **Concerts** : `/concerts` et `/concerts/[pays]`, lus sur Kpop Wiki. Ticketmaster inutile (2026-12-23).
+- ✅ **Concerts** : `/concerts` et `/concerts/[pays]`, lus sur Kpop Wiki. Chaque salle ouvre Google Maps (2026-12-25).
+- ⚖️ **Décision Rudy — billetterie** : aucune source gratuite ne couvre tout. L'API Ticketmaster (clé gratuite à créer) relierait environ 80 dates sur 197 : Amériques, Europe, Océanie. Ni le Japon, ni Taïwan, ni Hong Kong.
+- ✅ **Liens d'écoute** : Apple Music et Spotify sur les sorties, robot chaque soir (2026-12-25).
+- ✅ **Sous-unités** reliées à leur groupe, déduites des membres (2026-12-25).
 - ✅ **Kpop Wiki** : 310 pages lues le 2026-12-24, aucune erreur.
 - ✅ **Portraits** : fausses photos retirées, Wikimedia Commons, et choix à la main dans « Sans portrait » (2026-12-24).
 - ✅ **Photos gelées** : Fandom refuse ses images, on respecte. Les autres sources passent (2026-12-24).

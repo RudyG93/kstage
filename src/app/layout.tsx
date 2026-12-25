@@ -58,6 +58,9 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: title, template: '%s · KStage' },
     description,
     manifest: '/manifest.webmanifest',
+    // L'iPhone fabriquait ses propres liens vers un plan, pour les seules adresses
+    // qu'il reconnaissait. Les nôtres sont là pour toutes les salles.
+    formatDetection: { address: false, date: false, telephone: false, email: false },
     appleWebApp: { capable: true, title: 'KStage', statusBarStyle: 'black-translucent' },
     openGraph: { type: 'website', siteName: 'KStage', title, description, url: SITE_URL },
     twitter: { card: 'summary_large_image', title, description },

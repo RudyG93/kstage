@@ -1,5 +1,6 @@
 import type { Route } from 'next'
 import { isOut, isTimeTBA, kstDayKey, kstTime24h } from './date'
+import { listenLinks, type ListenLinks } from './listen'
 import { displayEventTitle } from './title'
 import type { UpcomingEvent } from './queries'
 import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
@@ -93,6 +94,8 @@ export interface ComebackEntry {
   title: string
   group: NonNullable<UpcomingEvent['groups']>
   mvSlug: string | null
+  /** Le disque lui-même, une fois en ligne. */
+  listen: ListenLinks | null
   sourceUrl: string | null
 }
 
@@ -112,10 +115,12 @@ export function buildComebackEntries(
     id: e.id,
     day: kstDayKey(e.start_at),
     time: isTimeTBA(e) ? null : kstTime24h(e.start_at),
-    isOut: isOut(e, 'Asia/Seoul', nowIso),
+    // En vente chez Apple Music : il est sorti, même si personne n'en a donné l'heure.
+    isOut: Boolean(e.apple_music_id) || isOut(e, 'Asia/Seoul', nowIso),
     title: displayEventTitle(e.title, e.groups?.name, null, e.type),
     group: e.groups!,
     mvSlug: e.type === 'mv' ? e.slug : null,
+    listen: listenLinks({ title: e.title, groupName: e.groups!.name }, e.apple_music_id),
     sourceUrl: e.source_url,
   })
 

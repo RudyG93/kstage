@@ -4,6 +4,7 @@ import Link from '@/components/ui/link'
 import Image from 'next/image'
 import { Trophy } from 'lucide-react'
 import { createClient } from '@/lib/supabase/server'
+import { Expandable } from '@/components/ui/expandable'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
 import { formatKst, isOlderThanDays } from '@/lib/events/date'
@@ -126,12 +127,9 @@ export default async function ShowsPage() {
               <>
                 <EpisodeList showId={show.id} episodes={episodes.slice(0, RECENT_COUNT)} />
                 {older.length > 0 && (
-                  <details className="group border-t">
-                    <summary className="hover:bg-hover text-muted-foreground flex min-h-11 cursor-pointer items-center justify-center text-xs font-medium transition-colors group-open:hidden">
-                      {t('Show {n} older', { n: older.length })}
-                    </summary>
+                  <Expandable more={t('Show {n} older', { n: older.length })}>
                     <EpisodeList showId={show.id} episodes={older} />
-                  </details>
+                  </Expandable>
                 )}
               </>
             )}

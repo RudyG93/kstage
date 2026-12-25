@@ -21,7 +21,9 @@ import { foldEvents } from '@/lib/events/grouping'
 import { isComeback } from '@/lib/events/hero'
 import { MembersGrid } from '@/components/member/members-grid'
 import { getGroupBySlug, getGroupFollowCounts } from '@/lib/groups/queries'
+import { getFamily } from '@/lib/groups/sub-units'
 import { StageCard } from '@/components/group/stage-card'
+import { SubUnits } from '@/components/group/sub-units'
 import {
   getUpcomingEvents,
   getGroupMvs,
@@ -127,6 +129,18 @@ async function ComebackTag({ group }: { group: Group }) {
   )
 }
 
+/** « Groupe », ou « Sous-unité de tripleS », qui y mène. */
+async function KindTag({ groupId }: { groupId: string }) {
+  const [t, { main }] = await Promise.all([getT(), getFamily(groupId)])
+  const chip = 'label-data-inline bg-page/75 rounded-[4px] px-1.5 py-0.5 text-[11px]'
+  if (!main) return <span className={chip}>{t('Group')}</span>
+  return (
+    <Link href={`/groups/${main.slug}`} className={`${chip} tap-target hover:bg-page`}>
+      {t('Sub-unit of {name}', { name: main.name })}
+    </Link>
+  )
+}
+
 /** Méta du hero : la partie statique s'affiche direct, le compte de membres
  * la complète au stream (fallback = agency · debut seuls). */
 async function HeroMeta({ group, staticMeta }: { group: Group; staticMeta: string | null }) {
@@ -171,11 +185,12 @@ const MIN_FOLLOWERS_SHOWN = 50
 /** Corps (stats, membres, events, MVs) — streamé après le hero (Lot G). */
 async function GroupBody({ group }: { group: Group }) {
   const t = await getT()
-  const [pageData, { profile: viewerProfile }, lastDrop, latestWin] = await Promise.all([
+  const [pageData, { profile: viewerProfile }, lastDrop, latestWin, { units }] = await Promise.all([
     getGroupPageData(group.slug, group.id),
     getViewer(),
     getLastReleaseForGroup(group.id),
     getLatestShowWin(group.id),
+    getFamily(group.id),
   ])
   const { timeZone, events, stages, stageTotal, mvs, mvTotal, performances } = pageData
   const { members, followCounts, concerts } = pageData
@@ -296,6 +311,8 @@ async function GroupBody({ group }: { group: Group }) {
           <MembersGrid members={inactiveMembers} groupColorHex={group.color_hex} />
         </section>
       )}
+
+      <SubUnits units={units} />
 
       {/* Events */}
       <Panel>
@@ -450,9 +467,9 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
           colorHex={group.color_hex}
           tags={
             <>
-              <span className="label-data-inline bg-page/75 rounded-[4px] px-1.5 py-0.5 text-[11px]">
-                {t('Group')}
-              </span>
+              <Suspense fallback={null}>
+                <KindTag groupId={group.id} />
+              </Suspense>
               {isFutureDate(group.debut_date) && (
                 <span className="label-data-inline bg-page/75 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px]">
                   {t('Pre-debut')}

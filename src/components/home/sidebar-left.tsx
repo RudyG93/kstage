@@ -53,7 +53,7 @@ export async function SidebarLeft({
   const hiddenCount = followed.length - visibleFollowed.length
 
   return (
-    <div className="space-y-6 lg:sticky lg:top-20">
+    <div className="space-y-6">
       {showFilters && groupFilter && (
         /* hidden lg:block : en mobile le filtre vit AVANT la grille
            (MobileGroupFilter, audit §8.5) — pas de doublon. */

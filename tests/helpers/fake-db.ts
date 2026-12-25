@@ -22,6 +22,14 @@ export function fakeDb(tables: Record<string, Row[]>) {
         (rows = rows.filter((r) => String(r[column]) <= value)),
         query
       ),
+      gte: (column: string, value: string) => (
+        (rows = rows.filter((r) => String(r[column]) >= value)),
+        query
+      ),
+      is: (column: string, value: unknown) => (
+        (rows = rows.filter((r) => (r[column] ?? null) === value)),
+        query
+      ),
       insert: (added: Row | Row[]) => {
         ;(tables[table] ??= []).push(...[added].flat())
         return query

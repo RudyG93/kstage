@@ -32,6 +32,20 @@ export interface Country {
   count: number
 }
 
+/**
+ * La salle sur Google Maps. Sans salle annoncée, pas de lien : toute une ville
+ * n'est pas une adresse.
+ */
+export function mapsUrl({
+  venue,
+  city,
+  country,
+}: Pick<Concert, 'venue' | 'city' | 'country'>): string | null {
+  if (!venue) return null
+  const query = [...new Set([venue, city, country])].filter(Boolean).join(', ')
+  return `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query })}`
+}
+
 /** « United States » → « united-states ». */
 export function countrySlug(name: string): string {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-')

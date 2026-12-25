@@ -12,7 +12,6 @@ export function SourceLink({ url, compact = false }: { url: string | null; compa
   const t = useT()
   const source = eventSource(url)
   if (!source) return null
-  if (!source.href) return <span className="text-faint text-[11px]">{source.label}</span>
   return (
     <a
       href={source.href}

@@ -113,6 +113,7 @@ function birthdayEvent(
     source_url: null,
     stage_url: null,
     teaser_url: null,
+    apple_music_id: null,
     groups: {
       slug: g.slug,
       artist_slug: g.artist_slug,

@@ -36,6 +36,13 @@ export const ROBOTS: readonly Robot[] = [
     ],
   },
   {
+    name: 'Liens d’écoute',
+    does: 'Relie chaque nouveau disque à sa page Apple Music.',
+    every: '1 fois par jour',
+    cron: 'listen-links',
+    sources: ['apple_music'],
+  },
+  {
     name: 'Programmes des émissions',
     does: 'Qui passe dans les prochains épisodes.',
     every: '2 fois par jour',
