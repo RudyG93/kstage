@@ -52,4 +52,28 @@ describe('findFirstImage', () => {
     expect(groups[0].image_url).toBe('https://x/leeknow.webp')
     expect(solo).toMatchObject({ photo_url: 'https://x/leeknow.webp', real_name: 'Lee Minho' })
   })
+
+  // Fandom refuse ses images aux robots : sans clip, Aura serait restée invisible.
+  it('Aura prend la vignette de son clip, sorti sur la page de tripleS', async () => {
+    vi.stubGlobal('fetch', async () => new Response())
+    const groups = [group({ id: 'aura', name: 'Aura' })]
+    const members = [
+      { id: 'a1', group_id: 'aura', canonical_id: 't1' },
+      { id: 't1', group_id: 'triples', canonical_id: null },
+    ]
+    const clip = (title: string, video: string) => ({
+      title,
+      group_id: 'triples',
+      type: 'mv',
+      mv_kind: 'main',
+      hidden: false,
+      source_url: `https://www.youtube.com/watch?v=${video}`,
+    })
+    const events = [
+      clip("tripleS 'Baby Flower' MV", 'autreclip00'),
+      clip('tripleS(트리플에스) Aura ‘Dream Drip’ Official MV', 'eznv4iznl_w'),
+    ]
+    expect(await findFirstImage(fakeDb({ groups, members, events }), 'aura')).toBe(true)
+    expect(groups[0].image_url).toBe('https://i.ytimg.com/vi/eznv4iznl_w/maxresdefault.jpg')
+  })
 })

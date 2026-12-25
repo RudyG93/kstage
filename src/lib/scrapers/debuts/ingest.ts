@@ -36,6 +36,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 import { KNOWN_SUBS } from '@/lib/groups/prominence'
 import { MIN_YT_SUBS } from '@/lib/debuts/standing'
+import { deplacerEvents, eventsANommer, NOM_TROP_COURT } from '@/lib/roster/promote-soloist'
 
 // Bornes de run : la catégorie fandom contient ~100+ pages au premier scan —
 // on avale le stock en quelques jours sans faire déborder le cron (parse =
@@ -208,6 +209,29 @@ export async function closeQueues(
 }
 
 /**
+ * Le membre qui se cache derrière un soliste : le wiki nomme sa page d'après son
+ * groupe, « Minnie (i-dle) ». Sans ce lien, Minnie arrivait en inconnue, sans
+ * photo ni date de naissance, donc invisible (2026-12-25).
+ */
+export async function memberBehind(
+  supabase: ServiceClient,
+  { name, fandomUrl }: Pick<DebutCandidatePayload, 'name' | 'fandomUrl'>,
+) {
+  const page = decodeURIComponent(fandomUrl.split('/wiki/')[1] ?? '').replaceAll('_', ' ')
+  const home = /\(([^()]+)\)$/.exec(page)?.[1]
+  if (!home) return null
+  const isSame = (a: string, b: string) => normalizeDebutName(a) === normalizeDebutName(b)
+  const { data: groups } = await supabase.from('groups').select('id, name').eq('is_solo', false)
+  const homes = (groups ?? []).filter((group) => isSame(group.name, home))
+  if (homes.length !== 1) return null
+  const { data: members } = await supabase
+    .from('members')
+    .select('stage_name, real_name, birthday, group_id')
+    .eq('group_id', homes[0].id)
+  return members?.find(({ stage_name }) => isSame(stage_name, name)) ?? null
+}
+
+/**
  * Crée groupe + membres + source + event debut depuis un payload candidat.
  * Utilisé par le gate automatique ET par le bouton Ajouter de /admin.
  *
@@ -324,14 +348,23 @@ export async function createFromPayload(
       .eq('position', 'Soloist')
       .maybeSingle()
     if (!existingSoloist) {
+      const known = await memberBehind(supabase, payload)
       const { error: soErr } = await supabase.from('members').insert({
         group_id: groupId,
         stage_name: payload.name,
         position: 'Soloist',
         status: 'active',
         slug,
+        // Recopiés, ils relient les deux fiches plus bas : même nom, même naissance.
+        real_name: known?.real_name ?? null,
+        birthday: known?.birthday ?? null,
       })
       if (soErr && soErr.code !== '23505') stepErrors.push(`soloist member: ${soErr.message}`)
+      if (known && payload.name.length >= NOM_TROP_COURT) {
+        const named = await eventsANommer(supabase, known.group_id, payload.name)
+        const moveError = await deplacerEvents(supabase, groupId, named)
+        if (moveError) stepErrors.push(`ses sorties : ${moveError}`)
+      }
     }
   }
 

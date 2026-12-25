@@ -4,6 +4,19 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-25 — Minnie et Aura enfin visibles
+
+**Branche** : `fix/premiere-image`.
+
+**Pourquoi** : Rudy vient d'ajouter Minnie depuis l'administration, elle n'apparaît pas. Aura non plus, alors que sa fiche Kpop Wiki a une photo.
+
+**Quoi** : Minnie reprend la fiche d'i-dle (photo, date de naissance, son EP) ; Aura prend la vignette de son clip « Dream Drip ». Corrigé en base tout de suite, et dans le code pour les prochains.
+
+| Erreur                                                    | Cause                                                                                                                                                                             | Garde-fou                                                                                                          |
+| --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Minnie ajoutée en inconnue, sans photo, donc invisible    | On ne reliait deux fiches qu'à la date de naissance, et une nouvelle fiche n'en a pas                                                                                             | Le wiki nomme sa page « Minnie (i-dle) » : `memberBehind` retrouve le membre. Testé avec l'homonyme de PTMRS       |
+| L'image de la fiche d'Aura annoncée ce midi, jamais venue | Fandom refuse ses images aux robots (5 refus sur 5 encore ce 25 décembre). Le code ajouté plus tôt aujourd'hui aurait échoué chaque jour : il n'avait été essayé que sur le texte | Dernier recours remplacé : la vignette du dernier clip officiel, même sorti sur la page du groupe. Testé avec Aura |
+
 ## 2026-12-25 — Des liens qui mènent quelque part
 
 **Branche** : `feat/petites-retouches`. Migration `0092_apple_music.sql` (appliquée).
@@ -65,12 +78,12 @@
 
 **Décisions** : rien n'est supprimé. Pas de critère « virtuel » : PLAVE remplit des salles, son public décide. Admin → Contenu permet d'imposer « Premier plan » ou « Discret ».
 
-| Erreur                                                                | Cause                                                                                                                          | Garde-fou                                                                                                                                                |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Bliss, Aura, Nebula entrés tout seuls sans que personne ne les écoute | Deezer ne connaît que des noms : la porte a compté les 100 314 fans d'un autre Aura                                            | `debutGateDecision` n'écoute plus que la chaîne YouTube vérifiée. Testé sans chaîne                                                                      |
-| Photos d'autres groupes sur Aura (tripleS) et Bliss (un duo)          | L'administration ne montrait qu'un nom, et ces noms sont partagés                                                              | « Ajoutés, mais invisibles » dit l'agence, les membres et mène à la bonne fiche (`groups.wiki_page`). Le robot Images y prend aussi l'image, chaque jour |
-| MISAMO, V8, Aura sans lien avec TWICE, Seventeen, tripleS             | Une personne n'était reliée d'un groupe à l'autre que le jour de l'ajout, et par sa date de naissance, souvent encore inconnue | `samePeople` relie par la page wiki de la personne, chaque jour. Testé sur un passage complet, deux fois de suite                                        |
-| Les clips « sortis au même moment » montraient encore tout le monde   | Une dixième liste, oubliée                                                                                                     | Contrat `tests/contracts/discreet` : une requête d'événements dit de qui elle parle, ou `discreet`. C'est lui qui l'a trouvée                            |
+| Erreur                                                                | Cause                                                                                                                          | Garde-fou                                                                                                                     |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- |
+| Bliss, Aura, Nebula entrés tout seuls sans que personne ne les écoute | Deezer ne connaît que des noms : la porte a compté les 100 314 fans d'un autre Aura                                            | `debutGateDecision` n'écoute plus que la chaîne YouTube vérifiée. Testé sans chaîne                                           |
+| Photos d'autres groupes sur Aura (tripleS) et Bliss (un duo)          | L'administration ne montrait qu'un nom, et ces noms sont partagés                                                              | « Ajoutés, mais invisibles » dit l'agence, les membres et mène à la bonne fiche (`groups.wiki_page`).                         |
+| MISAMO, V8, Aura sans lien avec TWICE, Seventeen, tripleS             | Une personne n'était reliée d'un groupe à l'autre que le jour de l'ajout, et par sa date de naissance, souvent encore inconnue | `samePeople` relie par la page wiki de la personne, chaque jour. Testé sur un passage complet, deux fois de suite             |
+| Les clips « sortis au même moment » montraient encore tout le monde   | Une dixième liste, oubliée                                                                                                     | Contrat `tests/contracts/discreet` : une requête d'événements dit de qui elle parle, ou `discreet`. C'est lui qui l'a trouvée |
 
 ## 2026-12-25 — Un robot pour les séparations et les pauses
 

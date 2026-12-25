@@ -1,8 +1,6 @@
+import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { avatarForGroup } from '@/lib/images/refresh'
-import { selfHostImage } from '@/lib/images/self-host'
-import { resolveImageUrl } from '@/lib/scrapers/debuts/fandom'
-import { fetchLeads } from '@/lib/scrapers/kpop-wiki/client'
-import { infoboxField } from '@/lib/scrapers/kpop-wiki/wikitext'
+import { matchesGroup } from '@/lib/scrapers/group-match'
 import {
   parseSpotifyArtistId,
   spotifyArtistById,
@@ -18,8 +16,9 @@ import type { ServiceClient } from '@/lib/supabase/service'
  *
  * Quatre sources sûres, dans l'ordre : sa photo dans son groupe s'il se lance en
  * solo, sa fiche Spotify, l'avatar de SA chaîne YouTube (jamais celle d'un
- * label), puis sa page Kpop Wiki, une fois reconnue. Aucune recherche par nom :
- * un homonyme célèbre gagnerait.
+ * label), puis la vignette de son dernier clip. Aucune recherche par nom : un
+ * homonyme célèbre gagnerait. Pas d'image de Fandom non plus : il refuse de les
+ * donner aux robots, et on respecte.
  */
 export async function findFirstImage(
   supabase: ServiceClient,
@@ -28,7 +27,7 @@ export async function findFirstImage(
 ): Promise<boolean> {
   const { data: group } = await supabase
     .from('groups')
-    .select('id, name, name_aliases, image_url, is_solo, links, wiki_page')
+    .select('id, name, name_aliases, image_url, is_solo, links')
     .eq('id', groupId)
     .single()
   if (!group) return false
@@ -38,7 +37,7 @@ export async function findFirstImage(
     (group.is_solo ? await photoFromTheirGroup(supabase, groupId) : null) ??
     (await spotifyImage(group)) ??
     (youtubeKey ? await channelAvatar(supabase, group, youtubeKey) : null) ??
-    (await wikiImage(group))
+    (await clipImage(supabase, group))
   if (!image) return false
 
   const { error } = await supabase.from('groups').update({ image_url: image }).eq('id', groupId)
@@ -105,17 +104,36 @@ export async function findFirstImages(
   return summary
 }
 
-/** L'image de sa page, copiée chez nous : Fandom ne se laisse pas afficher ailleurs. */
-async function wikiImage({ id, wiki_page }: { id: string; wiki_page: string | null }) {
-  if (!wiki_page) return null
-  const page = (await fetchLeads([wiki_page])).get(wiki_page)
-  const file = /([^\n|[\]{}=]+\.(?:png|jpe?g|webp))/i.exec(
-    infoboxField(page?.wikitext ?? '', 'image') ?? '',
-  )?.[1]
-  const source = file && (await resolveImageUrl(file.trim()))
-  if (!source) return null
-  const hosted = await selfHostImage(source, 'group-photos', `wiki-${id}`)
-  return 'url' in hosted ? hosted.url : null
+/**
+ * La vignette de son dernier clip : l'image choisie par l'agence. Une sous-unité
+ * sort les siens sur la page de son groupe (« tripleS Aura ‘Dream Drip’ »).
+ */
+async function clipImage(supabase: ServiceClient, group: NamedGroup): Promise<string | null> {
+  const { data: people } = await supabase
+    .from('members')
+    .select('canonical_id')
+    .eq('group_id', group.id)
+  const elsewhere = (people ?? []).flatMap(({ canonical_id }) => canonical_id ?? [])
+  const { data: homes } = await supabase.from('members').select('group_id').in('id', elsewhere)
+  const { data: clips } = await supabase
+    .from('events')
+    .select('title, source_url, group_id')
+    .eq('type', 'mv')
+    .eq('mv_kind', 'main')
+    .eq('hidden', false)
+    .in('group_id', [group.id, ...new Set((homes ?? []).map(({ group_id }) => group_id))])
+    .order('start_at', { ascending: false })
+  const clip = (clips ?? []).find(
+    ({ group_id, title }) => group_id === group.id || matchesGroup(title, group.name),
+  )
+  const video = extractYouTubeId(clip?.source_url)
+  if (!video) return null
+  // La grande n'existe pas pour tous les clips.
+  for (const size of ['maxresdefault', 'hqdefault']) {
+    const url = `https://i.ytimg.com/vi/${video}/${size}.jpg`
+    if ((await fetch(url, { method: 'HEAD' })).ok) return url
+  }
+  return null
 }
 
 interface NamedGroup {
