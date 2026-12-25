@@ -7,6 +7,12 @@ import jsxA11y from 'eslint-plugin-jsx-a11y'
 // We spread only the rules from the recommended config to avoid redefining the plugin.
 const jsxA11yRules = jsxA11y.flatConfigs.recommended.rules
 
+const freshCaches = {
+  name: 'next/cache',
+  importNames: ['unstable_cache'],
+  message: 'Utiliser sharedCache (@/lib/cache) : neuf à chaque mise en ligne.',
+}
+
 const eslintConfig = defineConfig([
   ...nextVitals,
   ...nextTs,
@@ -22,10 +28,12 @@ const eslintConfig = defineConfig([
   // sinon les imports se mordent la queue (cf. docs/CODE_GUIDE.md).
   {
     files: ['src/lib/**/*.{ts,tsx}'],
+    ignores: ['src/lib/cache.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
         {
+          paths: [freshCaches],
           patterns: [
             {
               group: ['@/components/*', '@/app/*'],
@@ -44,6 +52,7 @@ const eslintConfig = defineConfig([
       'no-restricted-imports': [
         'error',
         { name: 'next/link', message: 'Utiliser @/components/ui/link.' },
+        freshCaches,
       ],
     },
   },

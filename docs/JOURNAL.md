@@ -4,6 +4,18 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-25 — Le robot des séparations essayé sur les vraies pages, et des caches neufs
+
+**Branche** : `fix/caches-a-jour`.
+
+**Quoi** : le code en ligne a lu les 268 groupes sur Kpop Wiki sans rien écrire. 266 reconnus, aucune séparation ni aucun départ à refaire : le premier passage était juste. Il ajoutera 14 membres (dont huit de tripleS) et rattachera une vingtaine de fiches en double (Zhang Hao, Mashiro, Rosé…).
+
+| Erreur                                                              | Cause                                                                                                        | Garde-fou                                                                                    |
+| ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Karin (IRION) allait devenir Kaede (tripleS)                        | Une fiction donne des personnages : le lien mène à l'actrice                                                 | Une page « fictional » ne relie personne. Testé avec la fiche d'IRION                        |
+| « Ahn Yujin » et « Gahyeon » introuvables                           | Le wiki écrit An Yujin et Gahyun                                                                             | `bySound`, testé avec ces deux noms                                                          |
+| Les artistes discrets encore dans l'annuaire après la mise en ligne | Vercel garde les caches d'un déploiement à l'autre : la nouvelle colonne manquait dans les anciens résultats | `sharedCache` change de clé à chaque mise en ligne ; ESLint refuse `unstable_cache` ailleurs |
+
 ## 2026-12-25 — Une sortie est un jour, pas une heure manquante
 
 **Branche** : `feat/sorties-du-jour`.

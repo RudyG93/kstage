@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache'
+import { sharedCache } from '@/lib/cache'
 import { createPublicClient } from '@/lib/supabase/public'
 
 /**
@@ -27,7 +27,7 @@ export interface PromotingGroup {
 
 const WINDOW_DAYS = 30
 
-export const getPromotingGroupsCached = unstable_cache(
+export const getPromotingGroupsCached = sharedCache(
   async (limit = 6): Promise<PromotingGroup[]> => {
     const supabase = createPublicClient()
     // Borne alignée sur le JOUR : à la seconde près, l'épisode d'il y a 30

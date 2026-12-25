@@ -5,7 +5,7 @@ import {
 } from '@/lib/groups/spotlight'
 import { isOwnClip } from '@/lib/members/own-clips'
 import { songTitleKey } from '@/lib/scrapers/song-key'
-import { unstable_cache } from 'next/cache'
+import { sharedCache } from '@/lib/cache'
 import { COMMUNITY_OPEN } from '@/lib/features'
 import { createPublicClient } from '@/lib/supabase/public'
 import { pickNearest } from './nearest'
@@ -623,7 +623,7 @@ export interface NextEvent {
  * en fin de cron scraping (logScrapeRun) ; le `now` figé entre deux
  * régénérations (≤ 15 min) ne décale que la ligne statut des tuiles.
  */
-const getNextEventPairsCached = unstable_cache(
+const getNextEventPairsCached = sharedCache(
   async (): Promise<[string, NextEvent][]> => {
     const supabase = createPublicClient()
     const { data, error } = await supabase
@@ -670,7 +670,7 @@ export async function getUpcomingLineupSizes(): Promise<Map<string, number>> {
   return sizes
 }
 
-const getSpotlightPairsCached = unstable_cache(
+const getSpotlightPairsCached = sharedCache(
   async (): Promise<[string, SpotlightRelease][]> => {
     const now = Date.now()
     const nowIso = new Date(now).toISOString()
@@ -710,7 +710,7 @@ export async function getSpotlightReleases(): Promise<Map<string, SpotlightRelea
  * d'INSERTION (created_at), pas la date de l'event — le bloc « fraîcheur »
  * qui donne une raison de revenir. Cached anon (public, tag events).
  */
-export const getRecentlyAddedEvents = unstable_cache(
+export const getRecentlyAddedEvents = sharedCache(
   async (limit = 8) => {
     const supabase = createPublicClient()
     const { data, error } = await supabase
@@ -737,7 +737,7 @@ export const getRecentlyAddedEvents = unstable_cache(
  * statut d'activité (actif / en pause / dormant, cf. lib/groups/activity.ts).
  * Cached anon : identique pour tous les viewers, tag `events`.
  */
-const getLastReleasePairsCached = unstable_cache(
+const getLastReleasePairsCached = sharedCache(
   async (): Promise<[string, string][]> => {
     const supabase = createPublicClient()
     const out = new Map<string, string>()

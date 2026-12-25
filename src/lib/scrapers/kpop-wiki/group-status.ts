@@ -81,6 +81,8 @@ export interface KnownGroup {
   id: string
   name: string
   debut_date: string | null
+  /** Sa page, déjà reconnue un autre jour. */
+  wiki_page?: string | null
   members: {
     id: string
     stage_name: string
@@ -119,8 +121,13 @@ export function isSameGroup(page: WikiLead, group: KnownGroup): boolean {
   return shared.length >= 2 && shared.length * 2 >= members.length
 }
 
-/** « Doojoon » et « Dujun », « Yoseob » et « Yoseop » : le même son, écrit autrement. */
-const bySound = (name: string) => compact(name).replace(/oo/g, 'u').replace(/b$/, 'p')
+/** « Doojoon » et « Dujun », « Gahyeon » et « Gahyun », « Ahn » et « An » : le même son. */
+const bySound = (name: string) =>
+  compact(name)
+    .replace(/oo/g, 'u')
+    .replace(/yeo/g, 'yu')
+    .replace(/([aeou])h(?![aeiouy])/g, '$1')
+    .replace(/b$/, 'p')
 
 /** L'un des noms est l'autre, avec ou sans nom de famille. */
 const sameName = (a: string, b: string) =>
@@ -248,9 +255,15 @@ export function samePeople(
 /** La page de chaque groupe : d'abord son nom, puis ce que propose une homonymie. */
 async function findPages(groups: readonly KnownGroup[]): Promise<Map<string, WikiLead>> {
   const own = new Map<string, WikiLead>()
-  // « Verivery » s'écrit VERIVERY sur le wiki, et rien n'y renvoie.
-  const titlesOf = ({ name }: KnownGroup) => [name, name.toUpperCase(), `${name} (group)`]
-  const first = await fetchLeads([...new Set(groups.flatMap(titlesOf))])
+  // « Verivery » s'écrit VERIVERY sur le wiki, « MW:MEU » MWMEU, et rien n'y renvoie.
+  const titlesOf = ({ name, wiki_page }: KnownGroup) => [
+    ...(wiki_page ? [wiki_page] : []),
+    name,
+    name.toUpperCase(),
+    name.replace(/[^\p{L}\p{N} ]/gu, ''),
+    `${name} (group)`,
+  ]
+  const first = await fetchLeads([...new Set(groups.flatMap(titlesOf).filter(Boolean))])
   const others = new Map<string, string[]>()
   for (const group of groups) {
     const pages = titlesOf(group).flatMap((title) => first.get(title) ?? [])
@@ -464,7 +477,8 @@ function seatsOf(group: SeatedGroup, page: WikiLead | undefined): Seat[] {
     if (!group.image_url) return []
     return group.members.slice(0, 1).map((member) => seat(member, group.name))
   }
-  if (!page) return []
+  // Une fiction donne des personnages : « [[Kaede|Karin]] » d'IRION joue Karin.
+  if (!page || /\bfictional\b/i.test(page.wikitext)) return []
   return (['current', 'inactive', 'former'] as const)
     .flatMap((field) => membersIn(page.wikitext, field))
     .flatMap(({ names, page: wikiPage }) => {

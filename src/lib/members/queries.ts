@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import { unstable_cache } from 'next/cache'
+import { sharedCache } from '@/lib/cache'
 import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
 import { localDayKey } from '@/lib/events/date'
@@ -124,7 +124,7 @@ export function ageFromBirthday(
  * Bias du profil. `canonical_id is null` = identité actuelle ; `slug not null`
  * pour pouvoir lier vers /artists/[slug].
  */
-export const getAllMembers = unstable_cache(
+export const getAllMembers = sharedCache(
   async () => {
     // Client anon sans cookies (requis par unstable_cache) : members = données
     // publiques quasi statiques sérialisées dans le payload du profil

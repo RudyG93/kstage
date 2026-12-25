@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache'
+import { sharedCache } from '@/lib/cache'
 import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
 import { getRatingsForEvents } from '@/lib/events/community'
@@ -103,7 +103,7 @@ const SEARCH_ALIASES: Record<string, string> = { gidle: 'idle' }
  * allGroupRefs). Data publique quasi statique → cache 1h, tag `groups` (même
  * invalidation que `getGroupsCached`).
  */
-const searchGroupList = unstable_cache(
+const searchGroupList = sharedCache(
   async () => {
     const { data, error } = await createPublicClient().from('groups').select(GROUP_SELECT)
     if (error) throw error
@@ -178,7 +178,7 @@ export type SearchGroup = Awaited<ReturnType<typeof searchGroups>>[number]
  * zéro round-trip serveur pour le segment groupes. Pré-triée par notoriété
  * (subs YouTube). Cache 1h, tag `groups`.
  */
-export const allGroupsForClient = unstable_cache(
+export const allGroupsForClient = sharedCache(
   async () => {
     const supabase = createPublicClient()
     const [{ data: groups }, subs] = await Promise.all([
@@ -234,7 +234,7 @@ const MV_SELECT = 'id, slug, title, type, start_at, source_url, groups!inner(nam
  * searchMvs ET searchEvents à chaque frappe → sans cache, 2 queries Supabase
  * par recherche pour une data quasi statique.
  */
-const allGroupRefs = unstable_cache(
+const allGroupRefs = sharedCache(
   async () => {
     const { data } = await createPublicClient().from('groups').select('id, name, name_aliases')
     return data ?? []

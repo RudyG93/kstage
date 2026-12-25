@@ -165,6 +165,13 @@ describe('memberChanges', () => {
     const page = lead('Highlight', { current: '* [[Yoon Dujun]]\n* [[Yang Yoseop]]' })
     expect(memberChanges(page, group('Highlight', null, ['Doojoon', 'Yoseob']))).toEqual(NONE)
   })
+  it.each([
+    ['Ahn Yujin', 'An Yujin'],
+    ['Gahyeon', 'Gahyun'],
+  ])('« %s » et « %s » aussi', (ours, theirs) => {
+    const page = lead('X', { current: `* [[${theirs}]]` })
+    expect(memberChanges(page, group('X', null, [ours]))).toEqual(NONE)
+  })
   it('« Choi Han Bin » n’est pas « Choi Han Seok »', () => {
     const page = lead('X', { current: '* [[Choi Han Bin]]' })
     expect(memberChanges(page, group('X', null, ['Choi Han Seok']))).toEqual({

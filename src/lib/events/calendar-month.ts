@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache'
+import { sharedCache } from '@/lib/cache'
 import { getEventsForMonth, type UpcomingEvent } from '@/lib/events/queries'
 import { getAnniversariesForMonth } from '@/lib/events/anniversaries'
 import { generateShowSlots } from '@/lib/events/show-slots'
@@ -14,7 +14,7 @@ import { getMonthRangeInZone } from '@/lib/events/date'
  * Gardé 15 min et partagé : un mois est le même pour tous les visiteurs d'un
  * fuseau. Les scrapers le vident dès qu'ils ajoutent quelque chose (`events`).
  */
-export const getCalendarMonthEvents = unstable_cache(loadMonth, ['calendar-month'], {
+export const getCalendarMonthEvents = sharedCache(loadMonth, ['calendar-month'], {
   revalidate: 900,
   tags: ['events', 'groups', 'members'],
 })
