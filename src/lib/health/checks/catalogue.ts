@@ -184,6 +184,51 @@ export async function placeholderTitles({ supabase, now }: HealthContext): Promi
   ]
 }
 
+/**
+ * Une sortie passée, sans disque chez Apple Music ni clip dans la semaine, n'a sans
+ * doute pas eu lieu à cette date : UNCHILD, annoncé le 2 septembre puis le 24, est
+ * sorti le 5 novembre, et le site montrait les trois (2026-12-25).
+ */
+export async function unfoundReleases({
+  supabase,
+  now,
+  mvRows,
+}: HealthContext): Promise<HealthCheck[]> {
+  const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString()
+  const { data, error } = await supabase
+    .from('events')
+    .select('group_id, title, start_at, groups!inner(name)')
+    .eq('type', 'release')
+    .eq('hidden', false)
+    .is('apple_music_id', null)
+    .is('apple_music_world_id', null)
+    .not('title', 'ilike', '% debut')
+    .gte('start_at', ago(60))
+    .lte('start_at', ago(7))
+  if (error) throw new Error(`sorties introuvables : ${error.message}`)
+  const clips = Map.groupBy(
+    mvRows.filter(({ type }) => type === 'mv'),
+    ({ group_id }) => group_id,
+  )
+  const lost = data.filter(({ group_id, start_at }) => {
+    const day = Date.parse(start_at)
+    return !clips
+      .get(group_id)
+      ?.some((clip) => Math.abs(Date.parse(clip.start_at) - day) <= 4 * 86_400_000)
+  })
+  return [
+    {
+      id: 'unfound_releases',
+      label: 'Sorties passées sans disque ni clip',
+      severity: 'warn',
+      count: lost.length,
+      sample: lost
+        .slice(0, SAMPLE_MAX)
+        .map((e) => `${e.groups.name} : ${e.title} — ${e.start_at.slice(0, 10)}`),
+    },
+  ]
+}
+
 export async function agencyWikitext({ supabase }: HealthContext): Promise<HealthCheck[]> {
   const { data: badAgencies } = await supabase
     .from('groups')

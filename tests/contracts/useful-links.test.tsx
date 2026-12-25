@@ -28,12 +28,13 @@ const release = (name: string, title: string, source_url: string, over = {}) =>
     start_at: '2026-12-21T09:00:00Z',
     source_url,
     apple_music_id: null,
+    apple_music_world_id: null,
     groups: { slug: name.toLowerCase(), artist_slug: null, name, image_url: null },
     ...over,
   }) as UpcomingEvent
 
-const linksOf = (events: UpcomingEvent[]) => {
-  const entries = buildComebackEntries(events, '2026-12-25T07:47:00Z')
+const linksOf = (events: UpcomingEvent[], isInJapan = false) => {
+  const entries = buildComebackEntries(events, '2026-12-25T07:47:00Z', isInJapan)
   const { container } = render(<ReleaseList entries={entries} isPast />)
   return { container, hrefs: [...container.querySelectorAll('a')].map((a) => a.href) }
 }
@@ -51,11 +52,27 @@ describe('une sortie mène au disque', () => {
   )
 
   it('Apple Music et Spotify, une fois le disque reconnu', () => {
-    const { hrefs } = linksOf([{ ...SKZ, apple_music_id: 6847935047 }])
+    const { hrefs } = linksOf([{ ...SKZ, apple_music_world_id: 6847935047 }])
     expect(hrefs).toContain('https://geo.music.apple.com/album/6847935047')
     expect(
       hrefs.some((h) => h.startsWith('https://open.spotify.com/search/Stray%20Kids%20SKZ')),
     ).toBe(true)
+  })
+
+  // 94 des 223 premiers liens n'existaient que dans la boutique japonaise.
+  it('chacun la boutique de son pays, sinon la seule qui ait le disque', () => {
+    const [both, japanOnly] = [
+      { ...SKZ, apple_music_id: 1, apple_music_world_id: 2 },
+      { ...SKZ, apple_music_id: 1 },
+    ]
+    const store = (one: UpcomingEvent, isInJapan: boolean) =>
+      linksOf([one], isInJapan).hrefs.find((h) => h.includes('music.apple'))
+    expect(store(both, true)).toBe('https://music.apple.com/jp/album/1')
+    expect(store(both, false)).toBe('https://geo.music.apple.com/album/2')
+    expect(store(japanOnly, false)).toBe('https://music.apple.com/jp/album/1')
+    expect(store({ ...SKZ, apple_music_world_id: 2 }, true)).toBe(
+      'https://music.apple.com/us/album/2',
+    )
   })
 
   it('jamais un nom de site sans lien, ni la page de toute une année', () => {
@@ -75,6 +92,7 @@ const concert = (city: string, venue: string | null) =>
     city,
     country: 'Japan',
     source_url: null,
+    ticket_url: null,
     groups: { slug: 'stray-kids', artist_slug: null, name: 'Stray Kids', image_url: null },
   }) as Concert
 
@@ -96,6 +114,15 @@ describe('un concert mène à sa salle', () => {
     const { container } = render(<ConcertRows concerts={[concert('Tokyo', null)]} />)
     const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
     expect(hrefs).toEqual(['/groups/stray-kids#tour-dates', '/groups/stray-kids#tour-dates'])
+  })
+})
+
+describe('un concert en vente mène à sa billetterie', () => {
+  it('un bouton « Billets », là où le concert en a une', () => {
+    const onSale = { ...concert('Tokyo', null), ticket_url: 'https://l-tike.com/search/?lcd=84231' }
+    render(<ConcertRows concerts={[onSale, concert('Osaka', null)]} />)
+    const links = screen.getAllByRole<HTMLAnchorElement>('link', { name: /^Tickets/ })
+    expect(links.map((a) => a.href)).toEqual(['https://l-tike.com/search/?lcd=84231'])
   })
 })
 

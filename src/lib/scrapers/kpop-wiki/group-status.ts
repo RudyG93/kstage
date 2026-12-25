@@ -308,6 +308,9 @@ export interface GroupStatusSummary {
   missing: string[]
 }
 
+const MEMBER_FIELDS =
+  'id, group_id, slug, stage_name, real_name, birthday, status, on_hiatus, canonical_id, photo_url, photo_source_key, photo_credit'
+
 export async function refreshGroupStatus(supabase: ServiceClient): Promise<GroupStatusSummary> {
   const { data, error } = await supabase
     .from('groups')
@@ -317,13 +320,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
     .limit(1000)
   if (error) throw new Error(`groupes : ${error.message}`)
   const rows = await fetchAllRows((from, to) =>
-    supabase
-      .from('members')
-      .select(
-        'id, group_id, slug, stage_name, real_name, birthday, status, on_hiatus, canonical_id, photo_url, photo_source_key, photo_credit',
-      )
-      .order('id')
-      .range(from, to),
+    supabase.from('members').select(MEMBER_FIELDS).order('id').range(from, to),
   )
   const membersOf = Map.groupBy(rows, (member) => member.group_id)
   const artists = data.map((group) => ({ ...group, members: membersOf.get(group.id) ?? [] }))
@@ -413,8 +410,15 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
       .filter(({ slug }) => !taken.has(slug))
       .slice(0, group.members.length > 0 ? MAX_JOINED : undefined)
     if (arrivals.length > 0) {
-      const { error: failed } = await supabase.from('members').insert(arrivals)
+      const { data: added, error: failed } = await supabase
+        .from('members')
+        .insert(arrivals)
+        .select(MEMBER_FIELDS)
       if (failed) throw new Error(`${group.name} : ${failed.message}`)
+      // Reliés plus bas, dans ce même passage : ShiOn arrive chez tripleS, et
+      // celle d'Aura est la même personne.
+      rows.push(...added)
+      group.members.push(...added)
       summary.joined.push(...arrivals.map(({ stage_name }) => `${stage_name} (${group.name})`))
     }
   }

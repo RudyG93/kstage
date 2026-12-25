@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fakeDb } from '../../../tests/helpers/fake-db'
-import { linkNewReleases, pickAlbum, type StoreAlbum } from './apple-music'
+import { findAlbum, linkNewReleases, pickAlbum, type StoreAlbum } from './apple-music'
 
 // Vraies sorties, vraies réponses d'Apple Music, relevées le 2026-12-25.
 const album = (
@@ -32,8 +32,7 @@ describe('pickAlbum', () => {
     expect(pickAlbum(atmos, SHINEE)).toBe(6771279129)
   })
 
-  it('refuse un autre disque du même artiste, et le bon nom à une autre date', () => {
-    expect(pickAlbum(release('Hard', 'SHINee', '2026-06-01T09:00:00Z'), SHINEE)).toBeNull()
+  it('refuse le bon nom à une autre date', () => {
     expect(pickAlbum(release('Atmos', 'SHINee', '2026-07-01T09:00:00Z'), SHINEE)).toBeNull()
   })
 
@@ -60,6 +59,37 @@ describe('pickAlbum', () => {
   })
 })
 
+describe('pickAlbum : le titre ne se ressemble pas', () => {
+  const YUKI = release('Yuki no Hoshi', 'NEXZ', '2026-12-24T15:00:00Z')
+  const nexz = album(6850542556, '雪の星 - Single', 'NEXZ', '2026-12-25')
+
+  it('son seul disque de la semaine, sorti ce jour-là : c’est lui', () => {
+    expect(pickAlbum(YUKI, [nexz])).toBe(6850542556)
+  })
+
+  it('deux disques la même semaine : on ne choisit pas', () => {
+    const remix = album(1, 'SAUCIN’ (Remix)', 'NEXZ', '2026-12-26')
+    expect(pickAlbum(YUKI, [nexz, remix])).toBeNull()
+  })
+
+  it('un autre artiste ne compte pas, même s’il porte presque le même nom', () => {
+    expect(pickAlbum(YUKI, [{ ...nexz, artistName: 'NEXZ Tribute' }])).toBeNull()
+  })
+})
+
+describe('findAlbum', () => {
+  it('cherche le disque, puis toute la discographie', async () => {
+    const terms: string[] = []
+    const search = async (term: string) => {
+      terms.push(term)
+      return term === 'Mashiro' ? [album(5, '24/11 - EP', 'ましろ', '2026-08-19')] : []
+    }
+    const ep = release('MASHIRO (MADEIN) 1st EP – 24/11 (2026)', 'Mashiro', '2026-08-19T09:00:00Z')
+    expect(await findAlbum(ep, 'JP', { search, pauseMs: 0 })).toBe(5)
+    expect(terms).toEqual(['Mashiro 24 11', 'Mashiro'])
+  })
+})
+
 describe('linkNewReleases', () => {
   const now = Date.parse('2026-12-25T12:00:00Z')
   const event = (id: string, over = {}) => ({
@@ -67,7 +97,8 @@ describe('linkNewReleases', () => {
     title: id,
     type: 'release',
     hidden: false,
-    apple_music_id: null,
+    apple_music_id: null as number | null,
+    apple_music_world_id: null as number | null,
     start_at: '2026-12-24T03:00:00.000Z',
     groups: { name: 'CLASSy' },
     ...over,
@@ -79,13 +110,13 @@ describe('linkNewReleases', () => {
       event('Demain', { start_at: '2026-12-26T03:00:00.000Z' }),
       event('Ancien', { start_at: '2026-10-01T03:00:00.000Z' }),
       event('Masqué', { hidden: true }),
-      event('Déjà relié', { apple_music_id: 9 }),
+      event('Déjà relié', { apple_music_id: 9, apple_music_world_id: 8 }),
     ]
-    const find = vi.fn(async () => 42)
-    const result = await linkNewReleases(fakeDb({ events }), { find, pauseMs: 0, now })
-    expect(find).toHaveBeenCalledTimes(1)
+    const find = vi.fn(async (_: unknown, store: string) => (store === 'JP' ? 42 : 43))
+    const result = await linkNewReleases(fakeDb({ events }), { find, now })
+    expect(find).toHaveBeenCalledTimes(2)
     expect(result).toEqual({ searched: 1, found: ['White Lullaby'], missing: [], error: null })
-    expect(events[0].apple_music_id).toBe(42)
+    expect(events[0]).toMatchObject({ apple_music_id: 42, apple_music_world_id: 43 })
   })
 
   it('s’arrête au premier refus d’Apple', async () => {
@@ -93,7 +124,7 @@ describe('linkNewReleases', () => {
       throw new Error('Apple Music répond 403')
     })
     const db = fakeDb({ events: [event('a'), event('b')] })
-    const result = await linkNewReleases(db, { find, pauseMs: 0, now })
+    const result = await linkNewReleases(db, { find, now })
     expect(find).toHaveBeenCalledTimes(1)
     expect(result.error).toBe('Apple Music répond 403')
   })

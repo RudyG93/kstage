@@ -3,7 +3,11 @@ import type { ServiceClient } from '@/lib/supabase/service'
 export type Row = Record<string, unknown>
 
 /** Base minimale en mémoire, le temps d'un test. Une page suffit : `range` ne coupe rien. */
-export function fakeDb(tables: Record<string, Row[]>) {
+export function fakeDb(
+  tables: Record<string, Row[]>,
+  /** Ce que la base remplit seule à l'ajout d'une ligne. */
+  defaults: Record<string, Row> = {},
+) {
   const from = (table: string) => {
     let rows = tables[table] ?? []
     let patch: Row | null = null
@@ -31,7 +35,13 @@ export function fakeDb(tables: Record<string, Row[]>) {
         query
       ),
       insert: (added: Row | Row[]) => {
-        ;(tables[table] ??= []).push(...[added].flat())
+        const all = (tables[table] ??= [])
+        rows = [added].flat().map((row, i) => ({
+          id: `new-${table}-${all.length + i}`,
+          ...defaults[table],
+          ...row,
+        }))
+        all.push(...rows)
         return query
       },
       order: () => query,

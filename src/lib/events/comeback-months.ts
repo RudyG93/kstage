@@ -108,19 +108,26 @@ const DAY_MS = 86_400_000
 export function buildComebackEntries(
   events: readonly UpcomingEvent[],
   nowIso: string = new Date().toISOString(),
+  isInJapan = false,
 ): ComebackEntry[] {
   const entries: ComebackEntry[] = []
   const withGroup = events.filter((e) => e.groups)
+  const listenOf = (e: UpcomingEvent) =>
+    listenLinks(
+      { title: e.title, groupName: e.groups!.name },
+      { japan: e.apple_music_id, world: e.apple_music_world_id },
+      isInJapan,
+    )
   const toEntry = (e: UpcomingEvent): ComebackEntry => ({
     id: e.id,
     day: kstDayKey(e.start_at),
     time: isTimeTBA(e) ? null : kstTime24h(e.start_at),
     // En vente chez Apple Music : il est sorti, même si personne n'en a donné l'heure.
-    isOut: Boolean(e.apple_music_id) || isOut(e, 'Asia/Seoul', nowIso),
+    isOut: Boolean(listenOf(e)) || isOut(e, 'Asia/Seoul', nowIso),
     title: displayEventTitle(e.title, e.groups?.name, null, e.type),
     group: e.groups!,
     mvSlug: e.type === 'mv' ? e.slug : null,
-    listen: listenLinks({ title: e.title, groupName: e.groups!.name }, e.apple_music_id),
+    listen: listenOf(e),
     sourceUrl: e.source_url,
   })
 

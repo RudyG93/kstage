@@ -43,6 +43,13 @@ export const ROBOTS: readonly Robot[] = [
     sources: ['apple_music'],
   },
   {
+    name: 'Billetterie',
+    does: 'Relie chaque concert au Japon à sa vente sur Lawson Ticket.',
+    every: '1 fois par jour',
+    cron: 'ticket-links',
+    sources: ['lawson_ticket'],
+  },
+  {
     name: 'Programmes des émissions',
     does: 'Qui passe dans les prochains épisodes.',
     every: '2 fois par jour',

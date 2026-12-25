@@ -49,6 +49,7 @@ const CHECKS: readonly Check[] = [
   episodes.unconfirmedLineups,
   episodes.missingStages,
   catalogue.placeholderTitles,
+  catalogue.unfoundReleases,
   members.incompletePredebuts,
   system.staleSources,
   members.solosWithoutSoloist,

@@ -229,6 +229,8 @@ export const fr = {
   'Tour dates ({n})': 'Dates de tournée ({n})',
   'All concerts': 'Tous les concerts',
   '(map)': '(plan)',
+  Tickets: 'Billets',
+  'Tickets for {artist} in {city}': 'Billets pour {artist} à {city}',
   'Show {n} more': 'Afficher {n} dates de plus',
   'Show less': 'Réduire',
 

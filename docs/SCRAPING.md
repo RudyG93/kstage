@@ -796,10 +796,19 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 
 - **L'API de recherche d'iTunes** : publique, sans clé, 20 demandes par minute. Son `robots.txt` ferme `/search` aux moteurs, mais Apple documente cette adresse pour les sites. On la consulte une fois par disque, pas pour l'explorer.
 - **Reconnaître le disque** : le nom ET la date, à 3 jours près. « Atmos - The 6th Mini Album - EP » porte trois noms possibles. Artiste écrit en coréen (« 하슬 ») : titre exact et jour exact à la place. Titre traduit (« 겁쟁이 » → « Coward ») : même artiste, même jour.
-- **Boutique du Japon** : elle a tout ce qu'on a essayé. Le lien `geo.music.apple.com` ouvre celle du visiteur.
-- **Un « & » dans la demande ne donne aucune réponse** : retiré.
+- **Deux boutiques, deux numéros** : `apple_music_id` (Japon) et `apple_music_world_id` (États-Unis, valable partout ailleurs). 42 % des disques n'ont pas le même. Le lien suit le pays du visiteur (`listenLinks`).
+- **« & », « / » et « x » entre deux noms ne donnent aucune réponse** : retirés. Rien trouvé : seconde recherche dans la discographie, et on prend son seul disque de la semaine, s'il est sorti ce jour-là.
 - **Spotify** : un lien vers sa recherche, sans API (`lib/events/listen.ts`).
 - **album.link** (Odesli), écarté : ni Spotify ni YouTube Music sur les sorties coréennes.
+
+### La billetterie au Japon : Lawson Ticket (2026-12-25)
+
+`scrapers/lawson-ticket.ts`, chaque jour à 5 h UTC (cron `ticket-links`, `scrape_log.source = lawson_ticket`). Une recherche par artiste qui a un concert à venir au Japon, une quinzaine par jour. `robots.txt` permet `/search`.
+
+- Chaque concert porte son code (`data-lcode`) et ses jours (`data-prfdate`). Le lien `l-tike.com/search/?lcd=84231` montre ce concert et l'état de la vente.
+- **Artiste exact et jour exact.** La catégorie « 映画 » est une retransmission au cinéma le même jour : écartée.
+- « TXT » se vend sous « TOMORROW X TOGETHER » : on cherche aussi les autres noms latins.
+- **e+** (`eplus.jp`) : `robots.txt` interdit `/sf/search`. On n'y touche pas. **Ticket Pia** : mêmes concerts.
 
 ### Sources examinées et écartées (2026-12-23)
 

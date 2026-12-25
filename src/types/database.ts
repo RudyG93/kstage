@@ -406,6 +406,7 @@ export type Database = {
       events: {
         Row: {
           apple_music_id: number | null
+          apple_music_world_id: number | null
           city: string | null
           country: string | null
           created_at: string
@@ -426,6 +427,7 @@ export type Database = {
           teaser_url: string | null
           start_at: string
           status: Database["public"]["Enums"]["event_status"]
+          ticket_url: string | null
           title: string
           type: Database["public"]["Enums"]["event_type"]
           updated_at: string
@@ -434,6 +436,7 @@ export type Database = {
         }
         Insert: {
           apple_music_id?: number | null
+          apple_music_world_id?: number | null
           city?: string | null
           country?: string | null
           created_at?: string
@@ -454,6 +457,7 @@ export type Database = {
           teaser_url?: string | null
           start_at: string
           status?: Database["public"]["Enums"]["event_status"]
+          ticket_url?: string | null
           title: string
           type: Database["public"]["Enums"]["event_type"]
           updated_at?: string
@@ -462,6 +466,7 @@ export type Database = {
         }
         Update: {
           apple_music_id?: number | null
+          apple_music_world_id?: number | null
           city?: string | null
           country?: string | null
           created_at?: string
@@ -482,6 +487,7 @@ export type Database = {
           teaser_url?: string | null
           start_at?: string
           status?: Database["public"]["Enums"]["event_status"]
+          ticket_url?: string | null
           title?: string
           type?: Database["public"]["Enums"]["event_type"]
           updated_at?: string

@@ -73,13 +73,13 @@ const getFamilies = sharedCache(
   { revalidate: 3600, tags: ['groups'] },
 )
 
-/** Ses sous-unités, et le groupe dont il est lui-même une sous-unité. */
+/** Ses sous-unités ; et, s'il en est une lui-même, son nom et son groupe principal. */
 export async function getFamily(
   groupId: string,
-): Promise<{ units: UnitGroup[]; main: UnitGroup | null }> {
+): Promise<{ units: UnitGroup[]; self: { unit: UnitGroup; main: UnitGroup } | null }> {
   const families = await getFamilies()
   return {
     units: families.filter(({ main }) => main.id === groupId).map(({ unit }) => unit),
-    main: families.find(({ unit }) => unit.id === groupId)?.main ?? null,
+    self: families.find(({ unit }) => unit.id === groupId) ?? null,
   }
 }
