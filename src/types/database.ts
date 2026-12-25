@@ -735,6 +735,9 @@ export type Database = {
           slug: string
           spotify_followers: number | null
           on_hiatus: boolean
+          discreet: boolean
+          discreet_locked: boolean
+          wiki_page: string | null
         }
         Insert: {
           agency?: string | null
@@ -759,6 +762,9 @@ export type Database = {
           slug: string
           spotify_followers?: number | null
           on_hiatus?: boolean
+          discreet?: boolean
+          discreet_locked?: boolean
+          wiki_page?: string | null
         }
         Update: {
           agency?: string | null
@@ -783,6 +789,9 @@ export type Database = {
           slug?: string
           spotify_followers?: number | null
           on_hiatus?: boolean
+          discreet?: boolean
+          discreet_locked?: boolean
+          wiki_page?: string | null
         }
         Relationships: []
       }

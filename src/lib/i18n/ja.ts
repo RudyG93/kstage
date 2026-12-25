@@ -238,6 +238,8 @@ export const ja: Dictionary = {
   'All groups ({n})': 'すべてのグループ（{n}）',
   'All soloists ({n})': 'すべてのソロ（{n}）',
   'No group matches “{query}”.': '「{query}」に合うグループはありません。',
+  'Lesser-known artists ({n})': 'まだあまり知られていないアーティスト（{n}）',
+  'Show {n} lesser-known artists': 'まだあまり知られていない{n}組も見る',
   'Nothing since {year}': '{year}年以降リリースなし',
   'On hiatus': '活動休止中',
   Follow: 'フォロー',

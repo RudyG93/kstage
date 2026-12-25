@@ -32,6 +32,7 @@ export const ROBOTS: readonly Robot[] = [
       'fandom_debuts',
       'roster_watch',
       'group_status',
+      'prominence',
     ],
   },
   {

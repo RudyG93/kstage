@@ -809,7 +809,7 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 
 1. **Détection** : `Category:{YYYY}_debuts` sur kpop.fandom (MediaWiki `api.php`, aucun anti-bot sur l'API contrairement aux pages HTML — un 403 remonte en `blocked`, jamais silencieux). Diff contre `debut_candidates` (idempotence par `fandom_pageid`), ≤ 12 parses/run. Rollover : dès novembre, N+1 surveillé aussi.
 2. **Parse infobox** : nom, date de debut (« August 5, 2026 » → ISO), label, membres (wikilinks `current`), handles SNS (`{{YouTube@|…}}`, `{{Instagram|…}}`), image (résolue via `imageinfo`, self-hostée bucket `group-photos`).
-3. **Gate d'auto-création** : date concrète **ET** notabilité ≥ 1 — présent dans « Debuting groups »/« Solo debuts » de la page Wikipedia annuelle (wikitext), **OU** chaîne YouTube vérifiée `forHandle` (1 unit) ≥ 10k subs, **OU** label déjà en `groups.agency`. Sinon → `pending`, revue `/admin` (Create/Dismiss). Protège le page-pruning acté : les projets nugu ne créent pas de pages vides.
+3. **Qui entre tout seul** (`debutGateDecision`, durci le 2026-12-25) : sa chaîne YouTube vérifiée `forHandle` compte 10 000 abonnés, ou 20 000 sans date de débuts. Rien d'autre : les fans Deezer sont ceux d'un nom, pas d'un artiste. Sinon → `pending`, revue `/admin`. Puis `refreshProminence` décide chaque jour s'il a sa place dans les listes générales.
 4. **Création** : groupe + lineup (membres actifs) + **source `youtube_api` vérifiée** (channel_id posé → le cron scrape-youtube ingère les MVs tout seul dès le lendemain) + event `release` « {name} debut » (idempotent par (source_url fandom, group_id)). Pages pré-debut : badge « Pre-debut » + `noindex`.
 
 ### Premier drain (2026-07-13)

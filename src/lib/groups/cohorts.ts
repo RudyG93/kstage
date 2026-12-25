@@ -28,6 +28,7 @@ function baseQuery(supabase: ReturnType<typeof createPublicClient>) {
     .from('groups')
     .select(FIELDS)
     .neq('confidence', 'candidate')
+    .eq('discreet', false)
     .is('disbanded_on', null)
     .not('debut_date', 'is', null)
 }

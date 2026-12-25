@@ -1,4 +1,4 @@
-/** La barre d'entrée : abonnés YouTube, ou fans Deezer (`debutGateDecision`). */
+/** Dix mille abonnés ouvrent la porte (`debutGateDecision`) ; les fans Deezer, l'œil de Rudy. */
 export const MIN_YT_SUBS = 10_000
 export const MIN_DEEZER_FANS = 5_000
 

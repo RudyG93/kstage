@@ -8,15 +8,24 @@ import Link from '@/components/ui/link'
 import { Button } from '@/components/ui/button'
 import type { AdminGroup } from '@/lib/admin/content'
 import { resetGroupBanner } from '@/lib/groups/banner-actions'
+import { setProminence, type ProminenceChoice } from '@/lib/groups/prominence-actions'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { BannerCropper } from './banner-cropper'
 
-/** Le bandeau d'un groupe : recadré à la main, ou laissé au cadrage automatique. */
+/** Un groupe : son bandeau, et sa place dans les listes générales. */
 export function ContentGroup({ group }: { group: AdminGroup }) {
   const router = useRouter()
   const [banner, setBanner] = useState(group.banner_url)
   const [pending, startTransition] = useTransition()
   const preview = banner ?? (group.image_url ? faceCrop(group.image_url, 1600, 200) : null)
+
+  const place = (choice: ProminenceChoice) =>
+    startTransition(async () => {
+      const result = await setProminence(group.id, choice)
+      if ('error' in result) return void toast.error(result.error)
+      toast.success(choice === 'auto' ? 'Le robot décide.' : 'C’est noté.')
+      router.refresh()
+    })
 
   const reset = () =>
     startTransition(async () => {
@@ -39,6 +48,17 @@ export function ContentGroup({ group }: { group: AdminGroup }) {
         >
           {group.name}
         </Link>
+        <select
+          aria-label={`Place de ${group.name} dans les listes`}
+          value={group.discreet_locked ? (group.discreet ? 'discreet' : 'front') : 'auto'}
+          onChange={(e) => place(e.target.value as ProminenceChoice)}
+          disabled={pending}
+          className="border-input bg-background h-9 rounded-lg border px-2 text-base md:text-sm"
+        >
+          <option value="auto">Auto : {group.discreet ? 'discret' : 'premier plan'}</option>
+          <option value="front">Premier plan</option>
+          <option value="discreet">Discret</option>
+        </select>
         {banner && (
           <Button type="button" variant="ghost" size="sm" onClick={reset} disabled={pending}>
             Cadrage auto

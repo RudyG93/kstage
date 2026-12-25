@@ -16,7 +16,7 @@ import type { Database } from '@/types/database'
 type EventType = Database['public']['Enums']['event_type']
 
 const EVENT_SELECT =
-  'id, group_id, slug, title, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url)'
+  'id, group_id, slug, title, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, discreet)'
 
 // Predicate appliqué partout sauf getGroupMvs (cf. matrice §8 SCRAPING.md) :
 // les MVs `main` + les non-MV (mv_kind=NULL) sont visibles. Les versions
@@ -28,6 +28,9 @@ export const isMainOrNonMv = 'mv_kind.eq.main,mv_kind.is.null'
  * Prochains events. Les CONCERTS n'y sont que si on les demande : une tournée
  * mondiale aligne 25 dates, elle noierait la file « à venir » de quiconque suit
  * le groupe. Ils ont leur page (/concerts) et leur bloc sur la page groupe.
+ *
+ * Sans groupe demandé, la liste est générale : les artistes discrets
+ * (`lib/groups/prominence`) n'y sont pas. Contrat `tests/contracts/discreet`.
  */
 export async function getUpcomingEvents({
   groupSlug,
@@ -52,6 +55,7 @@ export async function getUpcomingEvents({
 
   if (groupSlug) query = query.eq('groups.slug', groupSlug)
   if (groupIds) query = query.in('group_id', groupIds)
+  if (!groupSlug && !groupIds) query = query.eq('groups.discreet', false)
   query =
     types && types.length > 0
       ? query.in('type', types as EventType[])
@@ -86,15 +90,16 @@ export async function getEventsForMonth({
   year,
   month,
   timeZone = 'Asia/Seoul',
-  groupSlugs,
   types,
+  withDiscreet = false,
 }: {
   year: number
   month: number
   /** Fuseau qui DESSINE la grille : la fenêtre doit être la sienne, pas KST. */
   timeZone?: string
-  groupSlugs?: string[]
   types?: readonly EventType[]
+  /** Le calendrier les charge, puis ne les montre qu'à ceux qui les suivent. */
+  withDiscreet?: boolean
 }) {
   const supabase = createPublicClient()
   const { startISO, endISO } = getMonthRangeInZone(year, month, timeZone)
@@ -107,7 +112,7 @@ export async function getEventsForMonth({
     .or(isMainOrNonMv)
     .order('start_at', { ascending: true })
 
-  if (groupSlugs && groupSlugs.length > 0) query = query.in('groups.slug', groupSlugs)
+  if (!withDiscreet) query = query.eq('groups.discreet', false)
   if (types && types.length > 0) query = query.in('type', types as EventType[])
 
   const { data, error } = await query
@@ -314,6 +319,7 @@ export async function getMvsReleasedAround(
       .eq('type', 'mv')
       .eq('mv_kind', 'main')
       .eq('hidden', false)
+      .eq('groups.discreet', false)
       .neq('group_id', mv.group_id)
       .limit(limit * 3)
   const [before, after] = await Promise.all([
@@ -370,7 +376,10 @@ export async function getAllMvs(options: { groupIds?: string[]; limit?: number }
     .eq('hidden', false)
     .order('start_at', { ascending: false })
     .limit(limit)
-  if (groupIds && groupIds.length > 0) query = query.in('group_id', groupIds)
+  query =
+    groupIds && groupIds.length > 0
+      ? query.in('group_id', groupIds)
+      : query.eq('groups.discreet', false)
   const { data, error } = await query
   if (error) throw error
   return data ?? []
@@ -414,6 +423,7 @@ export async function getMvsPage(options: { cursor?: MvCursor | null; limit?: nu
     .eq('type', 'mv')
     .eq('mv_kind', 'main')
     .eq('hidden', false)
+    .eq('groups.discreet', false)
     .order('start_at', { ascending: false })
     .order('id', { ascending: false })
     .limit(limit)
@@ -553,6 +563,7 @@ export async function getOnThisDayMvs(limit = 4) {
         .eq('type', 'mv')
         .eq('mv_kind', 'main')
         .eq('hidden', false)
+        .eq('groups.discreet', false)
         .gte('start_at', from)
         .lt('start_at', to)
         .order('start_at', { ascending: false })
@@ -642,9 +653,10 @@ const getSpotlightPairsCached = unstable_cache(
     const nowIso = new Date(now).toISOString()
     const { data, error } = await createPublicClient()
       .from('events')
-      .select('group_id, type, title, start_at')
+      .select('group_id, type, title, start_at, groups!inner(discreet)')
       .in('type', ['mv', 'release'])
       .eq('hidden', false)
+      .eq('groups.discreet', false)
       .or(isMainOrNonMv)
       .neq('status', 'cancelled')
       .gte('start_at', new Date(now - SPOTLIGHT_PAST_DAYS * 86_400_000).toISOString())
@@ -685,6 +697,7 @@ export const getRecentlyAddedEvents = unstable_cache(
       // quotidien (bruit), les anniversaires ne sont pas des annonces.
       .in('type', ['mv', 'release'])
       .eq('hidden', false)
+      .eq('groups.discreet', false)
       .gte('start_at', new Date().toISOString())
       .or(isMainOrNonMv)
       .order('created_at', { ascending: false })

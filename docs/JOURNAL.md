@@ -4,6 +4,23 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-25 — Les artistes confidentiels passent au second plan
+
+**Branche** : `feat/discrets`. Migration `0091_discreet_artists.sql` (appliquée).
+
+**Pourquoi** : « il y a peut-être trop de groupes […] trop éloignés de la K-pop un peu traditionnelle ». Mesuré : 357 artistes, dont 106 jamais vus dans une émission et sous 100 000 abonnés.
+
+**Quoi** : 47 artistes sont « discrets ». Ils gardent leur page, la recherche et ceux qui les suivent, et quittent les listes générales (accueil, calendrier, comebacks, concerts, clips, nouveautés). L'annuaire les propose en bas de page. Un artiste est au premier plan s'il vient de la liste d'origine, est passé dans une émission, a 50 000 abonnés (100 000 sans sortie depuis un an), ou partage un membre avec un artiste connu. Recompté chaque jour (`src/lib/groups/prominence.ts`).
+
+**Décisions** : rien n'est supprimé. Pas de critère « virtuel » : PLAVE remplit des salles, son public décide. Admin → Contenu permet d'imposer « Premier plan » ou « Discret ».
+
+| Erreur                                                                | Cause                                                                                                                          | Garde-fou                                                                                                                                                |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Bliss, Aura, Nebula entrés tout seuls sans que personne ne les écoute | Deezer ne connaît que des noms : la porte a compté les 100 314 fans d'un autre Aura                                            | `debutGateDecision` n'écoute plus que la chaîne YouTube vérifiée. Testé sans chaîne                                                                      |
+| Photos d'autres groupes sur Aura (tripleS) et Bliss (un duo)          | L'administration ne montrait qu'un nom, et ces noms sont partagés                                                              | « Ajoutés, mais invisibles » dit l'agence, les membres et mène à la bonne fiche (`groups.wiki_page`). Le robot Images y prend aussi l'image, chaque jour |
+| MISAMO, V8, Aura sans lien avec TWICE, Seventeen, tripleS             | Une personne n'était reliée d'un groupe à l'autre que le jour de l'ajout, et par sa date de naissance, souvent encore inconnue | `samePeople` relie par la page wiki de la personne, chaque jour. Testé sur un passage complet, deux fois de suite                                        |
+| Les clips « sortis au même moment » montraient encore tout le monde   | Une dixième liste, oubliée                                                                                                     | Contrat `tests/contracts/discreet` : une requête d'événements dit de qui elle parle, ou `discreet`. C'est lui qui l'a trouvée                            |
+
 ## 2026-12-25 — Un robot pour les séparations et les pauses
 
 **Branche** : `feat/separations`. Migration `0090_group_status.sql` (appliquée).

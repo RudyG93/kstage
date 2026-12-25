@@ -2,11 +2,9 @@
  * Auto-découverte des debuts (R4-I) — orchestration :
  *   1. DÉTECTION  : Category:{YYYY}_debuts sur kpop.fandom (diff contre
  *      debut_candidates, idempotence par fandom_pageid).
- *   2. GATE       : auto-création SEULEMENT si date de debut concrète ET un
- *      signal d'AUDIENCE réel — chaîne YouTube vérifiée (forHandle, ≥ 10k subs)
- *      OU fans Deezer ≥ 5k (R10 : plus de « label déjà en base » seul, qui
- *      laissait passer tout nugu d'une major). Le reste part en revue admin
- *      (/admin). Scan BACKFILLÉ sur les 3 années passées + année courante.
+ *   2. GATE       : auto-création SEULEMENT si sa chaîne YouTube vérifiée
+ *      compte 10 000 abonnés (20 000 sans date de débuts). Le reste part en
+ *      revue admin (/admin). Scan BACKFILLÉ sur les 3 années passées.
  *   3. CRÉATION   : groups + members (lineup annoncé, actifs) + source
  *      youtube_api vérifiée (le cron scrape-youtube prend le relais) + event
  *      release « {name} debut » — les crons existants (kpopofficial,
@@ -36,16 +34,13 @@ import { discoverChannelsForGroup, seedAndBackfillChannel } from '@/lib/scrapers
 import { scrapeGroup } from '@/lib/scrapers/youtube'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
-import { MIN_DEEZER_FANS, MIN_YT_SUBS } from '@/lib/debuts/standing'
+import { KNOWN_SUBS } from '@/lib/groups/prominence'
+import { MIN_YT_SUBS } from '@/lib/debuts/standing'
 
 // Bornes de run : la catégorie fandom contient ~100+ pages au premier scan —
 // on avale le stock en quelques jours sans faire déborder le cron (parse =
 // 1 requête/page). En régime établi : 0-2 nouvelles pages/jour.
 const MAX_PARSES_PER_RUN = 12
-// Le gate exige un signal d'AUDIENCE réel (YT subs OU fans Deezer) — l'ancien
-// « label déjà en base » laissait passer tout nugu d'une major (biais 2026).
-// Sans date de début, l'audience doit porter la décision seule : on double la
-// barre. 10 000 fans Deezer ou 20 000 abonnés, ce n'est plus un nugu.
 const STRONG_AUDIENCE_FACTOR = 2
 const GROUP_PHOTO_BUCKET = 'group-photos'
 
@@ -96,41 +91,20 @@ export interface DebutCandidatePayload {
 }
 
 /**
- * Décision du gate d'auto-création (Phase 3 Lot 3 — pur, testable) :
- * confidence = `monitored` si chaîne vérifiée (canal MV sûr), sinon
- * `candidate` (quarantaine : noindex, hors sitemap, jamais notifié). C'est LE
- * point unique qui incarne le garde-fou de l'audit : « ne jamais publier une
- * identité ambiguë pour augmenter le compteur ».
+ * Entre-t-il tout seul ? Seulement si SA chaîne YouTube, vérifiée, dit qu'on
+ * l'écoute. Sans date de débuts, il en faut le double : la fiche d'un membre
+ * parti en solo n'en porte pas, et l'audience doit la remplacer.
  *
- * **La date de début n'est plus exigée quand l'audience est FORTE** (décision
- * Rudy 2026-08-24). L'exiger dans tous les cas biaisait la porte contre les
- * SOLISTES : la fiche fandom d'un membre parti en solo n'a pas de champ
- * « debut », alors que celle d'un groupe en a un. Résultat mesuré au moment de
- * la décision : 13 candidats à 5 000-85 000 fans Deezer dormaient en `pending`
- * — Chanyeol (84 621), Suga (78 284), Cha Eun Woo (32 384), Taeyong (30 960),
- * Ten, Jaehyun, Irene — pendant qu'un groupe inconnu avec une date propre et
- * 5 001 fans passait. Le filtre n'écartait pas l'obscurité, il écartait une
- * FORME de fiche.
- *
- * Deux barres, donc :
- *   - audience normale + date concrète → on crée (règle d'origine) ;
- *   - audience FORTE (2× la barre) → on crée même sans date.
- * Le second seuil est délibérément haut : sans date, on perd un signal de
- * vérification, l'audience doit le compenser.
+ * Les fans Deezer n'ouvrent plus la porte (2026-12-25). Deezer ne connaît que des
+ * noms : ceux d'un Aura, d'un Nebula ou d'un Bliss étrangers ont fait entrer
+ * trois artistes que presque personne ne suit. Ils restent un indice, montré
+ * dans l'administration, et la décision revient à Rudy.
  */
 export function debutGateDecision(
   payload: Pick<DebutCandidatePayload, 'debutDate' | 'ytVerified'>,
-  deezerFanCount: number,
-): { autoCreate: boolean; confidence: 'monitored' | 'candidate' } {
+): boolean {
   const subs = payload.ytVerified?.subs ?? 0
-  const audience = subs >= MIN_YT_SUBS || deezerFanCount >= MIN_DEEZER_FANS
-  const audienceForte =
-    subs >= MIN_YT_SUBS * STRONG_AUDIENCE_FACTOR ||
-    deezerFanCount >= MIN_DEEZER_FANS * STRONG_AUDIENCE_FACTOR
-  return {
-    autoCreate: (payload.debutDate !== null && audience) || audienceForte,
-    confidence: payload.ytVerified ? 'monitored' : 'candidate',
-  }
+  return subs >= (payload.debutDate ? MIN_YT_SUBS : MIN_YT_SUBS * STRONG_AUDIENCE_FACTOR)
 }
 
 export interface DebutIngestResult {
@@ -327,9 +301,11 @@ export async function createFromPayload(
         image_url: image,
         links: links as Json,
         is_solo: isSolo,
-        // Tier de confiance (Phase 3 Lot 2, audit §4.1) : un groupe auto-créé
-        // n'est JAMAIS `verified` d'emblée — cf. debutGateDecision.
+        // Jamais `verified` d'emblée. Sans chaîne vérifiée (ajouté depuis
+        // l'administration), il reste en quarantaine : ni référencé, ni notifié.
         confidence: payload.ytVerified ? 'monitored' : 'candidate',
+        // Le robot le relit chaque jour : une émission suffit à le faire monter.
+        discreet: (payload.ytVerified?.subs ?? 0) < KNOWN_SUBS,
       })
       .select('id')
       .single()
@@ -692,7 +668,7 @@ export function whoGrew(
       const subs = channelId && subscribers.get(channelId)
       return subs ? [{ id, subs, payload: { ...payload, ytVerified: { channelId, subs } } }] : []
     })
-    .filter(({ payload }) => debutGateDecision(payload, payload.deezerFans ?? 0).autoCreate)
+    .filter(({ payload }) => debutGateDecision(payload))
     .sort((a, b) => b.subs - a.subs)
     .slice(0, MAX_LATE_ADDS)
 }
@@ -905,18 +881,11 @@ export async function ingestDebuts(
         kind: infobox.kind,
       }
 
-      // Gate = date concrète ET signal d'AUDIENCE réel : subs YouTube ≥ 10k OU
-      // fans Deezer ≥ 5k (décision pure debutGateDecision — testée). On
-      // abandonne « label déjà en base » (laissait passer tout nugu d'une
-      // major → biais 2026). wikipediaListed reste au payload pour la revue
-      // admin mais ne suffit plus. deezerFans est PERSISTÉ dans le payload :
-      // la revue admin voit le signal qui a décidé.
-      const deezerFanCount = await deezerFans(payload.name)
-      payload.deezerFans = deezerFanCount
-      const decision = debutGateDecision(payload, deezerFanCount)
+      // Montrés dans l'administration, sans décider de rien (cf. debutGateDecision).
+      payload.deezerFans = await deezerFans(payload.name)
 
       let groupId: string | null = null
-      if (decision.autoCreate) {
+      if (debutGateDecision(payload)) {
         const createRes = await createFromPayload(supabase, payload)
         if ('groupId' in createRes) {
           groupId = createRes.groupId

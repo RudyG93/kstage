@@ -2,7 +2,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
 
 export type Row = Record<string, unknown>
 
-/** Base minimale en mémoire, le temps d'un test : `select`, `update`, `eq`, `not`, `single`. */
+/** Base minimale en mémoire, le temps d'un test. Une page suffit : `range` ne coupe rien. */
 export function fakeDb(tables: Record<string, Row[]>) {
   const from = (table: string) => {
     let rows = tables[table] ?? []
@@ -14,6 +14,21 @@ export function fakeDb(tables: Record<string, Row[]>) {
         (rows = rows.filter((r) => r[column] === value)),
         query
       ),
+      in: (column: string, values: readonly unknown[]) => (
+        (rows = rows.filter((r) => values.includes(r[column]))),
+        query
+      ),
+      lte: (column: string, value: string) => (
+        (rows = rows.filter((r) => String(r[column]) <= value)),
+        query
+      ),
+      insert: (added: Row | Row[]) => {
+        ;(tables[table] ??= []).push(...[added].flat())
+        return query
+      },
+      order: () => query,
+      limit: () => query,
+      range: () => query,
       not: (column: string) => ((rows = rows.filter((r) => r[column] != null)), query),
       single: async () => ({ data: rows[0] ?? null }),
       maybeSingle: async () => ({ data: rows[0] ?? null }),

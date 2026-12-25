@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
+import { refreshProminence } from '@/lib/groups/prominence'
 import { scrapeComebacks } from '@/lib/scrapers/kpopofficial'
 import type { GroupRef } from '@/lib/scrapers/comeback-ingest'
 import { scrapeWikiConcerts } from '@/lib/scrapers/kpop-wiki/concerts'
@@ -218,6 +219,26 @@ export async function GET(req: Request) {
       source: 'group_status',
       status: 'error',
       startedAt: startedStatus,
+      errorMsg: String(err),
+    })
+  }
+
+  // --- Étage 6 : qui a sa place dans les listes générales. Après les fiches
+  // rattachées : MISAMO n'est connu que par ses membres.
+  const startedProminence = new Date().toISOString()
+  try {
+    const result = await refreshProminence(supabase)
+    await logScrapeRun(supabase, {
+      source: 'prominence',
+      status: 'ok',
+      startedAt: startedProminence,
+      details: { ...result },
+    })
+  } catch (err) {
+    await logScrapeRun(supabase, {
+      source: 'prominence',
+      status: 'error',
+      startedAt: startedProminence,
       errorMsg: String(err),
     })
   }

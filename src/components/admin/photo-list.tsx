@@ -14,6 +14,8 @@ export interface PhotoItem {
   name: string
   /** « aespa · photo choisie par toi ». */
   detail: string
+  /** Sa page Kpop Wiki, pour ne pas le confondre avec un homonyme. */
+  link?: string
   photo: string | null
   /** Pour un artiste : le groupe dont la chaîne officielle propose des images. */
   groupId?: string
@@ -83,7 +85,17 @@ function PhotoRow({ item, onSave, onUpload }: { item: PhotoItem } & Actions) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-semibold">{item.name}</span>
-          <span className="text-muted-foreground block truncate text-xs">{item.detail}</span>
+          <span className="text-muted-foreground line-clamp-2 text-xs">{item.detail}</span>
+          {item.link && (
+            <a
+              href={item.link}
+              target="_blank"
+              rel="noreferrer"
+              className="text-primary inline-flex min-h-6 items-center text-xs font-medium hover:underline"
+            >
+              Voir sa fiche
+            </a>
+          )}
         </span>
         <Button type="button" size="sm" variant="outline" aria-expanded={editing} onClick={toggle}>
           {editing ? 'Fermer' : photo ? 'Changer' : 'Ajouter'}

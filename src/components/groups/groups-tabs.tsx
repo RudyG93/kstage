@@ -7,6 +7,7 @@ import { GroupsGrid, type GroupGridItem } from '@/components/groups/groups-grid'
 import { SpotlightLine } from '@/components/group/spotlight-line'
 import { GroupSort } from '@/components/home/group-sort'
 import type { SpotlightNews } from '@/lib/groups/spotlight'
+import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
@@ -14,6 +15,8 @@ export type TabKey = 'groups' | 'solo'
 
 export interface GroupsTabData {
   items: GroupGridItem[]
+  /** Les plus confidentiels (`lib/groups/prominence`) : à la recherche, ou sur demande. */
+  discreet: GroupGridItem[]
   /** « Sous les projecteurs », par référence aux `items` (pas de 2e copie dans le HTML). */
   spotlight: { groupId: string; news: SpotlightNews }[]
 }
@@ -44,16 +47,17 @@ export function GroupsTabs({
   const [tab, setTab] = useState<TabKey>(initialTab)
   const [query, setQuery] = useState('')
   const needle = useDeferredValue(query).trim().toLowerCase()
-  const { items, spotlight } = tabs[tab]
+  const { items, discreet, spotlight } = tabs[tab]
+  const [showsDiscreet, setShowsDiscreet] = useState(false)
   const followed = useMemo(() => new Set(followedIds), [followedIds])
 
   // Les deux onglets à la fois : on cherche un nom, sans savoir s'il est « solo ».
   const found = useMemo(
     () =>
       needle
-        ? [...tabs.groups.items, ...tabs.solo.items].filter((it) =>
-            it.group.name.toLowerCase().includes(needle),
-          )
+        ? [tabs.groups.items, tabs.solo.items, tabs.groups.discreet, tabs.solo.discreet]
+            .flat()
+            .filter((it) => it.group.name.toLowerCase().includes(needle))
         : [],
     [tabs, needle],
   )
@@ -161,6 +165,25 @@ export function GroupsTabs({
             </div>
             <GroupsGrid key={tab} items={items} timeZone={timeZone} followedIds={followed} />
           </section>
+
+          {discreet.length > 0 &&
+            (showsDiscreet ? (
+              <section className="space-y-2.5">
+                <h2 className="text-sm font-semibold">
+                  {t('Lesser-known artists ({n})', { n: discreet.length })}
+                </h2>
+                <GroupsGrid key={tab} items={discreet} timeZone={timeZone} followedIds={followed} />
+              </section>
+            ) : (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-11 w-full"
+                onClick={() => setShowsDiscreet(true)}
+              >
+                {t('Show {n} lesser-known artists', { n: discreet.length })}
+              </Button>
+            ))}
         </>
       )}
     </div>

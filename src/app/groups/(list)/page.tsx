@@ -66,8 +66,8 @@ export default async function GroupsPage({
   }
 
   // Seulement ce que la tuile affiche : tout ceci part dans le HTML.
-  const toTabData = (items: typeof groups | typeof soloists): GroupsTabData => ({
-    items: [...items].sort(compare).map((item) => {
+  const toItems = (items: typeof groups | typeof soloists) =>
+    [...items].sort(compare).map((item) => {
       const next = nextEvents.get(item.id)
       return {
         group: {
@@ -85,12 +85,18 @@ export default async function GroupsPage({
         nextEvent: next ? { type: next.type, start_at: next.start_at } : null,
         activity: activityLabel(activityFor(item), t),
       }
-    }),
-    spotlight: pickSpotlight(items, releases, fans, t, timeZone).map(({ item, news }) => ({
-      groupId: item.id,
-      news,
-    })),
-  })
+    })
+  const toTabData = (all: typeof groups | typeof soloists): GroupsTabData => {
+    const items = all.filter((item) => !item.discreet)
+    return {
+      items: toItems(items),
+      discreet: toItems(all.filter((item) => item.discreet)),
+      spotlight: pickSpotlight(items, releases, fans, t, timeZone).map(({ item, news }) => ({
+        groupId: item.id,
+        news,
+      })),
+    }
+  }
 
   const followed = [...groups, ...soloists].filter((g) => followedIds.has(g.id))
 

@@ -3,6 +3,7 @@ import { standsOut } from '@/lib/debuts/standing'
 import type { DebutCandidatePayload } from '@/lib/scrapers/debuts/ingest'
 import type { LineupAudience } from '@/lib/scrapers/debuts/lineup-audience'
 import { normalize } from '@/lib/scrapers/group-match'
+import { wikiPageUrl } from '@/lib/scrapers/kpop-wiki/client'
 import { SHOW_ID_BY_TITLE } from '@/lib/scrapers/music-shows/types'
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -182,12 +183,36 @@ export async function getIgnoredLineup(): Promise<QueueRow[]> {
   return (await lineupRows('ignored', since)).map(({ row }) => row)
 }
 
-/** Ajoutés mais invisibles : un groupe n'est publié qu'avec une image (0079). */
-export async function getUnpicturedGroups(): Promise<{ id: string; name: string }[]> {
+export interface Unpictured {
+  id: string
+  name: string
+  /** De qui il s'agit : « MODHAUS · SeoYeon, ShiOn, JooBin ». */
+  detail: string
+  /** Sa page Kpop Wiki, une fois reconnue. */
+  link?: string
+}
+
+/**
+ * Ajoutés mais invisibles : un groupe n'est publié qu'avec une image (0079). Les
+ * discrets n'en réclament pas : le robot leur en cherche une chaque jour.
+ */
+export async function getUnpicturedGroups(): Promise<Unpictured[]> {
   const { data } = await createServiceClient()
     .from('groups')
-    .select('id, name')
+    .select('id, name, agency, debut_date, wiki_page, members(stage_name)')
     .is('image_url', null)
+    .eq('discreet', false)
     .order('created_at', { ascending: false })
-  return data ?? []
+  return (data ?? []).map(({ id, name, agency, debut_date, wiki_page, members }) => ({
+    id,
+    name,
+    // Un nom ne suffit pas : deux photos sont allées aux homonymes d'Aura et de Bliss.
+    detail:
+      facts([
+        agency && plainLabel(agency),
+        debut_date && `débuts le ${adminDate(debut_date)}`,
+        members.map(({ stage_name }) => stage_name).join(', '),
+      ]) || 'Sans image',
+    link: wiki_page ? wikiPageUrl(wiki_page) : undefined,
+  }))
 }

@@ -73,6 +73,10 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(record(d.lineup).recognized), 'nom reconnu', 'noms reconnus'),
   ],
   roster_watch: (d) => some(count(d.added), 'membre ajouté', 'membres ajoutés'),
+  prominence: (d) => [
+    ...some(count(d.raised), 'artiste au premier plan', 'artistes au premier plan'),
+    ...some(count(d.lowered), 'artiste discret', 'artistes discrets'),
+  ],
   group_status: (d) => [
     ...some(count(d.disbanded), 'séparation', 'séparations'),
     ...some(count(d.reformed), 'retour', 'retours'),
@@ -81,6 +85,7 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(d.left), 'départ', 'départs'),
     ...some(count(d.joined), 'arrivée', 'arrivées'),
     ...some(count(d.renamed), 'nom changé', 'noms changés'),
+    ...some(count(d.linked), 'fiche rattachée', 'fiches rattachées'),
     ...some(count(d.unknown), 'membre à rapprocher', 'membres à rapprocher'),
   ],
   notify_comebacks: (d) => some(count(d.sent), 'alerte envoyée', 'alertes envoyées'),

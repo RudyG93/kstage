@@ -1,0 +1,148 @@
+import { beforeEach, expect, it, vi } from 'vitest'
+import { fakeDb } from '../../../../tests/helpers/fake-db'
+import type { WikiLead } from './client'
+import { refreshGroupStatus } from './group-status'
+
+const leads = vi.hoisted(() => new Map<string, WikiLead>())
+vi.mock('./client', () => ({
+  fetchLeads: async (titles: string[]) =>
+    new Map(titles.flatMap((title) => (leads.has(title) ? [[title, leads.get(title)!]] : []))),
+}))
+
+const page = (title: string, fields: Record<string, string>, asked = title) =>
+  leads.set(asked, {
+    title,
+    categories: [],
+    wikitext: `{{Infobox musical artist\n${Object.entries(fields)
+      .map(([key, value]) => `| ${key} = ${value}`)
+      .join('\n')}\n}}`,
+  })
+const group = (id: string, name: string, debut_date: string | null, more = {}) => ({
+  id,
+  slug: id,
+  name,
+  is_solo: false,
+  debut_date,
+  disbanded_on: null as string | null,
+  on_hiatus: false,
+  name_aliases: [] as string[],
+  wiki_page: null as string | null,
+  image_url: 'https://example.com/a.webp' as string | null,
+  ...more,
+})
+const member = (id: string, group_id: string, stage_name: string, more = {}) => ({
+  id,
+  group_id,
+  slug: id,
+  stage_name,
+  real_name: null,
+  birthday: null as string | null,
+  status: 'active',
+  on_hiatus: false,
+  canonical_id: null as string | null,
+  photo_url: null as string | null,
+  ...more,
+})
+
+const OFCORE = {
+  name: "OF'CORE",
+  formerly: 'NWH:I (뉴이) {{small|(2025–2026)}}',
+  debut: 'October 24, 2025',
+  years: '2025–present',
+  current: "* [[Mariam]]\n* [[Rina (OF'CORE)|Rina]]",
+}
+
+beforeEach(() => leads.clear())
+
+it('un passage complet : séparé, renommé, relié, et rien de plus au passage suivant', async () => {
+  leads.set('Verivery', { title: 'Verivery', categories: [], wikitext: '' })
+  page('VERIVERY', { debut: 'January 9, 2019', years: '2018–present', current: '* [[Kangmin]]' })
+  page('UNIS', { debut: 'March 27, 2024', disbanded: 'September 26, 2026', years: '2024–2026' })
+  page("OF'CORE", OFCORE, 'NWH:I')
+  page('Seventeen', {
+    debut: 'May 26, 2015',
+    years: '2015–present',
+    current: '* [[The8]]',
+    inactive: '* [[Vernon (SEVENTEEN)|Vernon]]',
+  })
+  page('V8', {
+    debut: 'June 29, 2026',
+    years: '2026–present',
+    current: '* [[The8]]',
+    inactive: '* [[Vernon (SEVENTEEN)|Vernon]]',
+  })
+
+  const groups = [
+    group('verivery', 'Verivery', '2019-01-09'),
+    group('unis', 'UNIS', '2024-03-27'),
+    group('nwh-i', 'NWH:I', '2025-10-24'),
+    group('v8', 'V8', '2026-06-29'),
+    group('seventeen', 'Seventeen', '2015-05-26'),
+  ]
+  const members = [
+    member('kangmin', 'verivery', 'Kangmin'),
+    member('nana', 'unis', 'Nana'),
+    member('mariam', 'nwh-i', 'Mariam'),
+    member('v8-the8', 'v8', 'The8'),
+    member('svt-the8', 'seventeen', 'The8', { birthday: '1997-11-07' }),
+    member('svt-vernon', 'seventeen', 'Vernon', { on_hiatus: true }),
+    member('v8-vernon', 'v8', 'Vernon', { on_hiatus: true }),
+  ]
+  const db = fakeDb({ groups, members })
+  const first = await refreshGroupStatus(db)
+
+  expect(first).toMatchObject({
+    checked: 5,
+    found: 5,
+    disbanded: ['UNIS'],
+    renamed: ["NWH:I → OF'CORE"],
+    joined: ['Rina (NWH:I)'],
+    linked: 2,
+    missing: [],
+  })
+  expect(groups[0].wiki_page).toBe('VERIVERY')
+  expect(groups[1].disbanded_on).toBe('2026-09-26')
+  // L'ancien nom reste reconnu dans les titres et les programmes.
+  expect(groups[2]).toMatchObject({ name: "OF'CORE", slug: 'nwh-i', name_aliases: ['NWH:I'] })
+  // La fiche du groupe d'origine reste la page de la personne.
+  expect(members.find(({ id }) => id === 'v8-the8')?.canonical_id).toBe('svt-the8')
+  expect(members.find(({ id }) => id === 'svt-the8')?.canonical_id).toBeNull()
+
+  page("OF'CORE", OFCORE)
+  // Comme la base : une fiche ajoutée reçoit ses valeurs par défaut.
+  members.forEach((m, i) =>
+    Object.assign(m, member(m.slug, m.group_id, m.stage_name), { ...members[i] }),
+  )
+  expect(await refreshGroupStatus(db)).toMatchObject({
+    disbanded: [],
+    renamed: [],
+    joined: [],
+    left: [],
+    linked: 0,
+  })
+})
+
+it('un soliste reprend la fiche de son groupe, s’il est publié', async () => {
+  page('ZEROBASEONE', {
+    debut: 'July 10, 2023',
+    years: '2023–present',
+    current: '* [[Kim Ji Woong|Jiwoong]]\n* [[Mark Lee|Mark]]',
+  })
+  const solo = (name: string, more = {}) =>
+    group(`solo-${name}`, name, null, { is_solo: true, ...more })
+  const groups = [
+    group('zb1', 'ZEROBASEONE', '2023-07-10'),
+    solo('Kim Ji Woong'),
+    solo('Mark Lee', { image_url: null }),
+  ]
+  const members = [
+    member('jiwoong', 'zb1', 'Jiwoong', { birthday: '1998-12-14', photo_url: 'zb1.webp' }),
+    member('mark', 'zb1', 'Mark'),
+    member('solo-jiwoong', 'solo-Kim Ji Woong', 'Kim Ji Woong'),
+    member('solo-mark', 'solo-Mark Lee', 'Mark Lee'),
+  ]
+  expect(await refreshGroupStatus(fakeDb({ groups, members }))).toMatchObject({ linked: 1 })
+  expect(members[0].canonical_id).toBe('solo-jiwoong')
+  expect(members[1].canonical_id).toBeNull()
+  expect(members[2]).toMatchObject({ birthday: '1998-12-14', photo_url: 'zb1.webp' })
+})
