@@ -72,8 +72,6 @@ export const fr = {
   '{n}mo ago': 'il y a {n} mois',
   '1y ago': 'il y a 1 an',
   '{n}y ago': 'il y a {n} ans',
-  'Time TBA': 'Heure à venir',
-  '{date}, time to be announced': '{date}, heure à venir',
   '{date}, {time} your time ({kst} KST)': '{date}, {time} chez toi ({kst} KST)',
   '{time} your time ({kst} KST)': '{time} chez toi ({kst} KST)',
 
@@ -86,6 +84,9 @@ export const fr = {
   'Latest clip': 'Dernier clip',
   'Latest drop': 'Dernier clip',
   'Latest from your groups': 'Le dernier clip de tes groupes',
+  Out: 'Sorti',
+  'Each date is the online release. The physical album can come later.':
+    'Chaque date est celle de la sortie en ligne. L’album physique peut arriver plus tard.',
   'Out {date}': 'Sorti le {date}',
   'Watch teaser': 'Voir le teaser',
   'Your week': 'Ta semaine',

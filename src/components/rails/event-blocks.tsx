@@ -4,7 +4,7 @@ import Link from '@/components/ui/link'
 import { getRecentlyAddedEvents, getUpcomingEvents } from '@/lib/events/queries'
 import { displaySongTitle } from '@/lib/events/title'
 import { eventHref } from '@/lib/events/href'
-import { eventZone, formatDDay, relativeTime, shortDate } from '@/lib/events/date'
+import { eventDDay, eventZone, relativeTime, shortDate } from '@/lib/events/date'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { getT } from '@/lib/i18n/server'
 
@@ -91,7 +91,7 @@ export async function ComingUpBlock() {
             key={e.id}
             event={e}
             image={e.groups?.image_url ?? null}
-            meta={formatDDay(e.start_at, timeZone, t)}
+            meta={eventDDay(e, timeZone, t)}
           />
         ))}
       </ul>

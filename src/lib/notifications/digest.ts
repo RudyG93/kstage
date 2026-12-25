@@ -53,7 +53,7 @@ const MAX_LISTED = 3
 /**
  * Entrées du digest : un même music show posé sur N groupes (title+startAt
  * identiques) devient UNE entrée « Music Bank (5 artists) » au lieu de N
- * lignes redondantes — même logique que groupMusicShowEpisodes à l'affichage.
+ * lignes redondantes — même logique que foldEvents à l'affichage.
  * Chaque entrée garde son startAt ET sa sémantique (type/status) pour
  * l'étiquette de jour : un anniversaire ou une date « Time TBA » est une date
  * pure ancrée minuit KST, à ne pas relire dans le fuseau de l'abonné.

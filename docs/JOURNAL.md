@@ -4,6 +4,22 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-25 — Une sortie est un jour, pas une heure manquante
+
+**Branche** : `feat/sorties-du-jour`.
+
+**Pourquoi** : « hier White Lullaby à midi, aujourd'hui tripleS, USPEER, Hi-Fi Un!corn \"heure à venir\", c'est pas cohérent ». Mesuré : 128 sorties sur 318 n'ont pas d'heure connue, et 83 % des heures connues sont 18:00 KST. L'heure n'est donc qu'un bonus.
+
+**Quoi** : une sortie s'affiche à son jour. Son heure n'apparaît que si l'agence l'a donnée, et tant qu'elle est à venir ; ensuite, « Sorti ». L'album et son clip du même jour ne font plus qu'une ligne : le clip, à son heure exacte, qui nomme l'album. La page des comebacks précise que la date est celle de la sortie en ligne : sur 600 fiches 2026, les 17 qui donnent plusieurs dates mettent toujours celle-ci en premier.
+
+| Erreur                                                                 | Cause                                                                                                   | Garde-fou                                                                               |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| « Heure à venir » le jour même de la sortie                            | Une heure inconnue était traitée comme une annonce incomplète                                           | Contrat `tests/contracts/release-days` : part des données du 25 décembre et lit l'écran |
+| La sortie du jour quittait l'accueil à 00:01                           | Sans heure, elle est rangée à minuit à Séoul, et l'accueil ne gardait que ce qui vient après maintenant | `isAhead`, testé à Tokyo et à Los Angeles                                               |
+| Dans l'agenda du téléphone, la sortie tombait la veille à 16 h à Paris | Même cause : minuit à Séoul pris pour une heure                                                         | Journée entière dans le flux iCal, dans le même contrat                                 |
+| Une sortie annoncée le jour même n'entrait pas                         | Le robot passe à midi et comparait à l'heure qu'il est                                                  | Comparaison au début du jour, à Séoul                                                   |
+| Une première YouTube programmée apparaissait dans « Vient de sortir »  | Les listes de clips triaient par date sans exclure le futur                                             | Trois requêtes bornées à maintenant                                                     |
+
 ## 2026-12-25 — Les artistes confidentiels passent au second plan
 
 **Branche** : `feat/discrets`. Migration `0091_discreet_artists.sql` (appliquée).

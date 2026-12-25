@@ -10,7 +10,7 @@ import { TrackView } from '@/components/analytics/track-view'
 import { buildAgenda } from '@/lib/events/agenda'
 import { getUpcomingAnniversaries } from '@/lib/events/anniversaries'
 import { localDayKey } from '@/lib/events/date'
-import { groupMusicShowEpisodes } from '@/lib/events/grouping'
+import { foldEvents } from '@/lib/events/grouping'
 import { isComeback } from '@/lib/events/hero'
 import { getAllMvs, getEventsCount, getGroupMvs, getUpcomingEvents } from '@/lib/events/queries'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
@@ -45,7 +45,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         getYoutubeFans(),
         getViewerTimeZone(),
       ])
-    const previewEvents = groupMusicShowEpisodes(previewRaw)
+    const previewEvents = foldEvents(previewRaw)
     return (
       <Landing
         groups={groups}
@@ -71,7 +71,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
     getAllMvs({ limit: FRESH_DROPS + 1 }),
   ])
 
-  const mine = groupMusicShowEpisodes(
+  const mine = foldEvents(
     [...myEvents, ...myBirthdays].sort((a, b) => a.start_at.localeCompare(b.start_at)),
   )
   const comeback = mine.find(isComeback) ?? (ids.length === 0 ? allEvents.find(isComeback) : null)
@@ -87,7 +87,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
 
   const isGlobal = mine.length === 0
   const agenda = buildAgenda(
-    (isGlobal ? groupMusicShowEpisodes(allEvents) : mine).filter((e) => e.id !== posterId),
+    (isGlobal ? foldEvents(allEvents) : mine).filter((e) => e.id !== posterId),
     timeZone,
   )
   const busyIds = busyThisWeek([...myEvents, ...myBirthdays], timeZone)

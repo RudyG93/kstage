@@ -94,6 +94,11 @@ export default async function ComebackMonthPage({
                 { artists: leadArtists(entries, t.locale) },
               )}
         </p>
+        {entries.length > 0 && (
+          <p className="text-muted-foreground text-sm">
+            {t('Each date is the online release. The physical album can come later.')}
+          </p>
+        )}
       </header>
 
       <MonthPager previous={previous} next={next} />
@@ -108,7 +113,7 @@ export default async function ComebackMonthPage({
       {split && <h2 className="text-base font-bold">{t('Coming up')}</h2>}
       <DayList entries={upcoming} />
       {split && <h2 className="pt-3 text-base font-bold">{t('Already out')}</h2>}
-      <DayList entries={split ? released.toReversed() : released} />
+      <DayList entries={split ? released.toReversed() : released} isPast />
 
       {entries.length > 8 && <MonthPager previous={previous} next={next} />}
     </div>
@@ -139,7 +144,14 @@ function MonthPager({ previous, next }: { previous: YearMonth | null; next: Year
   )
 }
 
-function DayList({ entries }: { entries: readonly ComebackEntry[] }) {
+function DayList({
+  entries,
+  isPast = false,
+}: {
+  entries: readonly ComebackEntry[]
+  /** Un jour passé : tout y est sorti, inutile de l'écrire à chaque ligne. */
+  isPast?: boolean
+}) {
   const { locale } = useT()
   const byDay = Map.groupBy(entries, (e) => e.day)
   return [...byDay].map(([day, rows]) => (
@@ -155,7 +167,7 @@ function DayList({ entries }: { entries: readonly ComebackEntry[] }) {
       <Panel>
         <ul className="divide-y">
           {rows.map((entry) => (
-            <ComebackRow key={entry.id} entry={entry} />
+            <ComebackRow key={entry.id} entry={entry} isPast={isPast} />
           ))}
         </ul>
       </Panel>
@@ -163,9 +175,9 @@ function DayList({ entries }: { entries: readonly ComebackEntry[] }) {
   ))
 }
 
-function ComebackRow({ entry }: { entry: ComebackEntry }) {
+function ComebackRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }) {
   const t = useT()
-  const { group, title, time, mvSlug, sourceUrl } = entry
+  const { group, title, time, isOut, mvSlug, sourceUrl } = entry
   return (
     <li className="flex items-center gap-3 px-3 py-2.5">
       <GroupThumb name={group.name} imageUrl={group.image_url} />
@@ -189,9 +201,11 @@ function ComebackRow({ entry }: { entry: ComebackEntry }) {
         </Link>
       )}
       <span className="flex w-[84px] shrink-0 flex-col items-end gap-0.5 text-right">
-        <span className="tabular text-muted-foreground text-xs">
-          {time ? `${time} KST` : t('Time TBA')}
-        </span>
+        {!isPast && (isOut || time) && (
+          <span className="tabular text-muted-foreground text-xs">
+            {isOut ? t('Out') : `${time} KST`}
+          </span>
+        )}
         <SourceLink url={sourceUrl} />
       </span>
     </li>

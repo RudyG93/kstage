@@ -17,6 +17,7 @@ import { MvCard } from '@/components/group/mv-card'
 import { PerformanceVideos } from '@/components/mv/other-versions'
 import { ClipPoster } from '@/components/events/clip-poster'
 import { ComebackPoster } from '@/components/events/comeback-poster'
+import { foldEvents } from '@/lib/events/grouping'
 import { isComeback } from '@/lib/events/hero'
 import { MembersGrid } from '@/components/member/members-grid'
 import { getGroupBySlug, getGroupFollowCounts } from '@/lib/groups/queries'
@@ -33,7 +34,7 @@ import { getUpcomingAnniversaries } from '@/lib/events/anniversaries'
 import { getRatingsForEvents } from '@/lib/events/community'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getMembersForGroup, getSoloMemberSlugByGroupId } from '@/lib/members/queries'
-import { formatDDay, isFutureDate, monthYear } from '@/lib/events/date'
+import { eventDDay, isFutureDate, monthYear } from '@/lib/events/date'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { groupBannerSrc } from '@/lib/groups/banner'
 import { JsonLd } from '@/components/seo/json-ld'
@@ -96,8 +97,8 @@ const getGroupPageData = cache(async (slug: string, groupId: string) => {
     ])
   // Anniversaires des membres fusionnés au flux : une page groupe sans event
   // programmé n'est pas un dead-end (contenu plancher P0.6).
-  const events = [...dbEvents, ...anniversaries].sort((a, b) =>
-    a.start_at.localeCompare(b.start_at),
+  const events = foldEvents(
+    [...dbEvents, ...anniversaries].sort((a, b) => a.start_at.localeCompare(b.start_at)),
   )
   return {
     timeZone,
@@ -121,7 +122,7 @@ async function ComebackTag({ group }: { group: Group }) {
   if (!nextComeback) return null
   return (
     <span className="label-data-inline bg-page/75 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px]">
-      {t('Comeback {dday}', { dday: formatDDay(nextComeback.start_at, timeZone, t) })}
+      {t('Comeback {dday}', { dday: eventDDay(nextComeback, timeZone, t) })}
     </span>
   )
 }

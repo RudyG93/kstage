@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react'
 import { CalendarMonth } from '@/components/calendar/calendar-month'
-import { groupMusicShowEpisodes, type GroupedUpcomingEvent } from '@/lib/events/grouping'
+import { foldEvents, type GroupedUpcomingEvent } from '@/lib/events/grouping'
 import { isSyntheticSlot } from '@/lib/events/show-slots'
 import type { UpcomingEvent } from '@/lib/events/queries'
 
@@ -222,7 +222,7 @@ export function CalendarFilterProvider({
         if (isSyntheticSlot(e)) return false
         return e.groups?.slug ? selected.has(e.groups.slug) : false
       })
-      return groupMusicShowEpisodes(filtered)
+      return foldEvents(filtered)
     }, [monthEvents, selected, activeTypes, followedSlugs]),
     month: currentMonth,
     navigateMonth,

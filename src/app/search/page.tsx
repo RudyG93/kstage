@@ -14,7 +14,7 @@ import { RailSkeleton } from '@/components/ui/rail-skeleton'
 import { NewGroupsBlock, PromotingNowBlock } from '@/components/rails/discovery-blocks'
 import { ComingUpBlock } from '@/components/rails/event-blocks'
 import { searchGroups, searchMvs, searchEvents, searchMembers } from '@/lib/search/queries'
-import { groupMusicShowEpisodes } from '@/lib/events/grouping'
+import { foldEvents } from '@/lib/events/grouping'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { displaySongTitle } from '@/lib/events/title'
@@ -355,7 +355,7 @@ export default async function SearchPage({
                 <Panel>
                   <PanelHeader label={t('Events')} />
                   <div className="divide-y">
-                    {groupMusicShowEpisodes(events).map((event) => (
+                    {foldEvents(events).map((event) => (
                       <QueueRow key={event.id} event={event} timeZone={timeZone} />
                     ))}
                   </div>

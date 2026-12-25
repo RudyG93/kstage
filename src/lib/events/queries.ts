@@ -10,7 +10,8 @@ import { COMMUNITY_OPEN } from '@/lib/features'
 import { createPublicClient } from '@/lib/supabase/public'
 import { pickNearest } from './nearest'
 import { createClient } from '@/lib/supabase/server'
-import { getMonthRangeInZone, kstDayBounds, kstDayKey, localDayKey } from './date'
+import { getViewerTimeZone } from '@/lib/profiles/timezone'
+import { getMonthRangeInZone, isAhead, kstDayBounds, kstDayKey, localDayKey } from './date'
 import type { Database } from '@/types/database'
 
 type EventType = Database['public']['Enums']['event_type']
@@ -23,6 +24,17 @@ const EVENT_SELECT =
 // performance/member/other_version sont filtrées.
 // Exporté pour les contextes sans cookies (feed iCal service-role).
 export const isMainOrNonMv = 'mv_kind.eq.main,mv_kind.is.null'
+
+/**
+ * Ce qui vient, à trier ensuite avec `isAhead`. Une sortie sans heure vaut toute la
+ * journée, partout : le jour rangé à minuit à Séoul finit 41 heures plus tard à
+ * Los Angeles.
+ */
+function aheadClause(): string {
+  const now = Date.now()
+  const dayBefore = new Date(now - 42 * 3_600_000).toISOString()
+  return `start_at.gte.${new Date(now).toISOString()},and(status.eq.tentative,type.eq.release,start_at.gte.${dayBefore})`
+}
 
 /**
  * Prochains events. Les CONCERTS n'y sont que si on les demande : une tournée
@@ -43,12 +55,12 @@ export async function getUpcomingEvents({
   groupIds?: string[]
   limit?: number
 } = {}) {
-  const supabase = await createClient()
+  const [supabase, timeZone] = await Promise.all([createClient(), getViewerTimeZone()])
   let query = supabase
     .from('events')
     .select(EVENT_SELECT)
     .eq('hidden', false)
-    .gte('start_at', new Date().toISOString())
+    .or(aheadClause())
     .or(isMainOrNonMv)
     .order('start_at', { ascending: true })
     .limit(limit)
@@ -63,7 +75,7 @@ export async function getUpcomingEvents({
 
   const { data, error } = await query
   if (error) throw error
-  return data ?? []
+  return data.filter((event) => isAhead(event, timeZone))
 }
 
 /**
@@ -124,18 +136,19 @@ export async function getUpcomingEventCountsByGroup(
   groupIds: string[],
 ): Promise<Map<string, number>> {
   if (groupIds.length === 0) return new Map()
-  const supabase = await createClient()
+  const [supabase, timeZone] = await Promise.all([createClient(), getViewerTimeZone()])
   const { data, error } = await supabase
     .from('events')
-    .select('group_id')
+    .select('group_id, type, status, start_at')
     .in('group_id', groupIds)
     .neq('type', 'concert') // même périmètre que getUpcomingEvents
-    .gte('start_at', new Date().toISOString())
+    .or(aheadClause())
     .or(isMainOrNonMv)
     .eq('hidden', false)
   if (error) throw error
   const counts = new Map<string, number>()
-  for (const row of data ?? []) {
+  for (const row of data) {
+    if (!isAhead(row, timeZone)) continue
     counts.set(row.group_id, (counts.get(row.group_id) ?? 0) + 1)
   }
   return counts
@@ -162,6 +175,7 @@ export async function getGroupMvs(slug: string, limit = 48) {
     .eq('type', 'mv')
     .eq('mv_kind', 'main')
     .eq('hidden', false)
+    .lte('start_at', new Date().toISOString())
     .order('start_at', { ascending: false })
     .limit(limit)
   if (error) throw error
@@ -374,6 +388,8 @@ export async function getAllMvs(options: { groupIds?: string[]; limit?: number }
     .eq('type', 'mv')
     .eq('mv_kind', 'main')
     .eq('hidden', false)
+    // Une première programmée est « à venir », pas « vient de sortir ».
+    .lte('start_at', new Date().toISOString())
     .order('start_at', { ascending: false })
     .limit(limit)
   query =
@@ -424,6 +440,7 @@ export async function getMvsPage(options: { cursor?: MvCursor | null; limit?: nu
     .eq('mv_kind', 'main')
     .eq('hidden', false)
     .eq('groups.discreet', false)
+    .lte('start_at', new Date().toISOString())
     .order('start_at', { ascending: false })
     .order('id', { ascending: false })
     .limit(limit)
@@ -591,6 +608,13 @@ export async function getEventsCount(): Promise<number> {
   return count ?? 0
 }
 
+export interface NextEvent {
+  type: EventType
+  status: Database['public']['Enums']['event_status']
+  start_at: string
+  title: string
+}
+
 /**
  * Prochain event (futur) de chaque groupe — la ligne sous le nom, dans les tuiles
  * de /groups. Identique pour tous les visiteurs, donc en cache. Client anon (unstable_cache
@@ -600,32 +624,31 @@ export async function getEventsCount(): Promise<number> {
  * régénérations (≤ 15 min) ne décale que la ligne statut des tuiles.
  */
 const getNextEventPairsCached = unstable_cache(
-  async (): Promise<[string, { type: EventType; start_at: string; title: string }][]> => {
+  async (): Promise<[string, NextEvent][]> => {
     const supabase = createPublicClient()
     const { data, error } = await supabase
       .from('events')
-      .select('group_id, type, start_at, title')
+      .select('group_id, type, status, start_at, title')
       .eq('hidden', false)
       // Sinon un groupe en tournée afficherait « Concert » au lieu de son comeback.
       .neq('type', 'concert')
-      .gte('start_at', new Date().toISOString())
+      .or(aheadClause())
       .or(isMainOrNonMv)
       .order('start_at', { ascending: true })
     if (error) throw error
-    const out = new Map<string, { type: EventType; start_at: string; title: string }>()
-    for (const e of data ?? []) {
-      if (!e.group_id || out.has(e.group_id)) continue
-      out.set(e.group_id, { type: e.type, start_at: e.start_at, title: e.title })
+    const out = new Map<string, NextEvent>()
+    for (const { group_id, ...next } of data) {
+      // Une réponse pour tous : le jour se compte à Séoul.
+      if (out.has(group_id) || !isAhead(next, 'Asia/Seoul')) continue
+      out.set(group_id, next)
     }
     return [...out]
   },
-  ['next-event-all-groups'],
+  ['next-event-of-each-group'],
   { revalidate: 900, tags: ['events'] },
 )
 
-export async function getNextEventForAllGroupsCached(): Promise<
-  Map<string, { type: EventType; start_at: string; title: string }>
-> {
+export async function getNextEventForAllGroupsCached(): Promise<Map<string, NextEvent>> {
   return new Map(await getNextEventPairsCached())
 }
 

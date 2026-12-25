@@ -72,8 +72,6 @@ export const ja: Dictionary = {
   '{n}mo ago': '{n}か月前',
   '1y ago': '1年前',
   '{n}y ago': '{n}年前',
-  'Time TBA': '時間未定',
-  '{date}, time to be announced': '{date}、時間は未定',
   '{date}, {time} your time ({kst} KST)': '{date} {time}（韓国時間 {kst}）',
   '{time} your time ({kst} KST)': '{time}（韓国時間 {kst}）',
 
@@ -86,6 +84,9 @@ export const ja: Dictionary = {
   'Latest clip': '最新MV',
   'Latest drop': '最新MV',
   'Latest from your groups': 'フォロー中のグループの最新MV',
+  Out: '公開中',
+  'Each date is the online release. The physical album can come later.':
+    '日付は配信開始日です。CDなどの発売は後日になる場合があります。',
   'Out {date}': '{date}公開',
   'Watch teaser': 'ティザーを見る',
   'Your week': '今週の予定',
