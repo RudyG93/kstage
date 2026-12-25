@@ -65,10 +65,10 @@ export default async function AdminTodoPage() {
         <AdminSection
           title="Ajoutés, mais invisibles"
           count={unpictured.length}
-          hint="Il leur manque une image. Envoie la tienne, ou colle l’adresse d’une image."
+          hint="Il leur manque une image. Vérifie de qui il s’agit : des groupes portent le même nom."
         >
           <PhotoList
-            items={unpictured.map((group) => ({ ...group, detail: 'Sans image', photo: null }))}
+            items={unpictured.map((group) => ({ ...group, photo: null }))}
             onSave={setGroupImage}
             onUpload={uploadGroupImage}
           />

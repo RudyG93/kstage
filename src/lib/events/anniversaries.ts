@@ -25,6 +25,7 @@ interface AnnivGroup {
   banner_url: string | null
   debut_date: string | null
   is_solo: boolean
+  discreet?: boolean
 }
 interface AnnivMember {
   group_id: string
@@ -120,6 +121,7 @@ function birthdayEvent(
       image_url: g.image_url,
       image_landscape: g.image_landscape,
       banner_url: g.banner_url,
+      discreet: g.discreet ?? false,
     },
   }
 }
@@ -204,7 +206,7 @@ export async function getUpcomingAnniversaries(
     supabase
       .from('groups')
       .select(
-        'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo',
+        'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo, discreet',
       )
       .in('id', groupIds),
     fetchActiveMembersWithBirthday(supabase, groupIds),
@@ -241,9 +243,10 @@ export async function getUpcomingAnniversariesAll(
     supabase
       .from('groups')
       .select(
-        'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo',
+        'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo, discreet',
       )
       .is('disbanded_on', null)
+      .eq('discreet', false)
       .neq('confidence', 'candidate'),
     fetchActiveMembersWithBirthday(supabase, null),
   ])
@@ -291,7 +294,7 @@ export async function getAnniversariesForMonth({
     supabase
       .from('groups')
       .select(
-        'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo',
+        'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo, discreet',
       ),
     fetchActiveMembersWithBirthday(supabase, null),
   ])

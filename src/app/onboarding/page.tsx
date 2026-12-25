@@ -67,7 +67,14 @@ export default async function OnboardingPage() {
     const rb = rank(b)
     const aHas = ra.content > 0 ? 1 : 0
     const bHas = rb.content > 0 ? 1 : 0
-    return bHas - aHas || rb.pop - ra.pop || rb.content - ra.content || a.name.localeCompare(b.name)
+    // Les plus confidentiels à la fin : on les trouve en cherchant.
+    return (
+      Number(a.discreet) - Number(b.discreet) ||
+      bHas - aHas ||
+      rb.pop - ra.pop ||
+      rb.content - ra.content ||
+      a.name.localeCompare(b.name)
+    )
   })
   // Liste COMPLÈTE (la grille montre le top 30 par défaut, la recherche client
   // couvre tout — audit §12 action 3 : « trouver SES trois artistes »).

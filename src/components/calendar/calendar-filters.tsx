@@ -212,16 +212,18 @@ export function CalendarFilterProvider({
     },
     events: useMemo(() => {
       const bySlug = selected.size > 0
+      const followed = new Set(followedSlugs)
       const filtered = monthEvents.filter((e) => {
         if (activeTypes.length > 0 && !activeTypes.includes(e.type)) return false
-        if (!bySlug) return true
+        // « Tous les groupes » : les plus confidentiels, seulement si on les suit.
+        if (!bySlug) return !e.groups?.discreet || followed.has(e.groups.slug)
         // Slots synthétiques : pas de groupe → visibles seulement sans filtre
         // de groupes (même règle que l'ancien rendu serveur).
         if (isSyntheticSlot(e)) return false
         return e.groups?.slug ? selected.has(e.groups.slug) : false
       })
       return groupMusicShowEpisodes(filtered)
-    }, [monthEvents, selected, activeTypes]),
+    }, [monthEvents, selected, activeTypes, followedSlugs]),
     month: currentMonth,
     navigateMonth,
     monthLoading,

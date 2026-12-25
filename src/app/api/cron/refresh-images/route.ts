@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
+import { findFirstImages } from '@/lib/images/first-image'
 import { spotifyToken } from '@/lib/spotify'
 import { fillPortraits, portraitsBroken, type PortraitsSummary } from '@/lib/images/fill-portraits'
 import {
@@ -57,6 +58,9 @@ export async function GET(req: Request) {
     ? await refreshYtBanners(supabase, ytKey)
     : { channels: 0, updated: 0, avatars: 0, sharedOnly: 0, units: 0 }
 
+  // Sans image, un artiste n'est pas publié : on cherche encore chaque jour.
+  const first = await findFirstImages(supabase, ytKey)
+
   const photos = await refreshMemberPhotos(supabase, { batch: photoBatch })
 
   // Après Fandom : ce qu'il refuse ou n'a pas, Wikimedia Commons l'a parfois.
@@ -70,7 +74,7 @@ export async function GET(req: Request) {
     portraitsError = e instanceof Error ? e.message : String(e)
   }
 
-  const summary = { images, banners, photos, portraits }
+  const summary = { images, banners, first, photos, portraits }
 
   // Ce qui dégrade un run, c'est ce qui l'a EMPÊCHÉ de faire son travail — pas
   // une donnée connue à corriger. Avant le 2026-08-21 c'était l'inverse : un

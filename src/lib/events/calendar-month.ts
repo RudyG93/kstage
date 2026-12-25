@@ -24,7 +24,7 @@ async function loadMonth(year: number, month: number, timeZone: string): Promise
     // La fenêtre suit le fuseau du viewer : la grille range les events par
     // jour civil LOCAL (groupEventsByEventDay), donc une fenêtre KST laissait
     // les bords du mois sans cellule nulle part.
-    getEventsForMonth({ year, month, timeZone }),
+    getEventsForMonth({ year, month, timeZone, withDiscreet: true }),
     // Les anniversaires sont des dates pures ancrées minuit KST et relus en
     // KST par eventDayKey : leur mois se calcule bien en KST.
     getAnniversariesForMonth({ year, month }),

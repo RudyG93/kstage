@@ -10,48 +10,23 @@ import { passesConfidenceGate } from '@/lib/notifications/comebacks'
 
 const yt = (subs: number) => ({ channelId: 'UC123', subs })
 
-describe('debutGateDecision (le score/quarantaine — pur)', () => {
-  it('SENS FIABLE : date concrète + chaîne vérifiée 50k subs → auto-create monitored', () => {
-    const d = debutGateDecision({ debutDate: '2026-08-01', ytVerified: yt(50_000) }, 0)
-    expect(d).toEqual({ autoCreate: true, confidence: 'monitored' })
-  })
+describe('debutGateDecision : qui entre tout seul', () => {
+  const enters = (debutDate: string | null, subs: number | null) =>
+    debutGateDecision({ debutDate, ytVerified: subs === null ? null : yt(subs) })
 
-  it('fiable via Deezer seul (pas de chaîne) → auto-create mais QUARANTAINE candidate', () => {
-    const d = debutGateDecision({ debutDate: '2026-08-01', ytVerified: null }, 12_000)
-    expect(d).toEqual({ autoCreate: true, confidence: 'candidate' })
+  it('sa chaîne vérifiée, avec une date de débuts', () => {
+    expect(enters('2026-08-01', 10_000)).toBe(true)
+    expect(enters('2026-08-01', 9_999)).toBe(false)
   })
-
-  // Règle changée le 2026-08-24 : exiger une date DANS TOUS LES CAS biaisait la
-  // porte contre les SOLISTES — une fiche fandom de membre parti en solo n'a
-  // pas de champ « debut », celle d'un groupe si. 13 candidats à 5 000-85 000
-  // fans Deezer (Chanyeol, Suga, Cha Eun Woo, Taeyong…) dormaient en pending
-  // pour cette seule raison.
-  it('audience FORTE sans date → auto-créé (le cas des membres partis en solo)', () => {
-    expect(debutGateDecision({ debutDate: null, ytVerified: yt(1_000_000) }, 999_999)).toEqual({
-      autoCreate: true,
-      confidence: 'monitored',
-    })
-    // Deezer seul, au-dessus de la barre forte (2 × 5 000).
-    expect(debutGateDecision({ debutDate: null, ytVerified: null }, 10_000).autoCreate).toBe(true)
+  // La fiche d'un membre parti en solo n'a pas de date de débuts (2026-08-24).
+  it('sans date, il en faut le double', () => {
+    expect(enters(null, 20_000)).toBe(true)
+    expect(enters(null, 15_000)).toBe(false)
   })
-
-  it('audience NORMALE sans date → toujours pending : la date reste exigée', () => {
-    // Juste au-dessus de la barre simple mais sous la barre forte : sans date,
-    // il manque un signal de vérification, l'audience ne le compense pas.
-    expect(debutGateDecision({ debutDate: null, ytVerified: yt(15_000) }, 6_000).autoCreate).toBe(
-      false,
-    )
-    expect(debutGateDecision({ debutDate: null, ytVerified: null }, 9_999).autoCreate).toBe(false)
-  })
-
-  it('SENS AMBIGU : audience sous les seuils (YT 9 999, Deezer 4 999) → pending', () => {
-    expect(debutGateDecision({ debutDate: '2026-08-01', ytVerified: yt(9_999) }, 4_999)).toEqual({
-      autoCreate: false,
-      confidence: 'monitored',
-    })
-    expect(debutGateDecision({ debutDate: '2026-08-01', ytVerified: null }, 0).autoCreate).toBe(
-      false,
-    )
+  // Bliss (5 081), Nebula (16 790) et Aura (100 314) sont entrés avec les fans
+  // Deezer d'artistes étrangers du même nom.
+  it('sans chaîne, jamais : les fans Deezer sont peut-être ceux d’un homonyme', () => {
+    expect(enters('2026-12-11', null)).toBe(false)
   })
 })
 
@@ -107,18 +82,16 @@ describe('closeQueues : ajouté une fois, trié partout', () => {
 
 describe('gate de bout en bout : la quarantaine tient (composition avec les builders)', () => {
   it('un groupe candidate ne peut RIEN notifier, même un event confirmed', () => {
-    // Le chemin Deezer-seul crée en candidate → ses events sont bloqués par le
+    // Ajouté sans chaîne vérifiée → candidate : ses events sont bloqués par le
     // gate partagé des 2 builders (comebacks + digest), tous statuts confondus.
-    const { confidence } = debutGateDecision({ debutDate: '2026-08-01', ytVerified: null }, 12_000)
-    expect(confidence).toBe('candidate')
+    const confidence = 'candidate'
     for (const status of ['confirmed', 'tentative']) {
       expect(passesConfidenceGate({ confidence, status, sourceType: 'kpopofficial' })).toBe(false)
     }
   })
 
   it('le chemin fiable (monitored) notifie ses MVs youtube_api — zéro intervention', () => {
-    const { confidence } = debutGateDecision({ debutDate: '2026-08-01', ytVerified: yt(50_000) }, 0)
-    expect(confidence).toBe('monitored')
+    const confidence = 'monitored'
     // Le MV backfillé depuis la chaîne vérifiée est notifiable immédiatement.
     expect(
       passesConfidenceGate({ confidence, status: 'confirmed', sourceType: 'youtube_api' }),

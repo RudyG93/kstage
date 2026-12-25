@@ -17,7 +17,8 @@ export async function getUpcomingConcerts({ groupId }: { groupId?: string } = {}
     .gte('end_at', new Date(Date.now() - 86_400_000).toISOString())
     .order('start_at', { ascending: true })
     .limit(1000)
-  if (groupId) query = query.eq('group_id', groupId)
+  // Sans groupe demandé, la liste est générale : pas d'artiste discret.
+  query = groupId ? query.eq('group_id', groupId) : query.eq('groups.discreet', false)
   const { data, error } = await query
   if (error) throw error
   return data ?? []

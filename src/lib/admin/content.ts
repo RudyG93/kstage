@@ -28,6 +28,8 @@ export interface AdminGroup {
   name: string
   image_url: string | null
   banner_url: string | null
+  discreet: boolean
+  discreet_locked: boolean
 }
 
 const MAX_GROUPS = 5
@@ -51,7 +53,7 @@ export async function searchContent(query: string): Promise<ContentResults> {
 
   const { data: groups } = await supabase
     .from('groups')
-    .select('id, slug, name, image_url, banner_url')
+    .select('id, slug, name, image_url, banner_url, discreet, discreet_locked')
     .ilike('name', like)
     .order('name')
     .limit(50)

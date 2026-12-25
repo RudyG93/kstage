@@ -238,6 +238,8 @@ export const fr = {
   'All groups ({n})': 'Tous les groupes ({n})',
   'All soloists ({n})': 'Tous les solistes ({n})',
   'No group matches “{query}”.': 'Aucun groupe ne correspond à « {query} ».',
+  'Lesser-known artists ({n})': 'Plus confidentiels ({n})',
+  'Show {n} lesser-known artists': 'Voir aussi {n} artistes plus confidentiels',
   'Nothing since {year}': 'Rien depuis {year}',
   'On hiatus': 'En pause',
   Follow: 'Suivre',

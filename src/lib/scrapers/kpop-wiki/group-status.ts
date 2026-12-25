@@ -2,6 +2,7 @@ import { compact, nameKeys } from '@/lib/members/names'
 import { normalize } from '@/lib/scrapers/group-match'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
+import type { Database } from '@/types/database'
 import { slugify } from '../debuts/ingest'
 import { fetchLeads, type WikiLead } from './client'
 import { infoboxField, linkTargets, parseWikiDate, parseWikiDates, stripMarkup } from './wikitext'
@@ -62,12 +63,18 @@ export function readStatus({ wikitext, categories }: WikiLead, today: string): G
  * « [[Rana (VVS)|Rana]] » → Rana. « [[JAYN (singer)|Junghoon]] » → Junghoon, et
  * JAYN : le nom d'alors, puis celui de sa page.
  */
-const membersIn = (wikitext: string, field: 'current' | 'inactive' | 'former'): string[][] =>
+interface Listed {
+  names: string[]
+  /** Sa page : la même dans deux groupes, c'est la même personne. */
+  page: string
+}
+
+const membersIn = (wikitext: string, field: 'current' | 'inactive' | 'former'): Listed[] =>
   [
     ...(infoboxField(wikitext, field) ?? '').matchAll(/\[\[([^\]|#]+)[^\]|]*(?:\|([^\]]+))?\]\]/g),
   ].map(([, page, label]) => {
     const names = [label ?? page, page].map((name) => name.replace(/\s*\([^)]*\)\s*$/, '').trim())
-    return [...new Set(names)]
+    return { names: [...new Set(names)], page: page.trim() }
   })
 
 export interface KnownGroup {
@@ -108,7 +115,7 @@ export function isSameGroup(page: WikiLead, group: KnownGroup): boolean {
   const listed = (['current', 'inactive', 'former'] as const).flatMap((field) =>
     membersIn(page.wikitext, field),
   )
-  const shared = members.filter((member) => listed.some((names) => isMember(member, names)))
+  const shared = members.filter((member) => listed.some(({ names }) => isMember(member, names)))
   return shared.length >= 2 && shared.length * 2 >= members.length
 }
 
@@ -165,7 +172,7 @@ export function memberChanges({ wikitext }: WikiLead, group: KnownGroup): Member
   const inactive = membersIn(wikitext, 'inactive')
   const former = membersIn(wikitext, 'former')
   const changes: MemberChanges = { left: [], paused: [], resumed: [], joined: [], unknown: [] }
-  const arrival = (names: string[]) => ({ name: names[0], onHiatus: inactive.includes(names) })
+  const arrival = (one: Listed) => ({ name: one.names[0], onHiatus: inactive.includes(one) })
   // Aucun membre chez nous : on prend le line-up entier, même celui d'un groupe séparé.
   if (group.members.length === 0) {
     const together = [...current, ...inactive]
@@ -176,7 +183,7 @@ export function memberChanges({ wikitext }: WikiLead, group: KnownGroup): Member
   if (current.length === 0) return changes
   for (const member of group.members) {
     if (member.status !== 'active') continue
-    const among = (list: readonly string[][]) => list.some((names) => isMember(member, names))
+    const among = (list: readonly Listed[]) => list.some(({ names }) => isMember(member, names))
     if (among(current)) {
       if (member.on_hiatus) changes.resumed.push(member.id)
     } else if (among(inactive)) {
@@ -186,10 +193,56 @@ export function memberChanges({ wikitext }: WikiLead, group: KnownGroup): Member
   }
   if (changes.unknown.length === 0) {
     changes.joined = [...current, ...inactive]
-      .filter((names) => !group.members.some((member) => isMember(member, names)))
+      .filter(({ names }) => !group.members.some((member) => isMember(member, names)))
       .map(arrival)
   }
   return changes
+}
+
+/** Une personne dans un groupe, et la page que le wiki lui donne. */
+export interface Seat {
+  id: string
+  canonical_id: string | null
+  birthday: string | null
+  page: string
+  /** Débuts de ce groupe : le plus ancien est son groupe d'origine. */
+  debut: string | null
+  isSoloist: boolean
+}
+
+/**
+ * Pur : qui est la même personne d'un groupe à l'autre. MISAMO, V8 ou Aura
+ * rejouaient Momo, Vernon et SeoYeon comme des inconnus : sans date de naissance
+ * le jour de l'ajout, rien ne les reliait. Une même page wiki le dit sans doute.
+ * Rend les fiches à rattacher, jamais celles qui le sont déjà.
+ */
+export function samePeople(
+  seats: readonly Seat[],
+  heads: ReadonlySet<string>,
+): { id: string; canonicalId: string }[] {
+  return [...Map.groupBy(seats, ({ page }) => page).values()].flatMap((one) => {
+    const main = new Set(one.map(({ id, canonical_id }) => canonical_id ?? id))
+    const birthdays = new Set(one.flatMap(({ birthday }) => birthday ?? []))
+    if (main.size < 2 || birthdays.size > 1) return []
+    const loose = one.filter(({ canonical_id }) => canonical_id === null)
+    const known = new Set(one.flatMap(({ canonical_id }) => canonical_id ?? []))
+    if (known.size > 1) return []
+    const [kept] =
+      known.size === 1
+        ? known
+        : [...loose]
+            .sort(
+              (a, b) =>
+                Number(b.isSoloist) - Number(a.isSoloist) ||
+                Number(heads.has(b.id)) - Number(heads.has(a.id)) ||
+                (a.debut ?? '9999').localeCompare(b.debut ?? '9999'),
+            )
+            .map(({ id }) => id)
+    const joining = loose.filter(({ id }) => id !== kept)
+    // Une fiche dont d'autres dépendent ne se rattache pas : elles perdraient leur page.
+    if (joining.some(({ id }) => heads.has(id))) return []
+    return joining.map(({ id }) => ({ id, canonicalId: kept }))
+  })
 }
 
 /** La page de chaque groupe : d'abord son nom, puis ce que propose une homonymie. */
@@ -234,6 +287,8 @@ export interface GroupStatusSummary {
   left: string[]
   joined: string[]
   renamed: string[]
+  /** Fiches rattachées à la même personne dans un autre groupe. */
+  linked: number
   /** À rapprocher à la main : nos noms que le wiki n'a pas. */
   unknown: string[]
   /** Groupes sans page reconnue : souvent une date de débuts fausse chez nous. */
@@ -243,19 +298,23 @@ export interface GroupStatusSummary {
 export async function refreshGroupStatus(supabase: ServiceClient): Promise<GroupStatusSummary> {
   const { data, error } = await supabase
     .from('groups')
-    .select('id, slug, name, debut_date, disbanded_on, on_hiatus, name_aliases')
-    .eq('is_solo', false)
+    .select(
+      'id, slug, name, is_solo, debut_date, disbanded_on, on_hiatus, name_aliases, wiki_page, image_url',
+    )
     .limit(1000)
   if (error) throw new Error(`groupes : ${error.message}`)
   const rows = await fetchAllRows((from, to) =>
     supabase
       .from('members')
-      .select('id, group_id, slug, stage_name, real_name, birthday, status, on_hiatus')
+      .select(
+        'id, group_id, slug, stage_name, real_name, birthday, status, on_hiatus, canonical_id, photo_url, photo_source_key, photo_credit',
+      )
       .order('id')
       .range(from, to),
   )
   const membersOf = Map.groupBy(rows, (member) => member.group_id)
-  const groups = data.map((group) => ({ ...group, members: membersOf.get(group.id) ?? [] }))
+  const artists = data.map((group) => ({ ...group, members: membersOf.get(group.id) ?? [] }))
+  const groups = artists.filter(({ is_solo }) => !is_solo)
 
   const pages = await findPages(groups)
   const today = new Date().toISOString().slice(0, 10)
@@ -269,6 +328,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
     left: [],
     joined: [],
     renamed: [],
+    linked: 0,
     unknown: [],
     missing: groups.filter(({ id }) => !pages.has(id)).map(({ name }) => name),
   }
@@ -283,7 +343,9 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
       disbanded_on?: string | null
       on_hiatus?: boolean
       name_aliases?: string[]
+      wiki_page?: string
     } = {}
+    if (page.title !== group.wiki_page) patch.wiki_page = page.title
     const debut = parseWikiDates(infoboxField(page.wikitext, 'debut') ?? '')[0]
     if (!group.debut_date && debut) patch.debut_date = debut
     // Une date déjà connue reste : elle a pu être corrigée à la main.
@@ -343,5 +405,70 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
       summary.joined.push(...arrivals.map(({ stage_name }) => `${stage_name} (${group.name})`))
     }
   }
+
+  const people = samePeople(
+    artists.flatMap((group) => seatsOf(group, pages.get(group.id))),
+    new Set(rows.flatMap(({ canonical_id }) => canonical_id ?? [])),
+  )
+  for (const { id, canonicalId } of people) {
+    const { error: failed } = await supabase
+      .from('members')
+      .update({ canonical_id: canonicalId })
+      .eq('id', id)
+    if (failed) throw new Error(`fiches en double : ${failed.message}`)
+    summary.linked++
+    const patch = inherited(
+      rows.find((row) => row.id === canonicalId),
+      rows.find((row) => row.id === id),
+    )
+    if (Object.keys(patch).length > 0)
+      await supabase.from('members').update(patch).eq('id', canonicalId)
+  }
   return summary
+}
+
+type Profile = Pick<
+  Database['public']['Tables']['members']['Row'],
+  'birthday' | 'real_name' | 'photo_url' | 'photo_source_key' | 'photo_credit'
+>
+
+/** La page qui reste reprend ce que l'autre savait et qu'elle n'avait pas. */
+export function inherited(kept: Profile | undefined, other: Profile | undefined): Partial<Profile> {
+  if (!kept || !other) return {}
+  const { photo_url, photo_source_key, photo_credit } = other
+  return {
+    ...(!kept.birthday && other.birthday ? { birthday: other.birthday } : {}),
+    ...(!kept.real_name && other.real_name ? { real_name: other.real_name } : {}),
+    ...(!kept.photo_url && photo_url ? { photo_url, photo_source_key, photo_credit } : {}),
+  }
+}
+
+type SeatedGroup = Pick<KnownGroup, 'name' | 'debut_date'> & {
+  is_solo: boolean
+  image_url: string | null
+  members: (KnownGroup['members'][number] & { canonical_id: string | null })[]
+}
+
+/** Un soliste porte le nom de sa page ; un membre, la page que cite son groupe. */
+function seatsOf(group: SeatedGroup, page: WikiLead | undefined): Seat[] {
+  const seat = (member: SeatedGroup['members'][number], wikiPage: string): Seat => ({
+    id: member.id,
+    canonical_id: member.canonical_id,
+    birthday: member.birthday,
+    page: wikiPage,
+    debut: group.debut_date,
+    isSoloist: group.is_solo,
+  })
+  if (group.is_solo) {
+    // Sans image, sa page n'est pas publiée : l'y renvoyer la ferait disparaître.
+    if (!group.image_url) return []
+    return group.members.slice(0, 1).map((member) => seat(member, group.name))
+  }
+  if (!page) return []
+  return (['current', 'inactive', 'former'] as const)
+    .flatMap((field) => membersIn(page.wikitext, field))
+    .flatMap(({ names, page: wikiPage }) => {
+      const member = group.members.find((candidate) => isMember(candidate, names))
+      return member ? [seat(member, wikiPage)] : []
+    })
 }
