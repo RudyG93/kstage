@@ -18,6 +18,7 @@ function fakeDb(tables: Record<string, object[]>) {
   const from = (table: string) => {
     const read = Object.assign(Promise.resolve({ data: tables[table] ?? [] }), {
       eq: () => read,
+      is: () => read,
       order: () => read,
       limit: () => read,
     })

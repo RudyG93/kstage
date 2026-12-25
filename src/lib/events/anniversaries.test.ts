@@ -91,4 +91,15 @@ describe('generateAnniversaries', () => {
     expect(res[0].title).toBe('Hwasa — 31')
     expect(res[0].groups.slug).toBe('mamamoo')
   })
+
+  it('Kaede est de tripleS, quel que soit le nombre de ses sous-unités', () => {
+    const kaede = member('triples', 'Kaede', '2005-12-20')
+    const inUnit = (id: string) => ({ ...member(id, 'Kaede', '2005-12-20'), canonical_id: 'k' })
+    const res = generateAnniversaries(
+      ['moon', 'triples', 'aria'].map((id) => group({ id, slug: id, name: id })),
+      [inUnit('moon'), kaede, inUnit('aria')],
+      { todayKey: '2026-12-01', days: 60 },
+    )
+    expect(res.map((e) => e.groups.slug)).toEqual(['triples'])
+  })
 })

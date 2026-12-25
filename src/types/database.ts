@@ -744,6 +744,7 @@ export type Database = {
           slug: string
           spotify_followers: number | null
           on_hiatus: boolean
+          part_of: string | null
           discreet: boolean
           discreet_locked: boolean
           wiki_page: string | null
@@ -771,6 +772,7 @@ export type Database = {
           slug: string
           spotify_followers?: number | null
           on_hiatus?: boolean
+          part_of?: string | null
           discreet?: boolean
           discreet_locked?: boolean
           wiki_page?: string | null
@@ -798,6 +800,7 @@ export type Database = {
           slug?: string
           spotify_followers?: number | null
           on_hiatus?: boolean
+          part_of?: string | null
           discreet?: boolean
           discreet_locked?: boolean
           wiki_page?: string | null

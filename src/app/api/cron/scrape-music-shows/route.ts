@@ -124,6 +124,7 @@ export async function GET(req: Request) {
   const { data: groups, error: groupsError } = await supabase
     .from('groups')
     .select('id, slug, name, name_aliases')
+    .is('part_of', null)
   if (groupsError) return NextResponse.json({ error: groupsError.message }, { status: 500 })
   const groupRefs: GroupRef[] = (groups ?? []).map((g) => ({
     id: g.id,

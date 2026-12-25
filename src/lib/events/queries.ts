@@ -185,7 +185,10 @@ export async function getGroupMvs(slug: string, limit = 48) {
 }
 
 /** Les clips d'une sous-unité sortis sous le nom de son groupe : « tripleS Aria ‘Door’ MV ». */
-export async function getUnitMvs(mainGroupId: string, unitName: string) {
+export async function getUnitMvs(
+  mainGroupId: string,
+  unit: { name: string; name_aliases: readonly string[] },
+) {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('events')
@@ -196,7 +199,7 @@ export async function getUnitMvs(mainGroupId: string, unitName: string) {
     .eq('hidden', false)
     .lte('start_at', new Date().toISOString())
   if (error) throw error
-  return data.filter(({ title }) => matchesGroup(title, unitName))
+  return data.filter(({ title }) => matchesGroup(title, unit.name, unit.name_aliases))
 }
 
 /**

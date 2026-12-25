@@ -50,6 +50,7 @@ export async function GET(req: Request) {
   const { data: pool, error: poolErr } = await supabase
     .from('groups')
     .select('id, name, name_aliases, slug, confidence, debut_date, agency')
+    .is('part_of', null)
     .order('debut_date', { ascending: false, nullsFirst: false })
   if (poolErr) return NextResponse.json({ error: poolErr.message }, { status: 500 })
 

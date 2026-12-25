@@ -112,7 +112,13 @@ export async function buildRosterIndex(supabase: ServiceClient): Promise<RosterI
     name: string
     slug: string
     name_aliases: string[] | null
-  }>((from, to) => supabase.from('groups').select('id, name, slug, name_aliases').range(from, to))
+  }>((from, to) =>
+    supabase
+      .from('groups')
+      .select('id, name, slug, name_aliases')
+      .is('part_of', null)
+      .range(from, to),
+  )
 
   const byNeedle = new Map<string, string | null>()
   const nameById = new Map<string, string>()

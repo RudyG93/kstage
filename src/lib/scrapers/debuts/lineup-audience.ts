@@ -41,7 +41,7 @@ export async function rateLineupArtists(
       .eq('status', 'pending')
       .order('last_seen', { ascending: false })
       .limit(500),
-    supabase.from('groups').select('id, name, is_solo, name_aliases'),
+    supabase.from('groups').select('id, name, is_solo, name_aliases').is('part_of', null),
     supabase.from('sources').select('channel_id, group_id').eq('type', 'youtube_api'),
   ])
   /** Le seul artiste de cette chaîne. Celle d'un label en porte plusieurs : aucun. */

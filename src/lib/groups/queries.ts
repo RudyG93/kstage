@@ -5,7 +5,7 @@ import { createClient } from '@/lib/supabase/server'
 
 const GROUP_FIELDS =
   // `artist_slug` : cible réelle d'un soliste — cf. groupHref (0068).
-  'id, slug, artist_slug, name, fandom_name, debut_date, disbanded_on, on_hiatus, discreet, color_hex, image_url'
+  'id, slug, artist_slug, name, fandom_name, debut_date, disbanded_on, on_hiatus, discreet, part_of, color_hex, image_url'
 
 /**
  * Liste publique des groupes, mise en cache (§2 perf). Data identique pour tous
@@ -56,6 +56,7 @@ export async function getNonSoloGroups() {
     .from('groups')
     .select(GROUP_FIELDS)
     .eq('is_solo', false)
+    .is('part_of', null)
     .order('name', { ascending: true })
   if (error) throw error
   return data ?? []
@@ -75,6 +76,7 @@ export const getNonSoloGroupsCached = sharedCache(
       .from('groups')
       .select(GROUP_FIELDS)
       .eq('is_solo', false)
+      .is('part_of', null)
       .order('name', { ascending: true })
     if (error) throw error
     return data ?? []

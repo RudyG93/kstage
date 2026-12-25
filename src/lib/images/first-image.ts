@@ -124,7 +124,8 @@ async function clipImage(supabase: ServiceClient, group: NamedGroup): Promise<st
     .in('group_id', [group.id, ...new Set((homes ?? []).map(({ group_id }) => group_id))])
     .order('start_at', { ascending: false })
   const clip = (clips ?? []).find(
-    ({ group_id, title }) => group_id === group.id || matchesGroup(title, group.name),
+    ({ group_id, title }) =>
+      group_id === group.id || matchesGroup(title, group.name, group.name_aliases ?? []),
   )
   const video = extractYouTubeId(clip?.source_url)
   if (!video) return null

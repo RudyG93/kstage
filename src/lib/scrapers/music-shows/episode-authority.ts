@@ -112,7 +112,10 @@ export async function applyEpisodeAuthority(
   if (!episodes || episodes.length === 0) return result
 
   // Roster chargé une fois pour la résolution des vainqueurs (260 lignes).
-  const { data: roster } = await supabase.from('groups').select('id, name, name_aliases')
+  const { data: roster } = await supabase
+    .from('groups')
+    .select('id, name, name_aliases')
+    .is('part_of', null)
 
   const yearsByShow = new Map<string, Set<number>>()
   for (const e of episodes) {

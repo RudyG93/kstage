@@ -147,8 +147,8 @@ describe('memberChanges', () => {
     expect(memberChanges(page, group('KATSEYE', null, ['Lara', 'Megan']))).toEqual({
       ...NONE,
       joined: [
-        { name: 'Manon', onHiatus: true },
-        { name: 'Sophia', onHiatus: true },
+        { name: 'Manon', onHiatus: true, page: 'Manon' },
+        { name: 'Sophia', onHiatus: true, page: 'Sophia' },
       ],
     })
   })

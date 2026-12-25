@@ -1,3 +1,4 @@
+import { parseBirthdayFromWikitext } from '@/lib/scrapers/debuts/fandom-birthdays'
 import { compact, nameKeys } from '@/lib/members/names'
 import { normalize } from '@/lib/scrapers/group-match'
 import { fetchAllRows } from '@/lib/supabase/paginate'
@@ -161,7 +162,7 @@ export interface MemberChanges {
   paused: string[]
   resumed: string[]
   /** Noms du wiki que nous n'avons pas. */
-  joined: { name: string; onHiatus: boolean }[]
+  joined: { name: string; onHiatus: boolean; page: string }[]
   /** Nos membres que le wiki ne nomme pas : une graphie à rapprocher à la main. */
   unknown: string[]
 }
@@ -179,7 +180,11 @@ export function memberChanges({ wikitext }: WikiLead, group: KnownGroup): Member
   const inactive = membersIn(wikitext, 'inactive')
   const former = membersIn(wikitext, 'former')
   const changes: MemberChanges = { left: [], paused: [], resumed: [], joined: [], unknown: [] }
-  const arrival = (one: Listed) => ({ name: one.names[0], onHiatus: inactive.includes(one) })
+  const arrival = (one: Listed) => ({
+    name: one.names[0],
+    onHiatus: inactive.includes(one),
+    page: one.page,
+  })
   // Aucun membre chez nous : on prend le line-up entier, même celui d'un groupe séparé.
   if (group.members.length === 0) {
     const together = [...current, ...inactive]
@@ -343,6 +348,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
     missing: groups.filter(({ id }) => !pages.has(id)).map(({ name }) => name),
   }
 
+  const newcomers: { member: (typeof rows)[number]; page: string }[] = []
   for (const group of groups) {
     const page = pages.get(group.id)
     if (!page) continue
@@ -401,26 +407,46 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
     }
     const taken = new Set(group.members.map(({ slug }) => slug))
     const arrivals = joined
-      .map(({ name, onHiatus: paused }) => ({
-        group_id: group.id,
-        stage_name: name,
-        slug: `${group.slug}-${slugify(name)}`,
-        on_hiatus: paused,
+      .map(({ name, onHiatus: paused, page }) => ({
+        page,
+        row: {
+          group_id: group.id,
+          stage_name: name,
+          slug: `${group.slug}-${slugify(name)}`,
+          on_hiatus: paused,
+        },
       }))
-      .filter(({ slug }) => !taken.has(slug))
+      .filter(({ row }) => !taken.has(row.slug))
       .slice(0, group.members.length > 0 ? MAX_JOINED : undefined)
     if (arrivals.length > 0) {
       const { data: added, error: failed } = await supabase
         .from('members')
-        .insert(arrivals)
+        .insert(arrivals.map(({ row }) => row))
         .select(MEMBER_FIELDS)
       if (failed) throw new Error(`${group.name} : ${failed.message}`)
       // Reliés plus bas, dans ce même passage : ShiOn arrive chez tripleS, et
       // celle d'Aura est la même personne.
       rows.push(...added)
       group.members.push(...added)
-      summary.joined.push(...arrivals.map(({ stage_name }) => `${stage_name} (${group.name})`))
+      for (const member of added) {
+        const page = arrivals.find(({ row }) => row.slug === member.slug)?.page
+        if (page) newcomers.push({ member, page })
+      }
+      summary.joined.push(...added.map(({ stage_name }) => `${stage_name} (${group.name})`))
     }
+  }
+
+  // Sans date de naissance, pas d'anniversaire : ShiOn et sept autres n'en avaient pas.
+  const profiles = await fetchLeads([...new Set(newcomers.map(({ page }) => page))])
+  for (const { member, page } of newcomers) {
+    const birthday = parseBirthdayFromWikitext(profiles.get(page)?.wikitext ?? '')
+    if (!birthday) continue
+    const { error: failed } = await supabase
+      .from('members')
+      .update({ birthday })
+      .eq('id', member.id)
+    if (failed) throw new Error(`anniversaire de ${member.stage_name} : ${failed.message}`)
+    member.birthday = birthday
   }
 
   const people = samePeople(

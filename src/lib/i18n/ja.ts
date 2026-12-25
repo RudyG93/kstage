@@ -252,6 +252,8 @@ export const ja: Dictionary = {
   'On hiatus': '活動休止中',
   Follow: 'フォロー',
   Following: 'フォロー中',
+  'Follow {name}': '{name}をフォロー',
+  'Following {name}': '{name}をフォロー中',
   Unfollow: 'フォローをやめる',
   'Saved in this browser': 'このブラウザに保存しました',
   'Create a free account to keep your groups and get reminders.':

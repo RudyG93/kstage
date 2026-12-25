@@ -33,6 +33,8 @@ interface AnnivMember {
   stage_name: string
   birthday: string | null
   photo_url: string | null
+  /** Rempli : la fiche d'une personne qui a la sienne ailleurs. */
+  canonical_id?: string | null
 }
 
 const normName = (s: string) =>
@@ -45,20 +47,17 @@ const normName = (s: string) =>
 // membre de son propre groupe solo (Hwasa/MAMAMOO + solo Hwasa, Lisa/BLACKPINK
 // + solo Lisa…). Même personne → un seul anniversaire (retour Rudy R8). Dédup
 // par (nom normalisé + birthday), en PRÉFÉRANT la row du groupe non-solo
-// (« Hwasa — 30 » est plus parlant que le « 30 » nu du groupe solo).
+// (« Hwasa — 30 » est plus parlant que le « 30 » nu du groupe solo), puis celle de
+// son groupe d'origine : Kaede est de tripleS avant d'être de Moon ou d'Aria.
 function dedupePersons(members: AnnivMember[], groupById: Map<string, AnnivGroup>): AnnivMember[] {
   const best = new Map<string, AnnivMember>()
+  const rank = (m: AnnivMember) => (groupById.get(m.group_id)?.is_solo ? 2 : m.canonical_id ? 1 : 0)
   for (const m of members) {
     if (!m.birthday) continue
-    const g = groupById.get(m.group_id)
-    if (!g) continue
+    if (!groupById.has(m.group_id)) continue
     const key = `${normName(m.stage_name)}|${m.birthday}`
     const cur = best.get(key)
-    if (!cur) {
-      best.set(key, m)
-    } else if (groupById.get(cur.group_id)?.is_solo && !g.is_solo) {
-      best.set(key, m)
-    }
+    if (!cur || rank(m) < rank(cur)) best.set(key, m)
   }
   return [...best.values()]
 }
@@ -184,7 +183,7 @@ export async function fetchActiveMembersWithBirthday(
   return fetchAllRows<AnnivMember>((from, to) => {
     const q = supabase
       .from('members')
-      .select('group_id, slug, stage_name, birthday, photo_url')
+      .select('group_id, slug, stage_name, birthday, photo_url, canonical_id')
       .eq('status', 'active')
       .not('birthday', 'is', null)
     return (groupIds === null ? q : q.in('group_id', groupIds))
