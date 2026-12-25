@@ -1,4 +1,4 @@
-import { unstable_cache } from 'next/cache'
+import { sharedCache } from '@/lib/cache'
 import { createPublicClient } from '@/lib/supabase/public'
 
 /**
@@ -49,7 +49,7 @@ export interface DebutClass {
  * `null`, sinon le bloc rejouerait le sort de « Recent discussions » : présent
  * dans le code, absent de l'écran.
  */
-export const getDebutClassCached = unstable_cache(
+export const getDebutClassCached = sharedCache(
   async (debutDate: string, excludeId: string, limit = 6): Promise<DebutClass | null> => {
     const year = Number(debutDate.slice(0, 4))
     if (!Number.isFinite(year)) return null
@@ -83,7 +83,7 @@ export const getDebutClassCached = unstable_cache(
  * Debuts des 12 derniers mois — 41 groupes au moment de l'écriture, et la
  * fenêtre glisse toute seule à mesure que le scraping de debuts tourne.
  */
-export const getRookiesCached = unstable_cache(
+export const getRookiesCached = sharedCache(
   async (limit = 6): Promise<CohortGroup[]> => {
     const since = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10)
     const today = new Date().toISOString().slice(0, 10)

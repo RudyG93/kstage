@@ -1,9 +1,9 @@
-import { unstable_cache } from 'next/cache'
+import { sharedCache } from '@/lib/cache'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { createPublicClient } from '@/lib/supabase/public'
 import { fansByGroup, type ChannelRow } from './popularity'
 
-const getFanPairsCached = unstable_cache(
+const getFanPairsCached = sharedCache(
   async (): Promise<[string, number][]> => {
     const supabase = createPublicClient()
     const rows = await fetchAllRows<ChannelRow>((from, to) =>

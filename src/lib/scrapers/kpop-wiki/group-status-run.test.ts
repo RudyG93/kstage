@@ -146,3 +146,15 @@ it('un soliste reprend la fiche de son groupe, s’il est publié', async () => 
   expect(members[1].canonical_id).toBeNull()
   expect(members[2]).toMatchObject({ birthday: '1998-12-14', photo_url: 'zb1.webp' })
 })
+
+it('une fiction donne des personnages : IRION n’est pas tripleS', async () => {
+  page('tripleS', { debut: 'February 13, 2023', years: '2023–present', current: '* [[Kaede]]' })
+  page('IRION', {
+    debut: 'July 19, 2026',
+    years: '2026 {{small|(actual)}}',
+    current: '* Annie\n* [[Kaede|Karin]]\n}}\nIRION is a fictional project girl group.',
+  })
+  const groups = [group('triples', 'tripleS', '2023-02-13'), group('irion', 'IRION', '2026-07-19')]
+  const members = [member('kaede', 'triples', 'Kaede'), member('karin', 'irion', 'Karin')]
+  expect(await refreshGroupStatus(fakeDb({ groups, members }))).toMatchObject({ linked: 0 })
+})

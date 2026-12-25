@@ -1,5 +1,5 @@
 import { cache } from 'react'
-import { unstable_cache } from 'next/cache'
+import { sharedCache } from '@/lib/cache'
 import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
 
@@ -10,11 +10,11 @@ const GROUP_FIELDS =
 /**
  * Liste publique des groupes, mise en cache (§2 perf). Data identique pour tous
  * et qui change rarement → on évite de retaper Supabase à chaque requête (la
- * landing rend ~150 groupes). Client anon SANS cookies : `unstable_cache`
+ * landing rend ~150 groupes). Client anon SANS cookies : `sharedCache`
  * interdit la lecture de cookies. Revalidation horaire ; tag `groups` pour une
  * invalidation ciblée si un jour un ajout de groupe doit être visible immédiatement.
  */
-export const getGroupsCached = unstable_cache(
+export const getGroupsCached = sharedCache(
   async () => {
     const supabase = createPublicClient()
     const { data, error } = await supabase
@@ -62,13 +62,13 @@ export async function getNonSoloGroups() {
 }
 
 /**
- * Variante `unstable_cache` de getNonSoloGroups (audit perf 2026-08-20 :
+ * Variante `sharedCache` de getNonSoloGroups (audit perf 2026-08-20 :
  * données identiques pour tous les viewers, retapées à chaque vue de
- * /groups + onboarding). Client anon — `unstable_cache` interdit cookies().
+ * /groups + onboarding). Client anon — `sharedCache` interdit cookies().
  * Invalidation : revalidate horaire + tag `groups` (revalidé en fin de cron
  * scraping via logScrapeRun).
  */
-export const getNonSoloGroupsCached = unstable_cache(
+export const getNonSoloGroupsCached = sharedCache(
   async () => {
     const supabase = createPublicClient()
     const { data, error } = await supabase
@@ -120,7 +120,7 @@ export async function getSoloArtists() {
  * pas la date de debut : met en avant la couverture qui grandit. Cached anon
  * (public, tag groups).
  */
-export const getNewestGroupsCached = unstable_cache(
+export const getNewestGroupsCached = sharedCache(
   async (limit = 6) => {
     const supabase = createPublicClient()
     const { data, error } = await supabase
@@ -137,9 +137,9 @@ export const getNewestGroupsCached = unstable_cache(
   { revalidate: 3600, tags: ['groups'] },
 )
 
-/** Variante `unstable_cache` de getSoloArtists — mêmes raisons/invalidation
+/** Variante `sharedCache` de getSoloArtists — mêmes raisons/invalidation
     que getNonSoloGroupsCached (les 2 onglets de /groups). */
-export const getSoloArtistsCached = unstable_cache(
+export const getSoloArtistsCached = sharedCache(
   async () => {
     const supabase = createPublicClient()
     const { data, error } = await supabase
