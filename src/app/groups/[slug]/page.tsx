@@ -87,7 +87,7 @@ type Group = NonNullable<Awaited<ReturnType<typeof getGroupBySlug>>>
 async function getOwnMvs(slug: string, groupId: string) {
   const [own, { self }] = await Promise.all([getGroupMvs(slug, 48), getFamily(groupId)])
   if (!self) return own
-  const shared = await getUnitMvs(self.main.id, self.unit.name)
+  const shared = await getUnitMvs(self.main.id, self.unit)
   const rows = [...own.rows, ...shared].sort((a, b) => b.start_at.localeCompare(a.start_at))
   return { rows, total: own.total + shared.length }
 }
@@ -166,8 +166,17 @@ async function HeroMeta({ group, staticMeta }: { group: Group; staticMeta: strin
 
 /** Bouton Follow du hero — dépend du viewer, streamé dans le slot. */
 async function GroupFollow({ group }: { group: Group }) {
-  const followedIds = await getFollowedGroupIds()
-  return <FollowButton groupId={group.id} initialFollowing={followedIds.has(group.id)} pill />
+  const [followedIds, { self }] = await Promise.all([getFollowedGroupIds(), getFamily(group.id)])
+  // Tout sort au nom de tripleS : suivre « Moon » ne préviendrait jamais de rien.
+  const target = group.part_of && self ? self.main : null
+  return (
+    <FollowButton
+      groupId={target?.id ?? group.id}
+      groupName={target?.name}
+      initialFollowing={followedIds.has(target?.id ?? group.id)}
+      pill
+    />
+  )
 }
 
 function GroupBodySkeleton() {
@@ -325,32 +334,34 @@ async function GroupBody({ group }: { group: Group }) {
       <SubUnits units={units} />
 
       {/* Events */}
-      <Panel>
-        {/* Contribute retiré (R4-E) : signaler une donnée manquante passe
+      {(otherEvents.length > 0 || !group.part_of) && (
+        <Panel>
+          {/* Contribute retiré (R4-E) : signaler une donnée manquante passe
             par le widget Feedback du footer (catégorie Data). Lien
             Calendar au niveau du header (R5) — plus de ligne footer. */}
-        <PanelHeader
-          label={t('Upcoming')}
-          action={{ label: t('Calendar'), href: `/calendar?group=${slug}` }}
-        />
-        {otherEvents.length === 0 ? (
-          <div className="p-3">
-            <EmptyState
-              title={t('No upcoming events')}
-              description={t(
-                'Nothing scheduled yet. Browse this group’s MVs below, or check the calendar.',
-              )}
-              action={{ label: t('Open calendar'), href: `/calendar?group=${slug}` }}
-            />
-          </div>
-        ) : (
-          <div className="divide-y">
-            {otherEvents.slice(0, 8).map((event) => (
-              <QueueRow key={event.id} event={event} timeZone={timeZone} />
-            ))}
-          </div>
-        )}
-      </Panel>
+          <PanelHeader
+            label={t('Upcoming')}
+            action={{ label: t('Calendar'), href: `/calendar?group=${slug}` }}
+          />
+          {otherEvents.length === 0 ? (
+            <div className="p-3">
+              <EmptyState
+                title={t('No upcoming events')}
+                description={t(
+                  'Nothing scheduled yet. Browse this group’s MVs below, or check the calendar.',
+                )}
+                action={{ label: t('Open calendar'), href: `/calendar?group=${slug}` }}
+              />
+            </div>
+          ) : (
+            <div className="divide-y">
+              {otherEvents.slice(0, 8).map((event) => (
+                <QueueRow key={event.id} event={event} timeZone={timeZone} />
+              ))}
+            </div>
+          )}
+        </Panel>
+      )}
 
       <TourDates concerts={concerts} />
 

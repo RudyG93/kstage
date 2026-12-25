@@ -35,7 +35,8 @@ export function thinMvCatalogs({ now, groups, mvRows }: HealthContext): HealthCh
     activityStatus(lastReleaseByGroup.get(id), now.getTime()) === 'dormant'
 
   const allThin = groups
-    .filter((g) => !g.disbanded_on && !isDormant(g.id))
+    // Les clips d'une telle sous-unité sont comptés chez son groupe.
+    .filter((g) => !g.disbanded_on && !g.part_of && !isDormant(g.id))
     .map((g) => ({ g, n: countByGroup.get(g.id) ?? 0 }))
     .filter(({ n }) => n <= THIN_MV_THRESHOLD)
     .sort((a, b) => a.n - b.n)

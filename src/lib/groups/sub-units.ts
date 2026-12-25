@@ -9,6 +9,7 @@ export interface UnitGroup {
   id: string
   slug: string
   name: string
+  name_aliases: string[]
   image_url: string | null
 }
 
@@ -52,7 +53,7 @@ const getFamilies = sharedCache(
     const [{ data: groups, error }, members] = await Promise.all([
       supabase
         .from('groups')
-        .select('id, slug, name, image_url')
+        .select('id, slug, name, name_aliases, image_url')
         .eq('is_solo', false)
         .order('name'),
       fetchAllRows<Membership>((from, to) =>

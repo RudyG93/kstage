@@ -54,6 +54,7 @@ export async function GET(req: Request) {
     const { data, error } = await supabase
       .from('groups')
       .select('id, slug, disbanded_on, mv_recovery_checked_at, events(id, type, hidden)')
+      .is('part_of', null)
       .range(from, from + 999)
     if (error) break
     for (const g of data ?? []) {

@@ -26,6 +26,7 @@ function announceGuestFollow(t: Translate) {
 /** Marche avec ou sans compte : c'est `toggleFollow` qui choisit où enregistrer. */
 export function FollowButton({
   groupId,
+  groupName,
   initialFollowing,
   className,
   iconOnly = false,
@@ -34,6 +35,8 @@ export function FollowButton({
   subtle = false,
 }: {
   groupId: string
+  /** Quand la page est celle d'une sous-unité : dire quel groupe on suit. */
+  groupName?: string
   initialFollowing: boolean
   className?: string
   // Variante cœur-seul pour les cards en overlay sur image (§3.4).
@@ -85,6 +88,9 @@ export function FollowButton({
   }
 
   if (pill) {
+    const pillLabel = groupName
+      ? t(optimistic ? 'Following {name}' : 'Follow {name}', { name: groupName })
+      : t(optimistic ? 'Following' : 'Follow')
     return (
       <button
         type="button"
@@ -94,7 +100,7 @@ export function FollowButton({
         className={cn(pillClass, className)}
       >
         <HeartIcon className={cn('size-3', optimistic && 'fill-current')} aria-hidden />
-        {optimistic ? t('Following') : t('Follow')}
+        {pillLabel}
       </button>
     )
   }

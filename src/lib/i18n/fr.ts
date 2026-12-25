@@ -252,6 +252,8 @@ export const fr = {
   'On hiatus': 'En pause',
   Follow: 'Suivre',
   Following: 'Suivi',
+  'Follow {name}': 'Suivre {name}',
+  'Following {name}': '{name} suivi',
   Unfollow: 'Ne plus suivre',
   'Saved in this browser': 'Enregistré dans ce navigateur',
   'Create a free account to keep your groups and get reminders.':

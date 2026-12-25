@@ -19,7 +19,7 @@
 - ✅ **Concerts** : `/concerts` et `/concerts/[pays]`, lus sur Kpop Wiki. Chaque salle ouvre Google Maps (2026-12-25).
 - **Clé Ticketmaster** (Rudy, plus tard, décidé le 2026-12-25) : compte gratuit sur developer.ticketmaster.com, clé dans Vercel. Environ 80 dates sur 197 : Amériques, Europe, Océanie.
 - ✅ **Billetterie du Japon** : Lawson Ticket, sans clé (2026-12-25). Reste de l'Asie (Taïwan, Hong Kong, Corée, Singapour, Malaisie…) : un site par pays, à étudier.
-- ⚖️ **Décision Rudy — sous-unités de tripleS** : 14 sur 16 n'ont pas de page. Dix ont un clip chez tripleS ; Sun, Moon, Neptune et Zenith attendent dans « À trier ».
+- ✅ **Sous-unités de tripleS** : douze pages sur seize, celles qui ont un clip (2026-12-25).
 - ✅ **Liens d'écoute** : Apple Music et Spotify sur les sorties, robot chaque soir (2026-12-25).
 - ✅ **Sous-unités** reliées à leur groupe, déduites des membres (2026-12-25).
 - ✅ **Kpop Wiki** : 310 pages lues le 2026-12-24, aucune erreur.

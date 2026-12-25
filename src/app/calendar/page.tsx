@@ -91,7 +91,8 @@ export default async function CalendarPage({
       events={events}
       initialMonth={{ year, month }}
       followedSlugs={followedSlugs}
-      allGroups={groups.map((g) => ({ slug: g.slug, name: g.name }))}
+      // Rien ne sort au nom d'une telle sous-unité : la filtrer viderait le mois.
+      allGroups={groups.filter((g) => !g.part_of).map((g) => ({ slug: g.slug, name: g.name }))}
       initialSlugs={sp.group ? sp.group.split(',').filter(Boolean) : undefined}
       timeZone={timeZone}
     >

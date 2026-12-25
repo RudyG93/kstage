@@ -132,11 +132,18 @@ it('une arrivée est reliée dans le même passage : ShiOn chez tripleS, et cell
     member('aura-seoyeon', 'aura', 'SeoYeon', { canonical_id: 'seoyeon' }),
     member('aura-shion', 'aura', 'ShiOn'),
   ]
+  leads.set('ShiOn (tripleS)', {
+    title: 'ShiOn (tripleS)',
+    categories: [],
+    wikitext: '| birth_date = {{Birth date and age|2006|04|03}}',
+  })
   const defaults = { members: { status: 'active', canonical_id: null, birthday: null } }
   const result = await refreshGroupStatus(fakeDb({ groups, members }, defaults))
   expect(result).toMatchObject({ joined: ['ShiOn (tripleS)'], linked: 1 })
   const arrived = members.find(({ slug }) => slug === 'triples-shion')
   expect(members.find(({ id }) => id === 'aura-shion')?.canonical_id).toBe(arrived?.id)
+  // Sans date de naissance, elle n'aurait pas d'anniversaire dans le calendrier.
+  expect(arrived?.birthday).toBe('2006-04-03')
 })
 
 it('un soliste reprend la fiche de son groupe, s’il est publié', async () => {

@@ -127,7 +127,8 @@ export function matchesGroup(
 ): boolean {
   if (!groupName) return false
   const needle = normalize(groupName)
-  if (!needle) return false
+  // « ∞! » n'a ni lettre ni chiffre : il se cherche tel quel.
+  if (!needle) return text.includes(groupName)
   const needles = [
     needle,
     ...(NAME_ALIASES[needle] ?? []),

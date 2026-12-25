@@ -4,6 +4,22 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-25 — Les sous-unités de tripleS
+
+**Branche** : `feat/sous-unites-triples`. Migration `0094_part_of.sql` (appliquée).
+
+**Pourquoi** : « j'ai l'impression qu'il y avait d'autres sous-unités rattachées à tripleS ». Il y en a seize ; deux avaient une page.
+
+**Quoi** : dix pages de plus, celles qui ont un clip (Acid Angel from Asia, +(KR)ystal Eyes, LOVElution, EVOLution, Visionary Vision, ∞!, Moon, Sun, Neptune, Zenith). On y arrive par tripleS ou par la recherche ; l'annuaire ne les liste pas. Le bouton y dit « Suivre tripleS » : tout sort sous ce nom.
+
+| Erreur                                                      | Cause                                                                                       | Garde-fou                                                                                        |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| (évitée) « Moon » allait recevoir les sorties de Moon Byul  | Les robots cherchent chaque artiste par son nom, et ceux-là sont des mots de tous les jours | `groups.part_of` : les robots les ignorent. Le contrat `sub-units` relit chaque liste d'artistes |
+| Huit membres de tripleS, Heekie et Juhwan sans anniversaire | Le robot ajoutait les arrivées sans lire leur page                                          | Leur date de naissance est lue dans le même passage, testé avec ShiOn                            |
+| L'anniversaire de Kaede pouvait s'afficher au nom d'Aria    | Entre deux fiches d'une même personne, la première venue gagnait                            | Son groupe d'origine d'abord, testé avec trois groupes                                           |
+
+**Décision** : ACID EYES, NXT, Glow et Alphie n'ont pas de clip chez nous, donc pas de page.
+
 ## 2026-12-25 — La billetterie du Japon, et ce qui manquait aux sorties
 
 **Branche** : `feat/billets-et-sous-unites`. Migration `0093_tickets_and_world_store.sql` (appliquée).
@@ -14,7 +30,7 @@
 
 - **Billets** : un bouton sur les concerts au Japon en vente chez Lawson Ticket, 29 dates sur 44 le premier jour. Les 15 autres ne sont pas encore en vente au public. Nouveau robot « Billetterie », chaque jour à 14 h au Japon.
 - **Sous-unités** : la page d'Aria ou d'Aura montre leurs clips, sortis sous le nom de tripleS. Elle était vide.
-- **Sorties** : sept lignes masquées, qui n'étaient pas des sorties (reports, annonces sans titre, doublons).
+- **Sorties** : six lignes masquées, qui n'étaient pas des sorties (reports, annonces sans titre, doublons).
 
 | Erreur                                                             | Cause                                                                                              | Garde-fou                                                                                                     |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
