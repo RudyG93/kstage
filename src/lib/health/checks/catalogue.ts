@@ -74,6 +74,34 @@ export function thinMvCatalogs({ now, groups, mvRows }: HealthContext): HealthCh
   return checks
 }
 
+// Plus un seul clip : YouTube les a tous perdus. C'est presque toujours une
+// séparation, chaîne comprise. VVS s'est séparé le 2026-10-10 et le site le
+// montrait encore en activité le 25 décembre.
+export async function vanishedGroups({
+  supabase,
+  groups,
+  mvRows,
+}: HealthContext): Promise<HealthCheck[]> {
+  const { data } = await supabase
+    .from('events')
+    .select('group_id')
+    .eq('hidden', true)
+    .not('video_gone_at', 'is', null)
+    .limit(1000)
+  const lost = new Set((data ?? []).map((row) => row.group_id))
+  const kept = new Set(mvRows.filter((row) => row.type === 'mv').map((row) => row.group_id))
+  const vanished = groups.filter((g) => !g.disbanded_on && lost.has(g.id) && !kept.has(g.id))
+  return [
+    {
+      id: 'vanished_groups',
+      label: 'Groupes dont tous les clips ont disparu',
+      severity: 'warn',
+      count: vanished.length,
+      sample: vanished.slice(0, SAMPLE_MAX).map((g) => `${g.name} (${g.slug}) — séparé ?`),
+    },
+  ]
+}
+
 // MV publiés dont le TITRE ne passe plus le filtre courant.
 //
 // Le gate ne s'applique qu'à l'ingestion : tout ce qui est entré sous une

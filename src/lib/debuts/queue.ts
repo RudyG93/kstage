@@ -2,6 +2,7 @@ import { adminDate, adminNumber } from '@/lib/admin/format'
 import { standsOut } from '@/lib/debuts/standing'
 import type { DebutCandidatePayload } from '@/lib/scrapers/debuts/ingest'
 import type { LineupAudience } from '@/lib/scrapers/debuts/lineup-audience'
+import { normalize } from '@/lib/scrapers/group-match'
 import { SHOW_ID_BY_TITLE } from '@/lib/scrapers/music-shows/types'
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -36,7 +37,7 @@ export interface SplitQueue {
   later: QueueRow[]
 }
 
-interface Rated {
+export interface Rated {
   row: QueueRow
   subs: number
   fans: number
@@ -61,19 +62,41 @@ const facts = (parts: readonly unknown[]) => parts.filter(Boolean).join(' · ')
 
 /** Combien de lignes réclament une décision, dans les deux files. */
 export async function countQueues(): Promise<number> {
-  const [debuts, lineup] = await Promise.all([getDebutQueue(), getLineupQueue()])
+  const { debuts, lineup } = await getArtistQueues()
   return debuts.first.length + lineup.first.length
 }
 
-/** Les groupes repérés sur Fandom, trop peu connus pour entrer tout seuls. */
-export async function getDebutQueue(): Promise<SplitQueue> {
+/** Repérés sur Fandom, et vus à la télé : chacun une seule fois. */
+export async function getArtistQueues(): Promise<{ debuts: SplitQueue; lineup: SplitQueue }> {
+  const [debuts, lineup] = await Promise.all([debutRows(), lineupRows('pending')])
+  const once = withoutTwins(debuts, lineup)
+  return { debuts: split(once.debuts), lineup: split(once.lineup) }
+}
+
+/**
+ * ADAP attendait dans les deux files : deux décisions pour un artiste. On garde
+ * la ligne qui le met en avant ; à égalité, celle qui dit dans quelle émission.
+ */
+export function withoutTwins(debuts: readonly Rated[], lineup: readonly Rated[]) {
+  const key = ({ row }: Rated) => normalize(row.name)
+  const onTv = new Map(lineup.map((rated) => [key(rated), rated]))
+  const keptDebuts = debuts.filter((rated) => {
+    const twin = onTv.get(key(rated))
+    return !twin || (rated.stands && !twin.stands)
+  })
+  const names = new Set(keptDebuts.map(key))
+  return { debuts: keptDebuts, lineup: lineup.filter((rated) => !names.has(key(rated))) }
+}
+
+/** Les artistes repérés sur Fandom, trop peu connus pour entrer tout seuls. */
+async function debutRows(): Promise<Rated[]> {
   const { data } = await createServiceClient()
     .from('debut_candidates')
     .select('id, page_title, payload, detected_at')
     .eq('status', 'pending')
     .order('detected_at', { ascending: false })
     .limit(1000)
-  return split((data ?? []).map(rateDebut))
+  return (data ?? []).map(rateDebut)
 }
 
 /** Pur : une ligne, son audience, et si elle mérite d'être montrée. */
@@ -140,6 +163,7 @@ export function rateLineup(row: LineupRow): Rated {
   }
 }
 
+/** Les artistes lus dans les programmes d'émissions et absents du site. */
 const lineupRows = async (status: 'pending' | 'ignored', since?: string) => {
   let query = createServiceClient()
     .from('lineup_unmatched')
@@ -148,11 +172,6 @@ const lineupRows = async (status: 'pending' | 'ignored', since?: string) => {
   if (since) query = query.gte('last_seen', since)
   const { data } = await query.order('last_seen', { ascending: false }).limit(1000)
   return (data ?? []).map(rateLineup)
-}
-
-/** Les artistes lus dans les programmes d'émissions et absents du site. */
-export async function getLineupQueue(): Promise<SplitQueue> {
-  return split(await lineupRows('pending'))
 }
 
 const RECENT_DAYS = 30

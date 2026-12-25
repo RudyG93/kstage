@@ -18,12 +18,7 @@ import {
   restoreDebutCandidate,
   restoreLineupArtist,
 } from '@/lib/debuts/actions'
-import {
-  getDebutQueue,
-  getIgnoredLineup,
-  getLineupQueue,
-  getUnpicturedGroups,
-} from '@/lib/debuts/queue'
+import { getArtistQueues, getIgnoredLineup, getUnpicturedGroups } from '@/lib/debuts/queue'
 import { getFeedback } from '@/lib/feedback/queue'
 import { setGroupImage, uploadGroupImage } from '@/lib/groups/banner-actions'
 import { getSourceHealth } from '@/lib/monitoring/queries'
@@ -34,13 +29,12 @@ export const metadata = { title: 'À faire' }
 /** Ce qui attend Rudy, et rien d'autre : une rubrique vide ne s'affiche pas. */
 export default async function AdminTodoPage() {
   await requireAdminPage()
-  const [feedback, answered, unpictured, lineup, ignored, debuts, reports] = await Promise.all([
+  const [feedback, answered, unpictured, { lineup, debuts }, ignored, reports] = await Promise.all([
     getFeedback('new'),
     getFeedback('read'),
     getUnpicturedGroups(),
-    getLineupQueue(),
+    getArtistQueues(),
     getIgnoredLineup(),
-    getDebutQueue(),
     getOpenReports(),
   ])
   const waiting = [feedback, unpictured, lineup.first, debuts.first, reports]

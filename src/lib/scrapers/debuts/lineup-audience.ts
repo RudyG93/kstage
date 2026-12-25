@@ -1,6 +1,6 @@
 import type { ServiceClient } from '@/lib/supabase/service'
 import { normalize } from '@/lib/scrapers/group-match'
-import { findOnFandom } from './fandom'
+import { findOnFandom, type FandomInfobox } from './fandom'
 import { deezerFans, verifyYouTubeHandle } from './ingest'
 
 /** Ce que le robot a trouvé sur un artiste vu à la télé et absent du site. */
@@ -26,14 +26,15 @@ const REREAD_DAYS = 14
  * Un GROUPE déjà sur le site sous son nom latin se reconnaît au passage : son nom
  * coréen rejoint ses alias, et la ligne se ferme. « 베이비돈크라이 » attendait
  * d'être trié alors que Baby DONT Cry est là depuis des mois, et ses passages
- * écrits ainsi étaient perdus.
+ * écrits ainsi étaient perdus. Un SOLISTE a trop d'homonymes pour qu'un nom
+ * suffise : c'est sa chaîne YouTube qui le désigne (« Mark Lee » est Mark, de NCT).
  */
 export async function rateLineupArtists(
   supabase: ServiceClient,
   youtubeKey: string,
 ): Promise<{ read: string[]; recognized: string[]; errors: string[] }> {
   const result = { read: [] as string[], recognized: [] as string[], errors: [] as string[] }
-  const [{ data: rows }, { data: groups }] = await Promise.all([
+  const [{ data: rows }, { data: groups }, { data: sources }] = await Promise.all([
     supabase
       .from('lineup_unmatched')
       .select('name_norm, display_name, audience')
@@ -41,7 +42,17 @@ export async function rateLineupArtists(
       .order('last_seen', { ascending: false })
       .limit(500),
     supabase.from('groups').select('id, name, is_solo, name_aliases'),
+    supabase.from('sources').select('channel_id, group_id').eq('type', 'youtube_api'),
   ])
+  /** Le seul artiste de cette chaîne. Celle d'un label en porte plusieurs : aucun. */
+  const ownerOf = (channelId: string, kind: FandomInfobox['kind']) => {
+    const owners = new Set(
+      (sources ?? []).filter((s) => s.channel_id === channelId).map((s) => s.group_id),
+    )
+    const owner = owners.size === 1 ? groups?.find((g) => owners.has(g.id)) : undefined
+    // La fiche d'un membre donne souvent la chaîne de son groupe : Xiaojun n'est pas WayV.
+    return owner?.is_solo === (kind === 'artist') ? owner : undefined
+  }
   const due = Date.now() - REREAD_DAYS * 86_400_000
   const readAt = (audience: unknown) =>
     Date.parse((audience as LineupAudience | null)?.readAt ?? '') || 0
@@ -55,8 +66,13 @@ export async function rateLineupArtists(
     if (Date.now() > deadline) break
     try {
       const page = await findOnFandom(display_name)
-      const known = page && groups?.find((g) => normalize(g.name) === normalize(page.name))
-      if (known && !known.is_solo) {
+      const channel =
+        page?.youtubeHandle && (await verifyYouTubeHandle(page.youtubeHandle, youtubeKey))
+      const namesake = page && groups?.find((g) => normalize(g.name) === normalize(page.name))
+      const known =
+        (channel && ownerOf(channel.channelId, page.kind)) ||
+        (namesake?.is_solo ? undefined : namesake)
+      if (known) {
         await supabase
           .from('groups')
           .update({ name_aliases: [...new Set([...(known.name_aliases ?? []), display_name])] })
@@ -68,8 +84,6 @@ export async function rateLineupArtists(
         result.recognized.push(`${display_name} = ${known.name}`)
         continue
       }
-      const channel =
-        page?.youtubeHandle && (await verifyYouTubeHandle(page.youtubeHandle, youtubeKey))
       const audience: LineupAudience = {
         name: page?.name ?? null,
         fandomUrl: page
@@ -79,7 +93,7 @@ export async function rateLineupArtists(
         // Sans page Fandom, un homonyme étranger ferait illusion (« Lacuna », « neu »).
         fans: page ? await deezerFans(page.name) : 0,
         readAt: new Date().toISOString(),
-        ...(known ? { onSite: known.name } : {}),
+        ...(namesake ? { onSite: namesake.name } : {}),
       }
       await supabase
         .from('lineup_unmatched')

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rateDebut, rateLineup } from './queue'
+import { rateDebut, rateLineup, withoutTwins } from './queue'
 
 const debut = (payload: object) =>
   rateDebut({ id: '1', page_title: 'Page', payload, detected_at: '2026-10-11T00:00:00Z' })
@@ -49,5 +49,22 @@ describe('la file des artistes à ajouter', () => {
     const unknown = lineup({ name: null, fandomUrl: null, subs: 0, fans: 0 })
     expect(unknown.stands).toBe(false)
     expect(unknown.row.facts).toContain('sans fiche Fandom')
+  })
+})
+
+describe('un artiste, une ligne', () => {
+  const twin = (payload: object) => debut({ name: 'Teen Top', ...payload })
+
+  it('dans les deux files à égalité : celle qui cite l’émission', () => {
+    const once = withoutTwins([twin({})], [lineup({ subs: 0, fans: 0 })])
+    expect(once.debuts).toEqual([])
+    expect(once.lineup).toHaveLength(1)
+  })
+
+  it('une seule le met en avant : celle-là', () => {
+    const rising = twin({ audience: { subs: 14_500, readAt: '2026-12-25' } })
+    const once = withoutTwins([rising], [lineup({ subs: 0, fans: 0 })])
+    expect(once.debuts).toEqual([rising])
+    expect(once.lineup).toEqual([])
   })
 })
