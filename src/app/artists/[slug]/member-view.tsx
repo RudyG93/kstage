@@ -27,7 +27,10 @@ import type { ArtistGroup, Member } from './types'
 /** Page d'un membre de groupe : d'abord la personne, ensuite ce que fait son groupe. */
 export async function MemberView({ member, group }: { member: Member; group: ArtistGroup }) {
   const t = await getT()
-  const status = STATUS_LABELS[member.status]
+  // En pause lui-même, ou tout son groupe avec lui.
+  const paused =
+    member.status === 'active' && (member.on_hiatus || (group.on_hiatus && !group.disbanded_on))
+  const status = paused ? 'On hiatus' : STATUS_LABELS[member.status]
   return (
     <div className="space-y-6 px-4 md:px-0">
       <MemberHero

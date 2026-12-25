@@ -65,6 +65,85 @@ export async function fetchCategoryPages(
   return { pages, error: null }
 }
 
+/** L'en-tête d'une page (fiche et présentation) et ses catégories. */
+export interface WikiLead {
+  title: string
+  wikitext: string
+  categories: string[]
+}
+
+interface LeadResponse {
+  continue?: Record<string, string>
+  query?: {
+    normalized?: { from: string; to: string }[]
+    redirects?: { from: string; to: string }[]
+    pages?: {
+      title: string
+      missing?: boolean
+      revisions?: { slots?: { main?: { content?: string } } }[]
+      categories?: { title: string }[]
+    }[]
+  }
+}
+
+/**
+ * Les pages demandées par leur titre, redirections suivies : « NWH:I » rend
+ * « OF'CORE ». Clé = le titre DEMANDÉ. Une page absente n'est pas rendue.
+ */
+export async function fetchLeads(titles: readonly string[]): Promise<Map<string, WikiLead>> {
+  const found = new Map<string, WikiLead>()
+  for (let i = 0; i < titles.length; i += PAGE_SIZE) {
+    const batch = titles.slice(i, i + PAGE_SIZE)
+    const pages = new Map<string, WikiLead>()
+    const renamed = new Map<string, string>()
+    let next: Record<string, string> | undefined = {}
+    while (next) {
+      const params = new URLSearchParams({
+        action: 'query',
+        format: 'json',
+        formatversion: '2',
+        redirects: '1',
+        prop: 'revisions|categories',
+        rvprop: 'content',
+        rvslots: 'main',
+        rvsection: '0',
+        cllimit: '500',
+        titles: batch.join('|'),
+        ...next,
+      })
+      const res = await fetch(`${API}?${params}`, {
+        headers: HEADERS,
+        signal: AbortSignal.timeout(20_000),
+      })
+      if (!res.ok) throw new Error(`kpop.fandom → HTTP ${res.status}`)
+      const data = (await res.json()) as LeadResponse
+      for (const { from, to } of [
+        ...(data.query?.normalized ?? []),
+        ...(data.query?.redirects ?? []),
+      ])
+        renamed.set(from, to)
+      // Une réponse coupée rend la même page en plusieurs fois : on complète.
+      for (const page of data.query?.pages ?? []) {
+        if (page.missing) continue
+        const lead = pages.get(page.title) ?? { title: page.title, wikitext: '', categories: [] }
+        lead.wikitext ||= page.revisions?.[0]?.slots?.main?.content ?? ''
+        lead.categories.push(
+          ...(page.categories ?? []).map((c) => c.title.replace(/^Category:/, '')),
+        )
+        pages.set(page.title, lead)
+      }
+      next = data.continue
+    }
+    for (const asked of batch) {
+      let title = asked
+      for (let hop = 0; hop < 4 && renamed.has(title); hop++) title = renamed.get(title)!
+      const lead = pages.get(title)
+      if (lead) found.set(asked, lead)
+    }
+  }
+  return found
+}
+
 /** Années à lire : la courante, plus la suivante dès l'automne (annonces de janvier). */
 export function announcementYears(now: Date): number[] {
   const year = now.getUTCFullYear()

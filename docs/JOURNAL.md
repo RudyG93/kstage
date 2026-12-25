@@ -4,6 +4,19 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-25 — Un robot pour les séparations et les pauses
+
+**Branche** : `feat/separations`. Migration `0090_group_status.sql` (appliquée).
+
+**Quoi** : chaque jour, la fiche Kpop Wiki de chaque groupe dit s'il est séparé, en pause, reformé, renommé, et qui en est parti ou arrivé. Premier passage fait à la main avec le même code : 20 séparations, 4 pauses, 26 départs, 46 membres en pause, 65 membres qui manquaient. ARrC et UNIS vérifiés dans la presse : même jour.
+
+| Erreur                                                            | Cause                                                                                                       | Garde-fou                                                                                                        |
+| ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| UNIS, TRI.BE, BADVILLAIN affichés en activité                     | Aucun robot ne lisait les séparations : quatre dates, posées à la main                                      | `group_status`, chaque jour. Moins de la moitié des groupes reconnus = robot signalé en panne                    |
+| « En pause » sur tout groupe sans sortie depuis un an             | L'étiquette était déduite du silence                                                                        | « En pause » n'est affiché que s'il est lu ; sinon « Rien depuis 2025 ». Testé sur le texte français de la tuile |
+| Sung Han Bin, MOONBONA, Moong Myang, Hebi rangés dans les groupes | La fiche s'appelle tantôt `Infobox person`, tantôt `Infobox_person` : le tiret bas rendait la page inconnue | `detectInfoboxKind` testé avec les deux écritures                                                                |
+| MONSTA X débuté en 2014, QWER en 2024                             | Dates saisies à la main au départ, un an à côté                                                             | Le robot reconnaît un groupe à sa date : une date fausse le laisse « non trouvé »                                |
+
 ## 2026-12-25 — Premier passage des nouveaux robots
 
 **Branche** : `fix/deja-la`.

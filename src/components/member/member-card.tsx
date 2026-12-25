@@ -69,10 +69,12 @@ export function MemberCard({
             <span className="truncate">{t('Your bias')}</span>
           </p>
         ) : (
-          (member.status !== 'active' || member.position || age !== null) && (
+          (member.status !== 'active' || member.on_hiatus || member.position || age !== null) && (
             <p className="label-data-inline text-faint truncate text-[11px]">
               {member.status === 'active'
-                ? (member.position ?? t('{n} yrs', { n: age ?? 0 }))
+                ? member.on_hiatus
+                  ? t('On hiatus')
+                  : (member.position ?? t('{n} yrs', { n: age ?? 0 }))
                 : member.status === 'former'
                   ? t('Former')
                   : member.status === 'deceased'

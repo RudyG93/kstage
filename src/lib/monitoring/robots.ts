@@ -21,7 +21,7 @@ export const ROBOTS: readonly Robot[] = [
   },
   {
     name: 'Sorties et concerts',
-    does: 'Comebacks, tournées, nouveaux groupes.',
+    does: 'Comebacks, tournées, nouveaux groupes, séparations, pauses et départs.',
     every: '1 fois par jour',
     cron: 'scrape-comebacks',
     sources: [
@@ -31,6 +31,7 @@ export const ROBOTS: readonly Robot[] = [
       'kpop_wiki_concerts',
       'fandom_debuts',
       'roster_watch',
+      'group_status',
     ],
   },
   {

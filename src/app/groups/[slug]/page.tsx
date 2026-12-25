@@ -462,6 +462,11 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
                   {t('Disbanded {year}', { year: new Date(group.disbanded_on).getUTCFullYear() })}
                 </span>
               )}
+              {group.on_hiatus && !group.disbanded_on && (
+                <span className="label-data-inline bg-page/75 text-muted-foreground rounded-[4px] px-1.5 py-0.5 text-[11px]">
+                  {t('On hiatus')}
+                </span>
+              )}
               <Suspense fallback={null}>
                 <ComebackTag group={group} />
               </Suspense>

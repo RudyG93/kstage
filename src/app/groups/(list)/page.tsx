@@ -13,7 +13,7 @@ import {
   getSpotlightReleases,
 } from '@/lib/events/queries'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
-import { activityStatus, ACTIVITY_RANK } from '@/lib/groups/activity'
+import { ACTIVITY_RANK, activityLabel, activityOf } from '@/lib/groups/activity'
 import { pickSpotlight } from '@/lib/groups/spotlight'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { getYoutubeFans } from '@/lib/sources/queries'
@@ -53,12 +53,13 @@ export default async function GroupsPage({
       getViewerTimeZone(),
     ])
 
-  const statusOf = (id: string) => activityStatus(lastReleases.get(id))
-  const compare = (a: { id: string; name: string }, b: { id: string; name: string }) => {
+  type Listed = (typeof groups)[number]
+  const activityFor = (group: Listed) => activityOf(group, lastReleases.get(group.id))
+  const compare = (a: Listed, b: Listed) => {
     if (activeSort === 'za') return b.name.localeCompare(a.name)
     if (activeSort === 'az') return a.name.localeCompare(b.name)
     return (
-      ACTIVITY_RANK[statusOf(a.id)] - ACTIVITY_RANK[statusOf(b.id)] ||
+      ACTIVITY_RANK[activityFor(a).status] - ACTIVITY_RANK[activityFor(b).status] ||
       (fans.get(b.id) ?? 0) - (fans.get(a.id) ?? 0) ||
       a.name.localeCompare(b.name)
     )
@@ -82,7 +83,7 @@ export default async function GroupsPage({
             ? (`/artists/${item.memberSlug}` as Route)
             : undefined,
         nextEvent: next ? { type: next.type, start_at: next.start_at } : null,
-        activity: statusOf(item.id),
+        activity: activityLabel(activityFor(item), t),
       }
     }),
     spotlight: pickSpotlight(items, releases, fans, t, timeZone).map(({ item, news }) => ({

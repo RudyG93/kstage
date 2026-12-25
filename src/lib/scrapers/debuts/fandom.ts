@@ -212,11 +212,12 @@ export function isUsableAlias(value: string): boolean {
  * (2026-08-20) : kpop.fandom utilise `{{Infobox musical artist}}` pour les
  * GROUPES (aespa, TOZ — malgré le nom) et `{{Infobox person}}` pour les
  * personnes (Yves, pages membres). Les templates « Group/Artist infobox »
- * imaginés initialement n'existent pas sur ce wiki.
+ * imaginés initialement n'existent pas sur ce wiki. L'espace s'écrit aussi
+ * « _ » : 46 groupes sur 267, ILLIT et BABYMONSTER compris (2026-12-25).
  */
 export function detectInfoboxKind(wikitext: string): FandomInfobox['kind'] {
-  if (/\{\{Infobox person/i.test(wikitext)) return 'artist'
-  if (/\{\{Infobox (?:musical artist|group)/i.test(wikitext)) return 'group'
+  if (/\{\{Infobox[ _]person/i.test(wikitext)) return 'artist'
+  if (/\{\{Infobox[ _](?:musical[ _]artist|group)/i.test(wikitext)) return 'group'
   return 'unknown'
 }
 
