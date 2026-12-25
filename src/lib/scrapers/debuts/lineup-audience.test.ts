@@ -16,7 +16,7 @@ const { rateLineupArtists } = await import('./lineup-audience')
 function fakeDb(tables: Record<string, object[]>) {
   const writes: { table: string; patch: Record<string, unknown>; key: unknown }[] = []
   const from = (table: string) => {
-    const read = Object.assign(Promise.resolve({ data: tables[table] }), {
+    const read = Object.assign(Promise.resolve({ data: tables[table] ?? [] }), {
       eq: () => read,
       order: () => read,
       limit: () => read,
@@ -71,6 +71,54 @@ describe('rateLineupArtists', () => {
     await rateLineupArtists(client, 'clé')
     expect(writes).toHaveLength(1)
     expect(writes[0].patch.audience).toMatchObject({ onSite: 'Mark', subs: 900_000, fans: 4_000 })
+  })
+
+  it('sa chaîne YouTube désigne le soliste, même sous un autre nom', async () => {
+    find.mockResolvedValue({
+      name: 'Mark Lee',
+      aliases: [],
+      youtubeHandle: 'mark',
+      kind: 'artist',
+    })
+    const { client, writes } = fakeDb({
+      lineup_unmatched: [waiting('Mark Lee')],
+      groups: [{ id: 'g1', name: 'Mark', is_solo: true, name_aliases: null }],
+      sources: [{ channel_id: 'UC1', group_id: 'g1' }],
+    })
+    expect((await rateLineupArtists(client, 'clé')).recognized).toEqual(['Mark Lee = Mark'])
+    expect(writes[0].patch).toEqual({ name_aliases: ['Mark Lee'] })
+  })
+
+  it('un membre dont la fiche donne la chaîne du groupe n’est pas le groupe', async () => {
+    find.mockResolvedValue({
+      name: 'Xiaojun',
+      aliases: ['샤오쥔'],
+      youtubeHandle: 'wayv',
+      kind: 'artist',
+    })
+    const { client } = fakeDb({
+      lineup_unmatched: [waiting('샤오쥔')],
+      groups: [{ id: 'g1', name: 'WayV', is_solo: false, name_aliases: null }],
+      sources: [{ channel_id: 'UC1', group_id: 'g1' }],
+    })
+    expect((await rateLineupArtists(client, 'clé')).recognized).toEqual([])
+  })
+
+  it('la chaîne d’un label ne désigne personne', async () => {
+    find.mockResolvedValue({ name: 'Nouveau', aliases: [], youtubeHandle: 'label' })
+    const { client, writes } = fakeDb({
+      lineup_unmatched: [waiting('Nouveau')],
+      groups: [
+        { id: 'g1', name: 'IVE', is_solo: false, name_aliases: null },
+        { id: 'g2', name: 'CRAVITY', is_solo: false, name_aliases: null },
+      ],
+      sources: [
+        { channel_id: 'UC1', group_id: 'g1' },
+        { channel_id: 'UC1', group_id: 'g2' },
+      ],
+    })
+    await rateLineupArtists(client, 'clé')
+    expect(writes[0].patch.audience).toMatchObject({ name: 'Nouveau', subs: 900_000 })
   })
 
   it('sans fiche Fandom, pas de fans : ce seraient ceux d’un homonyme', async () => {

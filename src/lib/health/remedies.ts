@@ -178,6 +178,10 @@ export const REMEDIES: Record<string, Remedy> = {
     kind: 'code',
     note: 'Entrés avant le filtre actuel. Relire puis masquer : npx tsx scripts/audit-mv-titles.ts --hide',
   },
+  vanished_groups: {
+    kind: 'code',
+    note: 'Souvent une séparation, chaîne supprimée comprise : vérifier la date, puis remplir `disbanded_on`.',
+  },
   clumsy_song_names: {
     kind: 'code',
     note: 'Nouvelle façon d’écrire un titre YouTube : ajouter la règle dans song-title.ts, avec le vrai titre en test.',

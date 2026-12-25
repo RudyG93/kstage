@@ -4,6 +4,20 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-25 — Premier passage des nouveaux robots
+
+**Branche** : `fix/deja-la`.
+
+**Relevé** : images 5 reprises sur 5, 0 échec, toutes créditées. Clips : 11 vidéos supprimées de YouTube, masquées. A2O LITE a ses clips. Audience : 48 candidats et 39 noms relus, « 베이비돈크라이 » reconnu comme Baby DONT Cry, MY:RAKL entré seul en passant 10 000 abonnés.
+
+| Erreur                                                     | Cause                                                                                 | Garde-fou                                                                                                          |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| « Mark Lee » à trier, alors que Mark (NCT) est sur le site | Un soliste n'était comparé que par son nom, trop sujet aux homonymes                  | Sa chaîne YouTube le désigne, si elle n'appartient qu'à un artiste de même nature (un membre n'est pas son groupe) |
+| ADAP à trier deux fois                                     | Les deux files ne se connaissaient pas                                                | `withoutTwins`, testé                                                                                              |
+| VVS affiché en activité, séparé depuis le 10 octobre       | Aucun robot ne lit les séparations ; la chaîne supprimée ne laissait qu'une page vide | Contrôle quotidien `vanished_groups` : tous les clips perdus d'un coup                                             |
+
+**Reste** : seuls quatre groupes portent une date de séparation, et une cinquantaine n'ont rien sorti depuis un an. À vérifier un par un, ou par un robot.
+
 ## 2026-12-24 — Le tri de l'admin : ceux qui comptent, et les autres à part
 
 **Branche** : `feat/tri-allege`. Migration `0089_lineup_audience.sql` (appliquée).
