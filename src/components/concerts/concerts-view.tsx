@@ -3,6 +3,7 @@ import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 import Link from '@/components/ui/link'
 import { ConcertRows } from '@/components/concerts/concert-rows'
 import { CountrySelect } from '@/components/concerts/country-select'
+import { DateCredit } from '@/components/events/date-credit'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Panel } from '@/components/ui/panel'
 import type { Concert, Country } from '@/lib/events/concerts'
@@ -97,30 +98,8 @@ export function ConcertsView({
         </nav>
       )}
 
-      <p className="text-faint text-xs">
-        {t.rich('Dates from the {source} community, under {licence}.', {
-          source: <SourceAnchor href="https://kpop.fandom.com">Kpop Wiki</SourceAnchor>,
-          licence: (
-            <SourceAnchor href="https://creativecommons.org/licenses/by-sa/3.0/">
-              CC BY-SA
-            </SourceAnchor>
-          ),
-        })}
-      </p>
+      <DateCredit of="concerts" />
       <FeedbackDialog report className="text-xs" />
     </div>
-  )
-}
-
-function SourceAnchor({ href, children }: { href: string; children: string }) {
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer nofollow"
-      className="underline underline-offset-4"
-    >
-      {children}
-    </a>
   )
 }

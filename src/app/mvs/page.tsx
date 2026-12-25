@@ -4,7 +4,7 @@ import Image from 'next/image'
 import Link from '@/components/ui/link'
 import { Suspense } from 'react'
 import { LeftRail } from '@/components/layout/page-rails'
-import { RailStack } from '@/components/rails/rail-stack'
+import { Rail, RailStack } from '@/components/rails/rail-stack'
 import { ComingUpBlock } from '@/components/rails/event-blocks'
 import { OnThisDayBlock } from '@/components/rails/recap-blocks'
 import { PromotingNowBlock } from '@/components/rails/discovery-blocks'
@@ -153,7 +153,7 @@ export default async function MvsPage({
         {/* Rail contextuel (Lot 6) : « Coming up » = le miroir FUTUR du
             contenu central (les drops passés) — l'ancien « Recent comebacks »
             dupliquait la page et son lien pointait ici même (retour Rudy). */}
-        <aside className="order-3 shrink-0 lg:w-80">
+        <Rail className="order-3 lg:w-80">
           <Suspense fallback={<RailSkeleton />}>
             <RailStack>
               <ComingUpBlock />
@@ -167,7 +167,7 @@ export default async function MvsPage({
               <PromotingNowBlock />
             </RailStack>
           </Suspense>
-        </aside>
+        </Rail>
       </div>
     </div>
   )

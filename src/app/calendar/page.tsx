@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import Link from '@/components/ui/link'
 import { Disc3, Ticket } from 'lucide-react'
 import { LeftRail } from '@/components/layout/page-rails'
-import { RailStack } from '@/components/rails/rail-stack'
+import { Rail, RailStack } from '@/components/rails/rail-stack'
 import { JustAnnouncedBlock } from '@/components/rails/event-blocks'
 import { RookiesBlock } from '@/components/rails/discovery-blocks'
 import { CalendarFeed } from '@/components/account/calendar-feed'
@@ -139,7 +139,7 @@ export default async function CalendarPage({
               triés par date de DÉTECTION — la fraîcheur, que la grille (triée
               par date d'event) ne montre pas. Pas de lien de sortie : la page
               courante est déjà le calendrier. */}
-          <aside className="order-3 shrink-0 lg:w-80">
+          <Rail className="order-3 lg:w-80">
             <Suspense fallback={<RailSkeleton />}>
               <RailStack>
                 {/* Le feed iCal est la boucle de retour la plus robuste du
@@ -157,7 +157,7 @@ export default async function CalendarPage({
                 <RookiesBlock />
               </RailStack>
             </Suspense>
-          </aside>
+          </Rail>
         </div>
       </div>
     </CalendarFilterProvider>

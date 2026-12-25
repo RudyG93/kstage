@@ -767,7 +767,7 @@ Le **futur** du calendrier (releases datées annoncées) reposait à 100 % sur `
 
 ### 3ᵉ source : Kpop Wiki (2026-12-23)
 
-`src/lib/scrapers/kpop-wiki/` lit kpop.fandom.com par son API publique (`api.php`), jusqu'à 50 pages complètes par requête. Licence CC BY-SA : **le lien vers la page d'origine est obligatoire** (`lib/events/source.ts`).
+`src/lib/scrapers/kpop-wiki/` lit kpop.fandom.com par son API publique (`api.php`), jusqu'à 50 pages complètes par requête. Licence CC BY-SA : **le crédit et le lien sont obligatoires** : une fois en bas de page (`DateCredit`), et vers la page de l'événement quand on n'a pas mieux (`lib/events/source.ts`).
 
 - **Sorties** (`releases.ts`) : « Category:{année} releases ». Date exacte seulement ; l'heure n'y est jamais → `tentative`.
 - **Concerts** (`concerts.ts`) : « Category:{année} concerts », tableau Date / City / Country / Venue. Les soirs consécutifs dans la même salle font un seul event (`start_at` → `end_at`). `syncConcerts` aligne la base sur le wiki : ajoute, corrige la salle, masque ce qui a disparu. **Rien n'est masqué si une lecture échoue.**
@@ -790,6 +790,17 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 - **Arrivées** : seulement si tous nos membres sont reconnus. Sinon « Joohoney » entrerait à côté de Jooheon. Les noms non reconnus sont comptés dans le résumé du robot (« membres à rapprocher »).
 - **Nom changé** : champ `formerly`, hors « pre-debut ». Le nouveau nom remplace l'ancien, qui devient un alias. L'adresse de la page ne change pas.
 
+### Où écouter une sortie : Apple Music (2026-12-25)
+
+`scrapers/apple-music.ts`, chaque jour à 12 h UTC (cron `listen-links`, `scrape_log.source = apple_music`), pour les disques sortis depuis moins de 45 jours.
+
+- **L'API de recherche d'iTunes** : publique, sans clé, 20 demandes par minute. Son `robots.txt` ferme `/search` aux moteurs, mais Apple documente cette adresse pour les sites. On la consulte une fois par disque, pas pour l'explorer.
+- **Reconnaître le disque** : le nom ET la date, à 3 jours près. « Atmos - The 6th Mini Album - EP » porte trois noms possibles. Artiste écrit en coréen (« 하슬 ») : titre exact et jour exact à la place. Titre traduit (« 겁쟁이 » → « Coward ») : même artiste, même jour.
+- **Boutique du Japon** : elle a tout ce qu'on a essayé. Le lien `geo.music.apple.com` ouvre celle du visiteur.
+- **Un « & » dans la demande ne donne aucune réponse** : retiré.
+- **Spotify** : un lien vers sa recherche, sans API (`lib/events/listen.ts`).
+- **album.link** (Odesli), écarté : ni Spotify ni YouTube Music sur les sorties coréennes.
+
 ### Sources examinées et écartées (2026-12-23)
 
 - **dbkpop** : refuse les robots (HTTP 403 au premier passage réel). Retiré le jour même.
@@ -797,7 +808,7 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 - **Wikidata + Wikimedia Commons** (portraits, depuis le 2026-12-24) : gratuit, sans clé, robots bienvenus s'ils se présentent. Une requête SPARQL et deux appels Commons par jour. Le groupe se retrouve par son identifiant Spotify (`P1902`) ou YouTube (`P2397`) ; le membre par son nom, puis sa date de naissance. Pièges : un nom de famille seul (« Lee ») ne désigne personne ; les tailles d'image sont imposées (960 px) ; l'adresse est `query-next.wikidata.org`, l'ancienne ferme en juin 2027.
 - **Images d'une vidéo YouTube** : `i.ytimg.com/vi/<id>/mq1.jpg` à `mq3.jpg` (petites) et `maxres1.jpg` à `maxres3.jpg` (1280×720) sont extraites de la vidéo. Une image absente répond 404 avec un carré gris de 120×90. Jamais choisies par un robot : deux sur trois montrent le groupe, un titre ou un décor.
 - **MusicBrainz** : aucun concert ni sortie à venir exploitable.
-- **Ticketmaster** : clé gratuite, mais inutile tant que le wiki couvre les tournées.
+- **Ticketmaster** : clé gratuite. Inutile pour les dates, que le wiki donne ; utile seulement pour un lien vers la billetterie, sans le Japon ni Taïwan ni Hong Kong.
 - **Page concerts de kpopofficial** : environ 40 dates, déjà dans le wiki.
 - **kpopping** : robots interdits. **kpopcomebacks**, **kpopcal** : concurrents directs, on ne les lit pas.
 

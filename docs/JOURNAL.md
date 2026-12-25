@@ -4,6 +4,29 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-25 — Des liens qui mènent quelque part
+
+**Branche** : `feat/petites-retouches`. Migration `0092_apple_music.sql` (appliquée).
+
+**Pourquoi** : dix retours de Rudy en naviguant. Le fil commun : on clique, et rien, ou pas ce qu'on attendait.
+
+**Quoi** :
+
+- **Comebacks** : un disque sorti mène à lui-même, sur Apple Music et Spotify. Nouveau robot « Liens d'écoute », chaque soir à 21 h au Japon : il reconnaît l'album par son nom **et** sa date. Les sources des dates sont créditées une fois, en bas de page.
+- **Sous-unités** : tripleS montre Aria, TWICE montre MISAMO, et chacune renvoie à son groupe. Rien à saisir : une sous-unité est un groupe dont tous les membres font partie d'un plus grand (`src/lib/groups/sub-units.ts`). Sept liens au 25 décembre, tous justes.
+- **Concerts** : chaque salle ouvre Google Maps. Les miniatures mènent au groupe, ici et sur les comebacks.
+
+| Erreur                                                                 | Cause                                                                                                                                        | Garde-fou                                                                                                      |
+| ---------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| « Afficher 20 de plus », puis plus moyen de réduire                    | Un `<details>` dont le bouton disparaissait à l'ouverture ; même chose sur les épisodes et les clips                                         | `Expandable`, partout. Le contrat `useful-links` déplie, replie, et refuse l'ancien motif                      |
+| Les trois colonnes défilaient l'une après l'autre                      | Colonnes de côté fixées par le haut : plus hautes que l'écran, leur fin n'apparaissait qu'au bout de la page                                 | `Rail` les fixe par le bas. Contrat : pas d'autre `<aside>` dans le site                                       |
+| Certaines salles liées à un plan, sur téléphone seulement              | L'iPhone fabrique ses liens pour les adresses qu'il reconnaît ; le site n'en avait aucun                                                     | Un lien pour chaque salle, détection de l'iPhone coupée. Contrat : chaque salle a son plan                     |
+| « Kpop Official » écrit sans lien, SKZ-REPLAY lié à la page de l'année | La source servait à la fois de crédit et de lien : on affichait un concurrent qu'on ne voulait pas lier, et une page qui n'est pas la sienne | `eventSource` ne rend que des pages utiles, le crédit est à part. Le contrat lit la page avec ces deux sorties |
+
+**Vérification** : le module essayé sur les vraies réponses d'Apple pour toutes les sorties de l'année avant d'écrire quoi que ce soit.
+
+**Décisions** : album.link essayé puis écarté : ni Spotify ni YouTube Music sur les sorties coréennes. L'API Spotify aussi : quota trop court ; son lien lance la recherche, qui donne l'album en premier.
+
 ## 2026-12-25 — Le robot des séparations essayé sur les vraies pages, et des caches neufs
 
 **Branche** : `fix/caches-a-jour`.

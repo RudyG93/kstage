@@ -2,7 +2,7 @@ import type { Route } from 'next'
 import Link from '@/components/ui/link'
 import { GroupThumb } from '@/components/events/group-thumb'
 import { SourceLink } from '@/components/events/source-link'
-import type { Concert } from '@/lib/events/concerts'
+import { mapsUrl, type Concert } from '@/lib/events/concerts'
 import { dayRange, formatKst } from '@/lib/events/date'
 import { groupHref } from '@/lib/events/href'
 import { useT } from '#i18n'
@@ -15,13 +15,36 @@ function tourOf({ title, city }: Concert): string {
   return title.startsWith(prefix) ? title.slice(prefix.length) : title
 }
 
+const tourHref = ({ groups }: Concert) => `${groupHref(groups)}#tour-dates`
+
 /** « Singapore, Singapore », « Hong Kong, Hong Kong » : une fois suffit. */
 function countryUnlessCity(city: string | null, country: string | null, locale: Locale) {
   return country && country !== city ? countryName(country, locale) : null
 }
 
-function placeOf({ venue, city, country }: Concert, locale: Locale): string {
-  return [venue, city, countryUnlessCity(city, country, locale)].filter(Boolean).join(', ')
+/** La salle, avec son plan. « Salle, ville, pays », ou sans la ville si elle est déjà le titre. */
+function Place({ concert, withCity }: { concert: Concert; withCity: boolean }) {
+  const t = useT()
+  const { venue, city, country } = concert
+  const map = mapsUrl(concert)
+  const rest = [withCity && city, countryUnlessCity(city, country, t.locale)]
+    .filter(Boolean)
+    .join(', ')
+  if (!map) return rest
+  return (
+    <>
+      <a
+        href={map}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="hover:text-foreground tap-target underline decoration-dotted underline-offset-4"
+      >
+        {venue}
+        <span className="sr-only"> {t('(map)')}</span>
+      </a>
+      {rest && `, ${rest}`}
+    </>
+  )
 }
 
 /**
@@ -47,14 +70,18 @@ export function ConcertRows({
             </span>
           </span>
           {showGroup && (
-            <GroupThumb name={concert.groups.name} imageUrl={concert.groups.image_url} />
+            <GroupThumb
+              name={concert.groups.name}
+              imageUrl={concert.groups.image_url}
+              href={tourHref(concert)}
+            />
           )}
           <span className="min-w-0 flex-1">
             {showGroup ? (
               <>
                 <span className="block truncate text-sm">
                   <Link
-                    href={`${groupHref(concert.groups)}#tour-dates` as Route}
+                    href={tourHref(concert) as Route}
                     className="font-semibold underline-offset-4 hover:underline"
                   >
                     {concert.groups.name}
@@ -62,16 +89,14 @@ export function ConcertRows({
                   <span className="text-muted-foreground"> · {tourOf(concert)}</span>
                 </span>
                 <span className="text-muted-foreground block text-xs">
-                  {placeOf(concert, locale)}
+                  <Place concert={concert} withCity />
                 </span>
               </>
             ) : (
               <>
                 <span className="block truncate text-sm font-semibold">{concert.city}</span>
-                <span className="text-muted-foreground block truncate text-xs">
-                  {[concert.venue, countryUnlessCity(concert.city, concert.country, locale)]
-                    .filter(Boolean)
-                    .join(', ')}
+                <span className="text-muted-foreground block text-xs">
+                  <Place concert={concert} withCity={false} />
                 </span>
               </>
             )}

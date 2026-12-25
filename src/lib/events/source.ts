@@ -1,24 +1,22 @@
 export interface EventSource {
   label: string
-  /** `null` : source nommée, sans lien. */
-  href: string | null
+  href: string
 }
 
-// On ne renvoie pas vers un site concurrent (décision produit) : Kpop Official
-// est nommé sans lien. Les wikis, eux, l'exigent : leur licence (CC BY-SA)
-// demande un lien vers la page d'origine.
-const SOURCES: Record<string, { label: string; linked: boolean }> = {
-  'kpop.fandom.com': { label: 'Kpop Wiki', linked: true },
-  'en.wikipedia.org': { label: 'Wikipedia', linked: true },
-  'www.youtube.com': { label: 'YouTube', linked: true },
-  'youtube.com': { label: 'YouTube', linked: true },
-  'youtu.be': { label: 'YouTube', linked: true },
-  'kpopofficial.com': { label: 'Kpop Official', linked: false },
+// Seulement les pages qui parlent de CETTE sortie ou de CE concert. Wikipedia n'a
+// qu'une page pour toute l'année, et on ne renvoie pas vers un site concurrent
+// (Kpop Official, décision produit) : un nom sans lien n'aide personne. Ces deux-là
+// sont crédités une fois, en bas de page.
+const LABELS: Record<string, string> = {
+  'kpop.fandom.com': 'Kpop Wiki',
+  'www.youtube.com': 'YouTube',
+  'youtube.com': 'YouTube',
+  'youtu.be': 'YouTube',
 }
 
-/** D'où vient une date, d'après l'URL de l'event. `null` si on ne sait pas le dire. */
+/** La page à ouvrir pour vérifier, d'après l'URL de l'event. `null` : rien d'utile à ouvrir. */
 export function eventSource(url: string | null): EventSource | null {
   if (!url?.startsWith('https://') || !URL.canParse(url)) return null
-  const source = SOURCES[new URL(url).host]
-  return source ? { label: source.label, href: source.linked ? url : null } : null
+  const label = LABELS[new URL(url).host]
+  return label ? { label, href: url } : null
 }

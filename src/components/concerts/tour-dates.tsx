@@ -1,4 +1,5 @@
 import { ConcertRows } from '@/components/concerts/concert-rows'
+import { Expandable } from '@/components/ui/expandable'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import type { Concert } from '@/lib/events/concerts'
 import { useT } from '#i18n'
@@ -19,12 +20,9 @@ export function TourDates({ concerts }: { concerts: readonly Concert[] }) {
       />
       <ConcertRows concerts={concerts.slice(0, SHOWN)} showGroup={false} />
       {rest.length > 0 && (
-        <details className="group border-t">
-          <summary className="hover:bg-hover text-muted-foreground flex min-h-11 cursor-pointer items-center justify-center text-xs font-medium transition-colors group-open:hidden">
-            {t('Show {n} more', { n: rest.length })}
-          </summary>
+        <Expandable more={t('Show {n} more', { n: rest.length })}>
           <ConcertRows concerts={rest} showGroup={false} />
-        </details>
+        </Expandable>
       )}
     </Panel>
   )

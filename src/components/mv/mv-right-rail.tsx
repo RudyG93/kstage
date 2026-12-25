@@ -29,7 +29,7 @@ export function MvRightRail({
 }) {
   const t = useT()
   return (
-    <div className="space-y-2 lg:sticky lg:top-20">
+    <div className="space-y-2">
       <div className="flex items-baseline justify-between">
         <span className="label-data">{t('More from {name}', { name: groupName })}</span>
         <Link
