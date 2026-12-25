@@ -139,6 +139,31 @@ export async function eventsANommer(
   return (data ?? []).filter((e) => mentionsArtist(e.title, nom))
 }
 
+/** Ses sorties quittent le groupe pour sa fiche. Rend le message d'erreur, s'il y en a une. */
+export async function deplacerEvents(
+  supabase: Client,
+  versGroupe: string,
+  events: readonly EventRepris[],
+): Promise<string | null> {
+  if (events.length === 0) return null
+  const { error } = await supabase
+    .from('events')
+    .update({ group_id: versGroupe, member_id: null })
+    .in(
+      'id',
+      events.map((e) => e.id),
+    )
+  if (error) return error.message
+  // « Clip d'un membre » chez le groupe, clip tout court chez lui : sans ça, sa
+  // propre page ne les montre pas (12 clips cachés, dont quatre de Yeonjun).
+  await supabase
+    .from('events')
+    .update({ mv_kind: 'main' })
+    .eq('group_id', versGroupe)
+    .eq('mv_kind', 'member')
+  return null
+}
+
 /** Toutes les gardes, sans rien écrire. Le lot s'en sert pour trier à blanc. */
 export async function evaluer(
   supabase: Client,
@@ -235,25 +260,9 @@ export async function promouvoir(
     .eq('id', source.id)
   if (eLien) throw new Error(`canonical_id: ${eLien.message}`)
 
-  let eventsDeplaces = 0
-  if (events.length > 0) {
-    const { error } = await supabase
-      .from('events')
-      .update({ group_id: groupe.id, member_id: null })
-      .in(
-        'id',
-        events.map((e) => e.id),
-      )
-    if (error) console.error(`  ✗ events ${artistSlug}: ${error.message}`)
-    else eventsDeplaces = events.length
-    // « Clip d'un membre » chez le groupe, clip tout court chez lui : sans ça, sa
-    // propre page ne les montre pas (12 clips cachés, dont quatre de Yeonjun).
-    await supabase
-      .from('events')
-      .update({ mv_kind: 'main' })
-      .eq('group_id', groupe.id)
-      .eq('mv_kind', 'member')
-  }
+  const moveError = await deplacerEvents(supabase, groupe.id, events)
+  if (moveError) console.error(`  ✗ events ${artistSlug}: ${moveError}`)
+  const eventsDeplaces = moveError ? 0 : events.length
 
   // Relire en base : le trigger a-t-il posé artist_slug ? Sans lui la page
   // /artists ne résout pas, et l'échec serait silencieux.

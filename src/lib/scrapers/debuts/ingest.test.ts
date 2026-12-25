@@ -1,6 +1,12 @@
 import { describe, it, expect } from 'vitest'
 import { fakeDb } from '../../../../tests/helpers/fake-db'
-import { closeQueues, debutGateDecision, whoGrew, type DebutCandidatePayload } from './ingest'
+import {
+  closeQueues,
+  debutGateDecision,
+  memberBehind,
+  whoGrew,
+  type DebutCandidatePayload,
+} from './ingest'
 import { passesConfidenceGate } from '@/lib/notifications/comebacks'
 
 // GATE DE SORTIE Phase 3 (audit §12) — testé DANS LES DEUX SENS :
@@ -77,6 +83,32 @@ describe('closeQueues : ajouté une fois, trié partout', () => {
     await closeQueues(fakeDb({ debut_candidates, lineup_unmatched }), 'N.TOP', 'g1')
     expect(debut_candidates.map((row) => row.status)).toEqual(['created', 'pending'])
     expect(lineup_unmatched.map((row) => row.status)).toEqual(['created', 'pending'])
+  })
+})
+
+describe('memberBehind : un soliste qu’on connaît déjà', () => {
+  const db = fakeDb({
+    groups: [
+      { id: 'idle', name: 'i-dle', is_solo: false },
+      { id: 'ptmrs', name: 'PTMRS', is_solo: false },
+    ],
+    members: [
+      { stage_name: 'Minnie', group_id: 'idle', birthday: '1997-10-23', real_name: null },
+      { stage_name: 'Minnie', group_id: 'ptmrs', birthday: null, real_name: null },
+    ],
+  })
+  const wiki = (page: string) => `https://kpop.fandom.com/wiki/${page}`
+
+  it('« Minnie (i-dle) » est la Minnie d’i-dle, pas celle de PTMRS', async () => {
+    const found = await memberBehind(db, { name: 'MINNIE', fandomUrl: wiki('Minnie_(i-dle)') })
+    expect(found).toMatchObject({ group_id: 'idle', birthday: '1997-10-23' })
+  })
+
+  it('sans groupe dans le nom de la page, on ne devine pas', async () => {
+    expect(await memberBehind(db, { name: 'Minnie', fandomUrl: wiki('Minnie') })).toBeNull()
+    expect(
+      await memberBehind(db, { name: 'Minnie', fandomUrl: wiki('Minnie_(singer)') }),
+    ).toBeNull()
   })
 })
 
