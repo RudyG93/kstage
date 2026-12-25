@@ -122,6 +122,23 @@ it('un passage complet : séparé, renommé, relié, et rien de plus au passage 
   })
 })
 
+it('une arrivée est reliée dans le même passage : ShiOn chez tripleS, et celle d’Aura', async () => {
+  const lineup = '* [[SeoYeon (tripleS)|SeoYeon]]\n* [[ShiOn (tripleS)|ShiOn]]'
+  page('tripleS', { debut: 'February 13, 2023', years: '2022–present', current: lineup })
+  page('Aura', { debut: 'December 11, 2026', years: '2026–present', current: lineup })
+  const groups = [group('triples', 'tripleS', '2023-02-13'), group('aura', 'Aura', '2026-12-11')]
+  const members = [
+    member('seoyeon', 'triples', 'SeoYeon'),
+    member('aura-seoyeon', 'aura', 'SeoYeon', { canonical_id: 'seoyeon' }),
+    member('aura-shion', 'aura', 'ShiOn'),
+  ]
+  const defaults = { members: { status: 'active', canonical_id: null, birthday: null } }
+  const result = await refreshGroupStatus(fakeDb({ groups, members }, defaults))
+  expect(result).toMatchObject({ joined: ['ShiOn (tripleS)'], linked: 1 })
+  const arrived = members.find(({ slug }) => slug === 'triples-shion')
+  expect(members.find(({ id }) => id === 'aura-shion')?.canonical_id).toBe(arrived?.id)
+})
+
 it('un soliste reprend la fiche de son groupe, s’il est publié', async () => {
   page('ZEROBASEONE', {
     debut: 'July 10, 2023',

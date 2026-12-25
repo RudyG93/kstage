@@ -27,16 +27,31 @@ export interface ListenLinks {
   spotify: string
 }
 
+/** Le même disque porte souvent deux numéros : un au Japon, un dans le reste du monde. */
+export interface AppleMusicIds {
+  japan: number | null
+  world: number | null
+}
+
 /**
  * `null` tant que le disque n'est pas reconnu chez Apple Music : c'est la preuve
- * qu'il est en ligne. Apple ouvre la boutique du pays du visiteur ; Spotify n'a pas
- * d'accès gratuit pour nous, son lien lance la recherche.
+ * qu'il est en ligne. Le lien ouvre la boutique du visiteur, ou à défaut la seule
+ * qui ait le disque. Spotify n'a pas d'accès gratuit pour nous, son lien lance la
+ * recherche.
  */
-export function listenLinks(release: Release, appleMusicId: number | null): ListenLinks | null {
-  if (!appleMusicId) return null
+export function listenLinks(
+  release: Release,
+  { japan, world }: AppleMusicIds,
+  isInJapan: boolean,
+): ListenLinks | null {
+  const inJapan = japan && `https://music.apple.com/jp/album/${japan}`
+  const elsewhere = world && `https://geo.music.apple.com/album/${world}`
+  const inAmerica = world && `https://music.apple.com/us/album/${world}`
+  const appleMusic = isInJapan ? inJapan || inAmerica : elsewhere || inJapan
+  if (!appleMusic) return null
   const { artist, album } = creditOf(release)
   return {
-    appleMusic: `https://geo.music.apple.com/album/${appleMusicId}`,
+    appleMusic,
     spotify: `https://open.spotify.com/search/${encodeURIComponent(`${artist} ${album}`)}/albums`,
   }
 }

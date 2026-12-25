@@ -229,6 +229,8 @@ export const ja: Dictionary = {
   'Tour dates ({n})': 'ツアー日程（{n}）',
   'All concerts': 'すべてのコンサート',
   '(map)': '（地図）',
+  Tickets: 'チケット',
+  'Tickets for {artist} in {city}': '{artist}（{city}）のチケット',
   'Show {n} more': 'ほか{n}件を表示',
   'Show less': '閉じる',
 

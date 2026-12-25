@@ -68,7 +68,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
       supabase
         .from('events')
         .select(
-          'id, group_id, slug, title, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, created_at, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, discreet)',
+          'id, group_id, slug, title, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, apple_music_world_id, created_at, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, discreet)',
         )
         .in('group_id', groupIds)
         .gte('start_at', since)

@@ -4,6 +4,27 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-25 — La billetterie du Japon, et ce qui manquait aux sorties
+
+**Branche** : `feat/billets-et-sous-unites`. Migration `0093_tickets_and_world_store.sql` (appliquée).
+
+**Pourquoi** : « surtout le Japon, là où il y a le plus de concerts » ; « 225 disques sur 256, ça fait un trou, tu me dis pas pourquoi ».
+
+**Quoi** :
+
+- **Billets** : un bouton sur les concerts au Japon en vente chez Lawson Ticket, 29 dates sur 44 le premier jour. Les 15 autres ne sont pas encore en vente au public. Nouveau robot « Billetterie », chaque jour à 14 h au Japon.
+- **Sous-unités** : la page d'Aria ou d'Aura montre leurs clips, sortis sous le nom de tripleS. Elle était vide.
+- **Sorties** : sept lignes masquées, qui n'étaient pas des sorties (reports, annonces sans titre, doublons).
+
+| Erreur                                                             | Cause                                                                                              | Garde-fou                                                                                                     |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 94 liens Apple Music sur 223 vides hors du Japon                   | Un disque a souvent un numéro par boutique ; seule la japonaise avait été essayée, depuis le Japon | Deux numéros par disque, le lien suit le pays du visiteur. Le contrat `useful-links` lit les deux cas         |
+| « 雪の星 », « Go Ahead », « 24/11 » introuvables                   | Apple traduit certains titres, et sa recherche ne rend rien devant un « / », un « & » ou un « x »  | Deuxième recherche dans la discographie : le seul disque de la semaine, sorti ce jour-là. Testé avec ces noms |
+| UNCHILD affiché trois fois : 2 septembre, 24 septembre, 5 novembre | Une sortie reportée garde ses anciennes annonces quand elles viennent d'une autre page             | Contrôle quotidien `unfound_releases` : ni disque ni clip une semaine après                                   |
+| ShiOn, JooBin et SeoAh en double entre tripleS et Aura             | Le robot ajoutait les arrivées après avoir lu les fiches à relier : il fallait un second passage   | Reliées dans le même passage, testé avec Aura                                                                 |
+
+**Décisions** : e+ interdit sa recherche aux robots, Lawson Ticket la permet : c'est lui qu'on lit. Ticket Pia fait doublon. Bandsintown couvre l'Asie, mais réserve son API aux artistes. Ticketmaster (Amériques, Europe, Océanie) : Rudy créera la clé plus tard.
+
 ## 2026-12-25 — Minnie et Aura enfin visibles
 
 **Branche** : `fix/premiere-image`.

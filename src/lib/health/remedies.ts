@@ -12,6 +12,7 @@ export const TRIGGERABLE_CRONS = [
   'scrape-youtube',
   'scrape-music-shows',
   'listen-links',
+  'ticket-links',
 ] as const
 export type TriggerableCron = (typeof TRIGGERABLE_CRONS)[number]
 
@@ -30,6 +31,7 @@ export const CRON_LOG_SOURCE: Record<TriggerableCron, string> = {
   'scrape-youtube': 'youtube',
   'scrape-music-shows': 'music_shows',
   'listen-links': 'apple_music',
+  'ticket-links': 'lawson_ticket',
 }
 
 /**
@@ -54,6 +56,7 @@ export const REMEDY_COOLDOWN_MIN: Record<TriggerableCron, number> = {
   'aired-shows': 30,
   'scrape-music-shows': 30,
   'listen-links': 30,
+  'ticket-links': 30,
 }
 
 /**
@@ -146,6 +149,10 @@ export const REMEDIES: Record<string, Remedy> = {
     kind: 'one_click',
     note: 'Le robot Images leur rend leur portrait, ou retire la photo s’il n’en trouve pas.',
     cron: 'refresh-images',
+  },
+  unfound_releases: {
+    ...FIX_CONTENT,
+    note: 'Reportée, ou annoncée deux fois : masque celle qui n’a pas eu lieu. Un disque sorti hors d’Apple Music peut rester.',
   },
   oversized_photos: {
     ...FIX_CONTENT,

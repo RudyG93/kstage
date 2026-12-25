@@ -10,8 +10,8 @@ import { normalize } from './group-match'
 const DAY_MS = 86_400_000
 /** 20 demandes par minute, avec un peu de marge. */
 const PAUSE_MS = 3_200
-/** À 3 secondes l'une, le passage tient dans ses 300 secondes. */
-const MAX_PER_RUN = 60
+/** Le cron s'arrête à 300 secondes ; la suite attend demain. */
+const TIME_BUDGET_MS = 240_000
 /** Au-delà, un disque introuvable le restera. */
 const GIVE_UP_DAYS = 45
 /** Le Japon et la Corée ne datent pas toujours un disque du même jour. */
@@ -52,38 +52,65 @@ export function pickAlbum(release: DatedRelease, albums: readonly StoreAlbum[]):
   const day = Date.parse(kstDayKey(release.start_at))
   const credited = keysOf([artist, release.groupName])
 
-  const matches = albums.flatMap((candidate) => {
+  const near = albums.flatMap((candidate) => {
     const apart = Math.abs(Date.parse(candidate.releaseDate.slice(0, 10)) - day) / DAY_MS
-    // « 겁쟁이 » s'appelle « Coward » chez Apple : du même artiste, le même jour.
-    const isTranslated = !/[a-z]{2}/i.test(album) && apart === 0
-    const title = titleScore(candidate.collectionName, album) || (isTranslated ? 1 : 0)
-    if (title === 0 || apart > MAX_DAYS_APART) return []
-    const by = normalize(candidate.artistName)
+    if (apart > MAX_DAYS_APART) return []
+    const title = titleScore(candidate.collectionName, album)
+    return [{ id: candidate.collectionId, by: normalize(candidate.artistName), title, apart }]
+  })
+  const named = near.filter(({ by, title, apart }) => {
     // Apple écrit certains noms en coréen (« 하슬 ») : le titre exact et le jour suffisent.
     const isCredited = credited.some((name) => by.includes(name) || name.includes(by))
-    if (!isCredited && (title < 2 || apart > 1)) return []
-    return [{ id: candidate.collectionId, title, apart }]
+    return title > 0 && (isCredited || (title === 2 && apart <= 1))
   })
-  return matches.sort((a, b) => b.title - a.title || a.apart - b.apart)[0]?.id ?? null
+  if (named.length > 0) {
+    return named.sort((a, b) => b.title - a.title || a.apart - b.apart)[0].id
+  }
+  // « Yuki no Hoshi » s'appelle « 雪の星 » chez Apple, « 겁쟁이 », « Coward » : c'est
+  // son seul disque de la semaine, et il est sorti ce jour-là.
+  const own = near.filter(({ by }) => by === normalize(artist))
+  return own.length === 1 && own[0].apart <= 1 ? own[0].id : null
 }
 
+export type Store = 'JP' | 'US'
+
 /** Lève si Apple refuse : le passage s'arrête au lieu d'insister. */
-async function findAlbum(release: DatedRelease): Promise<number | null> {
-  const { artist, album } = creditOf(release)
-  const query = new URLSearchParams({
-    // Un « & » dans la demande ne donne aucune réponse.
-    term: `${artist} ${withoutParens(album) || album}`.replace(/\s*&\s*/g, ' '),
-    entity: 'album',
-    country: 'JP',
-    limit: '10',
-  })
+async function searchStore(term: string, store: Store, limit: number): Promise<StoreAlbum[]> {
+  const query = new URLSearchParams({ term, entity: 'album', country: store, limit: `${limit}` })
   const res = await fetch(`https://itunes.apple.com/search?${query}`, {
     headers: { 'User-Agent': USER_AGENT },
     signal: AbortSignal.timeout(10_000),
   })
   if (!res.ok) throw new Error(`Apple Music répond ${res.status}`)
   const { results } = (await res.json()) as { results?: StoreAlbum[] }
-  return pickAlbum(release, results ?? [])
+  return results ?? []
+}
+
+const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** D'abord le disque ; à défaut, toute la discographie de l'artiste, cherchée à la date. */
+export async function findAlbum(
+  release: DatedRelease,
+  store: Store,
+  { search = searchStore, pauseMs = PAUSE_MS } = {},
+): Promise<number | null> {
+  const { artist, album } = creditOf(release)
+  // Un « & », un « / » ou un « x » entre deux artistes, et la recherche ne rend rien.
+  const plain = (text: string) =>
+    text
+      .replace(/\s+x\s+/gi, ' ')
+      .replace(/[^\p{L}\p{N}'’.]+/gu, ' ')
+      .trim()
+  const terms = [
+    { term: plain(`${artist} ${withoutParens(album) || album}`), limit: 10 },
+    { term: plain(artist), limit: 100 },
+  ]
+  for (const { term, limit } of terms) {
+    const found = pickAlbum(release, await search(term, store, limit))
+    await wait(pauseMs)
+    if (found) return found
+  }
+  return null
 }
 
 export interface ListenResult {
@@ -93,38 +120,41 @@ export interface ListenResult {
   error: string | null
 }
 
-/** Relie à Apple Music les disques sortis depuis peu qui ne le sont pas encore. */
+/** Relie à Apple Music les disques sortis depuis peu, dans les deux boutiques. */
 export async function linkNewReleases(
   supabase: ServiceClient,
-  { find = findAlbum, pauseMs = PAUSE_MS, now = Date.now() } = {},
+  { find = findAlbum, now = Date.now(), budgetMs = TIME_BUDGET_MS } = {},
 ): Promise<ListenResult> {
   const { data, error } = await supabase
     .from('events')
-    .select('id, title, start_at, groups!inner(name)')
+    .select('id, title, start_at, apple_music_id, apple_music_world_id, groups!inner(name)')
     .eq('type', 'release')
     .eq('hidden', false)
-    .is('apple_music_id', null)
     // « aespa debut » date un groupe, pas un disque.
     .not('title', 'ilike', '% debut')
     .gte('start_at', new Date(now - GIVE_UP_DAYS * DAY_MS).toISOString())
     .lte('start_at', new Date(now).toISOString())
     .order('start_at', { ascending: false })
-    .limit(MAX_PER_RUN)
   if (error) throw error
 
   const result: ListenResult = { searched: 0, found: [], missing: [], error: null }
-  for (const { id, title, start_at, groups } of data) {
-    if (result.searched > 0) await new Promise((resolve) => setTimeout(resolve, pauseMs))
+  const startedAt = Date.now()
+  for (const { id, title, start_at, groups, ...known } of data) {
+    if (known.apple_music_id && known.apple_music_world_id) continue
+    if (Date.now() - startedAt > budgetMs) break
+    const release = { title, start_at, groupName: groups.name }
     try {
-      const album = await find({ title, start_at, groupName: groups.name })
+      const japan = known.apple_music_id ?? (await find(release, 'JP'))
+      const world = known.apple_music_world_id ?? (await find(release, 'US'))
       result.searched += 1
-      if (!album) {
+      if (!japan && !world) {
         result.missing.push(title)
         continue
       }
+      if (japan === known.apple_music_id && world === known.apple_music_world_id) continue
       const { error: writeError } = await supabase
         .from('events')
-        .update({ apple_music_id: album })
+        .update({ apple_music_id: japan, apple_music_world_id: world })
         .eq('id', id)
       if (writeError) throw writeError
       result.found.push(title)

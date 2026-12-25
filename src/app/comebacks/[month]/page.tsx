@@ -1,6 +1,7 @@
 import { cache } from 'react'
 import type { Metadata, Route } from 'next'
 import Link from '@/components/ui/link'
+import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { DateCredit } from '@/components/events/date-credit'
@@ -21,9 +22,14 @@ import { useT } from '#i18n'
 import { getT } from '@/lib/i18n/server'
 import type { Locale } from '@/lib/i18n/config'
 
-const loadEntries = cache(async (year: number, month: number) =>
-  buildComebackEntries(await getEventsForMonth({ year, month, types: ['release', 'mv'] })),
-)
+const loadEntries = cache(async (year: number, month: number) => {
+  const [events, visitor] = await Promise.all([
+    getEventsForMonth({ year, month, types: ['release', 'mv'] }),
+    headers(),
+  ])
+  // Apple Music n'a pas les mêmes numéros au Japon (`listenLinks`).
+  return buildComebackEntries(events, undefined, visitor.get('x-vercel-ip-country') === 'JP')
+})
 
 /** « ENHYPEN, IU and ATEEZ » : les premiers artistes du mois, sans doublon. */
 function leadArtists(entries: readonly ComebackEntry[], locale: Locale): string {

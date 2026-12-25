@@ -4,6 +4,7 @@ import {
   type SpotlightRelease,
 } from '@/lib/groups/spotlight'
 import { isOwnClip } from '@/lib/members/own-clips'
+import { matchesGroup } from '@/lib/scrapers/group-match'
 import { songTitleKey } from '@/lib/scrapers/song-key'
 import { sharedCache } from '@/lib/cache'
 import { COMMUNITY_OPEN } from '@/lib/features'
@@ -17,7 +18,7 @@ import type { Database } from '@/types/database'
 type EventType = Database['public']['Enums']['event_type']
 
 const EVENT_SELECT =
-  'id, group_id, slug, title, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, discreet)'
+  'id, group_id, slug, title, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, apple_music_world_id, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, discreet)'
 
 // Predicate appliqué partout sauf getGroupMvs (cf. matrice §8 SCRAPING.md) :
 // les MVs `main` + les non-MV (mv_kind=NULL) sont visibles. Les versions
@@ -181,6 +182,21 @@ export async function getGroupMvs(slug: string, limit = 48) {
   if (error) throw error
   const rows = data ?? []
   return { rows, total: count ?? rows.length }
+}
+
+/** Les clips d'une sous-unité sortis sous le nom de son groupe : « tripleS Aria ‘Door’ MV ». */
+export async function getUnitMvs(mainGroupId: string, unitName: string) {
+  const supabase = await createClient()
+  const { data, error } = await supabase
+    .from('events')
+    .select(MV_SELECT)
+    .eq('group_id', mainGroupId)
+    .eq('type', 'mv')
+    .eq('mv_kind', 'main')
+    .eq('hidden', false)
+    .lte('start_at', new Date().toISOString())
+  if (error) throw error
+  return data.filter(({ title }) => matchesGroup(title, unitName))
 }
 
 /**

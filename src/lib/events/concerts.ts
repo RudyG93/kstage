@@ -10,7 +10,7 @@ export async function getUpcomingConcerts({ groupId }: { groupId?: string } = {}
   let query = supabase
     .from('events')
     .select(
-      'id, title, start_at, end_at, venue, city, country, source_url, groups!inner(slug, artist_slug, name, image_url)',
+      'id, title, start_at, end_at, venue, city, country, source_url, ticket_url, groups!inner(slug, artist_slug, name, image_url)',
     )
     .eq('type', 'concert')
     .eq('hidden', false)

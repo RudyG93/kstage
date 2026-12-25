@@ -27,6 +27,7 @@ import { SubUnits } from '@/components/group/sub-units'
 import {
   getUpcomingEvents,
   getGroupMvs,
+  getUnitMvs,
   getVideosWithoutMv,
   getGroupStages,
   getLastReleaseForGroup,
@@ -82,6 +83,15 @@ export async function generateMetadata({
 
 type Group = NonNullable<Awaited<ReturnType<typeof getGroupBySlug>>>
 
+/** Ses clips, et ceux qu'une sous-unité a sortis sur la page de son groupe. */
+async function getOwnMvs(slug: string, groupId: string) {
+  const [own, { self }] = await Promise.all([getGroupMvs(slug, 48), getFamily(groupId)])
+  if (!self) return own
+  const shared = await getUnitMvs(self.main.id, self.unit.name)
+  const rows = [...own.rows, ...shared].sort((a, b) => b.start_at.localeCompare(a.start_at))
+  return { rows, total: own.total + shared.length }
+}
+
 // Données du corps de page, partagées entre les sections streamées (chip
 // comeback du hero, stats, listes) — cache() dédoublonne par args (Lot G).
 const getGroupPageData = cache(async (slug: string, groupId: string) => {
@@ -91,7 +101,7 @@ const getGroupPageData = cache(async (slug: string, groupId: string) => {
       getUpcomingEvents({ groupSlug: slug, limit: 20 }),
       getGroupStages(slug),
       getUpcomingAnniversaries([groupId], 90, timeZone),
-      getGroupMvs(slug, 48),
+      getOwnMvs(slug, groupId),
       getVideosWithoutMv(groupId),
       getMembersForGroup(groupId),
       getGroupFollowCounts(),
@@ -131,12 +141,12 @@ async function ComebackTag({ group }: { group: Group }) {
 
 /** « Groupe », ou « Sous-unité de tripleS », qui y mène. */
 async function KindTag({ groupId }: { groupId: string }) {
-  const [t, { main }] = await Promise.all([getT(), getFamily(groupId)])
+  const [t, { self }] = await Promise.all([getT(), getFamily(groupId)])
   const chip = 'label-data-inline bg-page/75 rounded-[4px] px-1.5 py-0.5 text-[11px]'
-  if (!main) return <span className={chip}>{t('Group')}</span>
+  if (!self) return <span className={chip}>{t('Group')}</span>
   return (
-    <Link href={`/groups/${main.slug}`} className={`${chip} tap-target hover:bg-page`}>
-      {t('Sub-unit of {name}', { name: main.name })}
+    <Link href={`/groups/${self.main.slug}`} className={`${chip} tap-target hover:bg-page`}>
+      {t('Sub-unit of {name}', { name: self.main.name })}
     </Link>
   )
 }

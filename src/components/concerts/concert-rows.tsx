@@ -1,4 +1,5 @@
 import type { Route } from 'next'
+import { Ticket } from 'lucide-react'
 import Link from '@/components/ui/link'
 import { GroupThumb } from '@/components/events/group-thumb'
 import { SourceLink } from '@/components/events/source-link'
@@ -101,9 +102,32 @@ export function ConcertRows({
               </>
             )}
           </span>
-          <SourceLink url={concert.source_url} compact />
+          {concert.ticket_url ? (
+            <TicketLink url={concert.ticket_url} concert={concert} />
+          ) : (
+            <SourceLink url={concert.source_url} compact />
+          )}
         </li>
       ))}
     </ul>
+  )
+}
+
+function TicketLink({ url, concert }: { url: string; concert: Concert }) {
+  const t = useT()
+  return (
+    <a
+      href={url}
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label={t('Tickets for {artist} in {city}', {
+        artist: concert.groups.name,
+        city: concert.city ?? '',
+      })}
+      className="bg-secondary hover:bg-hover mr-3 inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors"
+    >
+      <Ticket className="size-3.5" aria-hidden />
+      <span className="max-sm:sr-only">{t('Tickets')}</span>
+    </a>
   )
 }
