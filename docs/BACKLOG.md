@@ -18,7 +18,7 @@
 - ✅ **Pages mensuelles** `/comebacks/january-2027`, source affichée sur chaque date (2026-12-23).
 - ✅ **Concerts** : `/concerts` et `/concerts/[pays]`, lus sur Kpop Wiki. Chaque salle ouvre Google Maps (2026-12-25).
 - **Clé Ticketmaster** (Rudy, plus tard, décidé le 2026-12-25) : compte gratuit sur developer.ticketmaster.com, clé dans Vercel. Environ 80 dates sur 197 : Amériques, Europe, Océanie.
-- ✅ **Billetterie du Japon** : Lawson Ticket, sans clé (2026-12-25). Reste de l'Asie (Taïwan, Hong Kong, Corée, Singapour, Malaisie…) : un site par pays, à étudier.
+- ✅ **Billetterie du Japon** : liens cherchés à la main, liste des manquants dans Admin → Contenu (2026-12-26). Lawson Ticket ne répond pas à notre serveur, son robot est retiré. À refaire mi-janvier, puis à chaque vague d'annonces. Reste de l'Asie (Taïwan, Hong Kong, Corée, Singapour, Malaisie…) : un site par pays, à étudier.
 - ✅ **Sous-unités de tripleS** : douze pages sur seize, celles qui ont un clip (2026-12-25).
 - ✅ **Liens d'écoute** : Apple Music et Spotify sur les sorties, robot chaque soir (2026-12-25).
 - ✅ **Sous-unités** reliées à leur groupe, déduites des membres (2026-12-25).

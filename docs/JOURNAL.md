@@ -4,6 +4,24 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-26 — La billetterie du Japon, sans robot
+
+**Branche** : `feat/billets-a-la-main`.
+
+**Pourquoi** : deuxième passage du robot Billetterie, deuxième silence de Lawson Ticket, même avec 60 secondes. Rudy : « si c'est juste une recherche à faire sur internet, pourquoi ne peux-tu pas la faire toi-même ? »
+
+**Quoi** :
+
+- **Le robot est retiré** (route, code, tests, lignes de l'administration).
+- **Les liens se cherchent à la main** : quinze des seize dates manquantes ont une page officielle avec leurs billets. Reste IU (Tokyo Dome, avril), dont la vente n'est pas annoncée.
+- **Admin → Contenu** liste les tournées au Japon sans billets. Un lien collé vaut pour toutes leurs dates.
+
+| Erreur                                      | Cause                                                                                    | Garde-fou                                                                                                     |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Un robot livré le 25 qui n'a jamais rien lu | Le site avait été essayé depuis un navigateur au Japon, pas depuis notre serveur à Paris | Une nouvelle source s'essaie d'abord depuis Vercel (`SCRAPING.md`). La liste des manquants se voit sans robot |
+
+**Vérification** : liste essayée sur mobile contre la fausse base (sept lignes, un lien collé, six restent, rien ne déborde).
+
 ## 2026-12-26 — Premier passage planifié des robots
 
 **Branche** : `fix/controles-du-26-decembre`.

@@ -4,9 +4,11 @@ import { AdminSection } from '@/components/admin/admin-section'
 import { ContentEvents } from '@/components/admin/content-events'
 import { ContentGroup } from '@/components/admin/content-group'
 import { MissingPortraits } from '@/components/admin/missing-portraits'
+import { MissingTickets } from '@/components/admin/missing-tickets'
 import { PhotoList } from '@/components/admin/photo-list'
 import { searchContent } from '@/lib/admin/content'
 import { getMissingPortraits } from '@/lib/admin/portraits'
+import { getToursWithoutTickets } from '@/lib/admin/tickets'
 import { requireAdminPage } from '@/lib/auth/require-admin'
 import { setGroupImage, uploadGroupImage } from '@/lib/groups/banner-actions'
 import { setMemberPhoto, uploadMemberPhoto } from '@/lib/members/actions'
@@ -44,8 +46,29 @@ export default async function AdminContentPage({
           className="border-input bg-card focus-visible:ring-ring/50 h-12 w-full rounded-xl border pr-3 pl-10 text-base outline-none focus-visible:ring-2"
         />
       </form>
-      {query.length >= MIN_LENGTH ? <Results query={query} /> : <WithoutPortrait />}
+      {query.length >= MIN_LENGTH ? (
+        <Results query={query} />
+      ) : (
+        <>
+          <WithoutTickets />
+          <WithoutPortrait />
+        </>
+      )}
     </>
+  )
+}
+
+async function WithoutTickets() {
+  const tours = await getToursWithoutTickets()
+  if (tours.length === 0) return null
+  return (
+    <AdminSection
+      title="Concerts au Japon sans billets"
+      count={tours.length}
+      hint="Colle la page où les billets se vendent : elle vaut pour toutes les dates de la ligne."
+    >
+      <MissingTickets tours={tours} />
+    </AdminSection>
   )
 }
 
