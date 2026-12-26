@@ -17,8 +17,9 @@
 - **Search Console** (Rudy) : déclarer `https://kstage.vercel.app/`, envoyer `sitemap.xml`.
 - ✅ **Pages mensuelles** `/comebacks/january-2027`, source affichée sur chaque date (2026-12-23).
 - ✅ **Concerts** : `/concerts` et `/concerts/[pays]`, lus sur Kpop Wiki. Chaque salle ouvre Google Maps (2026-12-25).
-- **Clé Ticketmaster** (Rudy, plus tard, décidé le 2026-12-25) : compte gratuit sur developer.ticketmaster.com, clé dans Vercel. Environ 80 dates sur 197 : Amériques, Europe, Océanie.
-- ✅ **Billetterie du Japon** : liens cherchés à la main, liste des manquants dans Admin → Contenu (2026-12-26). Lawson Ticket ne répond pas à notre serveur, son robot est retiré. À refaire mi-janvier, puis à chaque vague d'annonces. Reste de l'Asie (Taïwan, Hong Kong, Corée, Singapour, Malaisie…) : un site par pays, à étudier.
+- **Clé Ticketmaster** : moins utile depuis le 2026-12-26, les liens d'Occident sont cherchés à la main (63 dates sur 84, le reste n'est pas en vente).
+- ✅ **Billetterie** : 144 dates sur 198 reliées, cherchées à la main (2026-12-26). À refaire mi-janvier. Le lien suit la date quand elle bouge.
+- **Concerts absents du wiki** : BTS et aespa au Japon, Taeyeon, XLOV, NouerA, Minho. À ajouter à la main, ou par une deuxième source essayée d'abord depuis Vercel.
 - ✅ **Sous-unités de tripleS** : douze pages sur seize, celles qui ont un clip (2026-12-25).
 - ✅ **Liens d'écoute** : Apple Music et Spotify sur les sorties, robot chaque soir (2026-12-25).
 - ✅ **Sous-unités** reliées à leur groupe, déduites des membres (2026-12-25).

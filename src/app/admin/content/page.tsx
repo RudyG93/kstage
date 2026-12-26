@@ -63,9 +63,9 @@ async function WithoutTickets() {
   if (tours.length === 0) return null
   return (
     <AdminSection
-      title="Concerts au Japon sans billets"
+      title="Concerts proches sans billets"
       count={tours.length}
-      hint="Colle la page où les billets se vendent : elle vaut pour toutes les dates de la ligne."
+      hint="Les trois prochains mois. Colle la page où les billets se vendent : elle vaut pour toute la ligne."
     >
       <MissingTickets tours={tours} />
     </AdminSection>

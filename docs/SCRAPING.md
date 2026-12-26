@@ -803,9 +803,12 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 - **Spotify** : un lien vers sa recherche, sans API (`lib/events/listen.ts`).
 - **album.link** (Odesli), écarté : ni Spotify ni YouTube Music sur les sorties coréennes.
 
-### La billetterie au Japon : cherchée à la main (2026-12-26)
+### La billetterie : cherchée à la main (2026-12-26)
 
-Aucun robot. `events.ticket_url` se remplit dans Admin → Contenu → « Concerts au Japon sans billets » (`setTicketUrl`), un lien par tournée.
+Aucun robot. `events.ticket_url` se remplit dans Admin → Contenu → « Concerts proches sans billets » (`setTicketUrl`), un lien par tournée et par pays.
+
+- **Hors d'Asie** : la page Live Nation d'un artiste (`livenation.lat/en/<artiste>-tickets-adp…`) liste toutes ses dates avec leurs liens. AEG Presents et AXS pour le reste. Dates d'Asie : `kpops.co` relie chaque ville à sa billetterie officielle.
+- **De faux sites de tournée existent** (`runitparis.com`, commande par WhatsApp). Seulement la salle, l'organisateur ou la billetterie.
 
 - **Lawson Ticket ne répond pas à notre serveur** : 15 s puis 60 s d'attente, deux passages sur deux (2026-12-25 et 26), alors que son `robots.txt` permet `/search`. On n'insiste pas. Le robot, écrit le 25, est retiré.
 - **La bonne page est souvent celle de la tournée**, sur le site japonais de l'artiste : elle donne les préventes, puis toutes les billetteries. Elle existe dès l'annonce, des mois avant Lawson.
