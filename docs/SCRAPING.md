@@ -26,6 +26,8 @@ Table `sources` (cf. `supabase/migrations/0001_init.sql` + `0003_scraping.sql`) 
 
 ---
 
+> **Nouvelle source : l'essayer d'abord depuis Vercel**, avant d'écrire son robot. Un site peut répondre au navigateur et se taire face à notre serveur : dbkpop (403), les images de Fandom (403), Lawson Ticket (aucune réponse).
+
 ## 2. Stratégie de scraping (pipeline playlistItems — P0.4, 2026-06-13)
 
 Le scraper (`src/lib/scrapers/youtube.ts:scrapeGroup`) enchaîne :
@@ -801,15 +803,15 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 - **Spotify** : un lien vers sa recherche, sans API (`lib/events/listen.ts`).
 - **album.link** (Odesli), écarté : ni Spotify ni YouTube Music sur les sorties coréennes.
 
-### La billetterie au Japon : Lawson Ticket (2026-12-25)
+### La billetterie au Japon : cherchée à la main (2026-12-26)
 
-`scrapers/lawson-ticket.ts`, chaque jour à 5 h UTC (cron `ticket-links`, `scrape_log.source = lawson_ticket`). Une recherche par artiste qui a un concert à venir au Japon, une quinzaine par jour. `robots.txt` permet `/search`.
+Aucun robot. `events.ticket_url` se remplit dans Admin → Contenu → « Concerts au Japon sans billets » (`setTicketUrl`), un lien par tournée.
 
-- Chaque concert porte son code (`data-lcode`) et ses jours (`data-prfdate`). Le lien `l-tike.com/search/?lcd=84231` montre ce concert et l'état de la vente.
-- **Lent depuis Paris** : aucune réponse en 15 s le 2026-12-26. Chaque recherche a 60 s, et le robot s'arrête de lui-même à 220 s.
-- **Artiste exact et jour exact.** La catégorie « 映画 » est une retransmission au cinéma le même jour : écartée.
-- « TXT » se vend sous « TOMORROW X TOGETHER » : on cherche aussi les autres noms latins.
-- **e+** (`eplus.jp`) : `robots.txt` interdit `/sf/search`. On n'y touche pas. **Ticket Pia** : mêmes concerts.
+- **Lawson Ticket ne répond pas à notre serveur** : 15 s puis 60 s d'attente, deux passages sur deux (2026-12-25 et 26), alors que son `robots.txt` permet `/search`. On n'insiste pas. Le robot, écrit le 25, est retiré.
+- **La bonne page est souvent celle de la tournée**, sur le site japonais de l'artiste : elle donne les préventes, puis toutes les billetteries. Elle existe dès l'annonce, des mois avant Lawson.
+- Beaucoup de tournées n'ont **jamais** de vente générale (ATEEZ : fan-club et WOWOW seulement).
+- Les liens `l-tike.com/search/?lcd=84231` posés le 25 restent bons : un code par concert.
+- **e+** (`eplus.jp`) : `robots.txt` interdit `/sf/search`. Un lien vers sa page d'artiste, lui, ne pose pas de problème.
 
 ### Sources examinées et écartées (2026-12-23)
 

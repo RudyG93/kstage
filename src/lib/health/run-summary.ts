@@ -52,10 +52,6 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(d.found), 'disque relié', 'disques reliés'),
     ...some(count(d.missing), 'disque introuvable', 'disques introuvables'),
   ],
-  lawson_ticket: (d) => [
-    ...some(count(d.found), 'billetterie trouvée', 'billetteries trouvées'),
-    ...some(count(d.waiting), 'concert pas encore en vente', 'concerts pas encore en vente'),
-  ],
   aired_shows: (d) => {
     const authority = record(d.authority)
     const numbers =
