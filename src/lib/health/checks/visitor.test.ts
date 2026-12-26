@@ -1,9 +1,16 @@
 import { describe, expect, it, vi } from 'vitest'
+import type { HealthContext } from './context'
 
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
 
-const { pageNames } = await import('./visitor')
+const groups = vi.hoisted(() => [] as Record<string, unknown>[])
+vi.mock('@/lib/supabase/public', () => ({
+  createPublicClient: () => ({ from: () => ({ select: async () => ({ data: groups }) }) }),
+}))
+vi.mock('@/lib/sources/queries', () => ({ getYoutubeFans: async () => new Map() }))
+
+const { pageNames, whatVisitorsFind } = await import('./visitor')
 const { rankGroups } = await import('@/lib/search/queries')
 
 describe('la page porte le nom de l’artiste', () => {
@@ -34,10 +41,40 @@ describe('la recherche trouve chaque artiste par son nom', () => {
     ['VIVIZ', 'viviz'],
     ['VCHA', 'vcha'],
     ['Verivery', 'verivery'],
+    ['∞!', 'hachi'],
   ] as const
-  const groups = names.map(([name, slug]) => ({ id: slug, name, slug, name_aliases: null }))
+  const all = names.map(([name, slug]) => ({ id: slug, name, slug, name_aliases: null }))
 
   it.each(names)('%s', (name, slug) => {
-    expect(rankGroups(groups, new Map(), name, 5).map((group) => group.id)).toContain(slug)
+    expect(rankGroups(all, new Map(), name, 5).map((group) => group.id)).toContain(slug)
+  })
+})
+
+describe('les nouveaux artistes', () => {
+  it('sans clip, un groupe est signalé ; une sous-unité de tripleS, non', async () => {
+    vi.stubGlobal('fetch', async (url: string) =>
+      Response.json(null, { status: String(url).includes('image') ? 200 : 503 }),
+    )
+    const added = (name: string, part_of: string | null) => ({
+      id: name,
+      name,
+      slug: name.toLowerCase(),
+      artist_slug: null,
+      name_aliases: null,
+      image_url: `https://image.test/${name}`,
+      debut_date: '2025-11-24',
+      created_at: '2026-12-25T10:00:00Z',
+      part_of,
+    })
+    groups.push(added('Moon', 'triples'), added('Cluez', null))
+    const [check] = await whatVisitorsFind({
+      groups,
+      mvRows: [],
+      now: new Date('2026-12-26T00:00:00Z'),
+      today: '2026-12-26',
+    } as unknown as HealthContext)
+    expect(check.sample.filter((line) => line.includes('clip'))).toEqual([
+      expect.stringContaining('Cluez'),
+    ])
   })
 })

@@ -9,6 +9,8 @@ import { normalize } from './group-match'
 // doublon.
 
 const PAUSE_MS = 2_000
+/** Le robot est coupé à 300 s : après ce délai, il garde ce qu'il a et s'arrête. */
+const BUDGET_MS = 220_000
 
 export interface Listing {
   code: string
@@ -55,7 +57,8 @@ export function ticketCode(
 async function searchLawson(keyword: string): Promise<Listing[]> {
   const res = await fetch(`https://l-tike.com/search/?${new URLSearchParams({ keyword })}`, {
     headers: { 'User-Agent': USER_AGENT },
-    signal: AbortSignal.timeout(15_000),
+    // Depuis l'Europe, 15 secondes n'ont pas suffi (2026-12-26).
+    signal: AbortSignal.timeout(60_000),
   })
   if (!res.ok) throw new Error(`Lawson Ticket répond ${res.status}`)
   const html = await res.text()
@@ -74,7 +77,7 @@ export interface TicketResult {
 /** Relie les concerts à venir au Japon à leur page de billetterie. */
 export async function linkJapanTickets(
   supabase: ServiceClient,
-  { search = searchLawson, pauseMs = PAUSE_MS, now = Date.now() } = {},
+  { search = searchLawson, pauseMs = PAUSE_MS, budgetMs = BUDGET_MS, now = Date.now() } = {},
 ): Promise<TicketResult> {
   const { data, error } = await supabase
     .from('events')
@@ -87,6 +90,7 @@ export async function linkJapanTickets(
   if (error) throw error
 
   const result: TicketResult = { artists: 0, found: [], waiting: [], error: null }
+  const startedAt = Date.now()
   let asked = 0
   for (const [name, concerts] of Map.groupBy(data, ({ groups }) => groups.name)) {
     // « TXT » se vend sous « TOMORROW X TOGETHER ». Le coréen n'y sert à rien.
@@ -94,6 +98,8 @@ export async function linkJapanTickets(
     try {
       const listings: Listing[] = []
       for (const keyword of names) {
+        if (Date.now() - startedAt > budgetMs)
+          throw new Error('Lawson Ticket : trop lent, la suite demain')
         if (asked++ > 0) await new Promise((resolve) => setTimeout(resolve, pauseMs))
         listings.push(...(await search(keyword)))
       }

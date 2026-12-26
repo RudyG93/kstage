@@ -92,4 +92,23 @@ describe('linkJapanTickets', () => {
     await linkJapanTickets(fakeDb({ events }), { search, pauseMs: 0, now })
     expect(asked).toEqual(['TXT', 'TOMORROW X TOGETHER'])
   })
+
+  it('site trop lent : garde ce qui est trouvé, et s’arrête avant d’être coupé', async () => {
+    const events = [
+      row('Fukuoka', 'ENHYPEN', '2027-02-06', '2027-02-07'),
+      row('Saitama', 'BABYMONSTER', '2027-04-24', '2027-04-24'),
+    ]
+    const search = async () => {
+      await new Promise((resolve) => setTimeout(resolve, 30))
+      return parseListings(PAGE)
+    }
+    const result = await linkJapanTickets(fakeDb({ events }), {
+      search,
+      pauseMs: 0,
+      budgetMs: 10,
+      now,
+    })
+    expect(result).toMatchObject({ artists: 1, found: ['ENHYPEN : Fukuoka'] })
+    expect(result.error).toMatch(/trop lent/)
+  })
 })

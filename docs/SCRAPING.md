@@ -806,6 +806,7 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 `scrapers/lawson-ticket.ts`, chaque jour à 5 h UTC (cron `ticket-links`, `scrape_log.source = lawson_ticket`). Une recherche par artiste qui a un concert à venir au Japon, une quinzaine par jour. `robots.txt` permet `/search`.
 
 - Chaque concert porte son code (`data-lcode`) et ses jours (`data-prfdate`). Le lien `l-tike.com/search/?lcd=84231` montre ce concert et l'état de la vente.
+- **Lent depuis Paris** : aucune réponse en 15 s le 2026-12-26. Chaque recherche a 60 s, et le robot s'arrête de lui-même à 220 s.
 - **Artiste exact et jour exact.** La catégorie « 映画 » est une retransmission au cinéma le même jour : écartée.
 - « TXT » se vend sous « TOMORROW X TOGETHER » : on cherche aussi les autres noms latins.
 - **e+** (`eplus.jp`) : `robots.txt` interdit `/sf/search`. On n'y touche pas. **Ticket Pia** : mêmes concerts.
