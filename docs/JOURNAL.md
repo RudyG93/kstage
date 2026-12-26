@@ -4,6 +4,19 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-26 — Les concerts que le wiki ne connaît pas
+
+**Branche** : `fix/concerts-a-la-main`.
+
+**Pourquoi** : Rudy s'étonnait du peu de concerts en Corée. Comparé à la liste des tournées 2027 de Soompi, Kpop Wiki ignore les concerts de 18 artistes suivis (Taeyeon, Taemin, AKMU, EVNNE, XLOV…), et BTS et aespa au Japon.
+
+**Quoi** : ces concerts sont ajoutés à la main, en base, sans `source_id`. Dates de BTS et d'aespa vérifiées sur les annonces officielles, les autres viennent de Soompi (mise à jour du 22 décembre).
+
+| Erreur                                                               | Cause                                                                     | Garde-fou                                                                                                       |
+| -------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Des tournées entières absentes sans que rien ne le dise              | Une seule source de concerts, et aucun contrôle ne la compare à une autre | Pas encore : une deuxième source, essayée d'abord depuis Vercel (BACKLOG)                                       |
+| (évitée) Un concert ajouté à la main serait apparu deux fois ensuite | Le robot ne regardait que ses propres lignes                              | Le jour où le wiki le connaît, la ligne à la main est masquée et son lien de billets passe à la nouvelle. Testé |
+
 ## 2026-12-26 — Les billets hors du Japon
 
 **Branche** : `fix/billets-qui-suivent`.

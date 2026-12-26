@@ -19,7 +19,8 @@
 - ✅ **Concerts** : `/concerts` et `/concerts/[pays]`, lus sur Kpop Wiki. Chaque salle ouvre Google Maps (2026-12-25).
 - **Clé Ticketmaster** : moins utile depuis le 2026-12-26, les liens d'Occident sont cherchés à la main (63 dates sur 84, le reste n'est pas en vente).
 - ✅ **Billetterie** : 144 dates sur 198 reliées, cherchées à la main (2026-12-26). À refaire mi-janvier. Le lien suit la date quand elle bouge.
-- **Concerts absents du wiki** : BTS et aespa au Japon, Taeyeon, XLOV, NouerA, Minho. À ajouter à la main, ou par une deuxième source essayée d'abord depuis Vercel.
+- **Une deuxième source de concerts** : le wiki ignorait 18 artistes suivis, ajoutés à la main le 2026-12-26. Un concert à la main s'efface quand le wiki le connaît. Candidat : la liste des tournées de Soompi, à essayer depuis Vercel (`robots.txt` à lire d'abord).
+- **Sauvegarde de la base** : l'offre gratuite de Supabase n'en fait aucune. Tout ce qui est fait à la main (billets, portraits, lignes masquées) n'existe qu'à un endroit.
 - ✅ **Sous-unités de tripleS** : douze pages sur seize, celles qui ont un clip (2026-12-25).
 - ✅ **Liens d'écoute** : Apple Music et Spotify sur les sorties, robot chaque soir (2026-12-25).
 - ✅ **Sous-unités** reliées à leur groupe, déduites des membres (2026-12-25).

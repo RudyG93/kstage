@@ -164,7 +164,8 @@ export async function scrapeWikiConcerts(
 /**
  * Aligne les concerts À VENIR de cette source sur le wiki : ajoute, met à jour
  * la salle ou le dernier soir, et masque ce qui a disparu (annulé ou déplacé).
- * Une étape déplacée garde sa page de billets, cherchée à la main.
+ * Une étape déplacée garde sa page de billets, cherchée à la main. Un concert
+ * ajouté à la main (sans source) cède sa place le jour où le wiki le connaît.
  * Rien n'est masqué si une lecture a échoué : page absente ≠ concert annulé.
  */
 async function syncConcerts(
@@ -189,12 +190,36 @@ async function syncConcerts(
     ),
   )
 
+  const { data: byHand, error: handError } = await supabase
+    .from('events')
+    .select('id, group_id, start_at, end_at, ticket_url')
+    .eq('type', 'concert')
+    .eq('hidden', false)
+    .is('source_id', null)
+    .gte('start_at', nowIso)
+  if (handError) throw new Error(`concerts ajoutés à la main : ${handError.message}`)
+  // Un artiste n'est pas dans deux villes le même soir : les dates suffisent.
+  const sameNights = (row: EventInsert) =>
+    (byHand ?? []).filter(
+      (e) =>
+        e.group_id === row.group_id &&
+        Date.parse(e.start_at) <= Date.parse(row.end_at ?? row.start_at) &&
+        Date.parse(e.end_at ?? e.start_at) >= Date.parse(row.start_at),
+    )
+  const replaced = new Set<string>()
+
   const toInsert: EventInsert[] = []
   let updated = 0
   for (const [key, row] of wanted) {
     const current = byKey.get(key)
+    const doubles = sameNights(row)
+    for (const { id } of doubles) replaced.add(id)
     if (!current) {
-      toInsert.push({ ...row, ticket_url: tickets.get(`${row.title}|${row.group_id}`) ?? null })
+      const ticket_url =
+        tickets.get(`${row.title}|${row.group_id}`) ??
+        doubles.find((e) => e.ticket_url)?.ticket_url ??
+        null
+      toInsert.push({ ...row, ticket_url })
       continue
     }
     const sameEnd = Date.parse(current.end_at ?? '') === Date.parse(row.end_at ?? '')
@@ -217,7 +242,7 @@ async function syncConcerts(
   }
 
   const gone = [...byKey].filter(([key, e]) => !wanted.has(key) && !e.hidden).map(([, e]) => e.id)
-  const hide = readComplete && wanted.size > 0 ? gone : []
+  const hide = [...(readComplete && wanted.size > 0 ? gone : []), ...replaced]
   if (hide.length > 0) {
     await supabase.from('events').update({ hidden: true }).in('id', hide)
   }
