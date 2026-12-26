@@ -10,7 +10,11 @@ export function DateCredit({ of }: { of: 'concerts' | 'releases' }) {
   return (
     <p className="text-faint text-xs">
       {of === 'concerts'
-        ? t.rich('Dates from the {source} community, under {licence}.', { source: wiki, licence })
+        ? t.rich('Dates from {wiki}, under {licence}, and from {soompi}.', {
+            wiki,
+            licence,
+            soompi: <SourceAnchor href="https://www.soompi.com">Soompi</SourceAnchor>,
+          })
         : t.rich('Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.', {
             wiki,
             wikipedia: <SourceAnchor href="https://en.wikipedia.org">Wikipedia</SourceAnchor>,
