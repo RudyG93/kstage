@@ -4,6 +4,21 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-26 — Premier passage planifié des robots
+
+**Branche** : `fix/controles-du-26-decembre`.
+
+**Quoi** : relecture du passage de midi. 282 groupes trouvés sur 282, aucune arrivée ni séparation à tort, 44 artistes discrets, IRION toujours à part, aucun événement attribué à tort aux sous-unités de tripleS. Le robot des sorties tient en 20 secondes sur 300. Quatre choses n'allaient pas.
+
+| Erreur                                                                 | Cause                                                                                                   | Garde-fou                                                                                           |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Le robot Billetterie s'est arrêté sans rien lire (01 h 15)             | Lawson Ticket n'a pas répondu en 15 secondes à notre serveur de Paris                                   | 60 secondes par recherche, et un arrêt propre avant la coupure des 300, testé                       |
+| « ∞! » introuvable dans la recherche                                   | La recherche ne garde que les lettres et les chiffres : il n'en a pas                                   | Il se cherche tel quel. Ajouté à la liste des noms testés                                           |
+| Le contrôle « Artistes qu'un visiteur trouve mal » est passé de 6 à 14 | Il réclamait un clip aux sous-unités, dont les clips sont rangés chez tripleS                           | Il les ignore, testé avec Moon et Cluez                                                             |
+| Trois membres de StelLive « nées » en juin 2023                        | Pour un artiste virtuel, MusicBrainz donne le jour de ses débuts là où il donne la naissance des autres | Une naissance de moins de dix ans est refusée, testé avec Akane Lize. Les trois dates sont retirées |
+
+**Reste** : Arahashi Tabi a deux fiches chez StelLive depuis le 16 août (`stellive-tabi-arahashi` est la vide). La suppression attend l'accord de Rudy.
+
 ## 2026-12-25 — Les sous-unités de tripleS
 
 **Branche** : `feat/sous-unites-triples`. Migration `0094_part_of.sql` (appliquée).

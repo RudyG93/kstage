@@ -131,7 +131,8 @@ export function rankGroups<T extends Findable>(
   // « i-dle » (le tiret cassait le LIKE — retour Rudy 2026-07-12). Même
   // pattern que resolveGroupTokens ; ~112 rows, coût négligeable.
   const norm = normalize(q.trim())
-  if (!norm) return []
+  // « ∞! » n'a ni lettre ni chiffre : il se cherche tel quel.
+  if (!norm) return groups.filter(({ name }) => name === q.trim()).slice(0, limit)
   const target = SEARCH_ALIASES[norm] ?? norm
   // Deux niveaux : correspondance FRANCHE d'abord, approximative ensuite
   // (fautes de frappe et inversions — cf. lib/search/fuzzy). `rank` garde

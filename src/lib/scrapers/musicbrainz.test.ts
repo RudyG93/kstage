@@ -155,6 +155,11 @@ describe('parsePerson', () => {
     })
   })
 
+  it('les débuts d’un artiste virtuel ne sont pas sa naissance (StelLive)', () => {
+    const lize = { name: 'Akane Lize', 'sort-name': 'Akane Lize' }
+    expect(parsePerson({ ...lize, 'life-span': { begin: '2023-06-11' } }).birthday).toBeNull()
+  })
+
   it('une année seule n’est pas un birthday', () => {
     expect(
       parsePerson({ name: 'X', 'sort-name': 'X', 'life-span': { begin: '2000' } }).birthday,

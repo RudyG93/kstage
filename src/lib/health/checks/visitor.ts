@@ -81,7 +81,8 @@ export async function whatVisitorsFind(ctx: HealthContext): Promise<HealthCheck[
       const found = await Promise.all([
         pageProblem(group),
         imageProblem(group.image_url),
-        debuted && !clips.has(group.id) ? 'pas encore de clip' : null,
+        // Une sous-unité comme Moon montre les clips parus sous le nom de tripleS.
+        debuted && !group.part_of && !clips.has(group.id) ? 'pas encore de clip' : null,
       ])
       const what = found.filter((problem) => problem !== null)
       return what.length > 0 ? [`${group.name} : ${what.join(', ')}`] : []

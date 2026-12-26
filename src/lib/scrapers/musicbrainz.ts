@@ -147,10 +147,14 @@ export interface MbPerson {
 export function parsePerson(personJson: unknown): MbPerson {
   const p = obj(personJson)
   const begin = str(obj(p['life-span']).begin)
+  // Pour un artiste virtuel, ce champ est son premier jour de scène : StelLive
+  // fêtait des « anniversaires » de 2023.
+  const born =
+    /^\d{4}-\d{2}-\d{2}$/.test(begin) && Number(begin.slice(0, 4)) <= new Date().getFullYear() - 10
   return {
     name: str(p.name),
     sortName: str(p['sort-name']),
-    birthday: /^\d{4}-\d{2}-\d{2}$/.test(begin) ? begin : null,
+    birthday: born ? begin : null,
   }
 }
 
