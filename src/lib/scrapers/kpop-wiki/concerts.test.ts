@@ -1,0 +1,45 @@
+import { expect, it, vi } from 'vitest'
+import { fakeDb } from '../../../../tests/helpers/fake-db'
+
+const wiki = vi.hoisted(() => ({ text: '' }))
+vi.mock('./client', async (original) => ({
+  ...(await original<typeof import('./client')>()),
+  fetchCategoryPages: async () => ({
+    pages: [{ title: "BTS World Tour 'Arirang'", wikitext: wiki.text }],
+    error: null,
+  }),
+}))
+const { scrapeWikiConcerts } = await import('./concerts')
+
+const page = (...days: string[]) => `{{Infobox tour
+| artist = [[BTS]]
+}}
+{| class="wikitable"
+! Date !! City !! Country !! Venue
+${days.map((day) => `|-\n| ${day} || Melbourne || Australia || Marvel Stadium`).join('\n')}
+|}`
+
+// BTS a ajouté le 10 février à Melbourne, avant les deux soirs déjà annoncés.
+it('un soir ajouté avant les autres : l’étape garde sa page de billets', async () => {
+  const events: Record<string, unknown>[] = []
+  const db = fakeDb({ events, sources: [] }, { events: { hidden: false } })
+  const run = () =>
+    scrapeWikiConcerts(
+      { id: 'wiki' },
+      [{ id: 'bts', name: 'BTS', name_aliases: [] }] as never,
+      db,
+      new Date('2026-12-26T00:00:00Z'),
+    )
+
+  wiki.text = page('February 12, 2027', 'February 13, 2027')
+  await run()
+  expect(events).toHaveLength(1)
+  events[0].ticket_url = 'https://www.livenation.com.au/bts'
+
+  wiki.text = page('February 10, 2027', 'February 12, 2027', 'February 13, 2027')
+  await run()
+  const shown = events.filter((event) => !event.hidden)
+  expect(shown).toHaveLength(1)
+  expect(shown[0]).toMatchObject({ ticket_url: 'https://www.livenation.com.au/bts' })
+  expect(shown[0].source_url).toContain('2027-02-10')
+})

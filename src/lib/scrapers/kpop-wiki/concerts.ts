@@ -164,6 +164,7 @@ export async function scrapeWikiConcerts(
 /**
  * Aligne les concerts À VENIR de cette source sur le wiki : ajoute, met à jour
  * la salle ou le dernier soir, et masque ce qui a disparu (annulé ou déplacé).
+ * Une étape déplacée garde sa page de billets, cherchée à la main.
  * Rien n'est masqué si une lecture a échoué : page absente ≠ concert annulé.
  */
 async function syncConcerts(
@@ -175,19 +176,25 @@ async function syncConcerts(
 ) {
   const { data: existing, error } = await supabase
     .from('events')
-    .select('id, group_id, source_url, title, end_at, venue, hidden')
+    .select('id, group_id, source_url, title, end_at, venue, hidden, ticket_url')
     .eq('source_id', sourceId)
     .gte('start_at', nowIso)
     .limit(1000)
   if (error) throw new Error(`concerts : ${error.message}`)
   const byKey = new Map((existing ?? []).map((e) => [`${e.source_url}|${e.group_id}`, e]))
+  // La date est dans l'adresse : un soir ajouté avant les autres fait une nouvelle ligne.
+  const tickets = new Map(
+    (existing ?? []).flatMap((e) =>
+      e.ticket_url ? [[`${e.title}|${e.group_id}`, e.ticket_url] as const] : [],
+    ),
+  )
 
   const toInsert: EventInsert[] = []
   let updated = 0
   for (const [key, row] of wanted) {
     const current = byKey.get(key)
     if (!current) {
-      toInsert.push(row)
+      toInsert.push({ ...row, ticket_url: tickets.get(`${row.title}|${row.group_id}`) ?? null })
       continue
     }
     const sameEnd = Date.parse(current.end_at ?? '') === Date.parse(row.end_at ?? '')

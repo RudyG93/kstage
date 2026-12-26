@@ -4,6 +4,24 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-26 — Les billets hors du Japon
+
+**Branche** : `fix/billets-qui-suivent`.
+
+**Pourquoi** : « je vois les 5 concerts prévus en France, et à part le lien K-pop fandom, il n'y a rien d'autre ».
+
+**Quoi** :
+
+- **100 pages de billets posées** hors du Japon, cherchées à la main : 63 dates sur 84 en Occident, 81 sur 114 en Asie, Japon compris. En France, quatre sur cinq. Le reste n'est pas en vente, ou pas annoncé (TXT, ZEROBASEONE aux États-Unis).
+- **Admin → Contenu** : la liste des concerts sans billets couvre tous les pays, sur les trois prochains mois.
+- Pages officielles seulement : salle, organisateur ou billetterie. De faux sites de tournée circulent (`runitparis.com`, `enhypenbloodsaga.com`) : ne jamais les lier.
+
+| Erreur                                                                  | Cause                                                                                                     | Garde-fou                                                                              |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- |
+| (évitée) Un concert dont la date bouge aurait perdu son lien de billets | L'adresse d'une étape contient son premier jour : un soir ajouté avant les autres fait une nouvelle ligne | Le lien suit l'étape. Testé avec BTS à Melbourne, où un soir vient d'être ajouté avant |
+
+**Reste** : le wiki ne connaît pas tous les concerts. Il manque au moins BTS au Japon, aespa au Japon, Taeyeon, XLOV, NouerA et Minho.
+
 ## 2026-12-26 — La billetterie du Japon, sans robot
 
 **Branche** : `feat/billets-a-la-main`.
