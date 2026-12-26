@@ -10,7 +10,7 @@
 
 **Pourquoi** : Rudy s'étonnait du peu de concerts en Corée. Comparé à la liste des tournées 2027 de Soompi, Kpop Wiki ignore les concerts de 18 artistes suivis (Taeyeon, Taemin, AKMU, EVNNE, XLOV…), et BTS et aespa au Japon.
 
-**Quoi** : ces concerts sont ajoutés à la main, en base, sans `source_id`. Dates de BTS et d'aespa vérifiées sur les annonces officielles, les autres viennent de Soompi (mise à jour du 22 décembre).
+**Quoi** : ces concerts sont ajoutés à la main, en base, sans `source_id`. Dates de BTS et d'aespa vérifiées sur les annonces officielles, les autres viennent de Soompi (mise à jour du 22 décembre). Le bas des pages de concerts crédite maintenant les deux.
 
 | Erreur                                                               | Cause                                                                     | Garde-fou                                                                                                       |
 | -------------------------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
