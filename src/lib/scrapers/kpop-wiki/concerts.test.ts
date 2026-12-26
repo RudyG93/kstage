@@ -19,18 +19,21 @@ const page = (...days: string[]) => `{{Infobox tour
 ${days.map((day) => `|-\n| ${day} || Melbourne || Australia || Marvel Stadium`).join('\n')}
 |}`
 
-// BTS a ajouté le 10 février à Melbourne, avant les deux soirs déjà annoncés.
-it('un soir ajouté avant les autres : l’étape garde sa page de billets', async () => {
+const bts = [{ id: 'bts', name: 'BTS', name_aliases: [] }] as never
+
+function setup() {
   const events: Record<string, unknown>[] = []
   const db = fakeDb({ events, sources: [] }, { events: { hidden: false } })
-  const run = () =>
-    scrapeWikiConcerts(
-      { id: 'wiki' },
-      [{ id: 'bts', name: 'BTS', name_aliases: [] }] as never,
-      db,
-      new Date('2026-12-26T00:00:00Z'),
-    )
+  return {
+    events,
+    run: () => scrapeWikiConcerts({ id: 'wiki' }, bts, db, new Date('2026-12-26T00:00:00Z')),
+    shown: () => events.filter((event) => !event.hidden),
+  }
+}
 
+// BTS a ajouté le 10 février à Melbourne, avant les deux soirs déjà annoncés.
+it('un soir ajouté avant les autres : l’étape garde sa page de billets', async () => {
+  const { events, run, shown } = setup()
   wiki.text = page('February 12, 2027', 'February 13, 2027')
   await run()
   expect(events).toHaveLength(1)
@@ -38,8 +41,32 @@ it('un soir ajouté avant les autres : l’étape garde sa page de billets', asy
 
   wiki.text = page('February 10, 2027', 'February 12, 2027', 'February 13, 2027')
   await run()
-  const shown = events.filter((event) => !event.hidden)
-  expect(shown).toHaveLength(1)
-  expect(shown[0]).toMatchObject({ ticket_url: 'https://www.livenation.com.au/bts' })
-  expect(shown[0].source_url).toContain('2027-02-10')
+  expect(shown()).toHaveLength(1)
+  expect(shown()[0]).toMatchObject({ ticket_url: 'https://www.livenation.com.au/bts' })
+  expect(shown()[0].source_url).toContain('2027-02-10')
+})
+
+it('un concert ajouté à la main cède sa place au wiki, jamais de doublon', async () => {
+  const { events, run, shown } = setup()
+  const byHand = (id: string, day: string) => ({
+    id,
+    group_id: 'bts',
+    type: 'concert',
+    title: `${id} — Arirang`,
+    start_at: `${day}T15:00:00+00:00`,
+    end_at: `${day}T15:00:00+00:00`,
+    source_id: null,
+    ticket_url: `https://billets.test/${id}`,
+    hidden: false,
+  })
+  // 15 h UTC, c'est minuit le lendemain en Corée : le 10 février et le 27 mars.
+  events.push(byHand('Melbourne', '2027-02-09'), byHand('Hokkaido', '2027-03-26'))
+
+  wiki.text = page('February 10, 2027', 'February 12, 2027')
+  await run()
+  await run()
+  expect(shown().map(({ title, ticket_url }) => [title, ticket_url])).toEqual([
+    ['Hokkaido — Arirang', 'https://billets.test/Hokkaido'],
+    ['Melbourne — Arirang', 'https://billets.test/Melbourne'],
+  ])
 })

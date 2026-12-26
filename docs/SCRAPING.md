@@ -803,6 +803,10 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 - **Spotify** : un lien vers sa recherche, sans API (`lib/events/listen.ts`).
 - **album.link** (Odesli), écarté : ni Spotify ni YouTube Music sur les sorties coréennes.
 
+### Les concerts ajoutés à la main (2026-12-26)
+
+Kpop Wiki ne connaît pas toutes les tournées. Un concert ajouté à la main n'a **pas de `source_id`**, commence à minuit en Corée, et s'intitule « Ville — Tournée ». Le robot ne le touche pas, sauf si le wiki annonce le même artiste le même soir : il le masque et reprend son lien de billets.
+
 ### La billetterie : cherchée à la main (2026-12-26)
 
 Aucun robot. `events.ticket_url` se remplit dans Admin → Contenu → « Concerts proches sans billets » (`setTicketUrl`), un lien par tournée et par pays.
