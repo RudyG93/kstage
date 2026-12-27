@@ -94,9 +94,15 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
   ],
   discography: (d) => [
     ...some(count(d.read), 'artiste relu', 'artistes relus'),
-    ...some(count(d.added), 'nouveau disque', 'nouveaux disques'),
+    ...some(count(d.added), 'disque relié', 'disques reliés'),
     ...some(count(d.linked), 'artiste avec de nouveaux liens', 'artistes avec de nouveaux liens'),
     ...some(count(d.unknown), 'artiste introuvable', 'artistes introuvables'),
+  ],
+  apple_albums: (d) => [
+    ...some(count(d.read), 'artiste relu', 'artistes relus'),
+    ...some(count(d.added), 'nouveau disque', 'nouveaux disques'),
+    ...some(count(d.linked), 'page Apple Music trouvée', 'pages Apple Music trouvées'),
+    ...some(count(d.mismatched), 'nom à vérifier', 'noms à vérifier'),
   ],
   backup: (d) => [
     ...some(count(record(d.rows).events), 'événement copié', 'événements copiés'),

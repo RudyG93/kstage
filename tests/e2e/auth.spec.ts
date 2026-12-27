@@ -19,6 +19,8 @@ test.describe('auth golden path', () => {
   test.skip(({ isMobile }) => Boolean(isMobile), 'Golden path sur chromium seul (compte partagé).')
 
   test('sign in, follow, multi-filter, connected home, sign out', async ({ page }) => {
+    // Le vrai Supabase : le 2026-12-27, il a mis 9,8 s à ouvrir la session (0,5 s d'habitude).
+    test.setTimeout(60_000)
     // Sign in → redirigé vers l'accueil connecté `/` (l'ancienne route `/my`
     // a été retirée ; ce test l'attendait encore mais ne tournait jamais).
     await page.goto('/login')
@@ -26,7 +28,7 @@ test.describe('auth golden path', () => {
     // `exact` : sinon "Password" matche aussi le bouton "Show password".
     await page.getByLabel('Password', { exact: true }).fill(password)
     await page.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page).toHaveURL(/\/$/)
+    await expect(page).toHaveURL(/\/$/, { timeout: 20_000 })
 
     // Suivre un groupe. Le bouton de suivi des cards est un cœur icon-only :
     // son nom accessible est "Follow" / "Unfollow" (aria-label), pas du texte.

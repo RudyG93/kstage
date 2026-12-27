@@ -346,8 +346,8 @@ export const ja: Dictionary = {
   EP: 'EP',
   Single: 'シングル',
   'All releases ({n})': 'すべての作品（{n}）',
-  'Listed by {musicbrainz}. Without a Spotify account, the player gives previews.':
-    'リストの出典：{musicbrainz}。Spotifyのアカウントがない場合は試聴になります。',
+  'Listed by Apple Music and {musicbrainz}. Without an account, the players give previews.':
+    'リストの出典：Apple Music、{musicbrainz}。アカウントがない場合は試聴になります。',
   Career: '経歴',
   'Real name': '本名',
   Position: 'ポジション',

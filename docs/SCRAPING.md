@@ -516,13 +516,23 @@ Table `lineup_unmatched` (migration 0059, deny-all RLS) alimentée par le cron `
 
 Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-audience.ts` : fiche Fandom, abonnés YouTube, fans Deezer), 40 par passage, relue tous les 14 jours. Un groupe déjà sur le site sous son nom latin est reconnu par sa fiche : son nom coréen rejoint `name_aliases`. L'admin ne montre que ceux que `standsOut` retient.
 
-### Discographies MusicBrainz (2026-12-27)
+### Discographies Apple Music (2026-12-27)
+
+`lib/scrapers/apple-albums.ts`, table `apple_albums`. API ouverte (`itunes.apple.com/lookup`), 25 artistes par demande, une demande toutes les 3,2 secondes.
+
+- **Un numéro n'existe pas partout.** Quatre familles de boutiques : États-Unis (Europe et Amérique avec), Japon, Corée (Taïwan et Hong Kong avec), Indonésie (Asie du Sud-Est avec). Toute adresse passe par `appleAlbumOf` (`lib/discs/stores.ts`).
+- **Un duo porte le numéro d'un autre artiste** : c'est l'ordre de la réponse qui dit à qui est le disque.
+- **Les noms sont bavards** (« The 2nd Mini Album 'Overdose' - EP ») : `lib/discs/album-title.ts`, essayé sur 4 362 vrais noms.
+- **Une réponse vide est une panne** : le passage s'arrête, rien n'est effacé.
+
+### Pages Spotify, par MusicBrainz (2026-12-27)
 
 `lib/scrapers/discography.ts`, table `discs`. Trois pièges :
 
-- **Leur serveur répond souvent 503** (« busy ») : `mbFetch` réessaie quatre fois, en attendant deux fois plus à chaque fois. Au bout de trois artistes sans réponse, le passage s'arrête.
+- **Leur serveur répond souvent 503** (« busy ») : `mbFetch` réessaie toutes les 1,1 seconde, huit fois au plus. Au bout de trois artistes sans réponse, le passage s'arrête.
 - **Les homonymes** : l'artiste se retrouve par son lien Spotify (`/url?resource=…&inc=artist-rels`). À défaut, par son nom **et** un disque sorti à moins de quatorze jours d'un clip du même titre chez nous.
 - **`first-release-date` est parfois une date inventée** (le 1er janvier) : celle de l'édition en ligne est la bonne.
+- **Il manque de gros albums**, et ses numéros Apple Music viennent d'une boutique au hasard : ne s'en servir que pour reconnaître un disque, jamais pour un lien.
 
 ### Enrichissement MusicBrainz du dossier (2026-07-17)
 

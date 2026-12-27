@@ -345,8 +345,8 @@ export const ko: Dictionary = {
   EP: 'EP',
   Single: '싱글',
   'All releases ({n})': '모든 앨범 ({n})',
-  'Listed by {musicbrainz}. Without a Spotify account, the player gives previews.':
-    '목록 출처: {musicbrainz}. Spotify 계정이 없으면 미리듣기로 재생돼요.',
+  'Listed by Apple Music and {musicbrainz}. Without an account, the players give previews.':
+    '목록 출처: Apple Music, {musicbrainz}. 계정이 없으면 미리듣기로 재생돼요.',
   Career: '활동 이력',
   'Real name': '본명',
   Position: '포지션',

@@ -1,31 +1,50 @@
+import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { mergeDiscs, type ShownDisc } from './merge'
 
-const COLUMNS = 'group_id, mbid, title, kind, released_on, spotify_id, apple_music_id'
+const ALBUM = 'album_id, title, kind, released_on, stores'
+const LISTED = 'group_id, mbid, title, kind, released_on, spotify_id, apple_music_id'
 
-/** Les disques d'un artiste, le plus récent d'abord. */
-export async function getDiscs(groupId: string) {
+/** La discographie d'un artiste, avec les liens qui marchent dans le pays du visiteur. */
+export async function getDiscs(groupId: string): Promise<ShownDisc[]> {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('discs')
-    .select(COLUMNS)
-    .eq('group_id', groupId)
-    .order('released_on', { ascending: false })
-    .limit(300)
-  if (error) throw error
-  return data
+  const [albums, listed, visitor] = await Promise.all([
+    supabase
+      .from('apple_albums')
+      .select(ALBUM)
+      .eq('group_id', groupId)
+      .order('album_id')
+      .limit(500),
+    supabase.from('discs').select(LISTED).eq('group_id', groupId).order('mbid').limit(300),
+    headers(),
+  ])
+  if (albums.error) throw albums.error
+  if (listed.error) throw listed.error
+  return mergeDiscs(albums.data, listed.data, visitor.get('x-vercel-ip-country'))
 }
 
-export type Disc = Awaited<ReturnType<typeof getDiscs>>[number]
-
-/** Les disques sortis entre deux jours, bornes comprises. */
-export async function getDiscsBetween(from: string, to: string): Promise<Disc[]> {
+/** Les disques sortis entre deux jours, bornes comprises, tous artistes confondus. */
+export async function getDiscsBetween(from: string, to: string) {
   const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('discs')
-    .select(COLUMNS)
-    .gte('released_on', from)
-    .lte('released_on', to)
-    .limit(1000)
-  if (error) throw error
-  return data
+  const [albums, listed] = await Promise.all([
+    supabase
+      .from('apple_albums')
+      .select(`group_id, ${ALBUM}`)
+      .gte('released_on', from)
+      .lte('released_on', to)
+      .order('album_id')
+      .limit(1000),
+    supabase
+      .from('discs')
+      .select(LISTED)
+      .gte('released_on', from)
+      .lte('released_on', to)
+      .order('mbid')
+      .limit(1000),
+  ])
+  if (albums.error) throw albums.error
+  if (listed.error) throw listed.error
+  return { albums: albums.data, listed: listed.data }
 }
+
+export type MonthDiscs = Awaited<ReturnType<typeof getDiscsBetween>>

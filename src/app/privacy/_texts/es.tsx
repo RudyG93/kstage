@@ -53,17 +53,17 @@ export function Text() {
           contraseña, tu correo ni tu nombre de usuario.
         </li>
         <li>
-          <strong>YouTube</strong> y <strong>Spotify</strong> reproducen los MVs y los discos. Su
-          reproductor solo se carga si abres uno. Entonces ven tu dirección de red y pueden usar sus
-          propias cookies.
+          <strong>YouTube</strong>, <strong>Spotify</strong> y <strong>Apple Music</strong>{' '}
+          reproducen los MVs y los discos. Su reproductor solo se carga si abres uno. Entonces ven
+          tu dirección de red y pueden usar sus propias cookies.
         </li>
       </ul>
       <h2>Cookies</h2>
       <p>
         KStage solo usa sus propias cookies: tu sesión, tu zona horaria, los grupos que sigues sin
         cuenta, algunas opciones de pantalla como el idioma, y un identificador aleatorio para
-        contar las visitas. Ninguna es publicitaria. YouTube y Spotify solo añaden las suyas si
-        abres su reproductor.
+        contar las visitas. Ninguna es publicitaria. YouTube, Spotify y Apple Music solo añaden las
+        suyas si abres su reproductor.
       </p>
       <h2>Tus opciones</h2>
       <p>

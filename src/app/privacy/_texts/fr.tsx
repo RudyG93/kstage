@@ -53,17 +53,17 @@ export function Text() {
           jamais ton mot de passe, ton e-mail ou ton pseudo.
         </li>
         <li>
-          <strong>YouTube</strong> et <strong>Spotify</strong> jouent les clips et les disques. Leur
-          lecteur ne se charge que si tu en ouvres un. Ils voient alors ton adresse réseau et
-          peuvent déposer leurs propres cookies.
+          <strong>YouTube</strong>, <strong>Spotify</strong> et <strong>Apple Music</strong> jouent
+          les clips et les disques. Leur lecteur ne se charge que si tu en ouvres un. Ils voient
+          alors ton adresse réseau et peuvent déposer leurs propres cookies.
         </li>
       </ul>
       <h2>Cookies</h2>
       <p>
         KStage ne dépose que ses propres cookies : ta session, ton fuseau horaire, les groupes
         suivis sans compte, quelques choix d’affichage comme la langue, et un identifiant aléatoire
-        qui sert à compter les visites. Aucun ne sert à la publicité. YouTube et Spotify n’ajoutent
-        les leurs que si tu ouvres leur lecteur.
+        qui sert à compter les visites. Aucun ne sert à la publicité. YouTube, Spotify et Apple
+        Music n’ajoutent les leurs que si tu ouvres leur lecteur.
       </p>
       <h2>Tes choix</h2>
       <p>

@@ -21,7 +21,7 @@ const CSP = [
   // wss : Supabase Realtime (comments-realtime.tsx) — vu en enforce local,
   // silencieux du temps du report-only.
   "connect-src 'self' https://*.supabase.co wss://*.supabase.co https://va.vercel-scripts.com https://vitals.vercel-insights.com",
-  'frame-src https://www.youtube.com https://www.youtube-nocookie.com https://open.spotify.com',
+  'frame-src https://www.youtube.com https://www.youtube-nocookie.com https://open.spotify.com https://embed.music.apple.com',
   "media-src 'self' https:",
   "object-src 'none'",
   "base-uri 'self'",
