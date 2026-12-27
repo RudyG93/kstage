@@ -83,6 +83,14 @@ function Robots({ runs }: { runs: readonly Run[] }) {
                 {robot.does} {robot.every[0].toUpperCase() + robot.every.slice(1)}.
               </p>
               <Reports robot={robot} runs={latest} />
+              {robot.file && latest.length > 0 && (
+                <a
+                  href={robot.file}
+                  className="text-primary mt-1 inline-block font-semibold hover:underline"
+                >
+                  Télécharger la dernière
+                </a>
+              )}
             </div>
           </li>
         )

@@ -9,6 +9,8 @@ export interface Robot {
   /** Absent : on ne le lance pas à la main (envois de notifications). */
   cron?: TriggerableCron
   sources: readonly string[]
+  /** Le fichier qu'il produit, à télécharger. */
+  file?: string
 }
 
 export const ROBOTS: readonly Robot[] = [
@@ -82,6 +84,14 @@ export const ROBOTS: readonly Robot[] = [
     does: 'Alertes de sortie et résumé du jour.',
     every: '1 fois par jour',
     sources: ['notify_comebacks', 'send_digest'],
+  },
+  {
+    name: 'Sauvegarde',
+    does: 'Copie les artistes, sorties, concerts et émissions. Jamais les comptes.',
+    every: '1 fois par jour',
+    cron: 'backup',
+    sources: ['backup'],
+    file: '/admin/robots/backup',
   },
 ]
 

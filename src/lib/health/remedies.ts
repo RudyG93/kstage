@@ -12,6 +12,7 @@ export const TRIGGERABLE_CRONS = [
   'scrape-youtube',
   'scrape-music-shows',
   'listen-links',
+  'backup',
 ] as const
 export type TriggerableCron = (typeof TRIGGERABLE_CRONS)[number]
 
@@ -30,6 +31,7 @@ export const CRON_LOG_SOURCE: Record<TriggerableCron, string> = {
   'scrape-youtube': 'youtube',
   'scrape-music-shows': 'music_shows',
   'listen-links': 'apple_music',
+  backup: 'backup',
 }
 
 /**
@@ -54,6 +56,7 @@ export const REMEDY_COOLDOWN_MIN: Record<TriggerableCron, number> = {
   'aired-shows': 30,
   'scrape-music-shows': 30,
   'listen-links': 30,
+  backup: 30,
 }
 
 /**

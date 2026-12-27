@@ -31,6 +31,7 @@ on:
           - discover-channels
           - recover-mvs
           - aired-shows
+          - backup
 
 jobs:
   run:

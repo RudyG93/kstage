@@ -4,6 +4,22 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-27 — La base est sauvegardée chaque jour
+
+**Branche** : `feat/sauvegarde`. Migration `0095_backups_bucket.sql` (appliquée).
+
+**Pourquoi** : l'offre gratuite de Supabase ne sauvegarde rien. Le travail fait à la main (billets, concerts, portraits, lignes masquées) n'existait qu'à un endroit.
+
+**Quoi** :
+
+- Robot « Sauvegarde », chaque jour à 14 h au Japon : neuf tables du catalogue dans un fichier compressé, rangé dans un espace privé, relu octet par octet. Quatorze jours gardés.
+- **Jamais les comptes** : ni profils, ni suivis, ni avis, ni commentaires. Les photos n'y sont pas non plus, seulement leurs adresses.
+- **Admin → Robots → Sauvegarde** : lancer, télécharger la dernière.
+- Remettre en place : `npx tsx scripts/restore-catalogue.ts <fichier>` compte les écarts, `--write` écrit. Rien n'est supprimé.
+- Deuxième copie sur Cloudinary, dès que `CLOUDINARY_API_KEY` et `CLOUDINARY_API_SECRET` sont dans Vercel. Sans elles, une base perdue emporte ses sauvegardes : télécharger le fichier de temps en temps.
+
+**Garde-fous** : un test vide une base et la restaure à l'identique ; chaque nouvelle table doit être sauvegardée ou écartée exprès, sinon les tests échouent ; aucune colonne de personne ne peut entrer dans le fichier ; un jour sans sauvegarde réussie déclenche l'alerte des robots.
+
 ## 2026-12-27 — Le japonais n'est plus écrasé
 
 **Branche** : `fix/japonais-ecrase`.

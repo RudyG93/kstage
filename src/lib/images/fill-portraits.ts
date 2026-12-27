@@ -14,7 +14,7 @@ import {
   withoutOwnPortrait,
   type RosterMember,
 } from '@/lib/images/portraits'
-import { uploadWebpVerified } from '@/lib/images/upload'
+import { uploadVerified } from '@/lib/images/upload'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 
@@ -168,7 +168,7 @@ async function hostPhoto(supabase: ServiceClient, file: FreeFile): Promise<strin
   if (!res.ok || !type.startsWith('image/')) throw new Error(`HTTP ${res.status} ${type}`)
   const path = `commons-${file.pageId}.webp`
   const image = await optimizeImageBuffer(await res.arrayBuffer())
-  const uploaded = await uploadWebpVerified(supabase, BUCKET, path, image)
+  const uploaded = await uploadVerified(supabase, BUCKET, path, image)
   if (!uploaded.ok) throw new Error(uploaded.error)
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl
 }

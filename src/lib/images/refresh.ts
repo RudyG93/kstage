@@ -22,7 +22,7 @@ import {
   showsPerson,
   type RosterMember,
 } from '@/lib/images/portraits'
-import { uploadWebpVerified } from '@/lib/images/upload'
+import { uploadVerified } from '@/lib/images/upload'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 
@@ -818,7 +818,7 @@ export async function refreshMemberPhotos(
         // les sources trop lourdes et l'avatar s'affiche cassé.
         const optimized = await optimizeImageBuffer(bytes)
         const path = `${m.id}.webp`
-        const up = await uploadWebpVerified(supabase, PHOTO_BUCKET, path, optimized)
+        const up = await uploadVerified(supabase, PHOTO_BUCKET, path, optimized)
         if (!up.ok) throw new Error(up.error)
         const { data: pub } = supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path)
         // `?v=cb` : upsert = même chemin, le CDN servirait l'ancienne version.

@@ -20,7 +20,7 @@
 - **Clé Ticketmaster** : moins utile depuis le 2026-12-26, les liens d'Occident sont cherchés à la main (63 dates sur 84, le reste n'est pas en vente).
 - ✅ **Billetterie** : 144 dates sur 198 reliées, cherchées à la main (2026-12-26). À refaire mi-janvier. Le lien suit la date quand elle bouge.
 - **Une deuxième source de concerts** : le wiki ignorait 18 artistes suivis, ajoutés à la main le 2026-12-26. Un concert à la main s'efface quand le wiki le connaît. Candidat : la liste des tournées de Soompi, à essayer depuis Vercel (`robots.txt` à lire d'abord).
-- **Sauvegarde de la base** : l'offre gratuite de Supabase n'en fait aucune. Tout ce qui est fait à la main (billets, portraits, lignes masquées) n'existe qu'à un endroit.
+- ✅ **Sauvegarde de la base** : chaque jour, quatorze gardées, à télécharger dans Admin → Robots (2026-12-27). **Rudy, facultatif** : les deux clés Cloudinary dans Vercel, pour une copie hors de Supabase.
 - **Sorties sur les pages de groupe** (proposé le 2026-12-27, attend l'accord de Rudy) : discographie, morceaux, écoute sur place.
   - Source : **MusicBrainz** (libre, 1 requête par seconde). Essayé sur 12 artistes : la plupart des disques y ont leur adresse Spotify, et souvent Apple Music, Deezer et Tidal, plus la liste des morceaux.
   - Retrouver l'artiste par son lien Spotify (`/ws/2/url?resource=…&inc=artist-rels`), jamais par son nom : il y a deux QWER.

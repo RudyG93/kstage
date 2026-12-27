@@ -1,5 +1,5 @@
 import { MAX_SOURCE_BYTES, optimizeImageBuffer } from '@/lib/images/optimize'
-import { uploadWebpVerified } from '@/lib/images/upload'
+import { uploadVerified } from '@/lib/images/upload'
 import { createServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 
@@ -65,7 +65,7 @@ async function host(
 
   const admin = createServiceClient()
   const path = `${idBase}.webp`
-  const up = await uploadWebpVerified(admin, bucket, path, optimized)
+  const up = await uploadVerified(admin, bucket, path, optimized)
   if (!up.ok) return { error: up.error }
   const { data: pub } = admin.storage.from(bucket).getPublicUrl(path)
   return { url: `${pub.publicUrl}?v=${Date.now()}` }
