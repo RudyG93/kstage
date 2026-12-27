@@ -206,7 +206,7 @@ describe('refreshDiscographies', () => {
       // Une seule adresse demandée : ils rendent l'adresse, pas une liste.
       '/url': {
         resource: 'https://open.spotify.com/artist/2b8aDRZFgUGWiUGchpWsyC',
-        relations: [{ artist: { id: 'mb-xlov' } }],
+        relations: [{ artist: { id: 'mb-xlov', country: 'KR' } }],
       },
       '/release?artist=mb-xlov': { releases: XLOV, 'release-count': XLOV.length },
     })
@@ -246,7 +246,7 @@ describe('refreshDiscographies', () => {
       '/url': {
         urls: Object.entries(SPOTIFY).map(([id, spotifyId]) => ({
           resource: `https://open.spotify.com/artist/${spotifyId}`,
-          relations: [{ artist: { id: `mb-${id}` } }],
+          relations: [{ artist: { id: `mb-${id}`, country: 'KR' } }],
         })),
       },
       '/release?artist=': { releases: [], 'release-count': 0 },
@@ -310,6 +310,78 @@ describe('refreshDiscographies', () => {
       },
     })
     expect(tables.discs.map((d) => d.title)).toEqual(['Hot Baby'])
+  })
+
+  // Vrai cas : le lien Spotify d'A.C.E menait à ACE, un duo japonais, sa pochette pour image.
+  it('un lien Spotify vers un homonyme étranger ne donne pas ses disques', async () => {
+    const tables: Record<string, Row[]> = {
+      groups: [
+        group({
+          name: 'A.C.E',
+          links: { spotify: 'https://open.spotify.com/artist/7apzTVSR1R8TEx0YQL3qS6' },
+        }),
+      ],
+      events: [
+        {
+          group_id: 'g',
+          type: 'mv',
+          hidden: false,
+          title: "에이스(A.C.E) - 'PINATA' M/V",
+          start_at: '2024-11-20T09:00:00Z',
+        },
+      ],
+      discs: [],
+    }
+    const read = answers({
+      '/url': {
+        resource: 'https://open.spotify.com/artist/7apzTVSR1R8TEx0YQL3qS6',
+        relations: [{ artist: { id: 'tokyo', country: 'JP' } }],
+      },
+      '/release?artist=tokyo': { releases: [{ title: 'GOOD MISTAKES', date: '2018-07-25' }] },
+      '/artist?query': { artists: [{ id: 'seoul', name: 'A.C.E', score: 100, country: 'KR' }] },
+      '/release?artist=seoul': {
+        releases: [edition(['pin', 'PINATA', 'EP', '2024-11-20'], 'XW', XLOV[2].relations)],
+        'release-count': 1,
+      },
+      '/artist/seoul': { relations: [] },
+    })
+
+    const result = await refreshDiscographies(fakeDb(tables), { read, titleOf })
+
+    expect(result).toMatchObject({ doubtful: ['A.C.E'], unknown: [], error: null })
+    expect(tables.groups[0].mbid).toBe('seoul')
+    expect(tables.discs.map((d) => d.title)).toEqual(['PINATA'])
+  })
+
+  it('KATSEYE n’est pas coréenne : ses disques suffisent', async () => {
+    const tables: Record<string, Row[]> = {
+      groups: [group({ name: 'KATSEYE' })],
+      events: [
+        {
+          group_id: 'g',
+          type: 'release',
+          hidden: false,
+          title: 'SIS (Soft Is Strong)',
+          start_at: '2024-08-15T15:00:00Z',
+        },
+      ],
+      discs: [],
+    }
+    const read = answers({
+      '/url': {
+        resource: 'https://open.spotify.com/artist/2b8aDRZFgUGWiUGchpWsyC',
+        relations: [{ artist: { id: 'la', country: 'US' } }],
+      },
+      '/release?artist=la': {
+        releases: [
+          edition(['sis', 'SIS (Soft Is Strong)', 'EP', '2024-08-16'], 'XW', XLOV[2].relations),
+        ],
+        'release-count': 1,
+      },
+    })
+    const result = await refreshDiscographies(fakeDb(tables), { read, titleOf })
+    expect(result.doubtful).toEqual([])
+    expect(tables.groups[0].mbid).toBe('la')
   })
 
   it('une panne chez eux n’efface rien', async () => {

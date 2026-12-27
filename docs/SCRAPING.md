@@ -478,7 +478,7 @@ Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-aud
 `lib/scrapers/discography.ts`, table `discs`. Réseaux sociaux, et page Spotify quand Spotify n'a pas encore répondu :
 
 - **Leur serveur répond souvent 503** (« busy ») : `mbFetch` réessaie toutes les 1,1 seconde, huit fois au plus. Au bout de trois artistes sans réponse, le passage s'arrête.
-- **Les homonymes** : l'artiste se retrouve par son lien Spotify (`/url?resource=…&inc=artist-rels`). À défaut, par son nom **et** un disque sorti à moins de quatorze jours d'un clip du même titre chez nous.
+- **Les homonymes** : l'artiste se retrouve par son lien Spotify (`/url?resource=…&inc=artist-rels`), si la fiche est coréenne ou porte un de nos disques : le lien peut être celui d'un autre (« A.C.E » menait à « ACE »). À défaut, par son nom **et** un disque sorti à moins de quatorze jours d'un clip du même titre chez nous.
 - **`first-release-date` est parfois une date inventée** (le 1er janvier) : celle de l'édition en ligne est la bonne.
 - **Il manque de gros albums**, et ses numéros Apple Music viennent d'une boutique au hasard : ne s'en servir que pour reconnaître un disque, jamais pour un lien.
 - **La réédition est rangée avec l'original** : sa page « XOXO » est la Repackage. Le titre vient donc de Spotify (`oembed`), qui dit aussi si la page existe encore.
@@ -848,6 +848,14 @@ Aucun robot. `events.ticket_url` se remplit dans Admin → Contenu → « Concer
 - **MusicBrainz** : aucun concert ni sortie à venir exploitable.
 - **Ticketmaster** : clé gratuite. Inutile pour les dates, que le wiki donne ; utile seulement pour un lien vers la billetterie, sans le Japon ni Taïwan ni Hong Kong.
 - **Page concerts de kpopofficial** : environ 40 dates, déjà dans le wiki.
+
+Deuxième tour le 2026-12-27 :
+
+- **Précommandes d'Apple Music** : trois disques à venir pour nos 325 artistes, les trois déjà annoncés sur le site. Rien à gagner.
+- **KOPIS** (Corée, réseau public des spectacles) : à brancher dès qu'on a une clé. Liste (`/pblprfr`, genre `CCCD`), puis une demande par concert pour les billetteries (`relates`). Moins de dix demandes par seconde.
+- **Songkick** : plus de nouvelles clés, et rien pour les projets personnels. **Bandsintown** : une clé par artiste, réservée à son équipe. **JamBase** : 1 000 demandes par mois, mais une carte bancaire et un tarif au-delà.
+- **Photos de groupe de Wikimedia Commons** (`P18` sur Wikidata) : 127 des 196 artistes à image Spotify. À regarder une par une : certaines datent, ou ne montrent qu'un membre.
+- **Wikipedia, « 2027 in South Korean music »** : la page n'existe pas encore ; le robot la demande déjà.
 - **kpopping** : robots interdits. **kpopcomebacks**, **kpopcal** : concurrents directs, on ne les lit pas.
 
 ## 11. Debuts automatiques — kpop.fandom + gate de notabilité

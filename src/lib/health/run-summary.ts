@@ -97,6 +97,7 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(d.added), 'disque relié', 'disques reliés'),
     ...some(count(d.linked), 'artiste avec de nouveaux liens', 'artistes avec de nouveaux liens'),
     ...some(count(d.unknown), 'artiste introuvable', 'artistes introuvables'),
+    ...some(count(d.doubtful), 'lien Spotify à revoir', 'liens Spotify à revoir'),
   ],
   spotify_pages: (d) => [
     ...some(count(d.read), 'artiste relu', 'artistes relus'),

@@ -3,10 +3,12 @@ import { fakeDb } from '../../../../tests/helpers/fake-db'
 import {
   closeQueues,
   debutGateDecision,
+  debutRelease,
   memberBehind,
   whoGrew,
   type DebutCandidatePayload,
 } from './ingest'
+import { isTimeTBA, kstDayKey } from '@/lib/events/date'
 import { passesConfidenceGate } from '@/lib/notifications/comebacks'
 
 // GATE DE SORTIE — testé DANS LES DEUX SENS :
@@ -33,6 +35,14 @@ describe('debutGateDecision : qui entre tout seul', () => {
   // Deezer d'artistes étrangers du même nom.
   it('sans chaîne, jamais : les fans Deezer sont peut-être ceux d’un homonyme', () => {
     expect(enters('2026-12-11', null)).toBe(false)
+  })
+})
+
+describe('debutRelease : le premier disque d’un groupe ajouté', () => {
+  it('le bon jour à Séoul, sans heure inventée', () => {
+    const release = debutRelease('BEGRITZ', '2026-12-11')
+    expect(kstDayKey(release.start_at)).toBe('2026-12-11')
+    expect(isTimeTBA(release)).toBe(true)
   })
 })
 

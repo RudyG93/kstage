@@ -18,6 +18,7 @@ export async function GET(req: Request) {
     removed: 0,
     linked: [],
     unknown: [],
+    doubtful: [],
     error: e instanceof Error ? e.message : String(e),
   }))
   const status = !result.error ? 'ok' : result.read > 0 ? 'partial' : 'error'

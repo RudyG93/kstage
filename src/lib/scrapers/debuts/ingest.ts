@@ -92,6 +92,20 @@ export interface DebutCandidatePayload {
 }
 
 /**
+ * Leur premier disque. La fiche ne donne que le jour : minuit et `tentative`, c'est-à-dire
+ * « heure pas annoncée ». L'heure habituelle, 18 h, s'affichait comme si quelqu'un l'avait dite.
+ */
+export function debutRelease(name: string, debutDate: string) {
+  const [y, m, d] = debutDate.split('-').map(Number)
+  return {
+    type: 'release' as const,
+    title: `${name} debut`,
+    start_at: kstToUtcISO(y, m - 1, d, 0, 0),
+    status: 'tentative' as const,
+  }
+}
+
+/**
  * Entre-t-il tout seul ? Seulement si SA chaîne YouTube, vérifiée, dit qu'on
  * l'écoute. Sans date de débuts, il en faut le double : la fiche d'un membre
  * parti en solo n'en porte pas, et l'audience doit la remplacer.
@@ -408,11 +422,11 @@ export async function createFromPayload(
   // « faire ça propre ») : réseaux/streaming officiels + birthdays des membres.
   // Un échec MB n'échoue jamais la création — journalisé en stepErrors.
   try {
-    const mb = await fetchMbEnrichment(payload.name)
+    const { data: g } = await supabase.from('groups').select('links').eq('id', groupId).single()
+    const currentLinks = (g?.links ?? {}) as Record<string, string>
+    const mb = await fetchMbEnrichment(payload.name, currentLinks)
     if (mb) {
       // Liens : merge SANS écraser l'existant (fandom / chaîne YT vérifiée priment).
-      const { data: g } = await supabase.from('groups').select('links').eq('id', groupId).single()
-      const currentLinks = (g?.links ?? {}) as Record<string, string>
       const mergedLinks = { ...mb.links, ...currentLinks }
       if (Object.keys(mergedLinks).length > Object.keys(currentLinks).length) {
         const { error: lErr } = await supabase
@@ -564,7 +578,6 @@ export async function createFromPayload(
   // Event debut (release) — idempotent par (source_url, group_id), comme
   // comeback-ingest. Titre sans tiret : displayEventTitle le rend tel quel.
   if (payload.debutDate) {
-    const [y, m, d] = payload.debutDate.split('-').map(Number)
     const { data: existing } = await supabase
       .from('events')
       .select('id')
@@ -573,16 +586,8 @@ export async function createFromPayload(
       .maybeSingle()
     if (!existing) {
       const { error: eErr } = await supabase.from('events').insert({
+        ...debutRelease(payload.name, payload.debutDate),
         group_id: groupId,
-        type: 'release',
-        title: `${payload.name} debut`,
-        // 18:00 KST = heure standard des sorties digitales coréennes (réforme
-        // Gaon 2017) — mais elle est SYNTHÉTIQUE ici (l'infobox n'a que la
-        // date) → `tentative` : quand kpopofficial annonce l'heure réelle, la
-        // fusion near-dup peut promouvoir start_at/status/titre (round
-        // 2026-07-18 — en confirmed, l'upgrade ne se déclenchait jamais).
-        start_at: kstToUtcISO(y, m - 1, d, 18, 0),
-        status: 'tentative',
         source_url: payload.fandomUrl,
       })
       if (eErr) stepErrors.push(`event: ${eErr.message}`)

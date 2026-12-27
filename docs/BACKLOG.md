@@ -15,13 +15,14 @@
 ## À décider (Rudy)
 
 - **Couleur de marque** : garder le violet `#7d7aff`, ou en changer (`--primary` dans `globals.css`, et l'icône).
-- **Images Spotify** : 196 artistes affichent une image Spotify. Leurs règles demandent d'y accoler la marque Spotify. Choix : un logo sur chaque image, ou d'autres images (Wikimedia Commons, choix à la main dans Contenu).
+- **Quitter l'API de Spotify avant le 7 janvier 2027.** Leurs nouvelles règles interdisent de garder leurs données en base et de les relever par robot : c'est ce que font le robot Pages Spotify et 194 images d'artistes. À la place : photos de groupe de Wikimedia Commons (127 trouvées sur 196), image de la chaîne YouTube pour les autres ; pages Spotify données par MusicBrainz (75 % des disques), recherche Spotify sinon. Le lecteur et les liens restent permis.
 
 ## Réglages à faire (Rudy, sans urgence)
 
 - **Supabase** : mots de passe de 15 caractères (Authentication → Sign In / Providers → Email), comme sur le site.
 - **Cloudinary** : deux clés dans Vercel, pour une copie de la sauvegarde hors de Supabase. Facultatif.
-- **Ticketmaster** : clé gratuite pour les billets hors d'Asie. Moins utile depuis la recherche à la main.
+- **KOPIS** : clé gratuite, depuis un ordinateur, sur kopis.or.kr. Les concerts en Corée, avec leurs billetteries ; genre `CCCD`. Source à citer, clé valable un an, retirée après trois mois sans usage.
+- **Ticketmaster** : clé gratuite pour les dates et les billets hors d'Asie. Pour le site seulement : leurs règles ne permettent pas de redonner leurs données par une API.
 - **Compte de test** : les tests en ligne utilisent un vrai compte. En créer un exprès.
 - **GitHub** arrête les tâches planifiées d'un dépôt public après 60 jours sans activité : pousser un commit au moins tous les deux mois.
 
@@ -45,7 +46,7 @@ Commentaires et notes (`COMMUNITY_OPEN` dans `src/lib/features.ts` ; regarder le
 
 ## Conformité aux termes d'API
 
-- **Spotify** : on ne garde que le numéro de page, relu tous les trente jours. Images jamais recadrées. Usage non commercial.
+- **Spotify** : pas conforme à partir du 7 janvier 2027, voir « À décider ».
 - **YouTube** : la marque est visible avant lecture. Leur règle III.E.4.d limite à 30 jours la garde de « données autorisées » ; on garde titre, date et numéro des clips, relus chaque jour. La règle semble viser les données obtenues avec le compte d'un utilisateur, pas les données publiques. **Pas tranché.**
 - **Kpop Wiki** : CC BY-SA 3.0, crédit et lien obligatoires. Fandom refuse le téléchargement de ses images depuis septembre : on respecte.
 - **Wikimedia Commons** : auteur et licence affichés sous chaque portrait.

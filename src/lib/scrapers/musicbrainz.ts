@@ -83,37 +83,81 @@ export function artistsNamed(searchJson: unknown, wantedName: string): MbArtist[
   })
 }
 
-/** Domaine → clé `groups.links` supportée par LinksBar. Ordre = priorité. */
-const DOMAIN_TO_KEY: [RegExp, string][] = [
-  [/open\.spotify\.com/, 'spotify'],
-  [/music\.apple\.com/, 'apple_music'],
-  [/music\.youtube\.com/, 'youtube_music'],
-  [/(www\.)?deezer\.com/, 'deezer'],
-  [/(listen\.)?tidal\.com/, 'tidal'],
-  [/soundcloud\.com/, 'soundcloud'],
-  [/(www\.)?youtube\.com/, 'youtube'],
-  [/instagram\.com/, 'instagram'],
-  [/(twitter|x)\.com/, 'twitter'],
-  [/tiktok\.com/, 'tiktok'],
-  [/weverse\.io/, 'weverse'],
-  [/facebook\.com/, 'facebook'],
-  [/weibo\.com/, 'weibo'],
-]
+/** Site → clé de `groups.links`. */
+const SITES: Record<string, string> = {
+  'open.spotify.com': 'spotify',
+  'music.apple.com': 'apple_music',
+  'music.youtube.com': 'youtube_music',
+  'deezer.com': 'deezer',
+  'tidal.com': 'tidal',
+  'listen.tidal.com': 'tidal',
+  'soundcloud.com': 'soundcloud',
+  'youtube.com': 'youtube',
+  'instagram.com': 'instagram',
+  'twitter.com': 'twitter',
+  'x.com': 'twitter',
+  'tiktok.com': 'tiktok',
+  'weverse.io': 'weverse',
+  'facebook.com': 'facebook',
+  'weibo.com': 'weibo',
+  'weibo.cn': 'weibo',
+}
+export const LINK_KEYS: ReadonlySet<string> = new Set(Object.values(SITES))
 
-/** url-rels → Record<clé links, url> (première URL par clé — MB liste des doublons régionaux). */
+/**
+ * Le service d'une adresse, lu sur le nom du site entier : cherché n'importe où, « x.com »
+ * se trouve aussi dans « kkbox.com », et YUTA avait KKBOX pour compte X.
+ */
+export function siteOf(url: string): string | null {
+  if (!URL.canParse(url)) return null
+  return SITES[new URL(url).hostname.replace(/^(www|m)\./, '')] ?? null
+}
+
+function urlsOf(artistJson: unknown): string[] {
+  const rels = (obj(artistJson).relations as unknown[] | undefined) ?? []
+  return rels.flatMap((raw) => {
+    const r = obj(raw)
+    return str(r['target-type']) === 'url' ? [str(obj(r.url).resource)] : []
+  })
+}
+
+/** Ses liens, un par service : MusicBrainz liste des doublons régionaux. */
 export function extractLinks(artistJson: unknown): Record<string, string> {
   const links: Record<string, string> = {}
-  const rels = (obj(artistJson).relations as unknown[] | undefined) ?? []
-  for (const raw of rels) {
-    const r = obj(raw)
-    if (str(r['target-type']) !== 'url') continue
-    const url = str(obj(r.url).resource)
-    if (!url) continue
-    for (const [re, key] of DOMAIN_TO_KEY) {
-      if (re.test(url) && !links[key]) links[key] = url
-    }
+  for (const url of urlsOf(artistJson)) {
+    const key = siteOf(url)
+    if (key && !links[key]) links[key] = url
   }
   return links
+}
+
+/** Un compte se compare sans casse, sans barre finale et sans paramètres. */
+const account = (url: string) => new URL(url).pathname.toLowerCase().replace(/\/+$/, '')
+
+/**
+ * Est-ce bien lui ? Le nom ne suffit pas : TIMT, NATTY et AVION ont reçu les réseaux d'un
+ * beatmaker japonais, d'un chanteur de reggae et d'un projet vaporwave du même nom, dont la
+ * recherche ne donnait pas le pays. Il faut un compte en commun ; à défaut de compte à
+ * comparer, une fiche qui dit « Corée ».
+ */
+function isSameAccount(
+  artistJson: unknown,
+  ours: Readonly<Record<string, string | undefined>>,
+): boolean {
+  const theirs = urlsOf(artistJson)
+  let compared = false
+  for (const key of ['youtube', 'instagram']) {
+    const known = ours[key]
+    if (!known || !URL.canParse(known)) continue
+    const accounts = theirs
+      .filter((url) => siteOf(url) === key)
+      .map(account)
+      // Une chaîne YouTube a deux adresses, son numéro et son nom : seul le numéro se compare.
+      .filter((path) => key !== 'youtube' || path.startsWith('/channel/'))
+    if (accounts.includes(account(known))) return true
+    compared ||= accounts.length > 0
+  }
+  return !compared && obj(artistJson).country === 'KR'
 }
 
 export interface MbMemberRef {
@@ -184,11 +228,13 @@ export interface MbEnrichment {
 }
 
 /**
- * Recherche + lookup complet d'un artiste par nom. null si aucun match
- * CONFIANT (score ≥ 90 + nom normalisé égal) — on n'enrichit jamais sur un
- * match ambigu. Les erreurs réseau REMONTENT (l'appelant les met en stepErrors).
+ * Sa fiche, cherchée par son nom puis confirmée par ses comptes (`links`, ceux qu'on lui
+ * connaît déjà). `null` sans certitude. Les erreurs réseau remontent à l'appelant.
  */
-export async function fetchMbEnrichment(name: string): Promise<MbEnrichment | null> {
+export async function fetchMbEnrichment(
+  name: string,
+  links: Readonly<Record<string, string | undefined>>,
+): Promise<MbEnrichment | null> {
   const search = await mbFetch(
     `/artist?query=artist:${encodeURIComponent(`"${name}"`)}&fmt=json&limit=5`,
   )
@@ -196,7 +242,7 @@ export async function fetchMbEnrichment(name: string): Promise<MbEnrichment | nu
   if (!match) return null
 
   const artist = await mbFetch(`/artist/${match.id}?inc=url-rels+artist-rels&fmt=json`)
-  const links = extractLinks(artist)
+  if (!isSameAccount(artist, links)) return null
 
   const members: MbPerson[] = []
   for (const ref of extractCurrentMembers(artist).slice(0, MAX_MEMBER_LOOKUPS)) {
@@ -206,5 +252,5 @@ export async function fetchMbEnrichment(name: string): Promise<MbEnrichment | nu
       // Un membre qui échoue ne condamne pas les autres.
     }
   }
-  return { links, members }
+  return { links: extractLinks(artist), members }
 }

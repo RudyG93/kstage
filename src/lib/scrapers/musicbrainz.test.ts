@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   extractCurrentMembers,
   extractLinks,
+  fetchMbEnrichment,
   mbFetch,
   parsePerson,
   pickArtistMatch,
@@ -295,5 +296,96 @@ describe('mbFetch', () => {
     const gaps = at.slice(1).map((time, i) => time - at[i])
     expect(Math.min(...gaps)).toBeGreaterThanOrEqual(1000)
     expect(Math.max(...gaps)).toBeLessThanOrEqual(1500)
+  })
+})
+
+// Vraies fiches de MusicBrainz, le 27/12/2026, réduites à leurs liens.
+const page = (country: string, ...urls: string[]) => ({
+  country,
+  relations: urls.map((resource) => ({ 'target-type': 'url', url: { resource } })),
+})
+const TIMT_TOKYO = page(
+  'JP',
+  'https://open.spotify.com/artist/6JavWK8JRQbZ3oX9nrkSyb',
+  'https://twitter.com/bonobonotommy',
+  'https://www.facebook.com/timtbeats',
+  'https://soundcloud.com/toru-tomikura',
+)
+const NATTY_LONDON = page(
+  'GB',
+  'https://www.instagram.com/nattymusic/',
+  'https://twitter.com/NattyMusic',
+  'https://soundcloud.com/nattymusic/',
+)
+const NATTY_SEOUL = page(
+  'KR',
+  'https://www.instagram.com/natty_0530/',
+  'https://twitter.com/NToffcl_twt',
+  'https://www.youtube.com/channel/UCAiJ79gAil8t-Vbn9LnMJzw/featured',
+)
+
+describe('extractLinks : le service se lit sur le nom du site', () => {
+  it('YUTA : KKBOX n’est pas X, YouTube Music n’est pas YouTube', () => {
+    const yuta = page(
+      'KR',
+      'https://www.kkbox.com/jp/artist/1ZNtYbR7SG0cD6UAV1',
+      'https://music.youtube.com/channel/UCdLSMpdOLijO_JQeRWAj5QQ',
+    )
+    expect(extractLinks(yuta)).toEqual({
+      youtube_music: 'https://music.youtube.com/channel/UCdLSMpdOLijO_JQeRWAj5QQ',
+    })
+  })
+  it('lit toujours x.com', () => {
+    expect(extractLinks(page('KR', 'https://x.com/aespa_official'))).toEqual({
+      twitter: 'https://x.com/aespa_official',
+    })
+  })
+})
+
+describe('fetchMbEnrichment : le même nom ne suffit pas', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  /** Leur recherche ne donne pas toujours le pays : c'est ainsi que les homonymes passaient. */
+  const enrich = async (
+    name: string,
+    artist: object,
+    links: Record<string, string>,
+  ): Promise<Record<string, string> | null> => {
+    // Sans la seconde d'attente entre deux demandes.
+    vi.stubGlobal('setTimeout', (run: () => void) => run())
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        status: 200,
+        json: async () =>
+          url.includes('/artist?query') ? { artists: [{ id: 'mb', name, score: 100 }] } : artist,
+      })),
+    )
+    return (await fetchMbEnrichment(name, links))?.links ?? null
+  }
+
+  it('TIMT n’a pas les réseaux du beatmaker de Tokyo', async () => {
+    const known = { instagram: 'https://www.instagram.com/timt_kr' }
+    expect(await enrich('TIMT', TIMT_TOKYO, known)).toBeNull()
+    expect(await enrich('TIMT', TIMT_TOKYO, {})).toBeNull()
+  })
+
+  it('NATTY : celle de Séoul par son compte, pas le chanteur de reggae', async () => {
+    const known = { instagram: 'https://instagram.com/NATTY_0530' }
+    expect(await enrich('NATTY', NATTY_LONDON, known)).toBeNull()
+    expect(await enrich('NATTY', NATTY_SEOUL, known)).toMatchObject({
+      twitter: 'https://twitter.com/NToffcl_twt',
+    })
+  })
+
+  it('un autre compte Instagram : un homonyme, même coréen', async () => {
+    const known = { instagram: 'https://www.instagram.com/une_autre' }
+    expect(await enrich('NATTY', NATTY_SEOUL, known)).toBeNull()
+  })
+
+  it('aucun compte à comparer : il faut que la fiche dise « Corée »', async () => {
+    const bare = (country: string) => page(country, 'https://www.tiktok.com/@natty')
+    expect(await enrich('NATTY', bare('KR'), {})).not.toBeNull()
+    expect(await enrich('NATTY', bare(''), {})).toBeNull()
   })
 })
