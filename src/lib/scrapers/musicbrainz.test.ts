@@ -1,5 +1,11 @@
-import { describe, it, expect } from 'vitest'
-import { pickArtistMatch, extractLinks, extractCurrentMembers, parsePerson } from './musicbrainz'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import {
+  extractCurrentMembers,
+  extractLinks,
+  mbFetch,
+  parsePerson,
+  pickArtistMatch,
+} from './musicbrainz'
 
 // Fixtures TRIMÉES de réponses réelles ws/2 (aespa, fetch du 2026-07-17).
 
@@ -259,5 +265,35 @@ describe('extractCurrentMembers — direction et type d’entité', () => {
       ],
     }
     expect(extractCurrentMembers(json)).toEqual([])
+  })
+})
+
+// Le 27/12/2026, le robot attendait jusqu'à 17 secondes après un refus, quand le serveur
+// en demandait une : huit artistes lus en quatre minutes.
+describe('mbFetch', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  it('revient une seconde après un refus, sans jamais dépasser une demande par seconde', async () => {
+    vi.useFakeTimers()
+    const at: number[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => {
+        at.push(Date.now())
+        return at.length <= 5
+          ? new Response('{"error":"busy"}', { status: 503 })
+          : Response.json({ id: 'ok' })
+      }),
+    )
+    const answer = mbFetch('/artist/x?fmt=json')
+    await vi.runAllTimersAsync()
+
+    expect(await answer).toEqual({ id: 'ok' })
+    const gaps = at.slice(1).map((time, i) => time - at[i])
+    expect(Math.min(...gaps)).toBeGreaterThanOrEqual(1000)
+    expect(Math.max(...gaps)).toBeLessThanOrEqual(1500)
   })
 })

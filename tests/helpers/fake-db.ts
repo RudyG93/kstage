@@ -70,5 +70,7 @@ export function fakeDb(
     }
     return query
   }
-  return { from } as unknown as ServiceClient
+  /** `tables['une_fonction']` : ce que rend cette fonction de la base. */
+  const rpc = async (name: string) => ({ data: tables[name] ?? [], error: null })
+  return { from, rpc } as unknown as ServiceClient
 }

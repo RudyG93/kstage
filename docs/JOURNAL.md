@@ -4,6 +4,23 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-27 — Les discographies, au premier passage
+
+**Branche** : `fix/discographies-plus-vite`. Migration `0098_discs_without_link.sql` (appliquée).
+
+**Pourquoi** : Rudy a lancé le robot : 8 artistes lus en 4 minutes. À ce rythme, trois semaines pour tous.
+
+| Erreur                                         | Cause                                                                                                                                | Garde-fou                                                                                    |
+| ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| Robot trop lent                                | MusicBrainz refuse une demande sur trois aux heures chargées et dit de revenir 1 seconde plus tard ; le robot attendait jusqu'à 17 s | Test : au plus 1,5 s après un refus, jamais plus d'une demande par seconde                   |
+| Trois demandes par artiste au lieu d'une       | L'artiste cherché un par un, et sa fiche relue pour des liens qu'il avait déjà                                                       | Cinquante artistes par demande. Un test compte les demandes                                  |
+| « NEVER SAY NEVER » absent chez ZEROBASEONE    | Un disque sans adresse d'écoute était écarté                                                                                         | Un album daté est listé quand même, avec une recherche Spotify. Vraies fiches dans les tests |
+| (évitée) Un disque annoncé affiché comme sorti | Rien ne regardait la date                                                                                                            | Testé la veille et le jour                                                                   |
+
+**Aussi** : les artistes les plus suivis passent d'abord, puis les plus connus.
+
+**Vérification** : sauvegarde contrôlée table par table, aucune ligne ne manque (2,5 Mo). Lecteur Spotify essayé en ligne sur la page d'EXO, à la largeur d'un téléphone.
+
 ## 2026-12-27 — Les disques de chaque artiste, à écouter sur place
 
 **Branche** : `feat/sorties`. Migration `0097_discs.sql` (appliquée).
