@@ -1,6 +1,6 @@
 /**
  * Découverte des chaînes hébergeant les MVs d'un groupe — wrapper CLI de la
- * lib partagée src/lib/scrapers/channel-discovery.ts (Phase 3 Lot 3 : la même
+ * lib partagée src/lib/scrapers/channel-discovery.ts (la même
  * logique tourne en cron hebdo /api/cron/discover-channels ; ce script sert
  * aux passes manuelles ciblées, il AFFICHE sans seeder).
  *
@@ -11,7 +11,7 @@
  * Music) : cible automatiquement les groupes à ≤ 1 MV visible. ~205 unités de
  * quota par groupe → --limit=20 ≈ 4 100 unités (quota jour 10 000, scrape
  * quotidien ~500). Sortie = candidats à REVIEW humaine ; les chaînes validées
- * vont dans youtube-channels.json puis seed + backfill (jamais d'auto-seed).
+ * s’ajoutent à la table `sources`, puis `backfill-youtube.ts`.
  */
 import { loadEnvConfig } from '@next/env'
 import { createClient } from '@supabase/supabase-js'

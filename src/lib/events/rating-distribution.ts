@@ -1,4 +1,4 @@
-// Histogramme de distribution des notes (§7.7.3) — 20 buckets demi-points
+// Histogramme de distribution des notes — 20 buckets demi-points
 // 0.5 → 10.0 (retour Rudy 2026-07-17 : un 8.5 gonflait la barre du 9 via
 // Math.ceil). Le 0, légal en DB (numeric [0,10] depuis 0028), est fusionné
 // dans la première barre plutôt que d'avoir une barre fantôme quasi vide.

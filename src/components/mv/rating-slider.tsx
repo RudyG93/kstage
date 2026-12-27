@@ -16,7 +16,7 @@ interface Props {
 }
 
 /**
- * YOUR RATING (§7.7.3) : slider 0-10 pas 0.5 — track 6px, fill gradient
+ * YOUR RATING : slider 0-10 pas 0.5 — track 6px, fill gradient
  * primary→teal, thumb 16px — + bouton SAVE explicite (fini le save-on-release).
  */
 export function RatingSlider({ eventId, slug, initialScore, isAuthed }: Props) {
@@ -24,7 +24,7 @@ export function RatingSlider({ eventId, slug, initialScore, isAuthed }: Props) {
   const [value, setValue] = useState<number>(initialScore ?? 5)
   const [savedScore, setSavedScore] = useState<number | null>(initialScore)
   // Sans note initiale, le 5.0 par défaut n'est PAS une intention : Save reste
-  // désactivé tant que l'user n'a pas touché le slider (audit 2026-07-04).
+  // désactivé tant que l'user n'a pas touché le slider.
   const [touched, setTouched] = useState(false)
   const [pending, startTransition] = useTransition()
   const dirty = (touched || savedScore !== null) && value !== savedScore

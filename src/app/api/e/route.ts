@@ -1,4 +1,4 @@
-// Endpoint d'ingestion des events produit CLIENT (Phase 2). Chemin court « /api/e »
+// Endpoint d'ingestion des events produit CLIENT. Chemin court « /api/e »
 // à dessein : « /api/track » matche les patterns des listes de blocage
 // (EasyPrivacy) et ferait perdre les events des utilisateurs sous adblock.
 //

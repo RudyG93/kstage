@@ -45,7 +45,7 @@ const normName = (s: string) =>
 
 // Un soliste est presque toujours 2 rows `members` : membre de son groupe ET
 // membre de son propre groupe solo (Hwasa/MAMAMOO + solo Hwasa, Lisa/BLACKPINK
-// + solo Lisa…). Même personne → un seul anniversaire (retour Rudy R8). Dédup
+// + solo Lisa…). Même personne → un seul anniversaire (retour de Rudy). Dédup
 // par (nom normalisé + birthday), en PRÉFÉRANT la row du groupe non-solo
 // (« Hwasa — 30 » est plus parlant que le « 30 » nu du groupe solo), puis celle de
 // son groupe d'origine : Kaede est de tripleS avant d'être de Moon ou d'Aria.

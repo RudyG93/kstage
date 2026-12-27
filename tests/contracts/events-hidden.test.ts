@@ -37,7 +37,7 @@ const EXEMPT = new Set([
   // du groupe qui nomment la personne) filtre bien `hidden` — un event masqué
   // ne doit pas changer de fiche en silence. C'est l'UPDATE qui suit, un
   // déplacement de `group_id`, qui tombe ici : une écriture, pas une surface.
-  'lib/roster/promote-soloist.ts',
+  'lib/scrapers/debuts/member-events.ts',
 ])
 
 function walk(dir: string): string[] {

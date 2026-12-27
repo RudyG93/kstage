@@ -11,7 +11,7 @@ import { useT } from '#i18n'
 export type Rating = { avg: number; count: number }
 
 /**
- * Card MV Data Desk (§7.1.6) : panneau hairline, thumbnail 16:9 rounded-[7px],
+ * Card MV Data Desk : panneau hairline, thumbnail 16:9 rounded-[7px],
  * play 26px, ligne note (étoile amber + score + count).
  * Le chip « RATE » et la bordure dashed « unrated » ont été retirés
  * (2026-07-12, retour Rudy : vignettes uniformes, pas de CTA qui prend
@@ -75,7 +75,7 @@ export function MvCard({
           {displaySongTitle(mv.title, group?.name)}
         </p>
         {/* Une seule ligne « Groupe · Mois Année » qui PASSE À LA LIGNE au lieu
-            de tronquer (R7) : un nom long (DAILY:DIRECTION) garde son nom entier
+            de tronquer : un nom long (DAILY:DIRECTION) garde son nom entier
             ET sa date, jamais coupés. Mois-année sans jour ni apostrophe. */}
         <p className="label-data-inline text-muted-foreground mt-0.5 line-clamp-2 text-[11px]">
           {group?.name} ·{' '}

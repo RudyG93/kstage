@@ -86,7 +86,7 @@ export function OnboardingGrid({
     })
   }
 
-  // Étape finale « voir son calendrier » (audit §12 action 3) : n'existe que
+  // Étape finale « voir son calendrier » : n'existe que
   // sur le chemin avec follows — décision Rudy : la home reste la sortie
   // secondaire, /calendar devient le CTA explicite.
   if (step === 'done') {
@@ -138,7 +138,7 @@ export function OnboardingGrid({
       </div>
 
       {/* Recherche sur TOUTE la liste (~140 groupes) — le top 30 par défaut ne
-          suffit pas à « trouver SES trois artistes » (audit §12 action 3). */}
+          suffit pas à « trouver SES trois artistes ». */}
       <div className="relative">
         <SearchIcon
           className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"

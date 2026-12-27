@@ -15,7 +15,7 @@ describe('isOfficialMvTitle', () => {
     // Soliste format occidental : « Official Video » sans « music ».
     'JENNIE - like JENNIE (Official Video)',
     'LISA - ROCKSTAR (Official Music Video)',
-    // R8 : vrais MVs à NE PAS attraper par les nouvelles règles.
+    // Vrais MVs à NE PAS attraper par les nouvelles règles.
     // « 10억뷰 » est le NOM de la chanson (억뷰 seul, sans 돌파/달성) → garde.
     "EXO-SC 세훈&찬열 '10억뷰 (1 Billion Views) (Feat. MOON)' MV",
     // ♡ (dans le nom de chanson) — l'ancienne piste « emoji brut » l'aurait cassé.
@@ -63,7 +63,7 @@ describe('isOfficialMvTitle', () => {
     ['Shooting Star MV Sketch #3 #Kep1er #케플러', 'blacklist:mv sketch'],
     // « Shorts M/V » = format vertical court (BIBI).
     ['비비 (BIBI) - 종말의 사과나무 (Apocalypse) Shorts M/V #bibi', 'blacklist:shorts'],
-    // ---- R8 : contenu/vlog sur chaîne officielle avec « MV » (ARTMS…). ----
+    // ---- Contenu/vlog sur chaîne officielle avec « MV » (ARTMS…). ----
     ['MV 속 Club Icarus 서울에 실존! 🪽✨ | EN JP CN | ARTMS', 'blacklist:content subtitles'],
     [
       'Virtual Angel MV를 n회차 시청해야하는 이유! | EN JP CN | ARTMS',
@@ -158,7 +158,7 @@ describe('destylize — lettres remplacées par de la ponctuation', () => {
 })
 
 describe('dérivés trouvés à l’audit des 3 047 MV en base (2026-08-21)', () => {
-  const derives = [
+  const derivatives = [
     "[BANGTAN BOMB] 'FIRE' MV Shooting- 'JIMIN' Follow ver. - BTS (방탄소년단)",
     "ENHYPEN (엔하이픈) X TAYO - 'Hey Tayo' MV shooting sketch",
     'TWICE "Feel Special" M/V Monitoring Clip #8',
@@ -178,11 +178,11 @@ describe('dérivés trouvés à l’audit des 3 047 MV en base (2026-08-21)', ()
     'Jackson Wang - Cruel (MV Demo)',
     'K.A.R.D - Don`t Recall M/V Theory',
   ]
-  it.each(derives)('rejette %s', (title) => {
+  it.each(derivatives)('rejette %s', (title) => {
     expect(isOfficialMvTitle(title).official).toBe(false)
   })
 
-  const vraisClips = [
+  const realClips = [
     // Le mot piégeux est dans le TITRE DE LA CHANSON, pas accolé à « MV ».
     'Kep1er 케플러 | ‘Shooting Star’ M/V',
     'XG - SHOOTING STAR (Official Music Video)',
@@ -197,7 +197,7 @@ describe('dérivés trouvés à l’audit des 3 047 MV en base (2026-08-21)', ()
     'N.Flying (엔플라잉) – 봄이 부시게 (Spring Memories) M/V Selfie ver.',
     'iKON - "PANORAMA" MV Drama Ver',
   ]
-  it.each(vraisClips)('garde %s', (title) => {
+  it.each(realClips)('garde %s', (title) => {
     expect(isOfficialMvTitle(title).official).toBe(true)
   })
 })

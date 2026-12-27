@@ -120,7 +120,7 @@ export function parseAlbum(raw: unknown): SpotifyAlbum | null {
 }
 
 /** À chaque disque sa page : même titre d'abord, et la plus proche du jour de sortie. */
-export function assignPages(
+function assignPages(
   shelves: readonly Shelf[],
   albums: readonly SpotifyAlbum[],
 ): Map<Shelf, string> {

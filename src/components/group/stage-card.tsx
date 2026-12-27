@@ -71,7 +71,7 @@ export function StageCard({ stage }: { stage: GroupStage }) {
             strokeWidth={1}
             aria-hidden
           />
-          {/* Pastille de convention (BACKLOG 2026-06-16) : elle vit sur le
+          {/* Pastille de convention : elle vit sur le
               VISUEL, seul élément de la carte qui sorte du site depuis que le
               pied mène à la page épisode. */}
           <ExternalLink

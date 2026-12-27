@@ -8,8 +8,8 @@ import type { Translate } from '@/lib/i18n/translate'
 export type ActivityStatus = 'active' | 'quiet' | 'dormant' | 'hiatus' | 'disbanded'
 
 /** Large : service militaire, album, tournée. Douze mois entre deux sorties est courant. */
-export const QUIET_AFTER_MONTHS = 12
-export const DORMANT_AFTER_MONTHS = 24
+const QUIET_AFTER_MONTHS = 12
+const DORMANT_AFTER_MONTHS = 24
 
 const MONTH_MS = 30.44 * 86_400_000
 

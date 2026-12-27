@@ -34,7 +34,7 @@ describe('parseCommentInput — mur de texte', () => {
   })
 })
 
-describe('parseCommentInput — cible event OU épisode (Lot N 2026-07-17)', () => {
+describe('parseCommentInput — cible event OU épisode', () => {
   it('cible épisode seule : valide, eventId null', () => {
     const r = parseCommentInput({ episodeId: UUID2, body: 'great episode' })
     expect(r).toHaveProperty('value')

@@ -5,7 +5,7 @@ import { applyEpisodeAuthority } from '@/lib/scrapers/music-shows/episode-author
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { createServiceClient } from '@/lib/supabase/service'
 
-// Réconciliation post-diffusion des music shows (round 2026-08-21).
+// Réconciliation post-diffusion des music shows.
 //
 // Séparé de `scrape-music-shows` à dessein : celui-ci lit des lineups
 // PRÉVISIONNELS sur des sites tiers et reste plafonné à 2 passages/jour

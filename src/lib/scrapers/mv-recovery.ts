@@ -80,7 +80,7 @@ const ALIAS_STOPWORDS = new Set([
  * PRÉDICAT au matching des MV et des stages : un `=` ou un `}}` n'y a rien à
  * faire, et un nom correct suivi de débris ne matchera jamais rien.
  */
-const DEBRIS_WIKITEXT = /[|={}[\]<>]/
+const WIKITEXT_DEBRIS = /[|={}[\]<>]/
 
 /**
  * Retire les débris en tête et en queue sans toucher au nom lui-même.
@@ -91,9 +91,9 @@ const DEBRIS_WIKITEXT = /[|={}[\]<>]/
  * `| katakana =` devenait `katakana`, un alias que rien n'aurait ensuite
  * distingué d'un vrai.
  */
-function nettoyerAlias(brut: string): string {
-  if (/[=|]/.test(brut)) return ''
-  return brut
+function cleanAlias(raw: string): string {
+  if (/[=|]/.test(raw)) return ''
+  return raw
     .trim()
     .replace(/\s+/g, ' ')
     .replace(/^[\s{}[\]()<>,;:·—–-]+/, '')
@@ -105,13 +105,13 @@ function isUsableAlias(alias: string): boolean {
   if (alias.length < 2 || alias.length > 60) return false
   if (ALIAS_STOPWORDS.has(alias.toLowerCase())) return false
   // Un débris SUBSISTANT après nettoyage (au milieu du nom) le disqualifie.
-  if (DEBRIS_WIKITEXT.test(alias)) return false
+  if (WIKITEXT_DEBRIS.test(alias)) return false
   // Au moins une lettre ou un chiffre : « — », « (?) » ne sont pas des noms.
   return /[\p{L}\p{N}]/u.test(alias)
 }
 
 /** Exposé pour les tests : ces deux gardes décident ce qui entre en base. */
-export const __testables = { nettoyerAlias, isUsableAlias }
+export const __testables = { cleanAlias, isUsableAlias }
 
 async function syncGroupAliases(
   supabase: ServiceClient,
@@ -128,8 +128,8 @@ async function syncGroupAliases(
     // PRÉDICAT au matching des stages et de la recherche. Un alias vide, long
     // ou générique y fait des dégâts silencieux — on le borne avant d'écrire.
     const merged = [...current]
-    for (const brut of infobox.aliases) {
-      const alias = nettoyerAlias(brut)
+    for (const raw of infobox.aliases) {
+      const alias = cleanAlias(raw)
       if (!isUsableAlias(alias)) continue
       if (!merged.some((a) => a.toLowerCase() === alias.toLowerCase())) merged.push(alias)
     }

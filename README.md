@@ -1,68 +1,76 @@
 # KStage
 
-The personal k-pop calendar. Follow your favorite groups and see their releases,
-music videos, music shows, birthdays, and debut anniversaries in one place — with
-optional push notifications, in your own timezone.
+**The personal k-pop calendar.** Follow your favorite groups and get their releases, music videos,
+music shows, concerts and birthdays in one place, in your own timezone.
 
-Mobile-first PWA. Live: https://kstage.vercel.app
+**Live: [kstage.vercel.app](https://kstage.vercel.app)** · installable on phones · 7 languages · no account needed
+
+## What it does
+
+- **A calendar that is yours.** Pick your groups, the rest disappears. Works without an account.
+- **Reminders** the day before and the day of a release, through web push. Also available as an iCal feed.
+- **Artist pages** with members, full discography, and a player for each record (Spotify or Apple Music).
+- **Music show episodes**: who performed, who won, and the video of each stage.
+- **Concerts** by country, with venue and ticket links.
+
+Around 370 artists, 1,700 members and 4,300 music videos, kept up to date by scheduled jobs.
+
+## How it works
+
+```
+YouTube · Kpop Wiki · Wikipedia · Apple Music · Spotify · MusicBrainz · broadcasters
+                                   │
+                      scheduled jobs (Vercel Cron)
+                 parse → match the artist → deduplicate
+                                   │
+                     PostgreSQL (Supabase, RLS everywhere)
+                                   │
+                  Next.js server components → the site
+```
+
+- **Sources fail, the site doesn't.** Each source has its own module and tests built from real pages. Every run is logged, and daily checks look for what went wrong: dead links, duplicates, missing dates, pages a visitor cannot open.
+- **Unknown is shown as unknown.** Many dates are announced without a time. The site never displays an invented hour.
+- **Automation first.** An admin page lists only what needs a human decision.
 
 ## Stack
 
-- **Next.js 16** (App Router) · **React 19** · **TypeScript** (strict)
-- **Tailwind CSS v4** · **shadcn/ui** (Base UI primitives underneath — `@base-ui/react`)
-- **Supabase** — Postgres + Auth + Row Level Security
-- **Vercel** — hosting + Cron · **Web Push** via a hand-written service worker
+Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 · shadcn/ui on Base UI ·
+Supabase (PostgreSQL, Auth, Row Level Security) · Vercel · Web Push · Vitest · Playwright
 
-## Getting started
+## Run it locally
 
-Prerequisites: Node 20+ and a Supabase project.
+You need Node 22 and a Supabase project.
 
 ```bash
 npm install
-cp .env.example .env.local   # then fill in the values
+cp .env.example .env.local   # each variable is explained in the file
 npm run dev
 ```
 
-Open http://localhost:3000.
+| Command             | What it does                                    |
+| ------------------- | ----------------------------------------------- |
+| `npm run dev`       | Development server                              |
+| `npm run test`      | Unit and contract tests (Vitest)                |
+| `npm run test:e2e`  | End-to-end tests (Playwright). Stop `dev` first |
+| `npm run typecheck` | TypeScript                                      |
+| `npm run lint`      | ESLint, accessibility rules included            |
+| `npm run knip`      | Finds unused files, exports and dependencies    |
 
-All required environment variables are documented in [`.env.example`](./.env.example):
-Supabase keys, YouTube Data API key, `CRON_SECRET`, VAPID push keys, and `ADMIN_EMAILS`.
-
-## Scripts
-
-| Script              | Description                      |
-| ------------------- | -------------------------------- |
-| `npm run dev`       | Start the dev server (Turbopack) |
-| `npm run build`     | Production build                 |
-| `npm run lint`      | ESLint (strict + jsx-a11y)       |
-| `npm run typecheck` | `tsc --noEmit`                   |
-| `npm run format`    | Prettier write                   |
-| `npm run test`      | Unit tests (Vitest)              |
-| `npm run test:e2e`  | End-to-end tests (Playwright)    |
-
-> ⚠️ Never leave `npm run dev` running during `npm run test:e2e` — Next 16 refuses a
-> second dev server, which makes Playwright's managed server fail.
-
-## Project structure
+## Find your way around
 
 ```
-src/app/         Routes (App Router), API cron routes, metadata routes (sitemap, robots, og)
-src/components/  UI primitives (ui/) + feature components (auth, home, notifications, suggestions, …)
-src/lib/         Domain logic by area: auth, events, follows, groups, notifications,
-                 scrapers, suggestions, and the Supabase clients. Never imports components/ or app/
-src/types/       Generated database types
-supabase/        SQL migrations + seed
-docs/            Product & planning docs — start with CODE_GUIDE.md to read the code
+src/app/         Pages and API routes
+src/components/  Interface, one folder per domain
+src/lib/         Logic: data access, scrapers, dates, notifications. Never imports the two above
+supabase/        Database migrations
+tests/           Contracts (rules the whole code must follow) and end-to-end tests
+scripts/         Manual tools
+docs/            Written in French. Start with CODE_GUIDE.md
 ```
 
-## Data model & sources
+The code is in English, most comments and docs are in French.
 
-8 core tables (see `supabase/migrations/`) with RLS on all user data. Content is hybrid:
-~80% automated (YouTube Data API for premieres, `kpopofficial.com` scraping for comebacks,
-1–2× per day via Vercel Cron) and ~20% community suggestions, moderated by admins.
+## Credits
 
-## Docs
-
-- [`docs/PROJECT.md`](./docs/PROJECT.md) — product vision, scope, data model, roadmap
-- [`AGENTS.md`](./AGENTS.md) — Next.js 16 specifics (breaking changes, gotchas)
-- [`docs/BACKLOG.md`](./docs/BACKLOG.md) — deferred / post-MVP ideas
+Release and concert data partly from [Kpop Wiki](https://kpop.fandom.com) (CC BY-SA), discographies from
+[MusicBrainz](https://musicbrainz.org). KStage is a fan project, not affiliated with any label or artist.

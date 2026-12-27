@@ -1,6 +1,5 @@
-// R4-B (2026-07-13) — pipeline unique de fraîcheur des images, 3 phases,
-// partagé entre le cron quotidien (/api/cron/refresh-images) et le runner
-// local one-off (scripts/refresh-images-once.ts).
+// Les images à jour, en trois phases. Appelé par le robot Images
+// (/api/cron/refresh-images).
 //
 //   1. groups.image_url      ← Spotify PAR ID (jamais par nom) + garde de nom
 //   2. groups.banner_yt_url  ← bannière de la chaîne YouTube EXCLUSIVE au
@@ -193,7 +192,7 @@ export async function refreshGroupImages(
    * (mismatch de nom), la file se bloque sur les mêmes groupes indéfiniment.
    * Seul le `break` fatal n'horodate rien : là, on n'a rien examiné.
    */
-  const horodater = async (id: string, slug: string, patch: Record<string, unknown> = {}) => {
+  const stamp = async (id: string, slug: string, patch: Record<string, unknown> = {}) => {
     const { error: upErr } = await supabase
       .from('groups')
       .update({ ...patch, image_checked_at: new Date().toISOString() })
@@ -210,7 +209,7 @@ export async function refreshGroupImages(
       // signifie un lien présent mais illisible. On l'horodate quand même,
       // sinon il squatte la fenêtre à chaque run.
       summary.noLink++
-      await horodater(g.id, g.slug)
+      await stamp(g.id, g.slug)
       continue
     }
     const res = await spotifyArtistById(artistId, token)
@@ -225,14 +224,14 @@ export async function refreshGroupImages(
       }
       if (res.failure.reason === 'not_found') summary.notFound++
       else summary.apiErrors++
-      await horodater(g.id, g.slug)
+      await stamp(g.id, g.slug)
       await sleep(200)
       continue
     }
     const artist = res.artist
     if (!spotifyNameMatches(g.name, artist.name, g.name_aliases ?? [])) {
       summary.mismatches.push(`${g.slug} (${g.name}) ≠ spotify:${artist.name}`)
-      await horodater(g.id, g.slug)
+      await stamp(g.id, g.slug)
       await sleep(200)
       continue
     }
@@ -240,7 +239,7 @@ export async function refreshGroupImages(
     if (artist.image && artist.image !== g.image_url && !isHandPicked(g.image_url))
       patch.image_url = artist.image
     if (artist.followers != null) patch.spotify_followers = artist.followers
-    if ((await horodater(g.id, g.slug, patch)) && patch.image_url) summary.updated++
+    if ((await stamp(g.id, g.slug, patch)) && patch.image_url) summary.updated++
     await sleep(200)
   }
   return summary
@@ -564,7 +563,7 @@ export async function refreshMemberPhotos(
   // premier passage, classe repérée par Rudy sur aespa) : on demande aussi la
   // variante Title-case. Les misses gardent leur photo actuelle (self-host
   // kprofiles) et sortent de la rotation jusqu'au tour suivant.
-  // Convention fandom réelle (R6, sondée le 2026-07-13) : le qualificatif
+  // Convention fandom réelle (sondée le 2026-07-13) : le qualificatif
   // « (groupe) » n'existe QUE s'il y a collision de noms sur le wiki —
   // « Karina (aespa) » mais « Ningning », « An Yujin », « Jang Wonyoung »,
   // « Leeseo » au nom NU. On tente donc aussi le nom nu pour les membres de
@@ -598,7 +597,7 @@ export async function refreshMemberPhotos(
 
   type Target = NonNullable<typeof members>[number] & { fandomTitles: string[] }
   const targets: Target[] = (members ?? []).map((m) => {
-    // Candidats real_name (R8) : la page fandom porte parfois le VRAI nom plutôt
+    // Candidats real_name : la page fandom porte parfois le VRAI nom plutôt
     // que le stage_name — « Sakura » → page « Miyawaki Sakura ». Le nom nu
     // real_name reste soumis à la garde de catégorie (comme stage_name nu).
     const rn = m.real_name?.trim()
@@ -666,7 +665,7 @@ export async function refreshMemberPhotos(
     const titles = batch.flatMap((t) => t.fandomTitles).join('|')
     // La réponse est PAGINÉE dès que categories/pageimages dépassent leurs
     // limites (pilimit, cllimit) : sans suivre `continue`, une partie des
-    // pages arrive sans image (Ningning, R6). On merge toutes les tranches.
+    // pages arrive sans image (Ningning). On merge toutes les tranches.
     const data: FandomQueryResponse = { query: { normalized: [], redirects: [], pages: {} } }
     try {
       let cont: Record<string, string> = {}
@@ -689,7 +688,7 @@ export async function refreshMemberPhotos(
           // Un non-2xx qui n'est pas 403 n'incrémentait RIEN : une panne
           // MediaWiki (503, 429, 500) sortait de la boucle en silence, les
           // 100 membres du lot repartaient avec `photo_checked_at` rafraîchi
-          // et le run était logué `ok` (audit 2026-08-21).
+          // et le run était logué `ok`.
           if (res.status === 403) summary.apiBlocked = true
           else summary.apiErrors++
           console.error(`refresh-images fandom: HTTP ${res.status}`)

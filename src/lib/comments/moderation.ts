@@ -41,7 +41,7 @@ export interface OpenReport {
  * Où mène ce commentaire ? Un MV a son slug ; un épisode se retrouve par
  * (show, jour KST), la paire qui compose son URL.
  */
-function cibleDe(
+function targetOf(
   comment: {
     event: { slug: string | null; title: string } | null
     episode: { show_title: string; kst_day: string; episode_number: number | null } | null
@@ -53,10 +53,10 @@ function cibleDe(
   const ep = comment?.episode
   const showId = ep ? SHOW_ID_BY_TITLE[ep.show_title] : undefined
   if (ep && showId) {
-    const numero = ep.episode_number ? ` #${ep.episode_number}` : ''
+    const number = ep.episode_number ? ` #${ep.episode_number}` : ''
     return {
       targetHref: `/show/${showId}/${ep.kst_day}`,
-      targetLabel: `${ep.show_title}${numero} — ${ep.kst_day}`,
+      targetLabel: `${ep.show_title}${number} — ${ep.kst_day}`,
     }
   }
   return { targetHref: null, targetLabel: null }
@@ -110,7 +110,7 @@ export async function getOpenReports(): Promise<OpenReport[]> {
     body: r.comment?.body ?? '[supprimé]',
     deleted: Boolean(r.comment?.deleted_at),
     authorUsername: r.comment ? (usernameById.get(r.comment.user_id) ?? null) : null,
-    ...cibleDe(r.comment),
+    ...targetOf(r.comment),
   }))
 }
 
@@ -131,11 +131,11 @@ export async function resolveReport(reportId: string): Promise<ActionResult> {
   // signalement passait en `resolved` et disparaissait de la file — le
   // commentaire restait en ligne, et l'unique(comment_id, reporter_id)
   // empêchait de le re-signaler.
-  const { error: retraitErr } = await admin
+  const { error: removeError } = await admin
     .from('comments')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', report.comment_id)
-  if (retraitErr) return { error: 'Le commentaire n’a pas pu être retiré.' }
+  if (removeError) return { error: 'Le commentaire n’a pas pu être retiré.' }
 
   const { error } = await admin
     .from('comment_report')

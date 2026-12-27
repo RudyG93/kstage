@@ -9,7 +9,7 @@ import { useT } from '#i18n'
 
 const INITIAL = 15
 
-// Affiche les 15 derniers MV ; « Show all » déplie le reste (§3.5), « Show less » le replie.
+// Affiche les 15 derniers MV ; « Show all » déplie le reste, « Show less » le replie.
 export function CollapsibleMvs({
   mvs,
   ratings,

@@ -32,7 +32,7 @@ export const LEFT_OUT = [
   ...['product_events', 'scrape_log', 'error_log'],
 ]
 
-export type Row = Record<string, unknown>
+type Row = Record<string, unknown>
 export interface Backup {
   takenAt: string
   tables: Record<CatalogueTable, Row[]>

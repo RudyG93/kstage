@@ -24,7 +24,7 @@ import { LocalTime } from '@/components/local-time'
 import { groupHref } from '@/lib/events/href'
 import { getT } from '@/lib/i18n/server'
 
-// Page ÉPISODE de music show (Lot N, demande Rudy 2026-07-17) : logo du show,
+// Page ÉPISODE de music show (demande Rudy 2026-07-17) : logo du show,
 // numéro/date, lineup complet, stages YouTube des participants, commentaires.
 // Ancrée sur show_episodes (une row par show + jour KST, upsertée par le cron) —
 // les rows events du jour restent la source du lineup/stages à l'affichage.
@@ -185,7 +185,7 @@ async function EpisodeNav({ showId, episode }: { showId: string; episode: Episod
   )
 }
 
-/** Lineup + commentaires — streamés après le header (Lot G, route 3/5). Le
+/** Lineup + commentaires — streamés après le header (route 3/5). Le
  * statut HTTP est déjà décidé (loadEpisode + notFound dans la page). */
 async function EpisodeBody({ episode, path }: { episode: Episode; path: string }) {
   const t = await getT()
@@ -336,7 +336,7 @@ export default async function ShowEpisodePage({
 }) {
   const t = await getT()
   const { show, day } = await params
-  // Lot G — invariant soft-404 : seul await bloquant = check d'existence.
+  // Invariant soft-404 : seul await bloquant = check d'existence.
   const loaded = await loadEpisode(show, day)
   if (!loaded) notFound()
   const { descriptor, episode } = loaded

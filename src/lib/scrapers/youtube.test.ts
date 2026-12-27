@@ -184,7 +184,7 @@ describe('normalizeMvTitle', () => {
   })
 })
 
-// P0.4 : une premiere programmée est un event FUTUR daté à scheduledStartTime ;
+// Une premiere programmée est un event FUTUR daté à scheduledStartTime ;
 // une vidéo publiée garde sa date de publication.
 describe('pickStartAt', () => {
   const published = '2026-06-01T08:00:00Z'

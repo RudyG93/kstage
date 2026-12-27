@@ -11,7 +11,7 @@ import type { PlainMessage } from '@/lib/i18n/translate'
  */
 export const PASSWORD_MIN = 15
 
-// Nombre de cases de l'OTP (§1.2). DOIT correspondre au réglage Supabase
+// Nombre de cases de l'OTP. DOIT correspondre au réglage Supabase
 // « Authentication → Email → Email OTP Length ». Si ce réglage change, ajuster
 // ici (les deux doivent rester alignés, sinon la vérification échoue).
 export const OTP_LENGTH = 6

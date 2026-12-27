@@ -22,8 +22,7 @@ import { nextWeeklySlotIso } from '../slots'
 import type { ParsedLineup, SourceScraper } from '../types'
 import { fetchViaJina } from '../jina-fetch'
 
-export const SOURCE_URL =
-  'https://www.mnetplus.world/contents/en/shows/675aa046f350a1a1c97035b3/lineup'
+const SOURCE_URL = 'https://www.mnetplus.world/contents/en/shows/675aa046f350a1a1c97035b3/lineup'
 const SOURCE_LABEL = 'mnet-mcountdown'
 
 /** Pure : extrait les artistes depuis le markdown brut MnetPlus. */
@@ -80,7 +79,7 @@ export function parseMnetMcountdown(markdown: string): { artistsRaw: string[] } 
   return { artistsRaw }
 }
 
-export async function fetchMnetMcountdown(now: Date = new Date()): Promise<ParsedLineup[]> {
+async function fetchMnetMcountdown(now: Date = new Date()): Promise<ParsedLineup[]> {
   const markdown = await fetchViaJina(SOURCE_URL)
   const parsed = parseMnetMcountdown(markdown)
   if (!parsed) return []

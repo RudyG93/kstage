@@ -22,7 +22,7 @@ export function NotificationsOptIn({ onDone }: { onDone: () => void }) {
   const [status, setStatus] = useState<'idle' | 'denied' | 'failed'>('idle')
   const supported = pushSupported()
 
-  // Funnel push (audit §10.3) : « prompt affiché » = cet écran d'opt-in.
+  // Funnel push : « prompt affiché » = cet écran d'opt-in.
   // Environnement sans push (iOS Safari hors PWA) → unavailable directement.
   const tracked = useRef(false)
   useEffect(() => {

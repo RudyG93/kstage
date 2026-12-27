@@ -3,7 +3,7 @@ import { INTL_LOCALES, type Locale } from './config'
 import type { fr } from './fr'
 
 /** Un texte du site. Oublier sa traduction est une erreur de compilation. */
-export type Message = keyof typeof fr
+type Message = keyof typeof fr
 export type Dictionary = Record<Message, string>
 
 /** `Vars<'Hi {name}'>` → `'name'` : les trous à remplir dans un texte. */

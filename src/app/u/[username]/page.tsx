@@ -37,7 +37,7 @@ type Profile = NonNullable<Awaited<ReturnType<typeof getProfileByUsername>>>
 
 /** Avatar du header — l'owner reçoit la version uploadable ; le fallback du
  * slot est l'Avatar statique identique (64px, zéro shift) pendant la
- * résolution du viewer (Lot G). */
+ * résolution du viewer. */
 async function HeaderAvatar({ profile }: { profile: Profile }) {
   const { user } = await getViewer()
   if (user?.id !== profile.id) {
@@ -55,7 +55,7 @@ async function HeaderAvatar({ profile }: { profile: Profile }) {
 }
 
 /** Actions owner du header (Admin, cloche push, réglages) — dépendent du
- * viewer, streamées dans leur slot (fallback null, Lot G). */
+ * viewer, streamées dans leur slot (fallback null). */
 async function OwnerActions({ profile }: { profile: Profile }) {
   const t = await getT()
   const { user } = await getViewer()
@@ -258,9 +258,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ userna
   return (
     <div className="mx-auto w-full max-w-3xl px-3 py-4 md:px-4 md:py-6">
       <div className="space-y-3">
-        {/* SHELL : identité (§7.8.2) depuis la row profile — avatar 64 ring
+        {/* SHELL : identité depuis la row profile — avatar 64 ring
             primary, @user, fan since. Les morceaux dépendant du viewer (avatar
-            uploadable owner, actions owner) streament dans leurs slots (Lot G).
+            uploadable owner, actions owner) streament dans leurs slots.
             `flex` sur le wrapper : sans lui l'avatar (inline) laissait un
             interstice de baseline → ring décentré (retour Rudy 2026-07-12).
             Taille unifiée 64 owner/visiteur (l'owner rendait 112 dans un ring
@@ -308,9 +308,9 @@ export default async function ProfilePage({ params }: { params: Promise<{ userna
           <FollowedGroups profile={profile} />
         </Suspense>
 
-        {/* Bloc Settings supprimé (R4-G) : l'écrou du header de page mène à
+        {/* Bloc Settings supprimé : l'écrou du header de page mène à
             /account et le toggle thème vit dans le header du site (mobile
-            inclus depuis R4-G). */}
+            inclus). */}
       </div>
     </div>
   )

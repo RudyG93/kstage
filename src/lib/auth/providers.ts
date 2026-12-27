@@ -3,7 +3,7 @@ import type { Provider } from '@supabase/supabase-js'
 // Connexion par service externe (OAuth). Ajouter un service = une ligne ici +
 // son logo dans components/auth/provider-buttons.tsx + l'activer dans le
 // dashboard Supabase (Authentication → Sign In / Providers).
-export const OAUTH_PROVIDERS = [
+const OAUTH_PROVIDERS = [
   { id: 'google', label: 'Google' },
   { id: 'discord', label: 'Discord' },
   { id: 'x', label: 'X' },

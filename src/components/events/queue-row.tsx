@@ -21,7 +21,7 @@ import { LocalTime } from '@/components/local-time'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
-// Ligne dense de queue (Data Desk §7.1.4) : colonne D-day, tag type, titre + sous-titre, heure KST. Partagée par home, calendar,
+// Ligne dense de queue : colonne D-day, tag type, titre + sous-titre, heure KST. Partagée par home, calendar,
 // fiche groupe et search. Hauteur de contenu 40px + padding → hit ≥44px.
 export function QueueRow({
   event,
@@ -34,7 +34,7 @@ export function QueueRow({
   // Fuseau du viewer — REQUIS : un défaut KST silencieux a déjà produit des
   // D-day KST à côté d'une grille en fuseau viewer (bug du 2026-07-17).
   timeZone: string
-  // Countdown inline « in 07:22:14 » (teal) pour les events du soir (§7.2).
+  // Countdown inline « in 07:22:14 » (teal) pour les events du soir.
   withCountdown?: boolean
   // false : la date est déjà écrite en grand à côté (accueil).
   withDday?: boolean
@@ -53,7 +53,7 @@ export function QueueRow({
   // jour dans le calendrier, comme un épisode groupé.
   const slot = isSyntheticSlot(event)
   const dayKey = lineup || slot ? eventDayKey(event, timeZone) : null
-  // Épisode groupé réel → page épisode (Lot N 2026-07-17) ; slot synthétique
+  // Épisode groupé réel → page épisode ; slot synthétique
   // « Lineup TBA » → jour du calendrier (pas de page tant que rien n'est connu).
   const calendarHref = dayKey ? `/calendar?month=${dayKey.slice(0, 7)}&day=${dayKey}` : null
   const href = slot
@@ -121,7 +121,7 @@ export function QueueRow({
         </span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5">
-        {/* Heure LOCALE en avant (R5), KST en référence dessous. */}
+        {/* Heure LOCALE en avant, KST en référence dessous. */}
         {allDay && withDday && (
           <span className="tabular text-muted-foreground text-[11px]">
             {dayRange(event.start_at, event.end_at, t.locale)}

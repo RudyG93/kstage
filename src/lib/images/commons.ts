@@ -43,7 +43,7 @@ async function getJson<T>(url: string): Promise<T> {
   return (await res.json()) as T
 }
 
-export interface SparqlAnswer {
+interface SparqlAnswer {
   results: { bindings: Record<string, { value: string } | undefined>[] }
 }
 
@@ -70,7 +70,7 @@ export async function findFreePortraits(keys: readonly string[]): Promise<FreePo
   )
 }
 
-export function readPortraits(answer: SparqlAnswer): FreePortrait[] {
+function readPortraits(answer: SparqlAnswer): FreePortrait[] {
   return answer.results.bindings.flatMap(({ key, person, names, birthday, image }) => {
     const file = image && decodeURIComponent(image.value.split('/Special:FilePath/')[1] ?? '')
     if (!key || !person || !names || !file) return []
@@ -109,7 +109,7 @@ export interface FreeFile {
   credit: PhotoCredit
 }
 
-export interface CommonsAnswer {
+interface CommonsAnswer {
   query?: {
     pages?: {
       pageid?: number
@@ -148,7 +148,7 @@ export async function describeFiles(files: readonly string[]): Promise<Map<strin
   return found
 }
 
-export function readFiles(answer: CommonsAnswer): Map<string, FreeFile> {
+function readFiles(answer: CommonsAnswer): Map<string, FreeFile> {
   const files = new Map<string, FreeFile>()
   for (const { pageid, title, imageinfo } of answer.query?.pages ?? []) {
     const info = imageinfo?.[0]

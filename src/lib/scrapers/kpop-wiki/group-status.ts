@@ -212,7 +212,7 @@ export function memberChanges({ wikitext }: WikiLead, group: KnownGroup): Member
 }
 
 /** Une personne dans un groupe, et la page que le wiki lui donne. */
-export interface Seat {
+interface Seat {
   id: string
   canonical_id: string | null
   birthday: string | null
@@ -228,7 +228,7 @@ export interface Seat {
  * le jour de l'ajout, rien ne les reliait. Une même page wiki le dit sans doute.
  * Rend les fiches à rattacher, jamais celles qui le sont déjà.
  */
-export function samePeople(
+function samePeople(
   seats: readonly Seat[],
   heads: ReadonlySet<string>,
 ): { id: string; canonicalId: string }[] {
@@ -476,7 +476,7 @@ type Profile = Pick<
 >
 
 /** La page qui reste reprend ce que l'autre savait et qu'elle n'avait pas. */
-export function inherited(kept: Profile | undefined, other: Profile | undefined): Partial<Profile> {
+function inherited(kept: Profile | undefined, other: Profile | undefined): Partial<Profile> {
   if (!kept || !other) return {}
   const { photo_url, photo_source_key, photo_credit } = other
   return {

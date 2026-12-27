@@ -1,21 +1,21 @@
-// Construction des push datés par comeback (§7) — logique pure et testable
+// Construction des push datés par comeback — logique pure et testable
 // (aucun I/O). Le cron fournit abonnements + follows + comebacks (events mv/release)
 // + l'ensemble des triggers déjà envoyés ; on produit un message par (abonnement,
 // event, kind) pertinent et non encore envoyé.
 //
 // Un comeback déclenche jusqu'à 2 push au fil du temps :
 //   day_before (J-1) → day_of (jour J).
-// Le kind `announced` (event ajouté en DB < 24 h) a été COUPÉ (Phase 1 Lot 4,
-// budget de notifications — audit §7.3) : l'annonce vit dans le digest quotidien,
+// Le kind `announced` (event ajouté en DB < 24 h) a été COUPÉ (trop de
+// notifications) : l'annonce vit dans le digest quotidien,
 // le push est réservé aux échéances. Fenêtres calées sur le JOUR LOCAL de chaque
-// abonné (`timeZones` userId→IANA, Lot 3b) — « Today » doit être vrai chez lui ;
+// abonné (`timeZones` userId→IANA) — « Today » doit être vrai chez lui ;
 // défaut KST (référence k-pop) pour les abonnés sans fuseau connu. Précédence
 // pour qu'un même run n'émette qu'UN kind par event : day_of > day_before.
 //
 // Politique `tentative` : un jour connu sans heure (stocké minuit KST) reste
 // éligible à day_before/day_of — aucun kind existant n'annonce d'heure dans son
 // copy. Tout FUTUR kind à heure précise (« dans 15 min ») devra exclure
-// `status === 'tentative'` / `isTimeTBA` (audit §7.5 : une date sans heure ne
+// `status === 'tentative'` / `isTimeTBA` (une date sans heure ne
 // déclenche jamais d'alerte minute-précise).
 
 import { localDayKey } from '@/lib/events/date'
@@ -43,7 +43,7 @@ export type ComebackEvent = {
   startAt: string
   status: string // confirmed | tentative (cancelled filtré côté route)
   url: string // déjà résolu (eventHref) côté route
-  // Tier de confiance du groupe (Phase 3 Lot 2, audit §4.1) + type de la
+  // Tier de confiance du groupe + type de la
   // source de l'event. Optionnels : absents = comportement historique.
   confidence?: 'verified' | 'monitored' | 'candidate' | null
   sourceType?: string | null
@@ -55,7 +55,7 @@ export type ComebackEvent = {
 }
 
 /**
- * Gate de confiance (audit §4.1) — partagé comebacks/digest :
+ * Gate de confiance — partagé comebacks/digest :
  *   candidate : JAMAIS notifié (identité encore ambiguë) ;
  *   monitored : seulement les données à forte confiance (status confirmed
  *               OU source youtube_api — un MV posté sur la chaîne est un fait) ;
@@ -73,9 +73,9 @@ export function passesConfidenceGate(event: {
   return true
 }
 
-export type NotificationKind = 'day_before' | 'day_of'
+type NotificationKind = 'day_before' | 'day_of'
 
-export type ComebackPayload = {
+type ComebackPayload = {
   title: string
   body: string
   url: string
@@ -85,7 +85,7 @@ export type ComebackPayload = {
   renotify?: boolean
   timestamp?: number
 }
-export type ComebackRecord = { userId: string; eventId: string; kind: NotificationKind }
+type ComebackRecord = { userId: string; eventId: string; kind: NotificationKind }
 export type ComebackMessage = {
   subscription: ComebackSubscription
   payload: ComebackPayload

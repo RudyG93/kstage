@@ -96,7 +96,7 @@ export async function GET(req: Request) {
   if (!kpopSource)
     return NextResponse.json({ error: 'kpopofficial source not seeded' }, { status: 500 })
 
-  // P0.3 observabilité : statut explicite + ligne scrape_log par source.
+  // Observabilité : statut explicite + ligne scrape_log par source.
   let primaryStatus: 'ok' | 'partial' | 'error' = 'error'
   let kpopResult: unknown
   const startedKpop = new Date().toISOString()
@@ -135,7 +135,7 @@ export async function GET(req: Request) {
     wikipedia: await runBackupSource(supabase, groupList, 'wikipedia', scrapeWikipediaReleases),
   }
 
-  // --- Étage 3 : auto-découverte des debuts (R4-I) — optionnel, best-effort.
+  // --- Étage 3 : auto-découverte des debuts — optionnel, best-effort.
   // Détecte les nouveaux groupes sur kpop.fandom, auto-crée ceux qui passent
   // le gate (date concrète + notabilité), met le reste en revue /admin.
   let debutResult: unknown = null
@@ -166,7 +166,7 @@ export async function GET(req: Request) {
     }
   }
 
-  // --- Étage 4 : roster watch des (pre)debuts récents (round 2026-07-18) —
+  // --- Étage 4 : roster watch des (pre)debuts récents —
   // append-only, best-effort. Les reveals de membres post-création (cas
   // OURBIRTHDAY : 3ᵉ membre annoncé après coup) arrivent en base tout seuls.
   let rosterResult: unknown = null

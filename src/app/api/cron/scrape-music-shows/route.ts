@@ -105,7 +105,7 @@ export async function GET(req: Request) {
   if (sourceError) return NextResponse.json({ error: sourceError.message }, { status: 500 })
   if (!source) return NextResponse.json({ error: 'music-shows source not seeded' }, { status: 500 })
 
-  // Provenance exacte des fallbacks (Phase 3 Lot 4) : events.source_id pointe
+  // Provenance exacte des fallbacks : events.source_id pointe
   // le provider RÉEL du lineup (rows broadcasters versionnées en 0058), plus
   // toujours la row carrd. Mapping label → row via SourceScraper.sourceUrl ;
   // row absente → repli carrd (jamais bloquant).
@@ -134,7 +134,7 @@ export async function GET(req: Request) {
   }))
   const groupById = new Map(groupRefs.map((g) => [g.id, g]))
 
-  // Solos de membres (R4-D) : « KIHYUN (MONSTA X) », « YEONJUN »… étaient
+  // Solos de membres : « KIHYUN (MONSTA X) », « YEONJUN »… étaient
   // silencieusement unmatched alors que leur groupe est en base — en semaine
   // creuse il ne restait presque rien à afficher. Un stage_name ACTIF et sans
   // homonyme inter-groupes mappe vers son groupe (null = ambigu, on s'abstient).
@@ -218,11 +218,11 @@ export async function GET(req: Request) {
       }
     }
 
-    // Entité épisode (Lot N 2026-07-17) : une row stable par (show, jour KST)
+    // Entité épisode : une row stable par (show, jour KST)
     // — ancre des pages /show/[show]/[day] et de leurs commentaires. Upsert
     // best-effort : le time-shift met start_at à jour. Le numéro carrd ne
     // COMBLE que le null — un numéro existant est l'autorité (backfill
-    // Wikipedia, round 2026-07-18 : le carrd s'est avéré décalé, « 1295 » du
+    // Wikipedia, 2026-07-18 : le carrd s'est avéré décalé, « 1295 » du
     // 17/07 = épisode 1299) et ne doit jamais être ré-écrasé.
     // L'ÉPISODE fait autorité sur l'heure du jour, pas le lineup qui passe.
     // Sans ça, une source plus tardive qui déclare une autre heure insérait
@@ -242,8 +242,8 @@ export async function GET(req: Request) {
         .maybeSingle()
       // Une révision d'horaire n'est légitime que TANT QUE l'épisode est à
       // venir ; une fois diffusé, l'heure enregistrée est de l'histoire.
-      const dejaDiffuse = Date.parse(lineup.startAtIso) < Date.now()
-      if (existingEp?.start_at && dejaDiffuse) episodeStartIso = existingEp.start_at
+      const alreadyAired = Date.parse(lineup.startAtIso) < Date.now()
+      if (existingEp?.start_at && alreadyAired) episodeStartIso = existingEp.start_at
       await supabase.from('show_episodes').upsert(
         {
           show_title: showLabel,
@@ -410,7 +410,7 @@ export async function GET(req: Request) {
     }
   }
 
-  // Alerte J-1 (R4-D) : un show qui diffuse dans < 36 h doit avoir soit un
+  // Alerte J-1 : un show qui diffuse dans < 36 h doit avoir soit un
   // lineup fetché ce run, soit une row en base pour ce jour KST. Sinon la
   // chaîne source de CE show est périmée — signal qui manquait quand le carrd
   // a servi « inkigayo matched:0 » 4 jours de suite avec un status global ok.
@@ -442,7 +442,7 @@ export async function GET(req: Request) {
     if (!preempted) staleAlerts.push(desc.displayName)
   }
 
-  // P0.3 observabilité (SCRAPING.md §6) : statut explicite + ligne scrape_log,
+  // Observabilité (SCRAPING.md §6) : statut explicite + ligne scrape_log,
   // 500 si primary ET les 5 fallbacks n'ont rien donné (avant : 200 {ok:true}
   // avec lineups_fetched:0, et last_scraped_at rafraîchi quand même).
   const status =

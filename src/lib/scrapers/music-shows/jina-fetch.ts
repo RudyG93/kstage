@@ -1,4 +1,4 @@
-// Fetch partagé via r.jina.ai (Phase 3 Lot 4, « réduction du SPOF Jina »).
+// Fetch partagé via r.jina.ai (« réduction du SPOF Jina »).
 // Un fallback fetch-direct est inviable : les 5 parsers consomment le MARKDOWN
 // Jina (réécrire 5 parsers HTML/JS ne réduit pas le risque, il le déplace).
 // Réduction MINIMALE honnête :

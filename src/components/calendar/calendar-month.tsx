@@ -86,7 +86,7 @@ function DayPanel({ events, timeZone }: { events: readonly UpcomingEvent[]; time
   )
 }
 
-// Calendrier Data Desk (§7.2) : pager panneau ‹ JUL 2026 ›, cellules 44px
+// Calendrier Data Desk : pager panneau ‹ JUL 2026 ›, cellules 44px
 // rounded-[7px] à dots 4px, jours hors-mois faint, listes denses par jour
 // sous la grille (QueueRow + countdown inline pour les events du soir).
 export function CalendarMonth({
@@ -101,7 +101,7 @@ export function CalendarMonth({
   month: number
   events: UpcomingEvent[]
   timeZone: string
-  /** Navigation de mois 100 % client (round 2026-07-18) — sans lui, repli
+  /** Navigation de mois 100 % client — sans lui, repli
    * sur les <Link ?month=> historiques (tests unitaires, usages isolés). */
   onNavigate?: (year: number, month: number) => void
   loading?: boolean
@@ -109,7 +109,7 @@ export function CalendarMonth({
   const t = useT()
   const pathname = usePathname()
   const searchParams = useSearchParams()
-  // Chronologie + clustering par groupe (R6) : deux events du même groupe le
+  // Chronologie + clustering par groupe : deux events du même groupe le
   // même jour se suivent dans la liste.
   const byDay = new Map(
     [...groupEventsByEventDay(events, timeZone)].map(([k, v]) => [k, clusterByGroup(v)]),
@@ -257,7 +257,7 @@ export function CalendarMonth({
             const shownTypes = dayTypes.slice(0, MAX_DOTS)
             const isSelected = selectedKey === key
             const isToday = todayKey === key
-            // Ring réservé aux jours de comeback (mv/release), pas à tout event (§7.2).
+            // Ring réservé aux jours de comeback (mv/release), pas à tout event.
             const hasComeback = dayEvents.some((e) => e.type === 'mv' || e.type === 'release')
             return (
               <button

@@ -1,4 +1,4 @@
-// Jalons de follow (audit §10.3 : « premier groupe suivi », « trois groupes
+// Jalons de follow (« premier groupe suivi », « trois groupes
 // suivis »). La partie pure est testée ; le helper serveur compte puis track —
 // la dédup 'once' de product_events absorbe les répétitions et les races.
 

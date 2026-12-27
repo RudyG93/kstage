@@ -2,7 +2,7 @@ import { Panel } from '@/components/ui/panel'
 import { LinksBar } from './links-bar'
 
 /**
- * Stats strip (§7.6.2) — cellules VARIABLES séparées par hairlines.
+ * Stats strip — cellules VARIABLES séparées par hairlines.
  *
  * Elle rendait 3 cellules fixes, dont deux structurellement mortes : 208 des
  * 260 artistes sont à 0 follower et la base porte 2 notes en tout. La page
@@ -19,7 +19,7 @@ export interface StatCell {
 }
 
 /** Au-delà, la rangée devient illisible et les liens n'ont plus de place. */
-export const MAX_CELLS = 3
+const MAX_CELLS = 3
 
 // Tailwind ne voit pas les classes construites à l'exécution : on les énumère.
 //

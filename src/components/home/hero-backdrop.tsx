@@ -29,7 +29,7 @@ export function HeroBackdrop({
     else setDead(true)
   }
 
-  // Course d'hydratation (audit 2026-08-20) : image `priority` = chargée dès
+  // Course d'hydratation : image `priority` = chargée dès
   // le HTML SSR, un 404 peut survenir AVANT l'hydratation — onError React ne
   // rejoue jamais et le hero restait vide. Le callback ref détecte l'échec a
   // posteriori dès l'attache du nœud : complete + naturalWidth === 0 est le

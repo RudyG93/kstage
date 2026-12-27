@@ -50,7 +50,7 @@ describe('foldEvents', () => {
     ])
   })
 
-  it('post-enrichissement mixte : les lignes avec stage_url fusionnent AUSSI (page épisode, Lot N)', () => {
+  it('post-enrichissement mixte : les lignes avec stage_url fusionnent AUSSI (page épisode)', () => {
     // Depuis /show/[show]/[day], toutes les rows music_show routent en interne
     // — leurs stages vivent DANS la page épisode, plus besoin de cartes
     // individuelles vers YouTube.
@@ -113,7 +113,7 @@ describe('foldEvents', () => {
     ]
     const grouped = foldEvents(events)
     // La dédup garde la row ENRICHIE par (groupe, épisode), puis les deux
-    // fusionnent en une carte épisode (routage interne depuis le Lot N).
+    // fusionnent en une carte épisode (routage interne).
     expect(grouped).toHaveLength(1)
     expect(grouped[0].lineup?.map((e) => e.id).sort()).toEqual(['a-stage', 'b-stage'])
   })
@@ -159,7 +159,7 @@ describe('time-shift carrd (fix 2026-07-12)', () => {
   })
 })
 
-describe('clusterByGroup (R6)', () => {
+describe('clusterByGroup', () => {
   const e = (id: string, group: string, at: string) => ({
     id,
     group_id: group,

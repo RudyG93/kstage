@@ -7,12 +7,12 @@ import { isPlaceholderRelease } from '@/lib/scrapers/comeback-ingest'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
 
 // Catalogue MV « maigre » : sous ce seuil, une page groupe paraît vide.
-export const THIN_MV_THRESHOLD = 5
+const THIN_MV_THRESHOLD = 5
 
 // Catalogues MV maigres (groupes actifs non dissous, ≤ THIN_MV_THRESHOLD).
 // Les débuts < 90 j sont SÉPARÉS (info) : leur catalogue fin est légitime —
 // mélangés, le compteur montait mécaniquement à chaque vague de debuts et
-// masquait le vrai retard (audit 2026-08-20 : 16/109 étaient des rookies).
+// masquait le vrai retard (16/109 étaient des rookies).
 export function thinMvCatalogs({ now, groups, mvRows }: HealthContext): HealthCheck[] {
   const checks: HealthCheck[] = []
   const countByGroup = new Map<string, number>()

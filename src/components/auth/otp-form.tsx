@@ -12,8 +12,8 @@ import { useT } from '#i18n'
 const RESEND_COOLDOWN = 60
 
 /**
- * Vérification du code d'inscription. `initialEmail` vide = mode récupération
- * (§1.4) : l'user a fermé la page, il arrive sur /signup/verify et saisit son
+ * Vérification du code d'inscription. `initialEmail` vide = mode récupération :
+ * l'user a fermé la page, il arrive sur /signup/verify et saisit son
  * email manuellement avant le code.
  */
 export function OtpForm({ initialEmail = '' }: { initialEmail?: string }) {

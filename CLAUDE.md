@@ -2,10 +2,10 @@
 
 > Règles de comportement **spécifiques à KStage**. Les 4 principes universels (Think Before Coding, Simplicity First, Surgical Changes, Goal-Driven Execution) sont fournis par le `CLAUDE.md` parent du dossier au-dessus — **non répétés ici** pour éviter le doublon.
 >
-> - **Contexte produit & technique** (vision, scope, DB, sources, roadmap) → `docs/PROJECT.md`
+> - **Contexte produit & technique** (idée, données, robots, état actuel) → `docs/PROJECT.md`
+> - **S'y retrouver dans le code** → `docs/CODE_GUIDE.md`
 > - **Scraping (architecture, pièges traversés, diagnostics)** → `docs/SCRAPING.md`
 > - **Spécifique Next.js 16** (breaking changes) → `AGENTS.md`
-> - **Plans d'étape détaillés** → `docs/plans/`
 
 ---
 
@@ -52,6 +52,7 @@ Validation : voir `feedback-pre-clear-ritual`, `feedback-real-data-over-fixtures
 
 - **Server Components par défaut** — `'use client'` uniquement pour l'interactivité.
 - **Server Actions** pour les mutations (form actions) ; pas d'API route quand une action suffit.
+- **shadcn sur Base UI, pas Radix** : `render={<Element />}` pour changer de balise, jamais `asChild`.
 - **`next/image` + `next/font`** systématiquement.
 - **Auth via cookies SSR** (clients dans `src/lib/supabase/`), jamais `localStorage`.
 - **TypeScript strict** — pas de `any` (sauf cas marginal explicitement commenté).
@@ -122,10 +123,18 @@ Exemple : « Jennie — 31 » affichait « 31 ». Corrigé une première fois av
 Après **chaque merge sur `main`**, dans le même mouvement (pas « plus tard ») :
 
 1. **`docs/JOURNAL.md`** — nouvelle entrée en tête : date, branche/commit, quoi, pourquoi, vérification, décisions prises. C'est l'historique daté du projet.
-2. **`docs/BACKLOG.md`** — cocher/mettre à jour les items touchés (détail de ce qui a été fait + écarts assumés).
-3. **`docs/PROJECT.md §9`** — rafraîchir l'état courant **seulement si** phase/chiffres/pages changent (l'historique ne s'y accumule plus, il va au JOURNAL).
+2. **`docs/BACKLOG.md`** — retirer ce qui est fait, ajouter ce qui reste. Rien de terminé n'y reste : le détail va au JOURNAL.
+3. **`docs/PROJECT.md §5`** — rafraîchir l'état courant **seulement si** phase/chiffres/pages changent (l'historique ne s'y accumule plus, il va au JOURNAL).
 
 Décisions produit cross-session → aussi dans la memory `project_decisions_ledger`. Pièges scraping → `docs/SCRAPING.md §3`.
+
+---
+
+## Un dépôt sans restes (demande de Rudy, 2026-12-27)
+
+- **Un script, un plan ou un audit terminé se supprime** dans la même PR. Git garde l'historique ; ce qui a été appris va dans `SCRAPING.md` ou `JOURNAL.md`.
+- **`npm run knip`** doit rester vide : fichiers, exports et dépendances que rien n'utilise. La CI le vérifie.
+- **Un commentaire dit pourquoi**, sans renvoyer à un numéro de lot, une phase ou un document que le lecteur ne peut pas ouvrir.
 
 ---
 

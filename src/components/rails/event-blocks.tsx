@@ -8,7 +8,7 @@ import { eventDDay, eventZone, relativeTime, shortDate } from '@/lib/events/date
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { getT } from '@/lib/i18n/server'
 
-// Blocs événements des rails contextuels (Lot 6 peaufinage 2026-08-20) :
+// Blocs événements des rails contextuels :
 // le rail droit était IDENTIQUE sur toutes les pages (Recent comebacks +
 // discussions) — doublon auto-référentiel sur /mvs (retour Rudy), même bloc
 // répété partout (NN/g « right-rail blindness »). Chaque page compose
@@ -112,7 +112,7 @@ export async function JustAnnouncedBlock() {
   const t = await getT()
   // Fuseau du VIEWER : la grille du calendrier juste à côté place les events
   // par jour local — une date KST ici mettrait le rail et la grille en
-  // désaccord d'un jour pour tout viewer à l'ouest de Séoul (review Lot 6).
+  // désaccord d'un jour pour tout viewer à l'ouest de Séoul.
   const [events, timeZone] = await Promise.all([getRecentlyAddedEvents(8), getViewerTimeZone()])
   if (events.length === 0) return null
   return (

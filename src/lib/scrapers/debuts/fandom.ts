@@ -1,5 +1,5 @@
 /**
- * kpop.fandom.com (MediaWiki API) — détecteur primaire des debuts (R4-I).
+ * kpop.fandom.com (MediaWiki API) — détecteur primaire des debuts.
  * Vérifié live le 2026-07-12 : Category:{YYYY}_debuts liste les groupes AVANT
  * leur debut (AEN, debut 2026-08-05, présent en juillet), et l'infobox porte
  * date/label/membres/SNS/image. api.php passe sans challenge en local ; un 403
@@ -97,7 +97,7 @@ const MONTHS: Record<string, number> = {
 }
 
 /** « August 5, 2026 » (refs/liens wikitext tolérés autour) → « 2026-08-05 ». */
-export function parseDebutDate(raw: string): string | null {
+function parseDebutDate(raw: string): string | null {
   const cleaned = raw
     .replace(/<ref[^>]*>[\s\S]*?<\/ref>|<ref[^>]*\/>/g, '')
     .replace(/\[\[|\]\]/g, '')
@@ -196,7 +196,7 @@ const ALIAS_STOPWORDS = new Set([
   'united states',
 ])
 
-export function isUsableAlias(value: string): boolean {
+function isUsableAlias(value: string): boolean {
   const v = value.trim()
   if (v.length < 2 || v.length > 40) return false
   // Résidus de wikitext : séparateur de champ, égal, accolades, refs.

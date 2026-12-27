@@ -9,7 +9,7 @@ import type { EventRating } from '@/lib/events/community'
 import { loadMoreDrops } from '@/lib/events/drops-actions'
 import { useT } from '#i18n'
 
-// Grille Latest drops CONTRÔLÉE (R5) : les pills All|Following et new|top
+// Grille Latest drops CONTRÔLÉE : les pills All|Following et new|top
 // étaient des <Link> ?feed=&sort= → chaque clic re-rendait la page côté
 // serveur (« ça ralentit », retour Rudy). Les deux jeux de données arrivent
 // du serveur, le filtre/tri se fait en mémoire.

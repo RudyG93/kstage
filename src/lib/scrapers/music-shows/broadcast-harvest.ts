@@ -1,6 +1,6 @@
 /**
  * Récolte « ce qui a RÉELLEMENT été diffusé », depuis la chaîne YouTube du
- * diffuseur (round 2026-08-21).
+ * diffuseur.
  *
  * Pourquoi : jusqu'ici tout le pipeline music-shows dépendait d'un lineup
  * PRÉVISIONNEL (carrd fan / boards broadcaster) capté dans une fenêtre étroite.
@@ -132,7 +132,7 @@ export function harvestEpisodes(
 /**
  * Numéro retenu seulement s'il est majoritaire ET vu ≥ 2 fois : une coquille
  * isolée dans un titre ne doit pas devenir l'autorité (leçon du carrd décalé,
- * round 2026-07-18).
+ * 2026-07-18).
  */
 export function corroborate(numbers: readonly number[]): number | null {
   if (numbers.length < 2) return null

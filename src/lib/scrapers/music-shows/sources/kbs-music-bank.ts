@@ -16,7 +16,7 @@ import type { ParsedLineup, SourceScraper } from '../types'
 import { fetchViaJina } from '../jina-fetch'
 import { buildStartAtIso } from './live-show-updates'
 
-export const SOURCE_URL = 'https://program.kbs.co.kr/2tv/enter/musicbank/pc/index.html'
+const SOURCE_URL = 'https://program.kbs.co.kr/2tv/enter/musicbank/pc/index.html'
 const SOURCE_LABEL = 'kbs-music-bank'
 
 /** Pure : extrait le lineup depuis le markdown brut. */

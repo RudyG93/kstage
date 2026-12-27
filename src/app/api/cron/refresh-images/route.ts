@@ -13,9 +13,9 @@ import {
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { createServiceClient } from '@/lib/supabase/service'
 
-// Fraîcheur des images (quotidien depuis R4-B — la rotation photos membres a
+// Fraîcheur des images (quotidien : la rotation photos membres a
 // besoin du rythme journalier) : 3 phases, logique partagée dans
-// src/lib/images/refresh.ts (le runner local one-off l'utilise aussi).
+// src/lib/images/refresh.ts.
 //   1. groups.image_url ← Spotify PAR ID + garde de nom (fini le search par
 //      nom dont le repli items[0] a écrit « Weird Al » Yankovic sur WEi)
 //   2. groups.banner_yt_url ← bannière YT de la chaîne exclusive (=w2560)
@@ -34,7 +34,7 @@ export const maxDuration = 300
 // prend 40, les moins récemment vérifiés d'abord : le roster entier est couvert
 // en ~5 jours, pour un quart des appels. La marge récupérée finance
 // l'élargissement du roster, qui est la vraie contrainte produit.
-const SPOTIFY_PAR_RUN = 40
+const SPOTIFY_PER_RUN = 40
 
 export async function GET(req: Request) {
   if (!isAuthorizedCron(req)) {
@@ -49,7 +49,7 @@ export async function GET(req: Request) {
 
   const startedAt = new Date().toISOString()
   const url = new URL(req.url)
-  const limit = Number(url.searchParams.get('limit') ?? '0') || SPOTIFY_PAR_RUN
+  const limit = Number(url.searchParams.get('limit') ?? '0') || SPOTIFY_PER_RUN
   const photoBatch = Number(url.searchParams.get('photo_batch') ?? '0') || undefined
 
   // Quota atteint par un autre robot : les images d'artistes attendent demain, sans alerte.

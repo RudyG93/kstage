@@ -1,6 +1,5 @@
 /**
- * Backfill CIBLÉ des MVs d'une chaîne IMPAGINABLE (Phase 3 Lot 4, audit
- * « fallback pour playlists YouTube incomplètes ») — cas connu : SUCTION sur
+ * Backfill CIBLÉ des MVs d'une chaîne IMPAGINABLE — cas connu : SUCTION sur
  * 1theK, dont la playlist uploads dépasse le cap API 20k items (impaginable).
  *
  * search.list par chaîne + nom du groupe (100 unités/appel) → les hits sont

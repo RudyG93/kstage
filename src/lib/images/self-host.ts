@@ -9,7 +9,7 @@ const IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avi
 /**
  * Télécharge une image distante et la self-host dans un bucket Supabase Storage
  * (même logique que le pipeline refresh-images : valide content-type + taille,
- * upsert, cache-buster `?v=`). Depuis le round 2026-07-18 la source est
+ * upsert, cache-buster `?v=`). Depuis le 2026-07-18 la source est
  * NORMALISÉE (≤ maxSide px, webp q80) — jamais l'original brut : 814 objets
  * surdimensionnés (max 17 Mo) cassaient l'affichage via Cloudinary fetch.
  * Service-role. Renvoie l'URL publique ou `{error}`.

@@ -139,7 +139,7 @@ export default async function RootLayout({
                     <ThemeToggle />
                   </div>
                   <LanguageMenu />
-                  {/* Lot F : le seul morceau viewer-dependant du shell — async
+                  {/* Le seul morceau viewer-dependant du shell — async
                     sous Suspense, le reste du header ne l'attend plus. */}
                   <Suspense fallback={<span className="inline-block size-8" aria-hidden />}>
                     <HeaderViewer />
@@ -163,7 +163,7 @@ export default async function RootLayout({
             <Suspense fallback={null}>
               <InstantNavigation />
             </Suspense>
-            {/* Attribution des ouvertures de push (`?src=push`, audit §10.3). */}
+            {/* Attribution des ouvertures de push (`?src=push`). */}
             <NotificationOpenTracker />
           </LocaleProvider>
         </ThemeProvider>

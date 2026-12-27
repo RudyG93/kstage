@@ -48,7 +48,7 @@ export function parseInkigayoPostLineup(postMarkdown: string): string[] {
   return parts
 }
 
-export async function fetchInkigayo(now: Date = new Date()): Promise<ParsedLineup[]> {
+async function fetchInkigayo(now: Date = new Date()): Promise<ParsedLineup[]> {
   const { meta, postMarkdown } = await fetchSbsBoardLatestPost(BOARD_URL)
 
   const artistsRaw = parseInkigayoPostLineup(postMarkdown)

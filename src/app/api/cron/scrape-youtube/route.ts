@@ -8,13 +8,13 @@ import type { Teaser } from '@/lib/scrapers/teasers'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { createServiceClient } from '@/lib/supabase/service'
 
-// P0.5 : la couverture est passée de 8 à ~90 sources. En séquentiel (~1-2 s/
+// La couverture est passée de 8 à ~90 sources. En séquentiel (~1-2 s/
 // source) le run dépasserait le timeout fonction → les dernières sources ne
 // seraient jamais scrapées. On scrape par lots concurrents (CONCURRENCY) pour
 // tenir le wall-clock sans latence de rotation, et on relève maxDuration.
 export const maxDuration = 300
 const CONCURRENCY = 6
-// Rotation de re-scan PROFOND (0062, round 2026-07-18) : chaque run re-pagine
+// Rotation de re-scan PROFOND (0062, 2026-07-18) : chaque run re-pagine
 // à fond les N sources les plus anciennement deep-scannées (cycle ~hebdo sur
 // ~120 sources) — les MVs anciens / trous d'historique ne restent plus
 // invisibles. Coût : ~DEEP_MAX_PAGES units × DEEP_PER_RUN ≈ 300/jour.
@@ -75,7 +75,7 @@ export async function GET(req: Request) {
   > = {}
   const teasers: { sourceId: string; teaser: Teaser }[] = []
 
-  // P0.4 : le quota YouTube est global au projet — au premier 403 quotaExceeded,
+  // Le quota YouTube est global au projet — au premier 403 quotaExceeded,
   // inutile de lancer d'autres sources, on arrête après le lot en cours.
   let quotaExhausted = false
   const sourceList = sources ?? []
@@ -126,7 +126,7 @@ export async function GET(req: Request) {
     return null
   })
 
-  // P0.3 observabilité (SCRAPING.md §6) : avant, la route renvoyait 200
+  // Observabilité (SCRAPING.md §6) : avant, la route renvoyait 200
   // {ok:true} même avec les 8 sources en échec — invisible pour le dashboard
   // Vercel Crons (qui ne signale que les non-2xx) et pour scrape_log (0 ligne).
   const sourceIds = Object.keys(results)

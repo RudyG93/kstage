@@ -1,11 +1,10 @@
 // Helpers Spotify Web API (client-credentials, server-only) pour les images
-// d'artistes. R4-B (2026-07-13) : accès PAR ID uniquement, via links->>'spotify'
+// d'artistes. Depuis le 2026-07-13, accès PAR ID uniquement, via links->>'spotify'
 // seedé. La recherche par nom est SUPPRIMÉE : son repli aveugle `items[0]`
 // écrivait n'importe quel homonyme (WEi → « Weird Al » Yankovic, vérifié en
 // prod), et le cron hebdo re-corrompait toute réparation manuelle.
 //
-// Restrictions de l'app en dev-mode (vérifiées le 2026-08-21, cf.
-// reference_spotify_api_restrictions) :
+// Restrictions de l'app en dev-mode (vérifiées le 2026-08-21) :
 //   - `followers`/`popularity` ne sont plus exposés → colonne NULL ;
 //   - **`GET /v1/artists?ids=` (batch) renvoie 403** — l'appel unitaire reste
 //     le seul chemin, donc pas de regroupement possible pour économiser ;
@@ -60,11 +59,11 @@ export function parseSpotifyArtistId(url: string | null | undefined): string | n
   return m ? m[1] : null
 }
 
-export interface SpotifyArtistById {
+interface SpotifyArtistById {
   name: string
   /** Image canonique la plus grande (set officiel 640/320/160, carré). */
   image: string | null
-  /** Null en app dev-mode (restriction 2026, cf. reference_spotify_api_restrictions). */
+  /** Null en app dev-mode (restriction 2026). */
   followers: number | null
 }
 
@@ -78,7 +77,7 @@ export interface SpotifyArtistById {
  * échoué (quota) a été loggé `ok`, pendant qu'un run où un seul groupe portait
  * un nom coréen était loggé `partial`. Sévérité exactement inversée.
  */
-export type SpotifyFailure =
+type SpotifyFailure =
   | { reason: 'not_found'; fatal: false }
   | { reason: 'server'; fatal: false }
   | { reason: 'malformed'; fatal: false }

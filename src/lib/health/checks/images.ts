@@ -5,7 +5,7 @@ import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
 
 // Seuil « objet Storage surdimensionné » : au-delà, l'avatar pèse plus que la
 // page qui l'affiche (et >10 Mo casse Cloudinary fetch).
-export const OVERSIZED_BYTES = 400_000
+const OVERSIZED_BYTES = 400_000
 
 // Échantillon d'URLs d'images par colonne, testées en HEAD (audit 2026-08-20 :
 // la seule dérive « image cassée » détectable l'était par l'œil de Rudy — 18/90

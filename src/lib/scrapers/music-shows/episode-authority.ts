@@ -18,7 +18,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 
 /** show_title DB → page « List of … Chart winners (YYYY) ». */
-export const WIKI_PAGES: Record<string, (year: number) => string> = {
+const WIKI_PAGES: Record<string, (year: number) => string> = {
   'Music Bank': (y) => `List of Music Bank Chart winners (${y})`,
   Inkigayo: (y) => `List of Inkigayo Chart winners (${y})`,
   'M Countdown': (y) => `List of M Countdown Chart winners (${y})`,
@@ -53,7 +53,7 @@ export interface AuthorityResult {
  * page dit qui a gagné, elle ne prétend simplement pas que c'est quelqu'un de
  * notre roster.
  */
-export function resolveWinnerGroup(
+function resolveWinnerGroup(
   artist: string,
   groups: readonly { id: string; name: string; name_aliases: string[] | null }[],
 ): string | null {

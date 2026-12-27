@@ -3,7 +3,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
 import { uploadVerified } from '@/lib/images/upload'
 
 /** Privé : seule l'administration peut télécharger (`/admin/robots`). */
-export const BACKUP_BUCKET = 'backups'
+const BACKUP_BUCKET = 'backups'
 /** Deux semaines pour s'apercevoir d'une erreur. */
 const KEEP = 14
 

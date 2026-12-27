@@ -5,7 +5,7 @@ import { evaluateSourceHealth } from '@/lib/monitoring/health'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { createServiceClient } from '@/lib/supabase/service'
 
-// Monitoring actif (Phase 1 Lot 5, audit §6.3) : lit scrape_log et évalue le
+// Monitoring actif : lit scrape_log et évalue le
 // contrat d'alerte (partial ×2 consécutifs, music show J-1 sans données,
 // source critique périmée 2 cycles). Alerte → 500 → le step curl de crons.yml
 // exit 1 → run GitHub Actions rouge → email natif. Un `partial` isolé restait
@@ -35,7 +35,7 @@ export async function GET(req: Request) {
 
   const { checks, alerts } = evaluateSourceHealth(data ?? [], new Date())
 
-  // Data-health (round 2026-07-18) : les classes d'erreur data connues, en
+  // Data-health : les classes d'erreur data connues, en
   // résumé quotidien dans scrape_log (historique/burn-down — détail sur
   // /admin/robots). Best-effort : un échec ici n'alerte pas et ne casse pas le
   // monitor, et les counts ne déclenchent pas de 500 (backlog ≠ incident).

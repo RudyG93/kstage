@@ -1,25 +1,37 @@
-# RISKS — risques structurels connus (2026-07-04)
+# RISKS — limites gratuites et sécurité
 
-> La demi-page demandée par le backlog. Trois risques assumés, avec leur règle d'arbitrage. À relire avant toute décision d'ouverture publique.
+> Ce qui peut casser, ce qu'on accepte, et ce qui protège le site. À relire avant de chercher des visiteurs.
 
-## 1. r.jina.ai = SPOF de la couverture music shows
+## 1. Une source d'émissions fragile
 
-Toute la chaîne music shows (carrd primaire + fallbacks broadcasters, cf. `SCRAPING.md §9`) passe par le proxy gratuit `r.jina.ai` pour contourner JS/anti-bot/coréen. Service tiers gratuit, sans SLA, qui peut disparaître ou se mettre à servir du cache périmé (déjà observé).
+Les programmes des émissions passent par `r.jina.ai`, un service gratuit qui rend lisibles les pages faites en JavaScript (`SCRAPING.md §9`). Il peut disparaître, ou servir une copie périmée : c'est déjà arrivé.
 
-**Règle d'arbitrage** : si Jina meurt, on accepte la dégradation (les music shows sont l'event le plus périssable — une semaine de trou est tolérable) plutôt que de scraper agressivement en direct contre `robots.txt`. Le widget Feedback sert de détecteur (users signalent les manques). Un proxy payant ne se justifie qu'avec une audience réelle.
+**Si ça arrive** : on accepte un trou d'une semaine, plutôt que d'insister contre un `robots.txt`. Les épisodes diffusés, eux, viennent des chaînes YouTube des diffuseurs et ne dépendent pas de ce service.
 
-## 2. Plafonds free tier — triggers de bascule (~45 $/mois)
+## 2. Les offres gratuites
 
-- **Vercel Hobby** : usage non commercial uniquement, crons max 1×/jour chacun, 100 GB bandwidth/mois. Trigger : monétisation (premium) ou pic de trafic → **Pro 20 $/mois**.
-- **Supabase Free** : 500 MB DB, 5 GB egress/mois, 50 K MAU. Les crons quotidiens maintiennent le projet actif (pas de pause d'inactivité). Trigger : DB > ~400 MB ou premier millier d'users actifs → **Pro 25 $/mois**.
+| Service       | Limite                                                                    | Quand ça coincerait                    | Prix ensuite |
+| ------------- | ------------------------------------------------------------------------- | -------------------------------------- | ------------ |
+| Vercel Hobby  | Usage non commercial, une tâche planifiée tourne une fois par jour        | Un pic de visites, ou un site payant   | 20 $ / mois  |
+| Supabase Free | 500 Mo de base, 5 Go sortis par mois, aucune sauvegarde                   | Base au-delà de 400 Mo                 | 25 $ / mois  |
+| YouTube       | 10 000 unités par jour, 13 à 20 % utilisées                               | Relancer des robots à la chaîne        | —            |
+| Spotify       | Environ 140 demandes par jour, puis coupure de 24 h. Usage non commercial | Deux robots qui l'interrogent ensemble | —            |
 
-**Règle** : vérifier les dashboards usage Vercel/Supabase avant tout soft launch ; la bascule totale (~45 $/mois) est le coût d'entrée connu d'une audience réelle, pas une surprise.
+La base est petite : **vingt pages ouvertes d'un coup suffisent à la figer** quelques secondes (27 décembre 2026). Tout ce qui l'interroge en masse, un contrôle, un test, une future API, va doucement et garde ses réponses en cache.
 
-## 3. Minimum maintenable (anti burn-out)
+## 3. Le minimum pour que le site vive
 
-L'app tourne **seule** : 6 crons quotidiens (scraping, digest, notifs, images), zéro op manuelle requise. Le minimum pour la garder en vie :
+Il tourne seul. Une visite de `/admin` par semaine suffit : la page dit ce qui attend une décision et quel robot est en panne. Deux semaines sans y toucher ne cassent rien. Au-delà de 60 jours sans aucun commit, GitHub arrête la surveillance quotidienne.
 
-- **1 check hebdo (~10 min)** : `/admin`. La page dit ce qui attend une décision et si un robot est en panne.
-- **Rien d'autre n'est obligatoire.** Deux semaines sans y toucher ne cassent rien ; la seule surface qui pourrit est les parsers de scraping quand une source change de structure — et `scrape_log` le signale, pas besoin de le deviner.
+## 4. La sécurité, telle qu'elle est
 
-**Règle** : les pauses sont prévues par le design, pas une faute. Reprendre par le check hebdo, pas par le backlog.
+- **Accès aux données** : RLS sur toutes les tables, écrite dans la même migration que la table. La clé `service_role` ne sort jamais du serveur.
+- **Administration** : `src/app/admin/layout.tsx` ferme toutes les pages d'un coup, et chaque page et action revérifie.
+- **Comptes** : Google, Discord ou e-mail, gérés par Supabase. Mots de passe de 15 caractères, et ceux qui ont fuité ailleurs sont refusés.
+- **Écritures publiques** : limitées par visiteur (`consume_rate_limit`). Les textes sont affichés par React, jamais comme du HTML.
+- **En-têtes** : HTTPS forcé, page jamais affichable dans une autre, et liste fermée des sites autorisés (CSP, `next.config.ts`). Les scripts en ligne restent permis : les interdire obligerait à recalculer chaque page à chaque visite.
+- **Données lues ailleurs** : vérifiées avant d'entrer en base.
+- **Dépendances** : Dependabot chaque lundi, `npm audit` dans la CI.
+- **Sauvegarde** : chaque jour, quatorze gardées (Admin → Robots). Les comptes n'y sont pas.
+
+**Avant d'ouvrir les commentaires** : essayer d'y glisser du code, de voter pour soi, de modifier son rôle, et d'ouvrir `/admin` sans droit.

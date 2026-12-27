@@ -41,7 +41,7 @@ export async function getExistingSubscription(): Promise<PushSubscription | null
 export type SubscribeResult = 'subscribed' | 'denied' | 'unsupported'
 
 /** `surface` = d'où vient la demande (onboarding / account / profile) — sert
- * uniquement aux events produit (funnel push, audit §10.3). */
+ * uniquement aux events produit (funnel push). */
 export async function subscribeToPush(surface?: string): Promise<SubscribeResult> {
   const eventProps = surface ? { surface } : undefined
   if (!pushSupported()) {

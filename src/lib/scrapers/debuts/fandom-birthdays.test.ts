@@ -1,9 +1,10 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import {
+  fetchMemberBirthday,
   parseBirthdayFromWikitext,
-  titreDesigneLeMembre,
-  memeGroupe,
-  mentionneLeGroupe,
+  titleNamesMember,
+  sameGroup,
+  mentionsGroup,
 } from './fandom-birthdays'
 
 // La date de naissance produit les events anniversaire : une date fausse est
@@ -37,43 +38,70 @@ describe('parseBirthdayFromWikitext', () => {
   })
 })
 
-describe('titreDesigneLeMembre', () => {
+describe('titleNamesMember', () => {
   it('accepte le titre nu et le titre désambiguïsé', () => {
-    expect(titreDesigneLeMembre('Jia', 'Jia')).toBe(true)
-    expect(titreDesigneLeMembre('Jia (TUIDE)', 'Jia')).toBe(true)
+    expect(titleNamesMember('Jia', 'Jia')).toBe(true)
+    expect(titleNamesMember('Jia (TUIDE)', 'Jia')).toBe(true)
   })
 
   it('refuse la page du GROUPE arrivée en tête de recherche', () => {
-    expect(titreDesigneLeMembre('TUIDE', 'Jia')).toBe(false)
+    expect(titleNamesMember('TUIDE', 'Jia')).toBe(false)
   })
 
   it('refuse une autre personne — les noms de scène sont massivement homonymes', () => {
-    expect(titreDesigneLeMembre('Jiah (Kep1er)', 'Jia')).toBe(false)
+    expect(titleNamesMember('Jiah (Kep1er)', 'Jia')).toBe(false)
   })
 })
 
 describe('garde anti-homonyme', () => {
   it('accepte une désambiguïsation qui nomme le bon groupe', () => {
-    expect(memeGroupe('ITZY', 'ITZY')).toBe(true)
-    expect(memeGroupe('Itzy', 'ITZY')).toBe(true)
+    expect(sameGroup('ITZY', 'ITZY')).toBe(true)
+    expect(sameGroup('Itzy', 'ITZY')).toBe(true)
   })
 
   it("refuse la page d'une homonyme d'un AUTRE groupe", () => {
     // « Yuna » existe chez ITZY, chez Brave Girls, et ailleurs : sans ce garde
     // on écrivait une date plausible mais fausse, donc un anniversaire fantôme.
-    expect(memeGroupe('Brave Girls', 'ITZY')).toBe(false)
+    expect(sameGroup('Brave Girls', 'ITZY')).toBe(false)
   })
 
   it('accepte une page nue dont l’infobox cite le groupe', () => {
-    expect(mentionneLeGroupe('| name = Jia\n| group = TUIDE\n', 'TUIDE')).toBe(true)
+    expect(mentionsGroup('| name = Jia\n| group = TUIDE\n', 'TUIDE')).toBe(true)
   })
 
   it('refuse une page nue qui ne cite pas le groupe', () => {
-    expect(mentionneLeGroupe('| name = Jia\n| group = Kep1er\n', 'TUIDE')).toBe(false)
+    expect(mentionsGroup('| name = Jia\n| group = Kep1er\n', 'TUIDE')).toBe(false)
   })
 
   it('ne regarde que la tête de page : une mention lointaine ne prouve rien', () => {
     const loin = '| name = Jia\n' + 'x'.repeat(4000) + 'TUIDE'
-    expect(mentionneLeGroupe(loin, 'TUIDE')).toBe(false)
+    expect(mentionsGroup(loin, 'TUIDE')).toBe(false)
+  })
+})
+
+// La réponse telle que l'API de Fandom l'envoie : un champ mal lu ne lève aucune
+// erreur, les dates cessent juste d'arriver.
+describe('fetchMemberBirthday', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const answer = (title: string, wikitext: string) =>
+    vi.stubGlobal('fetch', (url: string) =>
+      Promise.resolve(
+        Response.json(
+          url.includes('action=query')
+            ? { query: { search: [{ pageid: 7, title }] } }
+            : { parse: { pageid: 7, wikitext: { '*': wikitext } } },
+        ),
+      ),
+    )
+
+  it('lit la date sur la page du membre', async () => {
+    answer('Jia (TUIDE)', '{{Birth date and age|2006|11|2}}')
+    expect(await fetchMemberBirthday('Jia', 'TUIDE')).toBe('2006-11-02')
+  })
+
+  it('laisse la page d’un homonyme', async () => {
+    answer('Jia (Miss A)', '{{Birth date and age|1989|2|3}}')
+    expect(await fetchMemberBirthday('Jia', 'TUIDE')).toBeNull()
   })
 })

@@ -10,7 +10,7 @@ import { useCalendarFilters } from '@/components/calendar/calendar-filters'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
-// Chips de filtres Calendar (§7.2) : rangée types (ALL + multi-toggle) +
+// Chips de filtres Calendar : rangée types (ALL + multi-toggle) +
 // compteur d'events. CONTRÔLÉ par CalendarFilterProvider (2026-07-12) : la
 // bascule est instantanée, plus de navigation. La rangée de portée
 // « My groups / Everyone » est SUPPRIMÉE — elle doublonnait le bloc Filters

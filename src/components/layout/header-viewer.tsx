@@ -6,9 +6,9 @@ import { getT } from '@/lib/i18n/server'
 
 /**
  * Cluster user du header (cloche → réglages notifs + menu compte) — le SEUL
- * morceau du shell qui dépend du viewer. Async sous <Suspense> (Lot F
- * 2026-07-18) : le layout racine redevient synchrone et le chrome statique
- * n'attend plus l'auth — forme requise par cacheComponents (Lot I).
+ * morceau du shell qui dépend du viewer. Async sous <Suspense> :
+ * le layout racine redevient synchrone et le chrome statique
+ * n'attend plus l'auth — forme requise par cacheComponents.
  */
 export async function HeaderViewer() {
   const t = await getT()

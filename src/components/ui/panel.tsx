@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils'
 
 // Panneau Data Desk : carte hairline rayon 10px, header interne avec label
 // condensé + action optionnelle (« ALL → », « CALENDAR → »). Utilisé par tous
-// les modules d'écran (§7).
+// les modules d'écran.
 export function Panel({
   id,
   className,
@@ -32,14 +32,14 @@ export function PanelHeader({
 }: {
   label: ReactNode
   /** Annotation discrète à côté du label — ex. « All groups » quand un module
-   * affiche un repli GLOBAL au lieu du contenu suivi (audit §8.4 : les
+   * affiche un repli GLOBAL au lieu du contenu suivi (les
    * fallbacks silencieux rendaient le comportement illisible). */
   note?: string
   action?: { label: string; href: Route }
   /** Slot libre à droite (segmented control…) — exclusif avec `action`. */
   right?: ReactNode
   className?: string
-  /** Vrai heading (a11y §8.6 : les panels n'étaient que des <span> — un
+  /** Vrai heading (a11y : les panels n'étaient que des <span> — un
    * lecteur d'écran ne pouvait pas naviguer par sections). Aspect inchangé. */
   as?: 'h2' | 'h3'
 }) {

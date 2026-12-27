@@ -2,7 +2,7 @@ import { MIN_RATINGS_SHOWN } from '@/lib/events/labels'
 import { COMMUNITY_OPEN } from '@/lib/features'
 import { createClient } from '@/lib/supabase/server'
 
-// TOP RATED (§7.4.2, refonte périodes 2026-07-11) : agrégation en TS depuis
+// TOP RATED (refonte périodes 2026-07-11) : agrégation en TS depuis
 // event_ratings (pas de GROUP BY PostgREST ; volume faible). Fns pures testées.
 //
 // SÉMANTIQUE : « Top rated this month » = MVs SORTIS dans la fenêtre
@@ -14,7 +14,7 @@ import { createClient } from '@/lib/supabase/server'
 
 export type TopRatedPeriod = 'month' | 'year' | 'alltime'
 
-export type RankDelta = { kind: 'up' | 'down' | 'same' | 'new'; n: number }
+type RankDelta = { kind: 'up' | 'down' | 'same' | 'new'; n: number }
 
 export interface TopRatedItem {
   eventId: string

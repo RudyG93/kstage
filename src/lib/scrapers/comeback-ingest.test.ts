@@ -21,7 +21,7 @@ const near = (over: Partial<NearDupRow> = {}): NearDupRow => ({
   ...over,
 })
 
-// Upgrade de titre (round 2026-07-18, cas OURBIRTHDAY) : le placeholder
+// Upgrade de titre (cas OURBIRTHDAY) : le placeholder
 // « {groupe} debut » prend le vrai nom du single quand la source l'apporte.
 describe('shouldUpgradeTitle', () => {
   it('upgrade un placeholder vers un vrai titre', () => {
@@ -37,7 +37,7 @@ describe('shouldUpgradeTitle', () => {
   })
 })
 
-// Fusion des annonces plus précises (Phase 3 Lot 4) : une tentative (minuit
+// Fusion des annonces plus précises : une tentative (minuit
 // KST technique, ex. wikipedia) doit être PROMUE quand la source précise
 // (kpopofficial, heure exacte, confirmed) arrive — pas ignorée à jamais.
 describe('resolveNearDup', () => {
@@ -75,7 +75,7 @@ describe('resolveNearDup', () => {
 })
 
 describe('isUntitledRelease — descripteur de format vs vrai nom (2026-08-22)', () => {
-  const descripteurs = [
+  const descriptors = [
     'NCT 127 7th Full Album (2026)',
     'SF9 2nd Album (2026)',
     'BOYNEXTDOOR 2nd Japanese Digital Single (2026)',
@@ -83,11 +83,11 @@ describe('isUntitledRelease — descripteur de format vs vrai nom (2026-08-22)',
     'ARTMS Pre-release Single (2026)',
     '82MAJOR Comeback Coming Soon (2026)',
   ]
-  it.each(descripteurs)('reconnait « %s » comme non titré', (t) => {
+  it.each(descriptors)('reconnait « %s » comme non titré', (t) => {
     expect(isUntitledRelease(t)).toBe(true)
   })
 
-  const vraisTitres = [
+  const realTitles = [
     // kpopofficial une fois l'album nommé
     'NCT 127 7th Album – BLINGY (2026)',
     'NEXZ 4th Mini Album – SAUCIN’ (2026)',
@@ -103,7 +103,7 @@ describe('isUntitledRelease — descripteur de format vs vrai nom (2026-08-22)',
     // fandom
     'Hungry (Side A)',
   ]
-  it.each(vraisTitres)('laisse passer « %s »', (t) => {
+  it.each(realTitles)('laisse passer « %s »', (t) => {
     expect(isUntitledRelease(t)).toBe(false)
   })
 })

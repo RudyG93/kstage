@@ -1,4 +1,4 @@
-// Détection « MV officiel » par le TITRE (§4.1). Condition combinée dans le
+// Détection « MV officiel » par le TITRE. Condition combinée dans le
 // scraper : titre officiel (ici) ET uploadé depuis une chaîne officielle du
 // groupe (cf. multi-chaînes). Ce module ne gère que le titre (pur, testable).
 //
@@ -27,7 +27,7 @@ const BLACKLIST: { term: string; re: RegExp }[] = [
   ['fanchant', /fan ?chant|cheer guide|응원법/i],
   ['making', /\bmaking\b/i],
   // « MV Shoot Sketch » = making-of du tournage du clip (BANGTANTV en poste
-  // beaucoup) — un dérivé, pas le MV. Découvert au backfill P0.5.
+  // beaucoup) — un dérivé, pas le MV.
   ['shoot sketch', /\bshoot sketch\b/i],
   ['dance practice', /\bdance practice\b/i],
   ['dance cover', /\bdance cover\b/i],
@@ -75,7 +75,7 @@ const BLACKLIST: { term: string; re: RegExp }[] = [
   ['music show', /\b(inkigayo|music bank|music core|show champion|m ?countdown|the show)\b/i],
   ['practice video', /\bpractice video\b/i],
   // Contenu / vlog sur la chaîne officielle qui porte « MV » dans le titre
-  // (retour Rudy R8, ARTMS). Balayage prod : ces règles ne touchent AUCUN vrai
+  // (retour de Rudy, ARTMS). Balayage prod : ces règles ne touchent AUCUN vrai
   // MV (l'emoji brut était trop large — cassait « ROSÉ … F1® » et « TXT
   // 'LO$ER=LO♡ER' » — donc écarté).
   // « … | EN JP CN | … » = liste de sous-titres d'une vidéo de contenu (ARTMS,

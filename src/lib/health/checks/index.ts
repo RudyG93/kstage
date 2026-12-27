@@ -1,4 +1,4 @@
-// Data-health monitor (round 2026-07-18) — codifie CHAQUE classe d'erreur data
+// Data-health monitor — codifie CHAQUE classe d'erreur data
 // déjà rencontrée en check automatique, pour que les régressions remontent
 // d'elles-mêmes (admin /admin/robots + résumé quotidien via le cron monitor)
 // au lieu d'être re-découvertes par Rudy surface par surface.

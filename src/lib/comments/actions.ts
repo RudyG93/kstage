@@ -25,7 +25,7 @@ function revalidateSlug(formData: FormData) {
   const slug = String(formData.get('slug') ?? '').trim()
   // Whitelist anti revalidatePath arbitraire (pattern rating-actions:47).
   if (/^[a-z0-9-]+$/.test(slug)) revalidatePath(`/mv/${slug}`)
-  // Page épisode de music show (Lot N 2026-07-17) — même principe whitelist.
+  // Page épisode de music show — même principe whitelist.
   const path = String(formData.get('path') ?? '').trim()
   if (/^\/show\/[a-z0-9-]+\/\d{4}-\d{2}-\d{2}$/.test(path)) revalidatePath(path)
 }
@@ -175,12 +175,12 @@ export async function voteComment(_prev: CommentState, formData: FormData): Prom
   // Le score d'un commentaire est un signal SOCIAL : son auteur n'en est pas
   // une source. La policy RLS le refuse depuis 0067 ; ici on le dit en clair
   // plutot que de laisser remonter une erreur de base.
-  const { data: cible } = await supabase
+  const { data: target } = await supabase
     .from('comments')
     .select('user_id')
     .eq('id', commentId)
     .maybeSingle()
-  if (cible?.user_id === user.id) return { error: 'You cannot vote on your own comment.' }
+  if (target?.user_id === user.id) return { error: 'You cannot vote on your own comment.' }
 
   const { data: existing } = await supabase
     .from('comment_votes')
@@ -232,13 +232,13 @@ export async function reportComment(
   const parsed = parseCommentId({ commentId })
   if ('error' in parsed) return { error: parsed.error }
 
-  const { data: autorise, error: rateErr } = await supabase.rpc('consume_rate_limit', {
+  const { data: allowed, error: rateErr } = await supabase.rpc('consume_rate_limit', {
     p_action: 'comment_report',
     p_max: REPORT_RATE_MAX,
     p_window_seconds: REPORT_RATE_WINDOW_SECONDS,
   })
   if (rateErr) return { error: 'Could not submit your report. Please try again.' }
-  if (!autorise) return { error: 'Too many reports at once. Please wait a moment.' }
+  if (!allowed) return { error: 'Too many reports at once. Please wait a moment.' }
 
   const { error } = await supabase.from('comment_report').insert({
     comment_id: parsed.value.commentId,

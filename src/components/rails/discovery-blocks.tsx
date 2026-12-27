@@ -16,7 +16,7 @@ import { groupHref } from '@/lib/events/href'
 import { getT } from '@/lib/i18n/server'
 import { useT } from '#i18n'
 
-// Blocs découverte des rails contextuels (Lot 6 peaufinage 2026-08-20).
+// Blocs découverte des rails contextuels.
 
 /** Derniers groupes/solistes ajoutés au roster — rail /groups. Met en avant
     la couverture qui grandit (les solos passent par le redirect /groups→

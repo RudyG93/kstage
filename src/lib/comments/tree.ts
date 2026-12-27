@@ -1,11 +1,11 @@
-export interface CommentAuthor {
+interface CommentAuthor {
   username: string | null
   avatar_url: string | null
 }
 
 export interface FlatComment {
   id: string
-  /** null pour les commentaires d'ÉPISODE de music show (episode_id, Lot N). */
+  /** null pour les commentaires d'ÉPISODE de music show (episode_id). */
   event_id: string | null
   user_id: string
   parent_id: string | null
@@ -19,7 +19,7 @@ export interface FlatComment {
 }
 
 /** Le destinataire d'une réponse, quand ce n'est pas la tête du fil. */
-export interface ReplyTarget {
+interface ReplyTarget {
   id: string
   username: string | null
 }
@@ -59,48 +59,48 @@ export type SortMode = 'top' | 'new'
  * Fonction pure : pas d'effet, déterministe, testable.
  */
 export function buildCommentThreads(flat: FlatComment[]): CommentNode[] {
-  const parMoi = new Map<string, FlatComment>()
-  for (const c of flat) parMoi.set(c.id, c)
+  const byId = new Map<string, FlatComment>()
+  for (const c of flat) byId.set(c.id, c)
 
   /** Remonte jusqu'à la tête de fil. Bornée : un cycle ne doit pas boucler. */
-  const teteDeFil = (c: FlatComment): FlatComment => {
-    let courant = c
-    for (let garde = 0; garde < 64; garde++) {
-      if (!courant.parent_id) return courant
-      const parent = parMoi.get(courant.parent_id)
-      if (!parent) return courant
-      courant = parent
+  const headOf = (c: FlatComment): FlatComment => {
+    let current = c
+    for (let step = 0; step < 64; step++) {
+      if (!current.parent_id) return current
+      const parent = byId.get(current.parent_id)
+      if (!parent) return current
+      current = parent
     }
-    return courant
+    return current
   }
 
-  const noeuds = new Map<string, CommentNode>()
-  const tetes: CommentNode[] = []
+  const nodes = new Map<string, CommentNode>()
+  const heads: CommentNode[] = []
   for (const c of flat) {
-    if (c.parent_id && parMoi.has(c.parent_id)) continue
+    if (c.parent_id && byId.has(c.parent_id)) continue
     const n: CommentNode = { ...c, replies: [], replyTo: null }
-    noeuds.set(c.id, n)
-    tetes.push(n)
+    nodes.set(c.id, n)
+    heads.push(n)
   }
 
   for (const c of flat) {
-    if (!c.parent_id || !parMoi.has(c.parent_id)) continue
-    const tete = noeuds.get(teteDeFil(c).id)
-    if (!tete) continue
-    const parent = parMoi.get(c.parent_id)!
-    tete.replies.push({
+    if (!c.parent_id || !byId.has(c.parent_id)) continue
+    const head = nodes.get(headOf(c).id)
+    if (!head) continue
+    const parent = byId.get(c.parent_id)!
+    head.replies.push({
       ...c,
       replies: [],
       // Le destinataire n'est affiché que s'il diffère de la tête : « → @X »
       // sur la première réponse d'un fil ne dit rien qu'on ne voie déjà.
       replyTo:
-        parent.id === tete.id ? null : { id: parent.id, username: parent.author?.username ?? null },
+        parent.id === head.id ? null : { id: parent.id, username: parent.author?.username ?? null },
     })
   }
 
   // Une conversation se lit dans l'ordre où elle s'est tenue.
-  for (const t of tetes) t.replies.sort((a, b) => a.created_at.localeCompare(b.created_at))
-  return tetes
+  for (const t of heads) t.replies.sort((a, b) => a.created_at.localeCompare(b.created_at))
+  return heads
 }
 
 /**
@@ -112,26 +112,26 @@ export function buildCommentThreads(flat: FlatComment[]): CommentNode[] {
  *   des deux seules pages commentées de la prod.
  * - `new` : created_at DESC.
  */
-export function sortThreads(tetes: CommentNode[], sort: SortMode): CommentNode[] {
-  const retire = (n: CommentNode) => (n.deleted_at ? 1 : 0)
+export function sortThreads(heads: CommentNode[], sort: SortMode): CommentNode[] {
+  const removed = (n: CommentNode) => (n.deleted_at ? 1 : 0)
   const cmp =
     sort === 'top'
       ? (a: CommentNode, b: CommentNode) => {
-          if (retire(a) !== retire(b)) return retire(a) - retire(b)
+          if (removed(a) !== removed(b)) return removed(a) - removed(b)
           if (b.score !== a.score) return b.score - a.score
           return a.created_at.localeCompare(b.created_at)
         }
       : (a: CommentNode, b: CommentNode) => {
-          if (retire(a) !== retire(b)) return retire(a) - retire(b)
+          if (removed(a) !== removed(b)) return removed(a) - removed(b)
           return b.created_at.localeCompare(a.created_at)
         }
-  return [...tetes].sort(cmp)
+  return [...heads].sort(cmp)
 }
 
 /** Nombre de commentaires non retirés, têtes et réponses confondues. */
-export function countVisible(tetes: readonly CommentNode[]): number {
+export function countVisible(heads: readonly CommentNode[]): number {
   let n = 0
-  for (const t of tetes) {
+  for (const t of heads) {
     if (!t.deleted_at) n++
     for (const r of t.replies) if (!r.deleted_at) n++
   }

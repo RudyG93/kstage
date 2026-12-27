@@ -6,7 +6,7 @@ import type { MvEvent } from '@/lib/events/queries'
 import { useT } from '#i18n'
 
 /**
- * Rail droit de /mv/[slug] (round 2026-07-18 — « utilisons tout l'espace ») :
+ * Rail droit de /mv/[slug] (« utilisons tout l'espace ») :
  * le catalogue du groupe en colonne, à la place du SidebarRight générique.
  * Desktop-only via PageRails ; sur mobile la grille « More from » in-column
  * reste seule (lg:hidden côté page).

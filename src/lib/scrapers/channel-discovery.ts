@@ -1,10 +1,8 @@
-// Découverte de chaînes hébergeant les MVs d'un groupe (Phase 3 Lot 3,
-// audit §12 « découverte automatique des chaînes de labels » + « enrichissement
-// des groupes récents pauvres en MVs »). Port en lib du one-shot
-// scripts/discover-mv-channels.ts (qui devient un wrapper) pour le cron
-// hebdo /api/cron/discover-channels.
+// Découverte de chaînes hébergeant les MVs d'un groupe, chaînes de label
+// comprises. Sert au cron hebdo /api/cron/discover-channels et au script
+// scripts/discover-mv-channels.ts.
 //
-// Méthode éprouvée « jamais de handle deviné » (R3-B) : search.list
+// Méthode éprouvée « jamais de handle deviné » : search.list
 // `"<nom>" MV` → ne retient que les vidéos dont le TITRE porte le groupe
 // (matchesGroup, titre seul §3.10) ET un marqueur MV, hors dérivés
 // (teaser/reaction/fancam…). Une chaîne est candidate au SEED AUTO si elle
@@ -21,7 +19,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
 const MV_MARKER = /\bmv\b|\bm\/v\b|music video/i
 const DERIVATIVE = /teaser|behind|reaction|cover|dance practice|live|fancam|직캠|리액션/i
 
-export type SearchHit = {
+type SearchHit = {
   videoId: string
   title: string
   channelId: string
@@ -32,7 +30,7 @@ export type SearchHit = {
 /** Hits « vrais MVs du groupe » — pur, testable (title-match + marqueur MV + blacklist).
  * `aliases` = groups.name_aliases (0061) : un MV titré sous le hangul officiel
  * ou l'ancien nom (rebrand) compte comme hit du groupe. */
-export function filterMvSearchHits(
+function filterMvSearchHits(
   hits: readonly SearchHit[],
   groupName: string,
   aliases: readonly string[] = [],
@@ -52,7 +50,7 @@ export type ChannelCandidate = {
   hits: string[] // titres des MVs matchés
   subs: number | null
   // Date de publication la plus récente parmi les hits — sert la garde
-  // anti-homonyme (round 2026-07-18 : « Our Birthday » AMV de 2025 seedé sur
+  // anti-homonyme (« Our Birthday » AMV de 2025 seedé sur
   // le girl group OURBIRTHDAY né en 2026).
   latestHitAt: string | null
 }
@@ -233,7 +231,7 @@ export async function seedAndBackfillChannel(
       reason: `aucun signal k-pop (${candidate.channelTitle}) — homonyme probable`,
     }
   }
-  // Garde anti-homonyme (round 2026-07-18) : si TOUS les hits datent d'avant
+  // Garde anti-homonyme : si TOUS les hits datent d'avant
   // le debut du groupe (marge 180 j pour les pre-releases), la chaîne parle
   // d'autre chose — cas réel « Our Birthday » AMV 2025 seedé sur OURBIRTHDAY
   // (debut 2026-07-22).
@@ -249,7 +247,7 @@ export async function seedAndBackfillChannel(
 
   // Dédup par channel_id ET par URL : la même chaîne existe sous deux formes
   // d'URL (`/channel/UC…` vs `/@handle`) — le check URL seul a créé une source
-  // doublon UNIS au round 2026-07-18.
+  // doublon UNIS le 2026-07-18.
   const { data: existing } = await supabase
     .from('sources')
     .select('id')

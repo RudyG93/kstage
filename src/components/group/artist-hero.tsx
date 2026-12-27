@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import Image from 'next/image'
 
-// Bannière Data Desk 210px (§7.6.1) : image (fallback gradient color_hex 150deg
+// Bannière Data Desk 210px : image (fallback gradient color_hex 150deg
 // + monogramme géant), boutons back/share flottants, tags + nom 30/800 + méta,
 // slot follow (pilule).
 export function ArtistHero({
@@ -16,7 +16,7 @@ export function ArtistHero({
   image: string | null
   colorHex?: string | null
   tags?: ReactNode
-  // string OU noeud (Lot G : la page groupe streame la meta complete dans un Suspense).
+  // string OU noeud (la page groupe streame la meta complete dans un Suspense).
   meta?: ReactNode
   follow?: ReactNode
 }) {

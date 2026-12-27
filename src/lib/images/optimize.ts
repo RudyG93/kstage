@@ -6,7 +6,7 @@ import sharp from 'sharp'
 export const MAX_SOURCE_BYTES = 10 * 1024 * 1024
 // Côté long max par défaut : les photos membres/groupes s'affichent ≤ 600 px
 // (faceCrop) — 800 px garde une marge retina sans stocker l'original fandom.
-export const DEFAULT_MAX_SIDE = 800
+const DEFAULT_MAX_SIDE = 800
 const WEBP_QUALITY = 80
 
 /**

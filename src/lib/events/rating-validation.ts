@@ -1,7 +1,7 @@
 import type { PlainMessage } from '@/lib/i18n/translate'
 
-export const MIN_SCORE = 0
-export const MAX_SCORE = 10
+const MIN_SCORE = 0
+const MAX_SCORE = 10
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -16,7 +16,7 @@ export interface RawRating {
 }
 
 /** Valide une saisie user non fiable pour la Server Action `rateEvent`.
- * Échelle [0,10] par pas de 0.5 (§1). */
+ * Échelle [0,10] par pas de 0.5. */
 export function parseRatingInput(raw: RawRating): { error: PlainMessage } | { value: RatingInput } {
   const eventId = (raw.eventId ?? '').trim()
   if (!UUID_RE.test(eventId)) return { error: 'Invalid event reference.' }

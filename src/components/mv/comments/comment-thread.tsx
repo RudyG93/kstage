@@ -24,7 +24,7 @@ import type { CommentNode } from '@/lib/comments/tree'
 import { useT } from '#i18n'
 import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
 
-interface Cible {
+interface Target {
   eventId?: string
   episodeId?: string
   /** Revalidation : slug MV (/mv/[slug]) OU chemin /show/... complet. */
@@ -32,16 +32,16 @@ interface Cible {
   path?: string
 }
 
-interface Props extends Cible {
+interface Props extends Target {
   node: CommentNode
   viewerId: string | null
   isAuthed: boolean
-  /** Note posée par chaque auteur sur cet event → badge amber (§7.7.4). */
+  /** Note posée par chaque auteur sur cet event → badge amber. */
   ratingsByUser?: Record<string, number>
 }
 
 /** Date absolue, pour le `title` d'un horodatage relatif. */
-const dateComplete = (iso: string, locale: Locale) =>
+const fullDate = (iso: string, locale: Locale) =>
   new Intl.DateTimeFormat(INTL_LOCALES[locale], { dateStyle: 'long', timeStyle: 'short' }).format(
     new Date(iso),
   )
@@ -66,13 +66,13 @@ export function CommentThread({
   ratingsByUser = {},
 }: Props) {
   const t = useT()
-  const [replie, setReplie] = useState(false)
+  const [collapsed, setCollapsed] = useState(false)
   // À QUI on répond, pas seulement « on répond ». Dans un fil à plat, c'est
   // cette cible qui produit le « → @destinataire » de la réponse : sans elle,
   // répondre à une réponse perdait le contexte que l'imbrication portait.
-  const [repondreA, setRepondreA] = useState<CommentNode | null>(null)
-  const nbReponses = node.replies.filter((r) => !r.deleted_at).length
-  const cible: Cible = { eventId, episodeId, slug, path }
+  const [replyingTo, setReplyingTo] = useState<CommentNode | null>(null)
+  const replyCount = node.replies.filter((r) => !r.deleted_at).length
+  const target: Target = { eventId, episodeId, slug, path }
 
   return (
     <article
@@ -80,25 +80,25 @@ export function CommentThread({
       aria-label={t('Thread started by {name}', { name: node.author?.username ?? '?' })}
     >
       <div className="p-3">
-        <Commentaire
+        <CommentItem
           node={node}
           slug={slug}
           path={path}
           viewerId={viewerId}
           isAuthed={isAuthed}
           ratingsByUser={ratingsByUser}
-          onRepondre={setRepondreA}
-          tete
-          nbReponses={nbReponses}
-          replie={replie}
-          onBasculerRepli={() => setReplie((v) => !v)}
+          onReply={setReplyingTo}
+          isHead
+          replyCount={replyCount}
+          collapsed={collapsed}
+          onToggle={() => setCollapsed((v) => !v)}
         />
       </div>
 
-      {!replie && (nbReponses > 0 || repondreA) && (
+      {!collapsed && (replyCount > 0 || replyingTo) && (
         <div className="border-border/70 space-y-3 border-t px-3 py-3 pl-9">
           {node.replies.map((r) => (
-            <Commentaire
+            <CommentItem
               key={r.id}
               node={r}
               slug={slug}
@@ -106,20 +106,20 @@ export function CommentThread({
               viewerId={viewerId}
               isAuthed={isAuthed}
               ratingsByUser={ratingsByUser}
-              onRepondre={setRepondreA}
+              onReply={setReplyingTo}
             />
           ))}
 
-          {repondreA && (
+          {replyingTo && (
             <CommentCompose
-              {...cible}
+              {...target}
               // Le parent RÉEL est enregistré en base : le rendu est plat, la
               // donnée reste un arbre. Rebasculer vers un rendu imbriqué ne
               // demanderait aucune migration.
-              parentId={repondreA.id}
+              parentId={replyingTo.id}
               focusOnMount
-              onCancel={() => setRepondreA(null)}
-              placeholder={t('Reply to {name}…', { name: repondreA.author?.username ?? '?' })}
+              onCancel={() => setReplyingTo(null)}
+              placeholder={t('Reply to {name}…', { name: replyingTo.author?.username ?? '?' })}
             />
           )}
         </div>
@@ -129,18 +129,18 @@ export function CommentThread({
 }
 
 /** Une ligne de commentaire — tête de fil ou réponse. */
-function Commentaire({
+function CommentItem({
   node,
   slug = '',
   path = '',
   viewerId,
   isAuthed,
   ratingsByUser = {},
-  onRepondre,
-  tete = false,
-  nbReponses = 0,
-  replie = false,
-  onBasculerRepli,
+  onReply,
+  isHead = false,
+  replyCount = 0,
+  collapsed = false,
+  onToggle,
 }: {
   node: CommentNode
   slug?: string
@@ -148,28 +148,28 @@ function Commentaire({
   viewerId: string | null
   isAuthed: boolean
   ratingsByUser?: Record<string, number>
-  onRepondre: (cible: CommentNode) => void
-  tete?: boolean
-  nbReponses?: number
-  replie?: boolean
-  onBasculerRepli?: () => void
+  onReply: (target: CommentNode) => void
+  isHead?: boolean
+  replyCount?: number
+  collapsed?: boolean
+  onToggle?: () => void
 }) {
   const t = useT()
-  const [editer, setEditer] = useState(false)
-  const [historique, setHistorique] = useState(false)
-  const noteAuteur = ratingsByUser[node.user_id]
-  const estSien = viewerId === node.user_id
-  const retire = Boolean(node.deleted_at)
-  const edite =
-    !retire && new Date(node.updated_at).getTime() - new Date(node.created_at).getTime() > 5_000
+  const [editing, setEditing] = useState(false)
+  const [history, setHistory] = useState(false)
+  const authorRating = ratingsByUser[node.user_id]
+  const isOwn = viewerId === node.user_id
+  const removed = Boolean(node.deleted_at)
+  const edited =
+    !removed && new Date(node.updated_at).getTime() - new Date(node.created_at).getTime() > 5_000
   const username = node.author?.username ?? null
-  const auteur = username ?? 'unknown'
-  const corpsId = `comment-body-${node.id}`
+  const authorName = username ?? 'unknown'
+  const bodyId = `comment-body-${node.id}`
 
   // Un commentaire retiré ne garde qu'une ligne : il n'existe plus que pour
   // porter ses réponses. Avant, il occupait un bloc complet avec avatar et
   // pseudo — et se retrouvait en tête des deux seules pages commentées.
-  if (retire) {
+  if (removed) {
     return (
       <div id={`comment-${node.id}`} className="text-faint scroll-mt-20 text-xs italic">
         {t('Comment removed')}
@@ -183,18 +183,18 @@ function Commentaire({
         {username ? (
           <Link
             href={`/u/${username}`}
-            aria-label={t('Profile of {name}', { name: auteur })}
+            aria-label={t('Profile of {name}', { name: authorName })}
             className="shrink-0"
           >
             <Avatar
               username={username}
               avatarUrl={node.author?.avatar_url ?? null}
-              size={tete ? 28 : 22}
+              size={isHead ? 28 : 22}
             />
           </Link>
         ) : (
           <span className="shrink-0">
-            <Avatar username={auteur} avatarUrl={null} size={tete ? 28 : 22} />
+            <Avatar username={authorName} avatarUrl={null} size={isHead ? 28 : 22} />
           </span>
         )}
 
@@ -205,10 +205,10 @@ function Commentaire({
                 href={`/u/${username}`}
                 className="text-foreground font-semibold hover:underline"
               >
-                {auteur}
+                {authorName}
               </Link>
             ) : (
-              <span className="text-foreground font-semibold">{auteur}</span>
+              <span className="text-foreground font-semibold">{authorName}</span>
             )}
 
             {/* Le destinataire remplace l'indentation : c'est lui qui dit à
@@ -224,27 +224,27 @@ function Commentaire({
               </a>
             )}
 
-            {noteAuteur !== undefined && (
+            {authorRating !== undefined && (
               <span
                 className="tabular bg-amber/15 text-amber rounded-[4px] px-1 py-0.5 text-[11px] font-bold"
-                title={t('Rated this drop {score}/10', { score: noteAuteur })}
+                title={t('Rated this drop {score}/10', { score: authorRating })}
               >
-                {noteAuteur}
+                {authorRating}
               </span>
             )}
 
             <a
               href={`#comment-${node.id}`}
               className="hover:text-foreground hover:underline"
-              title={dateComplete(node.created_at, t.locale)}
+              title={fullDate(node.created_at, t.locale)}
             >
               <time dateTime={node.created_at}>{relativeTime(node.created_at, t)}</time>
             </a>
 
-            {edite && (
+            {edited && (
               <button
                 type="button"
-                onClick={() => setHistorique(true)}
+                onClick={() => setHistory(true)}
                 className="hover:text-foreground italic hover:underline"
               >
                 {t('edited')}
@@ -254,32 +254,27 @@ function Commentaire({
             {/* Le repli vit dans l'en-tête, à la même place dans les deux
                 états : React conserve le bouton, donc le focus ne saute plus
                 au <body> à chaque bascule. */}
-            {tete && nbReponses > 0 && onBasculerRepli && (
+            {isHead && replyCount > 0 && onToggle && (
               <button
                 type="button"
-                onClick={onBasculerRepli}
-                aria-expanded={!replie}
-                aria-controls={corpsId}
+                onClick={onToggle}
+                aria-expanded={!collapsed}
+                aria-controls={bodyId}
                 className="hover:text-foreground ml-auto inline-flex min-h-6 items-center gap-1"
               >
-                {replie ? (
+                {collapsed ? (
                   <ChevronRight className="size-3.5" aria-hidden />
                 ) : (
                   <ChevronDown className="size-3.5" aria-hidden />
                 )}
-                {nbReponses} {nbReponses === 1 ? 'reply' : 'replies'}
+                {replyCount} {replyCount === 1 ? 'reply' : 'replies'}
               </button>
             )}
           </header>
 
-          {editer ? (
+          {editing ? (
             <div className="mt-1.5">
-              <FormulaireEdition
-                node={node}
-                slug={slug}
-                path={path}
-                onDone={() => setEditer(false)}
-              />
+              <EditForm node={node} slug={slug} path={path} onDone={() => setEditing(false)} />
             </div>
           ) : (
             // `break-words` : sans lui une URL collée sortait de la colonne et
@@ -289,7 +284,7 @@ function Commentaire({
             </p>
           )}
 
-          {!editer && (
+          {!editing && (
             <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
               <VoteButtons
                 commentId={node.id}
@@ -298,30 +293,30 @@ function Commentaire({
                 initialScore={node.score}
                 initialUserVote={node.userVote}
                 isAuthed={isAuthed}
-                isOwn={estSien}
+                isOwn={isOwn}
               />
               {isAuthed && (
                 <button
                   type="button"
-                  onClick={() => onRepondre(node)}
+                  onClick={() => onReply(node)}
                   className="text-muted-foreground hover:text-foreground min-h-6"
                 >
                   {t('Reply')}
                 </button>
               )}
-              {estSien ? (
+              {isOwn ? (
                 <>
                   <button
                     type="button"
-                    onClick={() => setEditer(true)}
+                    onClick={() => setEditing(true)}
                     className="text-muted-foreground hover:text-foreground min-h-6"
                   >
                     {t('Edit')}
                   </button>
-                  <BoutonSupprimer commentId={node.id} slug={slug} path={path} />
+                  <DeleteButton commentId={node.id} slug={slug} path={path} />
                 </>
               ) : (
-                isAuthed && <BoutonSignaler commentId={node.id} />
+                isAuthed && <ReportButton commentId={node.id} />
               )}
             </div>
           )}
@@ -329,36 +324,36 @@ function Commentaire({
       </div>
 
       {/* Ancre du contenu repliable, pour l'aria-controls de l'en-tête. */}
-      <span id={corpsId} hidden />
+      <span id={bodyId} hidden />
 
-      {historique && (
-        <ModaleHistorique
+      {history && (
+        <HistoryDialog
           commentId={node.id}
           currentBody={node.body}
-          onClose={() => setHistorique(false)}
+          onClose={() => setHistory(false)}
         />
       )}
     </div>
   )
 }
 
-function BoutonSignaler({ commentId }: { commentId: string }) {
+function ReportButton({ commentId }: { commentId: string }) {
   const t = useT()
-  const [ouvert, setOuvert] = useState(false)
-  const [motif, setMotif] = useState('')
+  const [open, setOpen] = useState(false)
+  const [reason, setReason] = useState('')
   const [pending, startTransition] = useTransition()
 
   // Dialog stylé plutôt que window.prompt : plusieurs navigateurs mobiles et
   // webviews in-app (Instagram/TikTok) ignorent prompt() sans erreur — le
   // clic « Report » ne produisait alors rien du tout.
-  function envoyer() {
+  function send() {
     startTransition(async () => {
-      const res = await reportComment(commentId, motif)
+      const res = await reportComment(commentId, reason)
       if ('error' in res) toast.error(t(res.error))
       else {
         toast.success(t('Thanks — this comment has been reported.'))
-        setOuvert(false)
-        setMotif('')
+        setOpen(false)
+        setReason('')
       }
     })
   }
@@ -367,13 +362,13 @@ function BoutonSignaler({ commentId }: { commentId: string }) {
     <>
       <button
         type="button"
-        onClick={() => setOuvert(true)}
+        onClick={() => setOpen(true)}
         className="text-muted-foreground hover:text-destructive min-h-6"
       >
         {t('Report')}
       </button>
-      {ouvert && (
-        <Dialog open onOpenChange={(o) => !o && setOuvert(false)}>
+      {open && (
+        <Dialog open onOpenChange={(o) => !o && setOpen(false)}>
           <DialogContent>
             <DialogTitle>{t('Report this comment')}</DialogTitle>
             <label htmlFor={`report-reason-${commentId}`} className="sr-only">
@@ -381,8 +376,8 @@ function BoutonSignaler({ commentId }: { commentId: string }) {
             </label>
             <textarea
               id={`report-reason-${commentId}`}
-              value={motif}
-              onChange={(e) => setMotif(e.target.value)}
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
               placeholder={t('Why are you reporting this comment? (optional)')}
               rows={3}
               maxLength={500}
@@ -393,12 +388,12 @@ function BoutonSignaler({ commentId }: { commentId: string }) {
                 type="button"
                 variant="secondary"
                 size="sm"
-                onClick={() => setOuvert(false)}
+                onClick={() => setOpen(false)}
                 aria-disabled={pending}
               >
                 {t('Cancel')}
               </Button>
-              <Button type="button" size="sm" onClick={envoyer} aria-disabled={pending}>
+              <Button type="button" size="sm" onClick={send} aria-disabled={pending}>
                 {pending ? t('Reporting…') : t('Report')}
               </Button>
             </div>
@@ -409,7 +404,7 @@ function BoutonSignaler({ commentId }: { commentId: string }) {
   )
 }
 
-function ModaleHistorique({
+function HistoryDialog({
   commentId,
   currentBody,
   onClose,
@@ -419,15 +414,15 @@ function ModaleHistorique({
   onClose: () => void
 }) {
   const t = useT()
-  const [historique, setHistorique] = useState<CommentEdit[] | null>(null)
+  const [history, setHistory] = useState<CommentEdit[] | null>(null)
 
   useEffect(() => {
-    let actif = true
+    let active = true
     fetchEditHistory(commentId).then((h) => {
-      if (actif) setHistorique(h)
+      if (active) setHistory(h)
     })
     return () => {
-      actif = false
+      active = false
     }
   }, [commentId])
 
@@ -443,17 +438,17 @@ function ModaleHistorique({
             <p className="text-sm break-words whitespace-pre-wrap">{currentBody}</p>
           </div>
           <p aria-live="polite" className="sr-only">
-            {historique === null ? t('Loading edit history') : t('Edit history loaded')}
+            {history === null ? t('Loading edit history') : t('Edit history loaded')}
           </p>
-          {historique === null ? (
+          {history === null ? (
             <p className="text-muted-foreground text-sm">{t('Loading…')}</p>
-          ) : historique.length === 0 ? (
+          ) : history.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t('No previous versions.')}</p>
           ) : (
-            historique.map((h, i) => (
+            history.map((h, i) => (
               <div key={i} className="border-border/60 rounded-md border p-2">
                 <p className="text-muted-foreground mb-1 text-[11px]">
-                  {dateComplete(h.edited_at, t.locale)}
+                  {fullDate(h.edited_at, t.locale)}
                 </p>
                 <p className="text-muted-foreground text-sm break-words whitespace-pre-wrap">
                   {h.previous_body}
@@ -467,7 +462,7 @@ function ModaleHistorique({
   )
 }
 
-function FormulaireEdition({
+function EditForm({
   node,
   slug,
   path,
@@ -481,13 +476,13 @@ function FormulaireEdition({
   const t = useT()
   const [state, formAction, pending] = useActionState<CommentState, FormData>(editComment, null)
   const [chars, setChars] = useState(node.body.length)
-  const tropLong = chars > BODY_MAX
-  const dernierTraite = useRef<CommentState>(null)
-  const champId = useId()
+  const tooLong = chars > BODY_MAX
+  const lastHandledState = useRef<CommentState>(null)
+  const fieldId = useId()
 
   useEffect(() => {
-    if (state && state !== dernierTraite.current && 'ok' in state && state.ok) {
-      dernierTraite.current = state
+    if (state && state !== lastHandledState.current && 'ok' in state && state.ok) {
+      lastHandledState.current = state
       onDone()
     }
   }, [state, onDone])
@@ -499,11 +494,11 @@ function FormulaireEdition({
       <input type="hidden" name="path" value={path} />
       {/* Le champ n'avait AUCUN nom accessible : ni label, ni aria-label, ni
           placeholder — un lecteur d'écran annonçait « zone d'édition » nue. */}
-      <label htmlFor={champId} className="sr-only">
+      <label htmlFor={fieldId} className="sr-only">
         {t('Edit your comment')}
       </label>
       <textarea
-        id={champId}
+        id={fieldId}
         name="body"
         required
         rows={3}
@@ -512,16 +507,16 @@ function FormulaireEdition({
         onChange={(e) => setChars(e.target.value.length)}
         className={cn(
           'border-border bg-background focus-visible:ring-primary/50 w-full resize-y rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2',
-          tropLong && 'border-destructive',
+          tooLong && 'border-destructive',
         )}
       />
       <div className="flex items-center justify-between gap-3 text-xs">
         {/* Le compteur n'est annoncé QU'À l'approche de la limite : en
             aria-live permanent, il criait un nombre à chaque frappe. */}
         <span
-          className={cn('text-muted-foreground tabular-nums', tropLong && 'text-destructive')}
-          aria-hidden={!tropLong}
-          aria-live={tropLong ? 'polite' : 'off'}
+          className={cn('text-muted-foreground tabular-nums', tooLong && 'text-destructive')}
+          aria-hidden={!tooLong}
+          aria-live={tooLong ? 'polite' : 'off'}
         >
           {chars}/{BODY_MAX}
         </span>
@@ -538,9 +533,9 @@ function FormulaireEdition({
               au <body>. */}
           <button
             type="submit"
-            aria-disabled={pending || chars === 0 || tropLong}
+            aria-disabled={pending || chars === 0 || tooLong}
             onClick={(e) => {
-              if (pending || chars === 0 || tropLong) e.preventDefault()
+              if (pending || chars === 0 || tooLong) e.preventDefault()
             }}
             className="bg-primary text-primary-foreground hover:bg-primary/90 focus-visible:ring-primary/50 min-h-8 rounded-md px-3 py-1 font-medium outline-none focus-visible:ring-2 aria-disabled:cursor-not-allowed aria-disabled:opacity-50"
           >
@@ -560,7 +555,7 @@ function FormulaireEdition({
   )
 }
 
-function BoutonSupprimer({
+function DeleteButton({
   commentId,
   slug,
   path,

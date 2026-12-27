@@ -15,7 +15,7 @@ import { CommentsRealtime } from '@/components/home/comments-realtime'
 import { getT } from '@/lib/i18n/server'
 import { useT } from '#i18n'
 
-// Blocs communauté/perso des rails contextuels (Lot 6 peaufinage 2026-08-20).
+// Blocs communauté/perso des rails contextuels.
 
 // En dessous, un bloc communautaire est masqué (anti-ville-fantôme, règle de
 // gel des features sociales).

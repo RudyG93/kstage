@@ -32,11 +32,11 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-// « MV Desk » (R4-H) : hero = dernier drop, Top rated juste dessous, puis la
+// « MV Desk » : hero = dernier drop, Top rated juste dessous, puis la
 // grille avec filtre All|Following. Les rails par groupe suivi sont retirés —
 // ils dupliquaient les pages groupe, poussaient le contenu sous le fold pour
 // les gros followers, et servaient le carré Spotify brut en bande 64px
-// (visages coupés, source divergente des pages groupe — reproche R4).
+// (visages coupés, source divergente des pages groupe — reproche de Rudy).
 
 export default async function MvsPage({
   searchParams,
@@ -50,7 +50,7 @@ export default async function MvsPage({
   const feed = sp.feed === 'following' && followedIds.size > 0 ? 'following' : 'all'
 
   // Les DEUX jeux (All + Following) partent au client : les pills filtrent en
-  // mémoire (R5) au lieu d'une navigation ?feed=&sort= qui re-rendait la page.
+  // mémoire au lieu d'une navigation ?feed=&sort= qui re-rendait la page.
   const [latest, followingMvs, topRated, timeZone] = await Promise.all([
     // 31 = le hero + 30 de grille ; le curseur prend le relais au clic.
     getMvsPage({ limit: 31 }),
@@ -150,7 +150,7 @@ export default async function MvsPage({
           />
         </div>
 
-        {/* Rail contextuel (Lot 6) : « Coming up » = le miroir FUTUR du
+        {/* Rail contextuel : « Coming up » = le miroir FUTUR du
             contenu central (les drops passés) — l'ancien « Recent comebacks »
             dupliquait la page et son lien pointait ici même (retour Rudy). */}
         <Rail className="order-3 lg:w-80">

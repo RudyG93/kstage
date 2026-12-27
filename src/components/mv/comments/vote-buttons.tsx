@@ -9,7 +9,7 @@ import { useT } from '#i18n'
 interface Props {
   commentId: string
   slug?: string
-  /** Chemin /show/... à revalider (commentaires d'épisode, Lot N). */
+  /** Chemin /show/... à revalider (commentaires d'épisode). */
   path?: string
   initialScore: number
   initialUserVote: -1 | 1 | null
@@ -49,7 +49,7 @@ export function VoteButtons({
     },
   )
 
-  const [erreur, setErreur] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
   function submit(value: -1 | 1) {
     if (!isAuthed || isOwn) return
@@ -63,7 +63,7 @@ export function VoteButtons({
       const res = await voteComment(null, fd)
       // Un vote refusé revenait en silence : le chiffre sautait à sa valeur
       // d'origine sans un mot, et l'utilisateur croyait à un bug d'affichage.
-      setErreur(res && 'error' in res ? res.error : null)
+      setError(res && 'error' in res ? res.error : null)
     })
   }
 
@@ -124,9 +124,9 @@ export function VoteButtons({
       >
         <ArrowDown className="size-3.5" strokeWidth={2} aria-hidden />
       </button>
-      {erreur && (
+      {error && (
         <span role="alert" className="text-destructive ml-1 text-[11px]">
-          {erreur}
+          {error}
         </span>
       )}
     </div>

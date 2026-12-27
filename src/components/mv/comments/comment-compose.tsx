@@ -9,7 +9,7 @@ import { useT } from '#i18n'
 interface Props {
   /** Cible MV (event). Exactement une des deux cibles avec episodeId. */
   eventId?: string
-  /** Cible épisode de music show (Lot N 2026-07-17). */
+  /** Cible épisode de music show. */
   episodeId?: string
   /** Slug MV pour la revalidation /mv/[slug] (cible event). */
   slug?: string
@@ -47,9 +47,9 @@ export function CommentCompose({
   // tête de discussion. Il tient sur une ligne tant qu'on ne s'en sert pas —
   // c'est ce que font YouTube et Instagram, et ça rend la discussion visible
   // sans faire défiler.
-  const [deplie, setDeplie] = useState(Boolean(focusOnMount))
+  const [expanded, setExpanded] = useState(Boolean(focusOnMount))
   const lastHandledState = useRef<CommentState>(null)
-  const champId = useId()
+  const fieldId = useId()
 
   // Post-submit reset : on déclenche depuis l'effet seulement quand le `state`
   // change vers un nouveau succès, et on guard avec un ref pour ne pas re-fire
@@ -60,7 +60,7 @@ export function CommentCompose({
       lastHandledState.current = state
       formRef.current?.reset()
       setChars(0)
-      setDeplie(false)
+      setExpanded(false)
       onCancel?.()
     }
   }, [state, onCancel])
@@ -79,25 +79,27 @@ export function CommentCompose({
       {parentId && <input type="hidden" name="parentId" value={parentId} />}
       {/* Le placeholder ne fait pas un nom accessible : il disparaît à la
           première frappe, et le champ redevient anonyme au lecteur d'écran. */}
-      <label htmlFor={champId} className="sr-only">
+      <label htmlFor={fieldId} className="sr-only">
         {parentId ? t('Write a reply') : t('Write a comment')}
       </label>
       <textarea
-        id={champId}
+        id={fieldId}
         ref={taRef}
         name="body"
         required
-        rows={deplie ? 3 : 1}
+        rows={expanded ? 3 : 1}
         maxLength={BODY_MAX + 100}
         placeholder={placeholder ?? t('Share your thoughts…')}
-        onFocus={() => setDeplie(true)}
+        onFocus={() => setExpanded(true)}
         onChange={(e) => setChars(e.target.value.length)}
         className={cn(
           'border-border bg-background focus-visible:ring-primary/50 w-full resize-y rounded-md border px-3 py-2 text-sm outline-none focus-visible:ring-2',
           tooLong && 'border-destructive',
         )}
       />
-      <div className={cn('items-center justify-between gap-3 text-xs', deplie ? 'flex' : 'hidden')}>
+      <div
+        className={cn('items-center justify-between gap-3 text-xs', expanded ? 'flex' : 'hidden')}
+      >
         {/* Le compteur ne s'affiche qu'à l'approche de la limite : « 0/2000 »
             sous un champ vide n'apprend rien. Annoncé seulement au dépassement
             — en aria-live permanent, il criait un nombre à chaque frappe. */}

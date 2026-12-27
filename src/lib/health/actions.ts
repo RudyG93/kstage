@@ -9,8 +9,8 @@ import { summarizeRun } from '@/lib/health/run-summary'
 import { createServiceClient } from '@/lib/supabase/service'
 
 /**
- * Déclenche un cron RÉPARATEUR depuis /admin/robots (Lot 5 peaufinage
- * 2026-08-20). Liste fermée (jamais les crons d'envoi de notifs), garde
+ * Déclenche un cron RÉPARATEUR depuis /admin/robots (2026-08-20).
+ * Liste fermée (jamais les crons d'envoi de notifs), garde
  * admin, et le run part en `after()` : la réponse revient tout de suite,
  * le cron (jusqu'à 300 s) tourne après la réponse — même mécanique
  * d'autorisation que Vercel Cron (Bearer CRON_SECRET).
@@ -31,13 +31,13 @@ export async function triggerRemedyCron(
   // au-dessus du quota gratuit. Le dernier run fait foi, qu'il vienne du
   // planificateur ou d'un clic : rejouer un cron qui vient de tourner ne peut
   // rien apporter de neuf, seulement coûter.
-  const attente = await minutesBeforeRerun(cron)
-  if (attente > 0) {
+  const wait = await minutesBeforeRerun(cron)
+  if (wait > 0) {
     return {
       error:
-        attente >= 60
-          ? `Il vient de passer. Réessaie dans ${Math.ceil(attente / 60)} h.`
-          : `Il vient de passer. Réessaie dans ${attente} min.`,
+        wait >= 60
+          ? `Il vient de passer. Réessaie dans ${Math.ceil(wait / 60)} h.`
+          : `Il vient de passer. Réessaie dans ${wait} min.`,
     }
   }
 

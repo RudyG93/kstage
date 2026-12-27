@@ -1,6 +1,6 @@
 // Cœur partagé des sources de comebacks « annoncés » (le futur du calendrier) :
 // matching nom→groupe + insert idempotent en `type='release'`. Extrait de
-// kpopofficial.ts (P0.7) pour qu'une 2ᵉ source (Wikipedia) le réutilise sans
+// kpopofficial.ts pour qu'une 2ᵉ source (Wikipedia) le réutilise sans
 // dupliquer la logique ni risquer une dérive de taxonomie.
 import type { Database } from '@/types/database'
 import type { ServiceClient } from '@/lib/supabase/service'
@@ -53,7 +53,7 @@ const EDITION_SUFFIX_RE =
   /\s*\((JP|Japan|Japanese|KR|Korea|Korean|CN|China|Chinese|US|EN|English|Virtual)\)\s*$/i
 
 /**
- * Matching élargi (P0.5) — récupère 3 patterns en plus du match exact :
+ * Matching élargi — récupère 3 patterns en plus du match exact :
  * 1. Suffixe d'édition : « aespa (JP) » → aespa.
  * 2. Collab « A x B x C » → un event PAR groupe en DB (retour pluriel).
  * 3. Solo de membre « HAN (Stray Kids) » → rattaché au groupe parent.
@@ -100,7 +100,7 @@ export function matchGroups(artist: string, groups: readonly GroupRef[]): GroupR
  * un event par groupe matché, tous avec la même source_url ; un re-scrape ne
  * duplique pas. Ne touche pas `last_scraped_at` (responsabilité de l'appelant).
  *
- * `opts.crossSourceDedupeDays` (P0.7, élargi 2026-07-11) : évite les doublons
+ * `opts.crossSourceDedupeDays` (élargi 2026-07-11) : évite les doublons
  * calendrier quand le même comeback est annoncé deux fois — par une autre
  * source OU par la même source sous deux URLs différentes (kpopofficial poste
  * une entrée placeholder « Comeback with Full Album in July » puis l'entrée
@@ -120,7 +120,7 @@ export type NearDupRow = {
 }
 
 /**
- * Upgrade de TITRE (round 2026-07-18, cas OURBIRTHDAY) : l'ingest debuts pose
+ * Upgrade de TITRE (cas OURBIRTHDAY) : l'ingest debuts pose
  * « {groupe} debut » en placeholder ; quand la source apporte le vrai nom du
  * single, l'event existant doit le prendre — avant ce fix, la fusion near-dup
  * ne touchait jamais title et le placeholder restait pour toujours (6 events
@@ -178,7 +178,7 @@ export function shouldUpgradeTitle(
 }
 
 /**
- * Décision near-dup (Phase 3 Lot 4, « fusion des annonces plus précises ») —
+ * Décision near-dup (« fusion des annonces plus précises ») —
  * pure, testable :
  *   - aucun near dans la fenêtre → 'insert' ;
  *   - candidat `confirmed` (heure exacte) vs near `tentative` (minuit KST
@@ -247,7 +247,7 @@ export async function ingestComebacks(
   // Supabase PAR candidat (wikipedia parse ~200 entrées → centaines de
   // requêtes séquentielles par run, falaise de timeout à mesure que la
   // couverture grandit). Deux pré-fetch groupés + décision en mémoire +
-  // insert par paquets — même pattern que le pipeline YouTube (§2).
+  // insert par paquets — même pattern que le pipeline YouTube.
   const urls = [...new Set(candidates.map((c) => c.cb.sourceUrl))]
   const groupIds = [...new Set(candidates.map((c) => c.group.id))]
 

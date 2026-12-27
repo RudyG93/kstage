@@ -39,11 +39,11 @@ export function FollowButton({
   groupName?: string
   initialFollowing: boolean
   className?: string
-  // Variante cœur-seul pour les cards en overlay sur image (§3.4).
+  // Variante cœur-seul pour les cards en overlay sur image.
   iconOnly?: boolean
   // Variante agrandie (bandeau page artiste §3.5).
   large?: boolean
-  // Variante pilule Data Desk (bannière groupe §7.6.1) : FOLLOW = encre pleine,
+  // Variante pilule Data Desk (bannière groupe) : FOLLOW = encre pleine,
   // FOLLOWING = outline rose + cœur rempli.
   pill?: boolean
   // Variante discrète pour les LIGNES DE LISTE (Trending…) : cœur nu, petit,

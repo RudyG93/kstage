@@ -16,7 +16,7 @@ import { kstDateTimeToIso, nextWeeklySlotIso } from '../slots'
 import type { ParsedLineup, SourceScraper } from '../types'
 import { fetchViaJina } from '../jina-fetch'
 
-export const SOURCE_URL = 'https://playvod.imbc.com/Templete/PreView?bid=1000788100000100000'
+const SOURCE_URL = 'https://playvod.imbc.com/Templete/PreView?bid=1000788100000100000'
 const SOURCE_LABEL = 'mbc-music-core'
 
 export interface ParsedImbcMusicCore {
@@ -78,7 +78,7 @@ export function parseMbcMusicCore(markdown: string): ParsedImbcMusicCore | null 
   return { artistsRaw, episodeNumber, broadcastDate }
 }
 
-export async function fetchMbcMusicCore(now: Date = new Date()): Promise<ParsedLineup[]> {
+async function fetchMbcMusicCore(now: Date = new Date()): Promise<ParsedLineup[]> {
   const markdown = await fetchViaJina(SOURCE_URL)
   const parsed = parseMbcMusicCore(markdown)
   if (!parsed) return []

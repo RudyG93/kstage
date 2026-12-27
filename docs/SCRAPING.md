@@ -28,7 +28,7 @@ Table `sources` (cf. `supabase/migrations/0001_init.sql` + `0003_scraping.sql`) 
 
 > **Nouvelle source : l'essayer d'abord depuis Vercel**, avant d'écrire son robot. Un site peut répondre au navigateur et se taire face à notre serveur : dbkpop (403), les images de Fandom (403), Lawson Ticket (aucune réponse).
 
-## 2. Stratégie de scraping (pipeline playlistItems — P0.4, 2026-06-13)
+## 2. Stratégie de scraping (YouTube, `playlistItems`)
 
 Le scraper (`src/lib/scrapers/youtube.ts:scrapeGroup`) enchaîne :
 
@@ -53,7 +53,7 @@ SM, IVE et CRAVITY n'écrivent pas la date : leurs teasers ne servent qu'au lien
 
 > Historique : l'ancienne stratégie « 2-pass `search.list` » (Pass A `order=date` + Pass B `q="<groupe> Music Video"`) est remplacée. La Pass B existait pour contourner la fenêtre étroite d'`order=date` (§3.4) ; la pagination de la playlist uploads couvre l'historique au backfill pour 1 unit/50 vidéos.
 
-### Limite connue : playlist uploads parfois incomplète (P0.5, 2026-06-15)
+### Limite connue : playlist uploads parfois incomplète
 
 La playlist auto-générée `uploads` (`UU…`) d'une chaîne **n'inclut pas toujours toutes ses vidéos publiques**. Cas vérifié au backfill P0.5 : la chaîne `@roses_are_rosie` (Rosé) compte 92 uploads, mais son clip phare « ROSÉ & Bruno Mars - APT. (Official Music Video) » — pourtant hébergé sur cette chaîne (même `channelId` confirmé par `videos.list`) — **est absent de la playlist uploads** (seul le live Grammy y figure). `playlistItems.list` ne peut donc pas le récupérer, quel que soit `maxPages`.
 
@@ -71,7 +71,7 @@ Conséquence : les **chaînes perso de soliste** où le clip studio est exclu de
 
 **Cause** : l'API YouTube renvoie les champs `snippet.title` et `snippet.description` avec des **entités HTML** (`&#39;` pour `'`, `&amp;` pour `&`, `&quot;` pour `"`, etc.). React rend `&#39;` littéralement comme texte.
 
-**Fix** : `src/lib/scrapers/html-entities.ts` — décodeur `decodeHtmlEntities()` (décimal + hex + entités nommées) appliqué en entrée de la boucle scraper, avant tout usage aval (detectType, slug, insert). Backfill via `scripts/backfill-html-entities.ts`.
+**Fix** : `src/lib/scrapers/html-entities.ts` — décodeur `decodeHtmlEntities()` (décimal + hex + entités nommées) appliqué en entrée de la boucle scraper, avant tout usage aval (detectType, slug, insert).
 
 ### 3.2 — Derivatives MV classés comme MV (résolu 2026-05-28)
 
@@ -114,7 +114,7 @@ Conséquence : les **chaînes perso de soliste** où le clip studio est exclu de
 - `\breaction\b` en anglais manquait aussi (seulement `replay` + `r(ae)cord` étaient là).
 - `highlight clip` (différent de `highlight medley` qui était déjà couvert).
 
-**Fix** : étendre `DERIVATIVE_RE` avec les 6 markers hangul + `reaction` EN + `highlight clip` EN. Tests Vitest pour chaque pattern. Script `scripts/backfill-reclassify-mvs.ts` re-run `detectEventType` sur tous les `type='mv'` et demote en `'other'` les nouveaux matches.
+**Fix** : étendre `DERIVATIVE_RE` avec les 6 markers hangul + `reaction` EN + `highlight clip` EN. Tests Vitest pour chaque pattern. Le passé se nettoie avec `scripts/audit-mv-titles.ts`.
 
 **Méthode de découverte** (à reproduire après chaque scrape massif) :
 
@@ -247,7 +247,7 @@ select a.title, b.title from mv a join mv b
 2. **Blacklist lacunaire** : `촬영` (tournage), `M/V BTS` (behind-the-scenes — PAS le groupe), `MV Highlight/Sketch`, `Shorts M/V`, `Dance Video (MV ver.)`, `Lip ver.`, `Moment Clip`, `Spoiler`, `MV SOON` manquaient.
 3. **Hashtags de label dans le group-match** : « 유아유(UAU) 'GENE' MV … #Dreamcatcher_UAU » matchait Dreamcatcher via le hashtag maison. Fix : hashtags strippés du titre éditorial AVANT le match, avec **repli hashtag strictement égal** au nom (`#ENHYPEN` ✓ — certaines chaînes titrent en hashtag — mais `#Dreamcatcher_UAU` ✗).
 
-**Fix** : gate durée `MIN_MV_DURATION_SEC = 75` (les premieres à venir n'ont pas de durée `P0D` → non gatées, rattrapées au re-scan) ; blacklist étendue (title-only — **ne PAS blacklister la description** : les descriptions de vrais MVs contiennent « Teaser : lien » → faux négatifs massifs) ; `stripHashtags` + repli exact dans `matchesGroup`. Purge via `scripts/audit-mv-catalog.ts` (dry-run puis `--write`, FK en CASCADE). **Piège du script** : le select Supabase est plafonné à 1000 rows → pagination `.range()` obligatoire (17 events non audités au premier run).
+**Fix** : gate durée `MIN_MV_DURATION_SEC = 75` (les premieres à venir n'ont pas de durée `P0D` → non gatées, rattrapées au re-scan) ; blacklist étendue (title-only — **ne PAS blacklister la description** : les descriptions de vrais MVs contiennent « Teaser : lien » → faux négatifs massifs) ; `stripHashtags` + repli exact dans `matchesGroup`. Le passé se nettoie avec `scripts/audit-mv-titles.ts`.
 
 **Vérification** : SQL zéro pattern restant + 13 fixtures de titres réels prod dans `is-official-mv.test.ts` / `group-match.test.ts`. Post-purge : 815 MVs propres.
 
@@ -312,7 +312,7 @@ Trois défauts distincts trouvés sur le SEUL épisode M Countdown EP.936 (09/07
 
 **Symptôme** : le même comeback apparaît 2× au calendrier futur — ex. fromis_9 « Comeback with Full Album in July 21 » (`/album/fromis-9-comeback/`, inséré le 07-06) puis « 2nd Album – Glow ME » (`/album/fromis-9-glow-me/`, inséré le 07-08). Même source, même groupe, ±1 jour. Cas identique tripleS au 2026-06-01.
 
-**Cause** : l'idempotence d'`ingestComebacks` est par `(source_url, group_id)`, et la dédup ±3 j (P0.7) excluait explicitement la même source (`.neq('source_id', …)`) — elle ne visait que le cross-source. kpopofficial publie une entrée d'annonce (placeholder) puis une entrée album distincte : 2 `source_url` → les deux passent.
+**Cause** : l'idempotence d'`ingestComebacks` est par `(source_url, group_id)`, et la dédup ±3 j excluait explicitement la même source (`.neq('source_id', …)`) — elle ne visait que le cross-source. kpopofficial publie une entrée d'annonce (placeholder) puis une entrée album distincte : 2 `source_url` → les deux passent.
 
 **Fix** : le `.neq('source_id')` est retiré — la fenêtre ±3 j par `(group_id, type='release')` couvre toute source, y compris la même. Tradeoff assumé : deux vraies releases d'un même groupe à < 3 j seraient fusionnées (rare ; déjà accepté cross-source). Purge one-shot des 2 cas connus dans la migration 0040.
 
@@ -330,7 +330,7 @@ Trois défauts distincts trouvés sur le SEUL épisode M Countdown EP.936 (09/07
 
 **Cause** : le cron quotidien `scrape-youtube` ne pagine que la **tête** de la playlist uploads (fenêtre récente). Une chaîne fraîchement seedée dont les MVs sont anciens/enfouis n'est jamais atteinte par le cron seul.
 
-**Fix** : après tout `seed-youtube-sources.ts`, lancer **`backfill-youtube.ts --slugs=X --max-pages=0`** (pleine profondeur) pour l'onboarding. Piège PowerShell : la virgule de `--slugs=a,b` est mangée par le shell → **quoter l'argument** (`"--slugs=a,b"`) ou lancer un slug à la fois. **Soldé structurellement (2026-07-18, 0062)** : le cron fait désormais un deep re-scan rotatif (les N sources les plus anciennement `last_deep_scan_at` sont re-paginées à fond à chaque run, cycle ~hebdo).
+**Fix** : après l'ajout d'une chaîne, lancer **`backfill-youtube.ts --slugs=X --max-pages=0`** (pleine profondeur) pour l'onboarding. Piège PowerShell : la virgule de `--slugs=a,b` est mangée par le shell → **quoter l'argument** (`"--slugs=a,b"`) ou lancer un slug à la fois. **Soldé structurellement (2026-07-18, 0062)** : le cron fait désormais un deep re-scan rotatif (les N sources les plus anciennement `last_deep_scan_at` sont re-paginées à fond à chaque run, cycle ~hebdo).
 
 ### 3.22 — Numéros d'épisodes du carrd décalés : l'autorité = Wikipedia « Chart winners » (découvert et corrigé 2026-07-18)
 
@@ -344,7 +344,7 @@ Trois défauts distincts trouvés sur le SEUL épisode M Countdown EP.936 (09/07
 
 **Symptôme** : 3 stages du Music Bank 1295 jamais liés — « Forever July - 선미 » (hangul seul), « So Good - 기현 (몬스타엑스) » (membre + groupe hangul), « Ice Cream - 연준 » (membre solo, AUCUNE mention du groupe TXT).
 
-**Fix** : colonne `groups.name_aliases text[]` (hangul officiel, rebrand, **membre facturé**), seedée par `scripts/seed-group-aliases.ts` (39 groupes), consommée par `matchesGroup(text, name, aliases)` dans stage-links ET `matchGroup` des lineups. Ajouter l'alias à chaque nouveau cas (le check santé `episodes_missing_stages` les révèle).
+**Fix** : colonne `groups.name_aliases text[]` (hangul officiel, rebrand, **membre facturé**), consommée par `matchesGroup(text, name, aliases)` dans stage-links ET `matchGroup` des lineups. Ajouter l'alias à chaque nouveau cas (le check santé `episodes_missing_stages` les révèle).
 
 ### 3.24 — Discovery : homonymes et doublons de chaîne (découvert et corrigé 2026-07-18)
 
@@ -399,73 +399,9 @@ Trois défauts distincts trouvés sur le SEUL épisode M Countdown EP.936 (09/07
 
 `lib/events/song-title.ts`. Entre guillemets, YouTube cite la chanson : on n'enlève que les crédits et la traduction entre parenthèses (« 오늘만 I LOVE YOU » reste entier). Hors guillemets, tout ce qui entoure la chanson part. Ajouter une règle = ajouter le vrai titre dans `song-title.test.ts`.
 
-## 8. Versions de MV (`mv_kind` + `member_id`)
-
-Système introduit par migration `0010_mv_versions.sql` (PR-B `feat/mv-versions-and-filtering`). Chaque event `type='mv'` est classifié par `mv_kind`. Les autres types ont `mv_kind=NULL` (default).
-
-### Enum `mv_kind`
-
-| Valeur          | Sémantique                              | Exemples de titres                                                                                           |
-| --------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| `main`          | Clip principal officiel                 | `aespa 'Whiplash' Official MV`, `(G)I-DLE 'Klaxon' Official Music Video`                                     |
-| `performance`   | Performance / Special Video, Dance ver. | `'Armageddon' MV (Performance Ver.)`, `'Painting' Special Video`, même si la chanson n'a pas de MV           |
-| `member`        | Version centrée sur un membre           | `ILLIT 'It's Me' Official MV (MOKA ver.)`, `(WONHEE ver.)` — `member_id` renseigné                           |
-| `other_version` | English / Remake / sub-unit / etc.      | `'Life's Too Short (English Ver.)' MV`, `'Better Things' MV (æ-aespa Ver.)`, `'(2024 aespa Remake Ver.)' MV` |
-
-**Un clip est un vrai MV, point** (décision Rudy 2026-12-24, revient sur celle du 2026-08-21). `isSecondaryVideo` écarte « Performance Video », « Special Video/Clip », « Dance ver. » et « Visualizer », à l'arrivée puis chaque jour dans `reconcileMainMvs`. « Special MV », « Self MV » et « Selfie MV » restent des clips.
-
-### Algorithme de détection
-
-Implémenté dans `src/lib/scrapers/mv-version.ts:detectMvVersion(title, members)` :
-
-1. Cherche dans le titre la **dernière paire de parens flat (non-nested)** contenant `Ver.` ou `ver` (case-sensitive sur le `[Vv]`). Si rien → `main`.
-2. Strip `Ver.`/`ver` du contenu pour obtenir le **descripteur**. Vide → `other_version`.
-3. Si descripteur ∈ {`performance`, `dance`, `choreography`, `choreo`} (case-insensitive) → `performance`.
-4. Sinon, compare le descripteur normalisé (Unicode-aware, lowercase, strip non-alphanum) à chaque `stage_name` du groupe par **égalité stricte**. Match → `member` + `memberId`.
-5. Sinon → `other_version`.
-
-L'égalité stricte (pas `includes`) évite que "moka choreography ver." matche Moka quand c'est en réalité une Performance. L'ordre des règles (Performance d'abord) couvre les ambiguïtés.
-
-### Matrice de visibilité par surface
-
-Configurée dans `src/lib/events/queries.ts` :
-
-| Surface                                                                     | Filtre `mv_kind`                                                |
-| --------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `/` (Upcoming), `/calendar`, `/my`, `/mvs` global, sidebar Recent comebacks | `main` uniquement (les non-MV passent via `OR mv_kind IS NULL`) |
-| `/groups/[slug]` section MVs                                                | `main` (depuis le 2026-12-23 : une chanson, une vignette)       |
-| `/groups/[slug]` bloc « Performance videos »                                | `performance` dont la chanson n'a pas de `main`                 |
-| `/mv/[slug]` bloc « Other versions »                                        | `main` + `performance` + `other_version` de la même chanson     |
-| `/artists/[slug]` (PR-C futur) via `getMemberMvs(memberId)`                 | tout MV où `member_id` = membre courant                         |
-
-### Invariant DB
-
-CHECK constraint `events_member_id_implies_member_kind` : `member_id IS NULL OR mv_kind = 'member'`. Empêche d'INSERT un member_id avec une autre kind. Le cas inverse (kind='member' + member_id=NULL) reste autorisé pour gérer la `ON DELETE SET NULL` quand un membre est retiré du roster.
-
-### Audit récurrent
-
-```sql
--- Distribution des kinds (sanity check après chaque scrape majeur)
-SELECT mv_kind, count(*) FROM events WHERE type='mv' GROUP BY mv_kind ORDER BY count(*) DESC;
-
--- MVs récemment scrapés et leur classification
-SELECT slug, title, mv_kind, member_id FROM events
-WHERE type='mv' AND created_at > now() - interval '1 day'
-ORDER BY created_at DESC;
-
--- Versions qui sont sorties en 'other_version' — auditer périodiquement pour
--- voir si des markers (ex: "Bilingual Ver.") méritent d'être ajoutés à la
--- detection comme un nouveau kind.
-SELECT title FROM events
-WHERE type='mv' AND mv_kind='other_version'
-ORDER BY start_at DESC LIMIT 20;
-```
-
----
-
 ## 4. Découverte de chaînes pour nouveaux artistes
 
-> **Fait (P0.5, 2026-06-15)** : couverture étendue des 4 groupes MVP à **44 groupes** (top ~40 actifs). Discovery menée par workflow multi-agents **oembed** (la méthode ci-dessous, scalée) : chaque MV récent réel est oembed-vérifié pour identifier la **vraie chaîne hôte** (officielle + umbrella label). Mapping vérifié persisté dans **`scripts/youtube-channels.json`** (commité — la sortie d'une discovery ne doit jamais rester volatile), seedé via **`scripts/seed-youtube-sources.ts`** (idempotent), backfillé via **`scripts/backfill-youtube.ts`**. Prérequis schéma : `UNIQUE(url, group_id)` (migration 0033) pour réutiliser une chaîne umbrella sur plusieurs groupes. Résultat : ~340 MV ingérés, 0 sur-attribution (aucun MV sous 2 groupes). Pièges trouvés et corrigés en route : gate « Official Video » (§3.11), « shoot sketch » (§3.11), crédit featuring sur-matché (§3.11).
+> **Fait** : couverture étendue des 4 groupes MVP à **44 groupes** (top ~40 actifs). Discovery menée par workflow multi-agents **oembed** (la méthode ci-dessous, scalée) : chaque MV récent réel est oembed-vérifié pour identifier la **vraie chaîne hôte** (officielle + umbrella label). Les chaînes vivent dans la table `sources`, leur passé se lit avec **`scripts/backfill-youtube.ts`**. Prérequis schéma : `UNIQUE(url, group_id)` (migration 0033) pour réutiliser une chaîne umbrella sur plusieurs groupes. Résultat : ~340 MV ingérés, 0 sur-attribution (aucun MV sous 2 groupes). Pièges trouvés et corrigés en route : gate « Official Video » (§3.11), « shoot sketch » (§3.11), crédit featuring sur-matché (§3.11).
 
 Quand on étendra le roster, **ne pas refaire l'erreur §3.3** : ne jamais ajouter une chaîne sans la vérifier.
 
@@ -487,7 +423,7 @@ Sans clé API, sans dépendance, marche pour toute candidate :
 
 Cette méthode a évité l'erreur du PR-B initial où on avait choisi `@theunitedcube` (umbrella CUBE Entertainment) au lieu de `@official_i_dle` (channel ID `UCritGVo7pLJLUS8wEu32vow`) pour les MVs i-dle. Cf. [[reference-yt-channel-discovery]] memory.
 
-### Stratégie de discovery proactive (à scripter dans un futur `scripts/discover-yt-channels.ts`)
+### Stratégie de discovery proactive (robot `discover-channels`, le lundi)
 
 1. **Requête YouTube search globale** : `search.list?type=video&q="${artist} Official Music Video"&maxResults=20` (sans `channelId`).
 2. **Histogramme des `channelId`** sur les 20 résultats → la chaîne qui revient le plus souvent est probablement la chaîne hôte des MVs.
@@ -499,7 +435,7 @@ Cette méthode a évité l'erreur du PR-B initial où on avait choisi `@theunite
 Le script existe : **`scripts/discover-mv-channels.ts slug1,slug2`** (histogramme des `channelId` sur `search.list q="{name} MV"`). Cas typique : un groupe debut auto-créé n'a QUE sa chaîne perso seedée, mais ses clips vivent sur la **chaîne du label** (NEXZ/KickFlip→JYP, YOUNITE→BRANDNEW, POW→GRID, BADVILLAIN→BPM, Candy Shop→Brave). Enchaînement :
 
 1. `discover-mv-channels.ts <slugs>` → identifie la vraie chaîne hôte (la plus fréquente ; ignorer les homonymes — « Nowadays » ramenait Lil Skies/PnB Rock, « Candy Shop » ramenait 50 Cent).
-2. Ajouter le mapping dans `scripts/youtube-channels.json` (respecter la **casse existante** de l'URL umbrella : `@JYPEntertainment` déjà utilisé par 6 groupes) → `seed-youtube-sources.ts`.
+2. Ajouter la chaîne au groupe dans la table `sources` (respecter la **casse existante** de l'URL umbrella : `@JYPEntertainment` déjà utilisé par 6 groupes).
 3. `backfill-youtube.ts --slugs=… --max-pages=0` : l'**attribution est par filtre-titre** (`matchesGroup`, §3.10) — pas de flag `is_shared`, le même `@JYPEntertainment` sert N groupes, chacun ne garde que ses titres. Le `pageCache` partage la playlist umbrella entre sources d'un run (JYP paginé 1×, KickFlip = 2 units). **65 MVs** récoltés en R11.
 
 ⚠️ **Couplage nom-de-groupe ↔ matching MV** (piège R11) : `matchesGroup` exige que **le nom DB du groupe apparaisse dans le titre du MV**. Renommer un groupe dont les MVs portent un autre libellé casse l'ingestion future — ex. « NOWZ » renommé alors que les clips sont titrés « NOWADAYS(나우어데이즈) » → `matchesGroup` échoue, futurs MVs manqués. Avant de renommer un groupe : vérifier que le nouveau nom est un sous-mot des titres de ses MVs, sinon prévoir un alias.
@@ -508,7 +444,7 @@ Le script existe : **`scripts/discover-mv-channels.ts slug1,slug2`** (histogramm
 
 ### Mode `--thin` : balayage des groupes à catalogue fin (2026-07-17)
 
-`discover-mv-channels.ts --thin --limit=N` cible **automatiquement** les groupes à ≤ 1 MV visible (les ~34 identifiés au 2026-07-17). ~205 unités quota/groupe → `--limit=20` ≈ 4 100 u (quota jour 10 000, le scrape quotidien en prend ~500). Sortie = candidats à REVIEW humaine (jamais d'auto-seed) → mapping dans `youtube-channels.json` → seed + backfill. Le cron hebdo `discover-channels` (lundi) fait le fond de tâche en continu (pool élargi à tout catalogue fin + rotation déterministe).
+`discover-mv-channels.ts --thin --limit=N` cible **automatiquement** les groupes à ≤ 1 MV visible (les ~34 identifiés au 2026-07-17). ~205 unités quota/groupe → `--limit=20` ≈ 4 100 u (quota jour 10 000, le scrape quotidien en prend ~500). Sortie = candidats à REVIEW humaine (jamais d'auto-seed) → ajout dans `sources`, puis backfill. Le cron hebdo `discover-channels` (lundi) fait le fond de tâche en continu (pool élargi à tout catalogue fin + rotation déterministe).
 
 ### File « Lineup unmatched » : artistes des music-shows hors roster (2026-07-17)
 
@@ -608,7 +544,7 @@ WHERE title LIKE '%&#%' OR title LIKE '%&amp;%'
 
 - **Planification : `vercel.json`** depuis le 2026-12-23 (heures UTC, à n'importe quelle minute de l'heure sur Hobby ; 100 tâches, une fois par jour chacune). Vercel envoie `Authorization: Bearer $CRON_SECRET`. `.github/workflows/crons.yml` ne garde que `monitor` et le lancement à la main. **Pourquoi** : GitHub ne garantit pas l'heure — 11 h de retard moyen en décembre 2026, jusqu'à 23 h ; les rappels « jour J » partaient le lendemain.
 - **Lancer une tâche** : `/admin/robots`, bouton « Lancer ». Sinon GitHub → Actions → Scheduled scrapers → Run workflow.
-- **Observabilité (P0.3, 2026-06-12)** : chaque run de scraping écrit une ligne dans `scrape_log` (`source`, `status` ok/partial/error, `error_msg`, `details` jsonb avec les counts) via `src/lib/scrapers/scrape-log.ts`. Contrat d'échec : **HTTP 500 quand le run est inexploitable** (0 source/page/lineup OK) pour que le run ressorte en échec dans GitHub Actions (le step curl vérifie le code HTTP) ; `partial` (200) = sources en échec partiel, fallbacks utilisés, ou « pages 200 mais 0 entrée parsée » (signature d'un changement de markup). `last_scraped_at` n'est rafraîchi qu'en cas de récolte réelle.
+- **Observabilité** : chaque run de scraping écrit une ligne dans `scrape_log` (`source`, `status` ok/partial/error, `error_msg`, `details` jsonb avec les counts) via `src/lib/scrapers/scrape-log.ts`. Contrat d'échec : **HTTP 500 quand le run est inexploitable** (0 source/page/lineup OK) pour que le run ressorte en échec dans GitHub Actions (le step curl vérifie le code HTTP) ; `partial` (200) = sources en échec partiel, fallbacks utilisés, ou « pages 200 mais 0 entrée parsée » (signature d'un changement de markup). `last_scraped_at` n'est rafraîchi qu'en cas de récolte réelle.
 - **Diagnostic rapide** : `select source, status, error_msg, started_at from scrape_log order by started_at desc limit 10;`
 - **Trigger manuel** :
 
@@ -622,22 +558,75 @@ WHERE title LIKE '%&#%' OR title LIKE '%&amp;%'
 
 ---
 
-## 7. À faire — sujets connus non traités
+## 7. Limites connues
 
-Listés ici pour ne pas oublier au prochain run :
+- **Jung Kook, Jimin** : leurs clips ne sont que sur HYBE LABELS. Le passage quotidien lit les plus récents, la relecture complète tournante rattrape les autres.
+- **Même clip sur deux chaînes** : dédoublonné par le titre et la date (§3.9), pas par le numéro de vidéo, qui diffère.
+- **Playlist trop grosse** (1theK) : `scripts/backfill-mv-search.ts <groupe> <chaîne>`, §2.
 
-> Les items data/observabilité sont désormais tracés dans `docs/BACKLOG.md` P0 (source de vérité). Rappel des sujets, état audit 2026-06-12 :
+---
 
-- [x] **Observabilité** (BACKLOG P0.3) : ✅ fait 2026-06-12 (cf. §6) — statuts ok/partial/error + `scrape_log` alimentée (colonne `details` jsonb, migration 0031) + 500 sur run inexploitable + `last_scraped_at` gaté sur récolte réelle.
-- [ ] **Dédup cross-chaînes par videoId** (BACKLOG P0.2) : la clé unique inclut `source_url` → même MV sur 2 chaînes = 2 lignes (~7 paires en prod).
-- [x] **Cleanup classification** (BACKLOG P0.1) : ✅ fait 2026-06-12 (cf. §3.8) — gate mv-only dans le scraper YouTube, 135 lignes de bruit purgées en prod.
-- [x] **kpopofficial `type='mv'` sans `mv_kind`** : ✅ résolu 2026-06-12 — kpopofficial insère désormais `type='release'` (cf. §3.8) ; les 6 lignes existantes re-typées (ce qui résout aussi les 6 « mv sans slug »).
-- [x] **Réécriture quota** (BACKLOG P0.4) : ✅ fait 2026-06-13 (cf. §2) — pipeline `playlistItems.list`, ~3-4 units/source (vérifié : 8 sources = 27 units vs 1 600 avant), premieres programmées via `videos.list` (`pickStartAt`), `QuotaExceededError` géré, `subscriber_count` persisté (migration 0032), idempotence batchée.
-- [x] **Élargissement couverture** (BACKLOG P0.5) : ✅ fait 2026-06-15 (cf. §4) — 4 → 44 groupes via discovery oembed (workflow), `scripts/youtube-channels.json` + `seed-youtube-sources.ts` + `backfill-youtube.ts`, migration 0033 (`UNIQUE(url, group_id)`), ~340 MV ingérés. 3 pièges corrigés (§3.11).
-- [x] **Limite uploads-playlist incomplète** (§2) : ✅ fait 2026-07-17 (Phase 3 Lot 4) — `scripts/backfill-mv-search.ts <group-slug> <channelId>` : `search.list` ciblé chaîne+nom (100 units), hits **injectés** dans `scrapeGroup` via `opts.uploads` (gates titre/durée, dédup ±14 j, slug, mv_kind = le pipeline du cron, zéro duplication). **One-shot manuel uniquement** (jamais en cron : 100 units × ~90 sources = intenable). Prérequis : la row `sources` du groupe avec `channel_id` posée à la main (chaîne partagée type 1theK ≠ chaîne du groupe = décision humaine). Cas connu : SUCTION/1theK (playlist uploads > 20k = impaginable, cap API).
-- [ ] **Jung Kook / Jimin** : MV uniquement sur HYBE LABELS, au-delà des 600 uploads récents → backfill profond ponctuel fait (maxPages=60) ; le cron quotidien (maxPages=2) ne capte que leurs futurs MV en tête de playlist.
-- [x] Pagination historique : ✅ absorbée par P0.4 — `maxPages` élevé au backfill couvre les artistes seniors (1 unit/50 vidéos).
-- [ ] Décider si on garde les chaînes d'agence après N runs prouvant qu'elles n'ajoutent rien (probable pour HYBE LABELS, YG si la Pass B sur chaîne officielle suffit).
+## 8. Versions de MV (`mv_kind` + `member_id`)
+
+Système introduit par migration `0010_mv_versions.sql` (PR-B `feat/mv-versions-and-filtering`). Chaque event `type='mv'` est classifié par `mv_kind`. Les autres types ont `mv_kind=NULL` (default).
+
+### Enum `mv_kind`
+
+| Valeur          | Sémantique                              | Exemples de titres                                                                                           |
+| --------------- | --------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `main`          | Clip principal officiel                 | `aespa 'Whiplash' Official MV`, `(G)I-DLE 'Klaxon' Official Music Video`                                     |
+| `performance`   | Performance / Special Video, Dance ver. | `'Armageddon' MV (Performance Ver.)`, `'Painting' Special Video`, même si la chanson n'a pas de MV           |
+| `member`        | Version centrée sur un membre           | `ILLIT 'It's Me' Official MV (MOKA ver.)`, `(WONHEE ver.)` — `member_id` renseigné                           |
+| `other_version` | English / Remake / sub-unit / etc.      | `'Life's Too Short (English Ver.)' MV`, `'Better Things' MV (æ-aespa Ver.)`, `'(2024 aespa Remake Ver.)' MV` |
+
+**Un clip est un vrai MV, point** (décision Rudy 2026-12-24, revient sur celle du 2026-08-21). `isSecondaryVideo` écarte « Performance Video », « Special Video/Clip », « Dance ver. » et « Visualizer », à l'arrivée puis chaque jour dans `reconcileMainMvs`. « Special MV », « Self MV » et « Selfie MV » restent des clips.
+
+### Algorithme de détection
+
+Implémenté dans `src/lib/scrapers/mv-version.ts:detectMvVersion(title, members)` :
+
+1. Cherche dans le titre la **dernière paire de parens flat (non-nested)** contenant `Ver.` ou `ver` (case-sensitive sur le `[Vv]`). Si rien → `main`.
+2. Strip `Ver.`/`ver` du contenu pour obtenir le **descripteur**. Vide → `other_version`.
+3. Si descripteur ∈ {`performance`, `dance`, `choreography`, `choreo`} (case-insensitive) → `performance`.
+4. Sinon, compare le descripteur normalisé (Unicode-aware, lowercase, strip non-alphanum) à chaque `stage_name` du groupe par **égalité stricte**. Match → `member` + `memberId`.
+5. Sinon → `other_version`.
+
+L'égalité stricte (pas `includes`) évite que "moka choreography ver." matche Moka quand c'est en réalité une Performance. L'ordre des règles (Performance d'abord) couvre les ambiguïtés.
+
+### Matrice de visibilité par surface
+
+Configurée dans `src/lib/events/queries.ts` :
+
+| Surface                                                                     | Filtre `mv_kind`                                                |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| `/` (Upcoming), `/calendar`, `/my`, `/mvs` global, sidebar Recent comebacks | `main` uniquement (les non-MV passent via `OR mv_kind IS NULL`) |
+| `/groups/[slug]` section MVs                                                | `main` (depuis le 2026-12-23 : une chanson, une vignette)       |
+| `/groups/[slug]` bloc « Performance videos »                                | `performance` dont la chanson n'a pas de `main`                 |
+| `/mv/[slug]` bloc « Other versions »                                        | `main` + `performance` + `other_version` de la même chanson     |
+| `/artists/[slug]` (PR-C futur) via `getMemberMvs(memberId)`                 | tout MV où `member_id` = membre courant                         |
+
+### Invariant DB
+
+CHECK constraint `events_member_id_implies_member_kind` : `member_id IS NULL OR mv_kind = 'member'`. Empêche d'INSERT un member_id avec une autre kind. Le cas inverse (kind='member' + member_id=NULL) reste autorisé pour gérer la `ON DELETE SET NULL` quand un membre est retiré du roster.
+
+### Audit récurrent
+
+```sql
+-- Distribution des kinds (sanity check après chaque scrape majeur)
+SELECT mv_kind, count(*) FROM events WHERE type='mv' GROUP BY mv_kind ORDER BY count(*) DESC;
+
+-- MVs récemment scrapés et leur classification
+SELECT slug, title, mv_kind, member_id FROM events
+WHERE type='mv' AND created_at > now() - interval '1 day'
+ORDER BY created_at DESC;
+
+-- Versions qui sont sorties en 'other_version' — auditer périodiquement pour
+-- voir si des markers (ex: "Bilingual Ver.") méritent d'être ajoutés à la
+-- detection comme un nouveau kind.
+SELECT title FROM events
+WHERE type='mv' AND mv_kind='other_version'
+ORDER BY start_at DESC LIMIT 20;
+```
 
 ---
 
@@ -728,7 +717,7 @@ Phase 2 du cron `scrape-music-shows` : après l'upsert des lineups, `src/lib/scr
 
 ### Limite de couverture temporelle — semaine courante seulement (vérifié 2026-06-15, P0.8)
 
-**Constat (BACKLOG P0.8)** : la couverture music-shows ne dépasse jamais la **semaine de diffusion en cours** (~ jusqu'à 7 j). Ce n'est **pas un bug parser** — c'est structurel aux sources :
+**Constat** : la couverture music-shows ne dépasse jamais la **semaine de diffusion en cours** (~ jusqu'à 7 j). Ce n'est **pas un bug parser** — c'est structurel aux sources :
 
 - Le carrd ET les broadcasters officiels ne publient les **lineups** que tardivement (la veille en semaine, 2-3 j avant le week-end). Aucune source ne liste plusieurs semaines à l'avance.
 - Entre deux cycles, le carrd affiche encore la semaine **passée** avec des lineups placeholder « ~ » (vérifié : sections datées 06/02→06/11 le 15/06, lineups vides). `r.jina.ai` peut en plus servir une version **cachée/périmée** — toujours croiser avec l'état prod, pas la fetch Jina seule.
@@ -770,7 +759,7 @@ Cf. [[reference-jina-reader-universal-proxy]] memory.
 
 ---
 
-## 10. Comebacks et concerts annoncés — 3 sources, SPOF cassé (P0.7, 2026-06-15)
+## 10. Comebacks et concerts annoncés — 3 sources
 
 Le **futur** du calendrier (releases datées annoncées) reposait à 100 % sur `kpopofficial.com` — un seul site, un seul point de défaillance. On a ajouté une **2ᵉ source au failure mode différent** : la page Wikipedia EN « {year} in South Korean music ».
 
@@ -785,7 +774,6 @@ Le **futur** du calendrier (releases datées annoncées) reposait à 100 % sur `
 - **Wikitext brut** via `?action=raw` (pas de HTML rendu, pas d'anti-bot). Structure stable : sous-sections `====Mois====` → wikitable `Date | Album | Artist(s) | Ref`. Parser tolérant : carry du jour sur `rowspan`, alias `[[Cible|Alias]]`, `{{ill|Nom|…}}`, titres `''italic''`, section `===TBA===` (dates inconnues) ignorée, table « Awards » discriminée par son header.
 - **Futur seulement** : on n'insère que `start_at >= now` (le passé 2026 est couvert par le scraper YouTube). `source_url` synthétique unique `…2026_in_South_Korean_music#YYYY-MM-DD_<album-slug>` (clic → la page).
 - Tests : `wikipedia-releases.test.ts` contre une **fixture wikitext réelle** (`__fixtures__/wikipedia-2026-in-skm.txt`).
-- One-shot manuel : `scripts/scrape-wikipedia-once.ts`.
 - **Vérifié 2026-06-15** : parsed=186, future=13, matched=4, inserted=0 (les 4 matches déjà couverts par kpopofficial → dédup OK, 0 doublon). Le mécanisme est live ; la valeur se réalise quand kpopofficial rate/meurt.
 
 ### Limites assumées
@@ -862,7 +850,7 @@ Aucun robot. `events.ticket_url` se remplit dans Admin → Contenu → « Concer
 - **Page concerts de kpopofficial** : environ 40 dates, déjà dans le wiki.
 - **kpopping** : robots interdits. **kpopcomebacks**, **kpopcal** : concurrents directs, on ne les lit pas.
 
-## 11. Debuts automatiques — kpop.fandom + gate de notabilité (R4-I, 2026-07-13)
+## 11. Debuts automatiques — kpop.fandom + gate de notabilité
 
 ### Architecture
 
@@ -882,9 +870,9 @@ Catégorie 2026 = 133 pages. Résultat : **38 créés** (33 avec chaîne vérifi
 - Les chemins HTML de fandom (`/wiki/...`, robots.txt) sont derrière un challenge Cloudflare — seul `api.php` passe. Si `blocked` apparaît dans scrape_log (`fandom_debuts`) depuis Vercel : re-router l'étage vers GitHub Actions (scheduler secondaire, pattern CRON_SECRET).
 - La catégorie mélange groupes, membres et chansons → seules les pages avec infobox musicale sont retenues (le reste part en `dismissed / no-infobox`).
 
-## 12. Images fraîches — Spotify by-ID, bannières YT, photos fandom (R4-B, 2026-07-13)
+## 12. Images fraîches — Spotify by-ID, bannières YT, photos fandom
 
-`src/lib/images/refresh.ts` (cron quotidien `refresh-images` + runner local `scripts/refresh-images-once.ts`) :
+`src/lib/images/refresh.ts` (robot quotidien `refresh-images`) :
 
 1. `groups.image_url` ← Spotify **par ID** (`links->>'spotify'`), jamais par nom : le repli `items[0]` du search a écrit « Weird Al » Yankovic sur WEi et le cron hebdo re-corrompait chaque lundi. Garde de nom (égalité/inclusion normalisée + alias `txt→tomorrowxtogether`) : mismatch = lien mal seedé → loggé, **rien écrit** (TXT pointait un faux artiste « T.X.T. »).
 2. `groups.banner_yt_url` ← `channels.list part=brandingSettings` de la chaîne **exclusive** au groupe (jamais une chaîne label partagée), URL + `=w2560` (2560×1440 réel ; l'URL nue = 512×288). 100/112 servis, 3 units/jour. Chaîne de rendu : `banner_url` (crop admin) ?? `banner_yt_url` ?? `faceCrop(image_url)` — helper unique `groupBannerSrc()`.

@@ -22,8 +22,8 @@ const STEPS = [
     desc: 'One tap, and everything else filters itself out.',
   },
   {
-    // Copie alignée sur le comportement réel : le push announced a été coupé
-    // (Phase 1 Lot 4) — J-1 + jour J, l'annonce vit dans le digest.
+    // Copie alignée sur le comportement réel : un push la veille et le jour J,
+    // l'annonce vit dans le digest.
     title: 'Get a reminder in time',
     desc: 'The day before and the day of every drop, in your timezone.',
   },

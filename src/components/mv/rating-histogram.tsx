@@ -9,9 +9,9 @@ function barColor(index: number): string {
   return `color-mix(in srgb, var(--teal) ${(index - 12) * 12}%, var(--primary))`
 }
 
-// Histogramme de distribution 0.5→10 par demi-points (§7.7.3, retour Rudy
+// Histogramme de distribution 0.5→10 par demi-points (retour Rudy
 // 2026-07-17 : un 8.5 doit avoir SA barre) — signature data-forward. Server.
-// A11y §8.6 : les barres sont décoratives (aria-hidden) ; le contenu accessible
+// A11y : les barres sont décoratives (aria-hidden) ; le contenu accessible
 // est une liste sr-only des buckets non vides (« 8.5/10 — 4 ratings »).
 export function RatingHistogram({ scores }: { scores: readonly number[] }) {
   const t = useT()

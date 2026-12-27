@@ -1,5 +1,5 @@
-// Backfill one-shot des MV YouTube pour des sources fraîchement seedées (P0.5)
-// ou re-pagination profonde du catalogue existant (R4-A, SCRAPING.md §3.19).
+// Backfill one-shot des MV YouTube pour des sources fraîchement seedées
+// ou re-pagination profonde du catalogue existant (SCRAPING.md §3.19).
 // Paginera l'historique de la playlist uploads (1 unit / 50 vidéos — cf.
 // SCRAPING.md §2) avec les mêmes gates que le cron quotidien.
 //
@@ -127,7 +127,7 @@ async function main() {
   console.log(`\nTotal : ${totalInserted} MV insérés, ${totalUnits} units consommées.`)
 
   // Trace d'audit : les backfills manuels n'en laissaient aucune, rendant les
-  // runs fantômes indiagnosticables (§3.19).
+  // runs fantômes indiagnosticables.
   await logScrapeRun(supabase, {
     source: 'youtube_backfill',
     status: aborted ? 'partial' : failures > 0 ? 'partial' : 'ok',

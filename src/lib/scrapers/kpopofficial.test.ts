@@ -107,7 +107,7 @@ describe('matchGroup', () => {
   })
 })
 
-// Matching élargi P0.5 — cas RÉELS relevés sur le calendrier kpopofficial
+// Matching élargi — cas RÉELS relevés sur le calendrier kpopofficial
 // juin/juillet 2026 (diagnostic 2026-06-13) : 35 artistes non matchés dont
 // 3 patterns récupérables pour des groupes déjà en DB.
 describe('matchGroups', () => {

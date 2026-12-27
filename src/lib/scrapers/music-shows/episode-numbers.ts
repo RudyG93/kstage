@@ -1,4 +1,4 @@
-// Numérotation d'épisodes par AUTORITÉ Wikipedia (round 2026-07-18).
+// Numérotation d'épisodes par AUTORITÉ Wikipedia.
 // Les numéros parsés du carrd se sont avérés faux (« Music Bank 1295 » du
 // 2026-07-17 = épisode 1299 d'après « List of Music Bank Chart winners
 // (2026) » ; le « 1294 » du 05/06 = 1293) → on ne DEVINE jamais : les pages
