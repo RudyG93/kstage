@@ -65,7 +65,7 @@ Dans le doute : `server.ts`.
 
 ## 4. Écrire un texte
 
-Le site parle anglais, français et japonais. Un texte visible s'écrit en anglais, dans `t('…')` :
+Le site parle sept langues. Un texte visible s'écrit en anglais, dans `t('…')` :
 
 ```tsx
 const t = useT() // composant normal, serveur ou navigateur : import depuis '#i18n'
@@ -95,10 +95,10 @@ Les polices ne couvrent que l'alphabet latin : ailleurs, l'appareil prend la sie
 ## 5. Avant de pousser
 
 ```bash
-npm run typecheck && npm run lint && npm run test
+npm run typecheck && npm run lint && npm run knip && npm run test
 ```
 
-Une branche par sujet, une PR vers `main`, puis vérifier que la CI est verte.
+`knip` signale les fichiers, exports et dépendances que plus rien n'utilise. Une branche par sujet, une PR vers `main`, puis vérifier que la CI est verte.
 
 ## 6. Exercices sur le vrai code
 
@@ -114,5 +114,7 @@ Du plus simple au plus formateur. Une branche et une PR chacun ; fais-les **sans
 ## 7. Dette connue
 
 Fonctions encore trop longues, par ordre d'intérêt : `createFromPayload` (`scrapers/debuts/ingest.ts`), `refreshMemberPhotos` (`images/refresh.ts`), `GET` de `scrape-music-shows`, `scrapeGroup` (`scrapers/youtube.ts`). **Ne pas y toucher avant le 10 janvier 2027** : les scrapers de shows viennent d'être corrigés et doivent d'abord faire leurs preuves à la reprise des émissions.
+
+Trois fonctions `slugify` cohabitent. Celle de `events/slug.ts` est la bonne ; celle de `debuts/ingest.ts` coupe les accents en milieu de mot (Léa → `le-a`, trois fiches), et la changer demande de corriger ces adresses en même temps ; celle de `wikipedia-releases.ts` fabrique une clé déjà en base : **ne pas y toucher**.
 
 La méthode qui a servi pour `health/checks` : garder l'ancienne version à côté, faire tourner les deux sur les mêmes données factices, comparer, puis supprimer l'ancienne.
