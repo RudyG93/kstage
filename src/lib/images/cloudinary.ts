@@ -30,13 +30,16 @@ export function isOwnStorageUrl(url: string): boolean {
   }
 }
 
+/** Une vignette de clip porte souvent ses bandes noires : dans un carré, elles mangent un tiers. */
+const isClip = (url: string) => new URL(url).hostname === 'i.ytimg.com'
+
 /**
  * Redimensionne une image distante via Cloudinary fetch, centrée sur le sujet. `f_auto,q_auto` =
  * format et qualité optimisés. Sans cloud name configuré, on renvoie l'URL d'origine.
  */
 export function faceCrop(url: string, width: number, height: number): string {
   if (!CLOUD || !isRemote(url)) return url
-  const t = `c_fill,g_auto,w_${width},h_${height},f_auto,q_auto`
+  const t = `${isClip(url) ? 'e_trim:10/' : ''}c_fill,g_auto,w_${width},h_${height},f_auto,q_auto`
   return `https://res.cloudinary.com/${CLOUD}/image/fetch/${t}/${encodeURIComponent(url)}`
 }
 
