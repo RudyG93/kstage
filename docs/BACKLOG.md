@@ -26,7 +26,7 @@
   - Retrouver l'artiste par son lien Spotify (`/ws/2/url?resource=…&inc=artist-rels`), jamais par son nom : il y a deux QWER.
   - Le serveur répond souvent 503 : réessayer, et tourner sur quelques groupes par jour.
   - Écoute : lecteur intégré de Spotify (`open.spotify.com/embed/album/<id>`), sans clé, chargé seulement au clic. À ajouter à `frame-src` et à la page de confidentialité. Leurs conditions interdisent de le modifier ou de le recouvrir.
-- **Autres langues** (proposé le 2026-12-27) : coréen, espagnol, puis portugais du Brésil. Polices : jamais une variante « UI » de Windows.
+- ✅ **Sept langues** : coréen, espagnol, portugais du Brésil et indonésien ajoutés (2026-12-27). À faire relire par des natifs. Une langue de plus : un fichier dans `src/lib/i18n/`, une page dans chaque `_texts/`, la contrainte `profiles_locale_known` ; TypeScript réclame le reste.
 - ✅ **Sous-unités de tripleS** : douze pages sur seize, celles qui ont un clip (2026-12-25).
 - ✅ **Liens d'écoute** : Apple Music et Spotify sur les sorties, robot chaque soir (2026-12-25).
 - ✅ **Sous-unités** reliées à leur groupe, déduites des membres (2026-12-25).

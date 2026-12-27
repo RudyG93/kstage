@@ -14,11 +14,15 @@ describe('matchLocale', () => {
     ['fr-CA', 'fr'],
     ['en-US,en;q=0.9,fr;q=0.8', 'en'],
     // Une langue que le site ne parle pas : la suivante dans l'ordre du visiteur.
-    ['ko,fr;q=0.8,en;q=0.5', 'fr'],
+    ['de,fr;q=0.8,en;q=0.5', 'fr'],
     ['ja;q=0.5,en;q=0.2,fr;q=0.9', 'fr'],
     ['ja,en-US;q=0.9', 'ja'],
     ['fr;q=0,en', 'en'],
-    ['ko', 'en'],
+    ['de', 'en'],
+    ['ko-KR,ko;q=0.9,en-US;q=0.8', 'ko'],
+    ['es-MX,es;q=0.9,en;q=0.8', 'es'],
+    ['pt-BR,pt;q=0.9', 'pt'],
+    ['id-ID,id;q=0.9,en;q=0.8', 'id'],
     ['*', 'en'],
     ['', 'en'],
     [null, 'en'],
@@ -51,6 +55,13 @@ describe('t', () => {
     expect(ja('No results for “{query}”', { query: 'IU' })).toBe('「IU」の検索結果はありません')
   })
 
+  it('zéro : pluriel en espagnol, singulier au Brésil', () => {
+    const events = (locale: string, n: number) =>
+      translatorFor(locale).count(n, '{n} event', '{n} events')
+    expect([0, 1, 2].map((n) => events('es', n))).toEqual(['0 eventos', '1 evento', '2 eventos'])
+    expect([0, 1, 2].map((n) => events('pt', n))).toEqual(['0 evento', '1 evento', '2 eventos'])
+  })
+
   it('ne laisse pas une ponctuation française passer seule à la ligne', () => {
     expect(fr('Forgot password?')).toBe('Mot de passe oublié\u00a0?')
     expect(fr('No results for “{query}”', { query: 'a' })).toBe(
@@ -75,6 +86,15 @@ describe('ordinal', () => {
     expect(ordinal(n, 'fr')).toBe(french)
     expect(ordinal(n, 'ja')).toBe(japanese)
   })
+
+  it.each([
+    ['es', '3.ª victoria'],
+    ['pt', '3ª vitória'],
+    ['id', 'Kemenangan ke-3'],
+    ['ko', '3번째 1위'],
+  ] as const)('%s : dans sa phrase', (locale, sentence) => {
+    expect(translatorFor(locale)('{nth} win', { nth: ordinal(3, locale) })).toBe(sentence)
+  })
 })
 
 describe('countryName', () => {
@@ -87,5 +107,15 @@ describe('countryName', () => {
     expect(countryName(name, 'ja')).toBe(japanese)
     expect(countryName(name, 'fr')).toBe(french)
     expect(countryName(name, 'en')).toBe(name)
+  })
+
+  it.each([
+    ['es', 'Macao', 'Corea del Sur'],
+    ['pt', 'Macau', 'Coreia do Sul'],
+    ['id', 'Makau', 'Korea Selatan'],
+    ['ko', '마카오', '한국'],
+  ] as const)('%s : le nom de tous les jours', (locale, macau, korea) => {
+    expect(countryName('Macau', locale)).toBe(macau)
+    expect(countryName('South Korea', locale)).toBe(korea)
   })
 })

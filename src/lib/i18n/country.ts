@@ -10,16 +10,19 @@ const codesByName = cache(() => {
 })
 
 /** `Intl` donne ici le nom officiel (« 中華人民共和国香港特別行政区 ») : l'usage, plutôt. */
-const EVERYDAY_JAPANESE: Record<string, string> = {
-  'Hong Kong': '香港',
-  Macau: 'マカオ',
-  'United States': 'アメリカ',
+const EVERYDAY: Partial<Record<Locale, Record<string, string>>> = {
+  fr: { Macau: 'Macao' },
+  es: { Macau: 'Macao' },
+  id: { Macau: 'Makau', 'United Kingdom': 'Inggris' },
+  ko: { 'Hong Kong': '홍콩', Macau: '마카오', 'South Korea': '한국' },
+  ja: { 'Hong Kong': '香港', Macau: 'マカオ', 'United States': 'アメリカ' },
 }
 
 /** Nom d'un pays dans la langue du site. Inconnu : le nom anglais de la source. */
 export function countryName(name: string, locale: Locale): string {
   if (locale === 'en') return name
-  if (locale === 'ja' && EVERYDAY_JAPANESE[name]) return EVERYDAY_JAPANESE[name]
+  const everyday = EVERYDAY[locale]?.[name]
+  if (everyday) return everyday
   const code = codesByName().get(name)
   return (code && new Intl.DisplayNames(locale, { type: 'region' }).of(code)) || name
 }

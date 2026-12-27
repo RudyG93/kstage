@@ -4,6 +4,29 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-27 — Quatre langues de plus
+
+**Branche** : `feat/quatre-langues`. Migration `0096_four_locales.sql` (appliquée).
+
+**Pourquoi** : Rudy : « si ça touche la K-pop, ce serait dommage de ne pas mettre du coréen ». L'espagnol, le portugais du Brésil et l'indonésien suivent les pays qui écoutent le plus de K-pop.
+
+**Quoi** : coréen, espagnol, portugais du Brésil et indonésien : 690 textes chacun, dates, pays, pluriels, notifications, agenda, pages légales. La langue du navigateur est choisie toute seule. Chacun ne télécharge que la sienne.
+
+- Au Brésil, un concert est un « show » : les émissions y sont des « programas ».
+- En indonésien, on compte « H-3 » et « Hari H ».
+- Le coréen passe à la ligne entre deux mots, jamais au milieu.
+- Le chinois attend : la Chine peut bloquer les adresses `.vercel.app`.
+
+| Erreur                                            | Cause                                                                     | Garde-fou                                                                               |
+| ------------------------------------------------- | ------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| En japonais, un clip de 3 ans s'affichait « 3歳 » | « {n} ans » servait à la fois à l'âge d'une personne et à celui d'un clip | Le clip dit « il y a 3 ans ». Il ne reste qu'un texte pour l'âge, réservé aux personnes |
+
+**Garde-fous** : oublier une langue empêche le site de compiler ; le test des polices couvre aussi le coréen ; aucune phrase coréenne ou japonaise ne peut rester en alphabet latin.
+
+**Vérification** : douze pages, quatre largeurs d'écran, quatre langues : aucun débordement, aucun bouton coupé.
+
+**Reste** : aucune de ces traductions n'a été relue par quelqu'un dont c'est la langue.
+
 ## 2026-12-27 — La base est sauvegardée chaque jour
 
 **Branche** : `feat/sauvegarde`. Migration `0095_backups_bucket.sql` (appliquée).

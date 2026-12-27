@@ -204,7 +204,7 @@
     font-family: var(--font-heading);
     letter-spacing: -0.02em;
   }
-  /* Nos polices sont latines : pour le japonais, l'appareil fournit la sienne
+  /* Nos polices sont latines : pour les autres écritures, l'appareil fournit la sienne
      (Apple, puis Windows, puis Android). Jamais une police « UI » de Windows :
      elle dessine les kana aux trois quarts de leur largeur. */
   :root {
@@ -212,6 +212,14 @@
   }
   html:lang(ja) {
     --font-cjk: 'Hiragino Sans', 'Noto Sans JP', Meiryo, sans-serif;
+  }
+  html:lang(ko) {
+    --font-cjk: 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  }
+  /* Le coréen met des espaces : il passe à la ligne entre deux mots, comme nous. */
+  html:lang(ko) body {
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
   /* Les titres se coupent entre deux groupes de mots, jamais au milieu. */
   html:lang(ja) :is(h1, h2, h3, h4) {
@@ -381,8 +389,8 @@
   }
 }
 
-/* Les titres sont resserrés pour l'alphabet latin ; les kanji et les kana, eux,
-   remplissent déjà leur case. Hors couche, pour passer devant `tracking-*`. */
-html:lang(ja) * {
+/* Les titres sont resserrés pour l'alphabet latin ; les kanji, les kana et le hangul,
+   eux, remplissent déjà leur case. Hors couche, pour passer devant `tracking-*`. */
+html:is(:lang(ja), :lang(ko)) * {
   letter-spacing: normal;
 }

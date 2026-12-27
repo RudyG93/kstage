@@ -303,7 +303,6 @@ export const fr = {
   Active: 'Actif',
   'Your bias': 'Ton bias',
   '{n} yrs': '{n} ans',
-  '{n} yr': '{n} an',
   Upcoming: 'À venir',
   'Upcoming for {name}': 'À venir pour {name}',
   'No upcoming events': 'Rien de prévu',

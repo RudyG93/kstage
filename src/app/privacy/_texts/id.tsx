@@ -1,0 +1,72 @@
+import { CONTACT_EMAIL } from '@/lib/site'
+
+export const title = 'Kebijakan Privasi'
+export const updated = 'Desember 2026'
+
+export function Text() {
+  return (
+    <>
+      <p>
+        Halaman ini menjelaskan data apa yang dikumpulkan KStage dan untuk apa. Kami berusaha
+        mengumpulkan sesedikit mungkin.
+      </p>
+      <h2>Data yang kami kumpulkan</h2>
+      <ul>
+        <li>
+          <strong>Akun</strong>: alamat email, nama pengguna, dan foto profil jika kamu mau.
+        </li>
+        <li>
+          <strong>Masuk dengan Google, Discord, atau X</strong>: jika kamu memilih salah satunya,
+          kami menerima emailmu dan profil dasar yang dibagikan layanan itu (nama, foto, ID akun).
+          Data ini hanya dipakai untuk masuk: nama dan fotomu tidak pernah tampil di KStage. Kami
+          tidak pernah menerima kata sandimu, dan tidak mengakses hal lain di akun itu.
+        </li>
+        <li>
+          <strong>Aktivitas</strong>: grup yang kamu ikuti, komentar, nilai, dan suka darimu,
+          masukan yang kamu kirim, serta bahasa yang kamu pilih.
+        </li>
+        <li>
+          <strong>Masukan tanpa akun</strong>: pesanmu dan, selama 24 jam, sidik acak dari alamat
+          jaringanmu. Ini hanya untuk membatasi spam dan tidak bisa dilacak kembali kepadamu.
+        </li>
+      </ul>
+      <h2>Untuk apa datanya</h2>
+      <p>
+        Hanya untuk menjalankan layanan: membuatmu masuk, menampilkan aktivitas dan grupmu, mengirim
+        notifikasi yang kamu aktifkan, dan menampilkan profil publikmu (nama pengguna, foto,
+        komentar). Datamu tidak dijual dan tidak dibagikan untuk iklan.
+      </p>
+      <h2>Hosting dan penyedia</h2>
+      <ul>
+        <li>
+          <strong>Supabase</strong> menyimpan basis data dan mengurus proses masuk.
+        </li>
+        <li>
+          <strong>Vercel</strong> menjalankan situs ini dan menyediakan statistik anonim, tanpa
+          cookie atau pengenal pribadi.
+        </li>
+        <li>
+          <strong>Have I Been Pwned</strong> memberi tahu apakah kata sandi baru pernah bocor.
+          Layanan ini hanya menerima lima karakter pertama dari sidik acak, bukan kata sandi, email,
+          atau nama penggunamu.
+        </li>
+      </ul>
+      <h2>Cookie</h2>
+      <p>
+        KStage hanya memakai cookie miliknya sendiri: sesi masukmu, zona waktumu, grup yang kamu
+        ikuti tanpa akun, beberapa pilihan tampilan seperti bahasa, dan ID acak untuk menghitung
+        kunjungan. Tidak ada yang untuk iklan, dan tidak ada yang berasal dari pihak ketiga.
+      </p>
+      <h2>Pilihanmu</h2>
+      <p>
+        Kamu bisa mengubah profil dan notifikasimu kapan saja. Untuk menghapus akun atau meminta
+        datamu dihapus, tulis ke <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+      </p>
+      <h2>Kontak</h2>
+      <p>
+        Ada pertanyaan tentang halaman ini? Tulis ke{' '}
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+      </p>
+    </>
+  )
+}
