@@ -4,6 +4,20 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-27 — Trois tables vides en moins
+
+**Branche** : `chore/tables-vides`. Migration 0102.
+
+**Quoi** : `event_suggestions`, `artist_suggestions` et `monthly_winner` supprimées, avec le type `suggestion_status`. Accord de Rudy. Les suggestions passent par « Un avis ? » (`feedback`) depuis l'été, et le gagnant du mois n'a jamais été calculé.
+
+**Vérification** : zéro ligne dans chacune, aucune clé, fonction, vue ou déclencheur qui en dépende.
+
+**Dans cet ordre** : le code d'abord, la base ensuite. La sauvegarde quotidienne lisait encore `monthly_winner` ; la table supprimée avant, elle échouait.
+
+| Erreur                                                        | Cause                                                             | Garde-fou                                              |
+| ------------------------------------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------ |
+| Le crédit de Kpop Wiki menait à la licence 4.0, il est en 3.0 | Un seul lien pour deux sources : Wikipedia, elle, est bien en 4.0 | `date-credit.test.tsx` lit l'adresse de chaque licence |
+
 ## 2026-12-27 — Un dépôt sans restes
 
 **Branche** : `chore/menage`.

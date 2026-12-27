@@ -16,7 +16,6 @@
 
 - **Couleur de marque** : garder le violet `#7d7aff`, ou en changer (`--primary` dans `globals.css`, et l'icône).
 - **Images Spotify** : 196 artistes affichent une image Spotify. Leurs règles demandent d'y accoler la marque Spotify. Choix : un logo sur chaque image, ou d'autres images (Wikimedia Commons, choix à la main dans Contenu).
-- **Tables vides** : `event_suggestions`, `artist_suggestions` et `monthly_winner` ne servent plus à rien dans le code. À supprimer de la base.
 
 ## Réglages à faire (Rudy, sans urgence)
 
@@ -48,7 +47,7 @@ Commentaires et notes (`COMMUNITY_OPEN` dans `src/lib/features.ts` ; regarder le
 
 - **Spotify** : on ne garde que le numéro de page, relu tous les trente jours. Images jamais recadrées. Usage non commercial.
 - **YouTube** : la marque est visible avant lecture. Leur règle III.E.4.d limite à 30 jours la garde de « données autorisées » ; on garde titre, date et numéro des clips, relus chaque jour. La règle semble viser les données obtenues avec le compte d'un utilisateur, pas les données publiques. **Pas tranché.**
-- **Kpop Wiki** : CC BY-SA, crédit et lien obligatoires. Fandom refuse le téléchargement de ses images depuis septembre : on respecte.
+- **Kpop Wiki** : CC BY-SA 3.0, crédit et lien obligatoires. Fandom refuse le téléchargement de ses images depuis septembre : on respecte.
 - **Wikimedia Commons** : auteur et licence affichés sous chaque portrait.
 - **Écartés** : dbkpop et kpopping (refusent les robots), kprofiles, TMDB (compte et droits flous), Last.fm (non commercial).
 - **Deezer** : sert seulement à compter les fans d'un nouveau groupe avant de l'ajouter. Usage non commercial.

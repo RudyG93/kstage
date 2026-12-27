@@ -17,7 +17,6 @@ export const CATALOGUE = {
   events: ['id'],
   show_episodes: ['id'],
   show_preemptions: ['show_title', 'kst_day'],
-  monthly_winner: ['id'],
   lineup_unmatched: ['name_norm'],
   debut_candidates: ['id'],
 } as const satisfies Record<string, readonly string[]>
@@ -28,7 +27,7 @@ export const LEFT_OUT = [
   ...['profiles', 'user_follows', 'user_notification_settings', 'push_subscriptions'],
   ...['comments', 'comment_votes', 'comment_report', 'comment_edit_history'],
   ...['event_ratings', 'mv_like', 'calendar_feeds', 'event_notifications', 'digest_log'],
-  ...['feedback', 'event_suggestions', 'artist_suggestions', 'rate_limit_hits'],
+  ...['feedback', 'rate_limit_hits'],
   ...['product_events', 'scrape_log', 'error_log'],
 ]
 

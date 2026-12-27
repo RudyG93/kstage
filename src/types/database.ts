@@ -47,60 +47,6 @@ export type Database = {
         }
         Relationships: []
       }
-      artist_suggestions: {
-        Row: {
-          agency: string | null
-          color_hex: string | null
-          created_at: string
-          debut_date: string | null
-          fandom_name: string | null
-          id: string
-          image_url: string | null
-          kind: string
-          members: Json
-          name: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          source_url: string | null
-          status: Database["public"]["Enums"]["suggestion_status"]
-          user_id: string
-        }
-        Insert: {
-          agency?: string | null
-          color_hex?: string | null
-          created_at?: string
-          debut_date?: string | null
-          fandom_name?: string | null
-          id?: string
-          image_url?: string | null
-          kind: string
-          members?: Json
-          name: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          source_url?: string | null
-          status?: Database["public"]["Enums"]["suggestion_status"]
-          user_id: string
-        }
-        Update: {
-          agency?: string | null
-          color_hex?: string | null
-          created_at?: string
-          debut_date?: string | null
-          fandom_name?: string | null
-          id?: string
-          image_url?: string | null
-          kind?: string
-          members?: Json
-          name?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          source_url?: string | null
-          status?: Database["public"]["Enums"]["suggestion_status"]
-          user_id?: string
-        }
-        Relationships: []
-      }
       calendar_feeds: {
         Row: {
           created_at: string
@@ -361,72 +307,6 @@ export type Database = {
           {
             foreignKeyName: "event_ratings_event_id_fkey"
             columns: ["event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
-      event_suggestions: {
-        Row: {
-          created_at: string
-          description: string | null
-          group_id: string
-          id: string
-          kind: string
-          reviewed_at: string | null
-          reviewed_by: string | null
-          source_url: string | null
-          start_at: string
-          status: Database["public"]["Enums"]["suggestion_status"]
-          target_event_id: string | null
-          title: string
-          type: Database["public"]["Enums"]["event_type"]
-          user_id: string
-        }
-        Insert: {
-          created_at?: string
-          description?: string | null
-          group_id: string
-          id?: string
-          kind?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          source_url?: string | null
-          start_at: string
-          status?: Database["public"]["Enums"]["suggestion_status"]
-          target_event_id?: string | null
-          title: string
-          type: Database["public"]["Enums"]["event_type"]
-          user_id: string
-        }
-        Update: {
-          created_at?: string
-          description?: string | null
-          group_id?: string
-          id?: string
-          kind?: string
-          reviewed_at?: string | null
-          reviewed_by?: string | null
-          source_url?: string | null
-          start_at?: string
-          status?: Database["public"]["Enums"]["suggestion_status"]
-          target_event_id?: string | null
-          title?: string
-          type?: Database["public"]["Enums"]["event_type"]
-          user_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "event_suggestions_group_id_fkey"
-            columns: ["group_id"]
-            isOneToOne: false
-            referencedRelation: "groups"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "event_suggestions_target_event_id_fkey"
-            columns: ["target_event_id"]
             isOneToOne: false
             referencedRelation: "events"
             referencedColumns: ["id"]
@@ -959,41 +839,6 @@ export type Database = {
           },
         ]
       }
-      monthly_winner: {
-        Row: {
-          computed_at: string
-          id: string
-          period_month: string
-          score: number
-          type: Database["public"]["Enums"]["event_type"]
-          winner_event_id: string
-        }
-        Insert: {
-          computed_at?: string
-          id?: string
-          period_month: string
-          score: number
-          type: Database["public"]["Enums"]["event_type"]
-          winner_event_id: string
-        }
-        Update: {
-          computed_at?: string
-          id?: string
-          period_month?: string
-          score?: number
-          type?: Database["public"]["Enums"]["event_type"]
-          winner_event_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "monthly_winner_winner_event_id_fkey"
-            columns: ["winner_event_id"]
-            isOneToOne: false
-            referencedRelation: "events"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       mv_like: {
         Row: {
           created_at: string
@@ -1349,7 +1194,6 @@ export type Database = {
         | "release"
       member_status: "active" | "former" | "pre_debut" | "deceased"
       mv_kind: "main" | "performance" | "member" | "other_version"
-      suggestion_status: "pending" | "approved" | "rejected"
       tier_type: "free" | "premium"
       user_role: "user" | "admin" | "moderator"
     }
@@ -1492,7 +1336,6 @@ export const Constants = {
       ],
       member_status: ["active", "former", "pre_debut", "deceased"],
       mv_kind: ["main", "performance", "member", "other_version"],
-      suggestion_status: ["pending", "approved", "rejected"],
       tier_type: ["free", "premium"],
       user_role: ["user", "admin", "moderator"],
     },
