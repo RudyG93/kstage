@@ -130,7 +130,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
           )
         )}
 
-        <div className="grid gap-8 px-3 md:px-0 lg:grid-cols-2 lg:gap-12">
+        <div className="grid grid-cols-1 gap-8 px-3 md:px-0 lg:grid-cols-2 lg:gap-12">
           <YourWeek agenda={agenda} timeZone={timeZone} isGlobal={isGlobal} />
           <FreshDrops mvs={drops} timeZone={timeZone} />
         </div>

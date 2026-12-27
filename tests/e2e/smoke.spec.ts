@@ -136,3 +136,36 @@ test.describe('En français', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Calendar' })).toBeVisible()
   })
 })
+
+test.describe('En japonais', () => {
+  test.use({ locale: 'ja-JP' })
+
+  // Le 27/12/2026, le menu était écrasé et les titres collés : une police aux kana
+  // étroits, et un `tracking-*` qui passait devant la règle japonaise. On lit donc
+  // le style que le navigateur applique, pas celui qu'on a écrit.
+  test('aucun texte japonais n’est écrasé ni resserré', async ({ page }) => {
+    for (const path of ['/', '/calendar', '/groups', '/shows', '/concerts', '/mvs', '/about']) {
+      await page.goto(path)
+      await expect(page.locator('html')).toHaveAttribute('lang', 'ja')
+      const squeezed = await page.evaluate(() =>
+        [...document.querySelectorAll('body *')]
+          .filter((el) =>
+            [...el.childNodes].some(
+              (node) =>
+                node.nodeType === 3 && /[\u3040-\u30ff\u4e00-\u9fff]/.test(node.textContent!),
+            ),
+          )
+          .filter((el) => {
+            const { fontFamily, letterSpacing } = getComputedStyle(el)
+            return (
+              parseFloat(letterSpacing) < 0 ||
+              /Gothic UI|Meiryo UI|PGothic/i.test(fontFamily) ||
+              !/sans-serif/.test(fontFamily)
+            )
+          })
+          .map((el) => el.textContent),
+      )
+      expect(squeezed, path).toEqual([])
+    }
+  })
+})

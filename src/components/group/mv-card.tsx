@@ -78,7 +78,8 @@ export function MvCard({
             de tronquer (R7) : un nom long (DAILY:DIRECTION) garde son nom entier
             ET sa date, jamais coupés. Mois-année sans jour ni apostrophe. */}
         <p className="label-data-inline text-muted-foreground mt-0.5 line-clamp-2 text-[11px]">
-          {group?.name} · {monthYear(mv.start_at, locale, timeZone)}
+          {group?.name} ·{' '}
+          <span className="whitespace-nowrap">{monthYear(mv.start_at, locale, timeZone)}</span>
         </p>
         <RatingLabel r={rating} />
       </div>

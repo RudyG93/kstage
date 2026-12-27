@@ -142,7 +142,7 @@ export default async function SearchPage({
                 on ne fait que les poser là où il n'y avait rien. En grille :
                 ils sont dessinés pour un rail de 320 px, empilés dans une
                 colonne de 768 px ils liraient comme une sidebar orpheline. */}
-              <div className="grid gap-3 pt-2 md:grid-cols-2">
+              <div className="grid grid-cols-1 gap-3 pt-2 md:grid-cols-2">
                 <Suspense fallback={<RailSkeleton />}>
                   <PromotingNowBlock />
                 </Suspense>
