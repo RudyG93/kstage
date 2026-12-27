@@ -1,0 +1,7 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "entry": ["scripts/**/*.{ts,mjs}", "public/sw.js"],
+  "project": ["src/**/*.{ts,tsx,css}", "scripts/**/*.{ts,mjs}", "tests/**/*.ts"],
+  "ignore": ["src/components/ui/**", "src/types/database.ts"],
+  "ignoreDependencies": ["@next/env"]
+}

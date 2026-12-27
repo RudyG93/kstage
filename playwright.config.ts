@@ -13,9 +13,9 @@ export default defineConfig({
   forbidOnly: IS_CI,
   // Le trace on-first-retry (déjà configuré) devient exploitable avec 1 retry.
   retries: IS_CI ? 1 : 0,
-  // ubuntu-latest = 4 vCPU → le défaut donnerait déjà 2 ; on fige pour être
-  // déterministe. Ne pas descendre à 1 (double le wall time pour rien).
-  workers: IS_CI ? 2 : undefined,
+  // Un test à la fois en CI : ils lisent la VRAIE base, et deux navigateurs
+  // ensemble l'ont figée une dizaine de secondes (2026-12-27).
+  workers: IS_CI ? 1 : undefined,
   reporter: 'list',
   use: {
     baseURL: 'http://localhost:3000',

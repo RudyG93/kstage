@@ -20,9 +20,8 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # Hygiene supply-chain (Lot D 2026-07-18) : report-only pour ne pas
-      # rougir la CI sur une CVE transitive sans fix — passer bloquant
-      # (retirer continue-on-error) apres 2 semaines calmes.
+      # N'arrête pas la CI : une faille dans une dépendance indirecte n'a pas
+      # toujours de correctif.
       - name: npm audit (high, prod deps)
         run: npm audit --omit=dev --audit-level=high
         continue-on-error: true
@@ -36,6 +35,9 @@ jobs:
       - name: TypeScript
         run: npm run typecheck
 
+      - name: Rien d'inutilisé (fichiers, exports, dépendances)
+        run: npm run knip
+
       - name: Vitest (unit)
         run: npm run test
 
@@ -45,16 +47,16 @@ jobs:
           NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
 
-  # E2E Playwright. Désactivé par défaut : les specs ont besoin d'un vrai backend
-  # Supabase (landing/calendar lisent la DB) + d'un compte test pour le golden
-  # path auth. Pour l'activer, tout doit être au niveau REPOSITORY (pas
-  # « Environment » : une variable d'env n'est PAS lisible dans un `if:` de job) :
-  #   - Variables repo : E2E_ENABLED=true, NEXT_PUBLIC_SUPABASE_URL,
-  #     NEXT_PUBLIC_SUPABASE_ANON_KEY (publiques), E2E_AUTH_EMAIL.
-  #   - Secret repo : E2E_AUTH_PASSWORD.
-  # Le golden path auth se skip proprement si les creds manquent ; les smoke restent.
+  # Parcours dans un vrai navigateur, contre la vraie base. Il faut au niveau
+  # du dépôt : E2E_ENABLED=true, NEXT_PUBLIC_SUPABASE_URL,
+  # NEXT_PUBLIC_SUPABASE_ANON_KEY et E2E_AUTH_EMAIL en variables,
+  # E2E_AUTH_PASSWORD en secret.
+  #
+  # Sur les PR seulement : le même code repartait une seconde fois après la
+  # fusion, et chaque passage envoie quelques milliers de demandes à la base. Le
+  # 2026-12-27 à 16:23, l'un d'eux l'a figée une dizaine de secondes.
   e2e:
-    if: ${{ vars.E2E_ENABLED == 'true' }}
+    if: ${{ vars.E2E_ENABLED == 'true' && github.event_name == 'pull_request' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7

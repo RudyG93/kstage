@@ -1,5 +1,4 @@
-# Base fraîche reproductible (Phase 3 Lot 1, audit §9.2 « la CI ne reconstruit
-# pas une base Supabase fraîche »). Rejoue TOUTES les migrations + seed.sql sur
+# Base fraîche reproductible. Rejoue TOUTES les migrations + seed.sql sur
 # un Postgres jetable : échec = migration ou seed cassé (la classe de bug du
 # `on conflict (url)` mort depuis 0033, resté invisible un mois).
 #
