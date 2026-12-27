@@ -13,6 +13,11 @@ import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
 
 const RECENT_DAYS = 30
 const MAX_PAGES = 20
+/**
+ * Une page neuve demande treize lectures à la base. Vingt d'un coup la figeaient dix
+ * secondes, pour tout le monde (2026-12-27, trois fois en une heure).
+ */
+const PAGES_AT_ONCE = 2
 
 /** Le titre de la page porte-t-il ce nom ? Une page d'erreur en a un autre. */
 export function pageNames(html: string, name: string): boolean {
@@ -75,20 +80,23 @@ export async function whatVisitorsFind(ctx: HealthContext): Promise<HealthCheck[
     .filter((group) => group.created_at >= since && seen.has(group.id))
     .sort((a, b) => b.created_at.localeCompare(a.created_at))
     .slice(0, MAX_PAGES)
-  const checked = await Promise.all(
-    recent.map(async (group) => {
-      const debuted = !group.debut_date || group.debut_date <= ctx.today
-      const found = await Promise.all([
-        pageProblem(group),
-        imageProblem(group.image_url),
-        // Une sous-unité comme Moon montre les clips parus sous le nom de tripleS.
-        debuted && !group.part_of && !clips.has(group.id) ? 'pas encore de clip' : null,
-      ])
-      const what = found.filter((problem) => problem !== null)
-      return what.length > 0 ? [`${group.name} : ${what.join(', ')}`] : []
-    }),
-  )
-  problems.unshift(...checked.flat())
+  const check = async (group: (typeof recent)[number]) => {
+    const debuted = !group.debut_date || group.debut_date <= ctx.today
+    const found = await Promise.all([
+      pageProblem(group),
+      imageProblem(group.image_url),
+      // Une sous-unité comme Moon montre les clips parus sous le nom de tripleS.
+      debuted && !group.part_of && !clips.has(group.id) ? 'pas encore de clip' : null,
+    ])
+    const what = found.filter((problem) => problem !== null)
+    return what.length > 0 ? [`${group.name} : ${what.join(', ')}`] : []
+  }
+  const checked: string[] = []
+  for (let i = 0; i < recent.length; i += PAGES_AT_ONCE) {
+    const some = recent.slice(i, i + PAGES_AT_ONCE)
+    checked.push(...(await Promise.all(some.map(check))).flat())
+  }
+  problems.unshift(...checked)
 
   return [
     {

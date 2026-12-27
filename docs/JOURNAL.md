@@ -4,6 +4,21 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-27 — La base ne se fige plus
+
+**Branche** : `fix/gel-de-la-base`.
+
+**Pourquoi** : un test de connexion a échoué, parce que Supabase a mis dix secondes à répondre. Dans ses journaux, quatre gels dans l'après-midi, presque tous quand Rudy ouvrait l'administration.
+
+| Erreur                                                                             | Cause                                                                                                                                                                                           | Garde-fou                                                                                           |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| La base se fige quand on ouvre Admin → Robots                                      | Le contrôle « ce qu'un visiteur trouve » ouvrait vingt fiches d'un coup, à chaque affichage : 600 lectures en cinq secondes                                                                     | Deux par deux, et le rapport est gardé dix minutes. Un test compte les pages ouvertes en même temps |
+| Une page renouvelle la session jusqu'à 89 fois, une heure après la dernière visite | `proxy.ts` (ex `middleware.ts`) était à la racine depuis mai ; avec un dossier `src/`, Next ne le lit que dans `src/`, sans prévenir. La session neuve n'était donc jamais rendue au navigateur | Contrat `proxy` : le fichier est à côté de `app`, et une session expirée se renouvelle une fois     |
+
+**Vérification** : mesuré sur le site construit, session expirée. Page d'aespa : 89 renouvellements avant, 1 après. Accueil : 54, puis 1.
+
+**Décision** : ce fichier ne tourne que pour un visiteur connecté. Les autres gardent leurs pages en cache.
+
 ## 2026-12-27 — Les pages Spotify, demandées à Spotify
 
 **Branche** : `feat/pages-spotify`. Migration `0101_spotify_pages.sql` (appliquée).

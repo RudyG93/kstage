@@ -6,14 +6,13 @@ import { StateDot } from '@/components/admin/state-dot'
 import { adminT } from '@/lib/admin/format'
 import { requireAdminPage } from '@/lib/auth/require-admin'
 import { relativeTime } from '@/lib/events/date'
-import { runDataHealthChecks } from '@/lib/health/checks'
+import { getHealthReport } from '@/lib/health/report'
 import { cooldownLeft } from '@/lib/health/cooldown'
 import { CRON_LOG_SOURCE, REMEDIES, TRIGGERABLE_CRONS, type Remedy } from '@/lib/health/remedies'
 import { summarizeRun } from '@/lib/health/run-summary'
 import { getRecentRuns, type Run } from '@/lib/monitoring/queries'
 import { evaluateSourceHealth, MONITORED_SOURCES } from '@/lib/monitoring/health'
 import { ROBOTS, robotStatus, type Robot, type RobotState } from '@/lib/monitoring/robots'
-import { createServiceClient } from '@/lib/supabase/service'
 
 export const metadata = { title: 'Robots' }
 
@@ -143,8 +142,7 @@ const GROUPS: readonly { kind: Remedy['kind']; title: string; hint: string }[] =
 const SHOWN_ELSEWHERE = new Set(['lineup_unmatched_pending', 'scrape_errors_recent'])
 
 async function Problems({ runs }: { runs: readonly Run[] }) {
-  // Service role : certains contrôles lisent des tables fermées au public.
-  const report = await runDataHealthChecks(createServiceClient()).catch((e: unknown) => {
+  const report = await getHealthReport().catch((e: unknown) => {
     console.error(`[admin] contrôles : ${String(e)}`)
     return null
   })
@@ -162,7 +160,7 @@ async function Problems({ runs }: { runs: readonly Run[] }) {
       <h2 className="font-heading mt-10 text-xl font-bold tracking-tight">Données à compléter</h2>
       <p className="text-muted-foreground mt-1 text-sm">
         {report.checks.length - open.length} contrôles sur {report.checks.length} sans rien à
-        signaler.
+        signaler, vérifiés {relativeTime(report.generatedAt, adminT)}.
       </p>
       {GROUPS.map(({ kind, title, hint }) => {
         const problems = open.flatMap((check) => {
