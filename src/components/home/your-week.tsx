@@ -19,7 +19,7 @@ function Day({ day, timeZone }: { day: AgendaDay; timeZone: string }) {
           {format(day.key, locale, { weekday: 'short' })}
         </span>
         <span className="font-heading tabular block text-[28px] leading-none font-extrabold tracking-[-0.04em]">
-          {format(day.key, locale, { day: 'numeric' })}
+          {Number(day.key.slice(8, 10))}
         </span>
         <span className="text-muted-foreground block text-[11px]">
           {format(day.key, locale, { month: 'short' })}

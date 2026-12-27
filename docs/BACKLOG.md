@@ -21,6 +21,12 @@
 - ✅ **Billetterie** : 144 dates sur 198 reliées, cherchées à la main (2026-12-26). À refaire mi-janvier. Le lien suit la date quand elle bouge.
 - **Une deuxième source de concerts** : le wiki ignorait 18 artistes suivis, ajoutés à la main le 2026-12-26. Un concert à la main s'efface quand le wiki le connaît. Candidat : la liste des tournées de Soompi, à essayer depuis Vercel (`robots.txt` à lire d'abord).
 - **Sauvegarde de la base** : l'offre gratuite de Supabase n'en fait aucune. Tout ce qui est fait à la main (billets, portraits, lignes masquées) n'existe qu'à un endroit.
+- **Sorties sur les pages de groupe** (proposé le 2026-12-27, attend l'accord de Rudy) : discographie, morceaux, écoute sur place.
+  - Source : **MusicBrainz** (libre, 1 requête par seconde). Essayé sur 12 artistes : la plupart des disques y ont leur adresse Spotify, et souvent Apple Music, Deezer et Tidal, plus la liste des morceaux.
+  - Retrouver l'artiste par son lien Spotify (`/ws/2/url?resource=…&inc=artist-rels`), jamais par son nom : il y a deux QWER.
+  - Le serveur répond souvent 503 : réessayer, et tourner sur quelques groupes par jour.
+  - Écoute : lecteur intégré de Spotify (`open.spotify.com/embed/album/<id>`), sans clé, chargé seulement au clic. À ajouter à `frame-src` et à la page de confidentialité. Leurs conditions interdisent de le modifier ou de le recouvrir.
+- **Autres langues** (proposé le 2026-12-27) : coréen, espagnol, puis portugais du Brésil. Polices : jamais une variante « UI » de Windows.
 - ✅ **Sous-unités de tripleS** : douze pages sur seize, celles qui ont un clip (2026-12-25).
 - ✅ **Liens d'écoute** : Apple Music et Spotify sur les sorties, robot chaque soir (2026-12-25).
 - ✅ **Sous-unités** reliées à leur groupe, déduites des membres (2026-12-25).

@@ -16,9 +16,9 @@
   --color-foreground: var(--foreground);
   /* fond « page » extérieur, sous la surface app */
   --color-page: var(--page);
-  --font-sans: var(--font-geist-sans);
+  --font-sans: var(--font-geist-sans), var(--font-cjk);
   --font-mono: var(--font-geist-mono);
-  --font-heading: var(--font-bricolage);
+  --font-heading: var(--font-bricolage), var(--font-cjk);
   /* couleurs sémantiques d'event */
   --color-teal: var(--teal);
   --color-amber: var(--amber);
@@ -204,15 +204,17 @@
     font-family: var(--font-heading);
     letter-spacing: -0.02em;
   }
-  /* Japonais : nos polices sont latines, le téléphone fournit la sienne. Les
-     titres se coupent entre deux groupes de mots, jamais au milieu. */
-  html:lang(ja) body {
-    font-family:
-      var(--font-geist-sans), 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
+  /* Nos polices sont latines : pour le japonais, l'appareil fournit la sienne
+     (Apple, puis Windows, puis Android). Jamais une police « UI » de Windows :
+     elle dessine les kana aux trois quarts de leur largeur. */
+  :root {
+    --font-cjk: sans-serif;
   }
+  html:lang(ja) {
+    --font-cjk: 'Hiragino Sans', 'Noto Sans JP', Meiryo, sans-serif;
+  }
+  /* Les titres se coupent entre deux groupes de mots, jamais au milieu. */
   html:lang(ja) :is(h1, h2, h3, h4) {
-    font-family: var(--font-bricolage), 'Hiragino Sans', 'Yu Gothic UI', 'Noto Sans JP', sans-serif;
-    letter-spacing: normal;
     word-break: auto-phrase;
   }
   /* chiffres : countdowns, D-days, heures, scores, compteurs */
@@ -377,4 +379,10 @@
   textarea {
     font-size: 16px;
   }
+}
+
+/* Les titres sont resserrés pour l'alphabet latin ; les kanji et les kana, eux,
+   remplissent déjà leur case. Hors couche, pour passer devant `tracking-*`. */
+html:lang(ja) * {
+  letter-spacing: normal;
 }

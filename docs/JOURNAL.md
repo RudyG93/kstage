@@ -4,6 +4,23 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-27 — Le japonais n'est plus écrasé
+
+**Branche** : `fix/japonais-ecrase`.
+
+**Pourquoi** : Rudy voyait les caractères du menu « comme écrasés horizontalement », et des textes qui reviennent à la ligne sur l'accueil.
+
+**Vérification** : largeur des caractères mesurée sur son PC, police par police, puis dix pages relues en japonais à quatre largeurs d'écran.
+
+| Erreur                                                     | Cause                                                                                                                    | Garde-fou                                                                           |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Kana écrasés dans le menu et les textes                    | « Yu Gothic UI », choisie pour Windows, dessine les kana à 76 % de leur largeur. Invisible depuis Linux, où je vérifiais | Test navigateur « En japonais » : il lit la police que la page applique vraiment    |
+| Titres japonais collés                                     | La règle qui annulait le resserrement perdait contre les classes `tracking-*`, d'une couche plus forte                   | Le même test refuse tout espacement négatif sur un texte japonais                   |
+| « 28日 » coupé en deux lignes sur l'accueil                | En japonais, `Intl` ajoute 日 au numéro du jour, trop large pour la colonne                                              | `your-week.test.tsx` : le grand chiffre n'est qu'un nombre, dans toutes les langues |
+| L'accueil débordait de 9 px sur les tout petits téléphones | Une grille sans colonne de départ prend la largeur de son plus long titre. Trois autres grilles avaient le même défaut   | Contrat `narrow-screens`                                                            |
+
+**Décisions** : étude des langues et des sorties sur les pages de groupe faite le même jour, voir le BACKLOG.
+
 ## 2026-12-26 — Les concerts que le wiki ne connaît pas
 
 **Branche** : `fix/concerts-a-la-main`.

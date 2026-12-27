@@ -86,7 +86,7 @@ export function Landing({
 
         <GroupWall groups={groups} subscriberCounts={subscriberCounts} />
 
-        <ol className="grid gap-6 border-t pt-8 lg:grid-cols-3 lg:gap-10">
+        <ol className="grid grid-cols-1 gap-6 border-t pt-8 lg:grid-cols-3 lg:gap-10">
           {STEPS.map(({ title, desc }) => (
             <li key={title}>
               <p className="font-heading text-lg font-bold">{t(title)}</p>

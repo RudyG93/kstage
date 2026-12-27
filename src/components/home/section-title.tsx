@@ -10,7 +10,7 @@ export function SectionTitle({
   action?: { label: string; href: Route }
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 pb-3">
+    <div className="flex flex-wrap items-baseline justify-between gap-x-3 pb-3">
       <h2 className="font-heading text-xl font-extrabold tracking-[-0.02em]">{title}</h2>
       {action && (
         <Link

@@ -13,7 +13,7 @@ export default function Loading() {
         ))}
       </div>
       <Skeleton className="h-[min(118vw,480px)] w-full rounded-none md:h-[440px] md:rounded-xl" />
-      <div className="grid gap-8 px-3 md:px-0 lg:grid-cols-2 lg:gap-12">
+      <div className="grid grid-cols-1 gap-8 px-3 md:px-0 lg:grid-cols-2 lg:gap-12">
         <Skeleton className="h-72 w-full rounded-lg" />
         <Skeleton className="h-72 w-full rounded-lg" />
       </div>
