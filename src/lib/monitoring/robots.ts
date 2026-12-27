@@ -52,15 +52,8 @@ export const ROBOTS: readonly Robot[] = [
     sources: ['apple_albums'],
   },
   {
-    name: 'Pages Spotify',
-    does: 'La page de chaque disque, et celle des artistes à qui elle manque. Les plus suivis d’abord.',
-    every: '1 fois par jour',
-    cron: 'spotify-pages',
-    sources: ['spotify_pages'],
-  },
-  {
     name: 'Fiches MusicBrainz',
-    does: 'Les réseaux sociaux et liens d’écoute des artistes à qui il en manque. Chaque artiste une fois par semaine.',
+    does: 'La page Spotify de chaque disque, et les réseaux sociaux qui manquent. Chaque artiste une fois par semaine.',
     every: '8 fois par jour',
     cron: 'discography',
     sources: ['discography'],
@@ -88,7 +81,7 @@ export const ROBOTS: readonly Robot[] = [
   },
   {
     name: 'Images',
-    does: 'Photos des membres, images et bandeaux des groupes.',
+    does: 'Portraits, bandeaux, et l’image de chaque groupe, qui suit son dernier clip.',
     every: '1 fois par jour',
     cron: 'refresh-images',
     sources: ['refresh_images'],

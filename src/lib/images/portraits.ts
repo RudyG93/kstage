@@ -47,7 +47,7 @@ export interface RosterMember extends PersonEvidence {
   photo_url: string | null
   photo_source_key: string | null
   photo_credit: unknown
-  groups: { slug: string; links: unknown }
+  groups: { slug: string; name: string; links: unknown }
 }
 
 /** Tous les artistes. Paginé : PostgREST plafonne à 1 000 lignes. */
@@ -57,7 +57,7 @@ export async function loadRoster(supabase: ServiceClient): Promise<RosterMember[
     const { data, error } = await supabase
       .from('members')
       .select(
-        'id, stage_name, real_name, birthday, canonical_id, group_id, photo_url, photo_source_key, photo_credit, groups!inner(slug, links)',
+        'id, stage_name, real_name, birthday, canonical_id, group_id, photo_url, photo_source_key, photo_credit, groups!inner(slug, name, links)',
       )
       .order('id')
       .range(from, from + 999)
@@ -116,10 +116,31 @@ export function showsPerson(
   return !someoneElse && !names(words, new Set(GROUP_SHOT))
 }
 
+/**
+ * « AM8IC_Chen… » : le Chen d'AM8IC, pas celui d'EXO. Fandom commence le nom du fichier par le
+ * groupe, et cinq artistes portaient ainsi la photo d'un homonyme.
+ */
+function showsNamesake(
+  words: string[],
+  member: RosterMember,
+  byGroupName: ReadonlyMap<string, readonly RosterMember[]>,
+): boolean {
+  const mine = compact(member.stage_name)
+  return [1, 2, 3, 4].some((length) => {
+    const crowd = byGroupName.get(words.slice(0, length).join('')) ?? []
+    return (
+      names(words.slice(length), new Set([mine])) &&
+      crowd.some((other) => compact(other.stage_name) === mine) &&
+      !crowd.some((other) => samePerson(other, member))
+    )
+  })
+}
+
 /** Les artistes sans portrait à eux : aucun, celui d'un autre, ou une photo de groupe. */
 export function withoutOwnPortrait(roster: readonly RosterMember[]): RosterMember[] {
   const byGroup = new Map<string, RosterMember[]>()
   const byPhoto = new Map<string, RosterMember[]>()
+  const byGroupName = Map.groupBy(roster, (member) => compact(member.groups.name))
   for (const member of roster) {
     byGroup.set(member.group_id, [...(byGroup.get(member.group_id) ?? []), member])
     const key = member.photo_source_key
@@ -132,6 +153,7 @@ export function withoutOwnPortrait(roster: readonly RosterMember[]): RosterMembe
     if (!key || isChosenByHand(key) || key.startsWith(COMMONS_KEY)) return false
     const others = (byGroup.get(member.group_id) ?? []).filter((o) => !samePerson(o, member))
     if (!showsPerson(key, member, others)) return true
+    if (showsNamesake(fileWords(key), member, byGroupName)) return true
     const shared = (byPhoto.get(key) ?? []).some((other) => !samePerson(other, member))
     return shared && !names(fileWords(key), nameKeys(member.stage_name, member.real_name))
   })

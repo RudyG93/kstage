@@ -35,7 +35,7 @@ export async function generateMetadata(): Promise<Metadata> {
 // « MV Desk » : hero = dernier drop, Top rated juste dessous, puis la
 // grille avec filtre All|Following. Les rails par groupe suivi sont retirés —
 // ils dupliquaient les pages groupe, poussaient le contenu sous le fold pour
-// les gros followers, et servaient le carré Spotify brut en bande 64px
+// les gros followers, et servaient le carré du groupe brut en bande 64px
 // (visages coupés, source divergente des pages groupe — reproche de Rudy).
 
 export default async function MvsPage({

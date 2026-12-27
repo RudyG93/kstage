@@ -225,6 +225,9 @@ export const ja: Dictionary = {
     '日程の出典：{wiki}（{licence}）、{soompi}。',
   'Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.':
     '日程の出典：{wiki}、{wikipedia}（{licence}）、Kpop Official',
+  'Top songs': '人気の曲',
+  'Straight from Spotify': 'Spotifyで再生',
+  'Search {title} on Spotify': 'Spotifyで「{title}」を探す',
   'Listen to {title} on {service}': '{service}で「{title}」を聴く',
   'Tour dates ({n})': 'ツアー日程（{n}）',
   'All concerts': 'すべてのコンサート',

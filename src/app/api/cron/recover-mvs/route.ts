@@ -135,8 +135,7 @@ export async function GET(req: Request) {
     }
     // Marqué à CHAQUE tentative, succès ou échec : c'est l'horodatage qui fait
     // tourner la file. Ne marquer que les succès ramènerait indéfiniment en
-    // tête les groupes qui échouent — le défaut corrigé le même jour sur
-    // `image_checked_at`, où 95 groupes bloquaient la fenêtre pour toujours.
+    // tête les groupes qui échouent : 95 groupes ont déjà bloqué une file ainsi.
     checkedIds.push(t.id)
   }
   if (checkedIds.length > 0) {

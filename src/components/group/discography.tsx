@@ -1,32 +1,54 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { ChevronDown, Play } from 'lucide-react'
-import { ListenLink } from '@/components/events/listen-link'
+import { ListenLink, SearchLink } from '@/components/events/listen-link'
 import { Expandable } from '@/components/ui/expandable'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import type { ShownDisc } from '@/lib/discs/merge'
+import { parseSpotifyArtistId } from '@/lib/spotify'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
 const SHOWN = 5
 const KINDS = { album: 'Album', ep: 'EP', single: 'Single' } as const
 
+interface Player {
+  src: string
+  height: string
+}
+const spotifyPlayer = (kind: 'album' | 'artist', id: string): Player => ({
+  src: `https://open.spotify.com/embed/${kind}/${id}`,
+  height: 'h-[352px]',
+})
+
+/** La ligne des titres populaires, parmi celles des disques. */
+const TOP = 'top'
+
 /** Ses disques. Celui qu'on ouvre se joue sur place, chez Spotify, sinon chez Apple Music. */
-export function Discography({ discs }: { discs: readonly ShownDisc[] }) {
+export function Discography({
+  discs,
+  artist,
+}: {
+  discs: readonly ShownDisc[]
+  artist: { name: string; links: unknown }
+}) {
   const t = useT()
   // Un seul lecteur à la fois : en ouvrir un autre arrête le premier.
   const [playing, setPlaying] = useState<string | null>(null)
+  const artistId = parseSpotifyArtistId((artist.links as { spotify?: string } | null)?.spotify)
   if (discs.length === 0) return null
 
+  const toggle = (key: string) => () => setPlaying(playing === key ? null : key)
   const rows = (some: readonly ShownDisc[]) => (
     <ul className="divide-y">
       {some.map((disc) => (
         <DiscRow
           key={disc.key}
           disc={disc}
+          artist={artist.name}
           isPlaying={playing === disc.key}
-          onToggle={() => setPlaying(playing === disc.key ? null : disc.key)}
+          onToggle={toggle(disc.key)}
         />
       ))}
     </ul>
@@ -34,6 +56,19 @@ export function Discography({ discs }: { discs: readonly ShownDisc[] }) {
   return (
     <Panel>
       <PanelHeader label={t('Discography')} />
+      {/* Sa photo et ses titres du moment, tels que Spotify les montre ce jour-là : rien n'est
+          copié chez nous. */}
+      {artistId && (
+        <div className="border-b">
+          <PlayerRow
+            title={t('Top songs')}
+            detail={t('Straight from Spotify')}
+            player={spotifyPlayer('artist', artistId)}
+            isPlaying={playing === TOP}
+            onToggle={toggle(TOP)}
+          />
+        </div>
+      )}
       {rows(discs.slice(0, SHOWN))}
       {discs.length > SHOWN && (
         <Expandable more={t('All releases ({n})', { n: discs.length })}>
@@ -58,29 +93,70 @@ export function Discography({ discs }: { discs: readonly ShownDisc[] }) {
 
 function DiscRow({
   disc,
+  artist,
   isPlaying,
   onToggle,
 }: {
   disc: ShownDisc
+  artist: string
   isPlaying: boolean
   onToggle: () => void
 }) {
   const t = useT()
-  const playerId = useId()
   const { title, kind, released_on, spotifyId, apple } = disc
   const player = spotifyId
-    ? { src: `https://open.spotify.com/embed/album/${spotifyId}`, height: 'h-[352px]' }
+    ? spotifyPlayer('album', spotifyId)
     : apple && { src: apple.embedUrl, height: 'h-[450px]' }
+  return (
+    <li>
+      <PlayerRow
+        title={title}
+        detail={`${t(KINDS[kind])} · ${released_on.slice(0, 4)}`}
+        player={player}
+        isPlaying={isPlaying}
+        onToggle={onToggle}
+      >
+        {/* Un logo promet le disque : jamais une recherche, jamais la page de l'artiste. */}
+        {apple && <ListenLink href={apple.url} service="Apple Music" title={title} />}
+        {spotifyId ? (
+          <ListenLink
+            href={`https://open.spotify.com/album/${spotifyId}`}
+            service="Spotify"
+            title={title}
+          />
+        ) : (
+          <SearchLink artist={artist} title={title} />
+        )}
+      </PlayerRow>
+    </li>
+  )
+}
+
+/** Une ligne qui s'ouvre sur un lecteur ; à droite, ses liens. */
+function PlayerRow({
+  title,
+  detail,
+  player,
+  isPlaying,
+  onToggle,
+  children,
+}: {
+  title: string
+  detail: string
+  player: Player | null
+  isPlaying: boolean
+  onToggle: () => void
+  children?: ReactNode
+}) {
+  const playerId = useId()
   const text = (
     <span className="min-w-0 flex-1">
       <span className="block truncate text-sm font-semibold">{title}</span>
-      <span className="text-muted-foreground block truncate text-xs">
-        {t(KINDS[kind])} · {released_on.slice(0, 4)}
-      </span>
+      <span className="text-muted-foreground block truncate text-xs">{detail}</span>
     </span>
   )
   return (
-    <li>
+    <>
       <div className="flex items-center gap-1.5 pr-3">
         {player ? (
           <button
@@ -110,15 +186,7 @@ function DiscRow({
             {text}
           </div>
         )}
-        {/* Un logo promet le disque : jamais une recherche, jamais la page de l'artiste. */}
-        {apple && <ListenLink href={apple.url} service="Apple Music" title={title} />}
-        {spotifyId && (
-          <ListenLink
-            href={`https://open.spotify.com/album/${spotifyId}`}
-            service="Spotify"
-            title={title}
-          />
-        )}
+        {children}
       </div>
       {/* Rien n'est demandé à Spotify ni à Apple avant ce clic. Lecteurs tels quels : leurs
           conditions interdisent de les modifier ou de les recouvrir. */}
@@ -132,6 +200,6 @@ function DiscRow({
           />
         )}
       </div>
-    </li>
+    </>
   )
 }

@@ -191,7 +191,7 @@ export interface ChannelMeta {
  * channels.list (1 unit) : résout l'URL (`/channel/UC…` ou `@handle`) et
  * renvoie en un seul appel l'id, la playlist "uploads" (toutes les vidéos de
  * la chaîne, triées récentes d'abord) et le subscriberCount — notre critère de
- * popularité de remplacement (spotify_followers est inalimentable).
+ * popularité.
  */
 export async function resolveChannel(channelUrl: string, apiKey: string): Promise<ChannelMeta> {
   const direct = channelUrl.match(/\/channel\/(UC[\w-]+)/)?.[1]

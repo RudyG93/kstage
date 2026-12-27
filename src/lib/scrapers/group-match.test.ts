@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest'
-import { matchesGroup, mentionsArtist, normalize, withinOneEdit } from './group-match'
+import {
+  isSameArtistName,
+  matchesGroup,
+  mentionsArtist,
+  normalize,
+  withinOneEdit,
+} from './group-match'
 
 describe('normalize', () => {
   it('lowercase + strip ponctuation/espaces', () => {
@@ -190,5 +196,43 @@ describe('mentionsArtist (matching par mots entiers)', () => {
 
   it('accepte un alias fourni par l\u2019appelant', () => {
     expect(mentionsArtist('정은지 - 파도 #엠카운트다운 EP.942', 'Apink', ['정은지'])).toBe(true)
+  })
+})
+
+describe('isSameArtistName', () => {
+  it('accepte l’égalité et les variantes typographiques', () => {
+    expect(isSameArtistName('aespa', 'aespa')).toBe(true)
+    expect(isSameArtistName('Kiss of Life', 'KISS OF LIFE')).toBe(true)
+    expect(isSameArtistName('Rosé', 'ROSÉ')).toBe(true)
+  })
+
+  it('accepte un nom purement coréen, par groups.name_aliases', () => {
+    expect(isSameArtistName('StelLive', '스텔라이브')).toBe(false)
+    expect(isSameArtistName('StelLive', '스텔라이브', ['스텔라이브'])).toBe(true)
+  })
+
+  it('accepte TXT par son alias', () => {
+    expect(
+      isSameArtistName('TXT', 'TOMORROW X TOGETHER', ['투모로우바이투게더', 'TOMORROW X TOGETHER']),
+    ).toBe(true)
+  })
+
+  it('accepte une inclusion dans les deux sens', () => {
+    expect(isSameArtistName('i-dle', '(G)I-DLE')).toBe(true)
+    expect(isSameArtistName('GENBLUE', 'GENBLUE幻藍小熊')).toBe(true)
+  })
+
+  it('refuse un artiste sans rapport — la classe de bug WEi / « Weird Al »', () => {
+    expect(isSameArtistName('WEi', '"Weird Al" Yankovic')).toBe(false)
+    expect(isSameArtistName('IVE', 'Sistar')).toBe(false)
+  })
+
+  it('refuse quand un des deux noms est vide après normalisation', () => {
+    expect(isSameArtistName('', 'aespa')).toBe(false)
+    expect(isSameArtistName('aespa', '!!!')).toBe(false)
+  })
+
+  it('ignore un alias vide sans tout faire matcher', () => {
+    expect(isSameArtistName('WEi', '"Weird Al" Yankovic', ['', '   '])).toBe(false)
   })
 })

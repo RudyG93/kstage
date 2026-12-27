@@ -392,7 +392,7 @@ Trois défauts distincts trouvés sur le SEUL épisode M Countdown EP.936 (09/07
 ### 3.27 — Un nom court est dans tous les mots (corrigé 2026-12-24)
 
 - **Titre** : `matchesGroup` compare des **mots entiers** pour les noms latins. « IVE » n'est ni dans « Give », ni dans « Anniversary ». Le coréen se cherche toujours à l'intérieur, à cause des particules collées (« 에스파의 »).
-- **Chaîne** : `isChannelOf` n'accepte que le nom exact, plus « Official », « Music », « TV »… « Kevin Kade » n'est pas la chaîne de Kevin.
+- **Chaîne** : `isChannelOf` n'accepte que le nom exact, plus « Official », « Music », « TV »… « Kevin Kade » n'est pas la chaîne de Kevin. **Le nom exact ne suffit pas toujours** : « Natty » et « PaulKimMusic » étaient deux autres chanteurs. Comparer `sources.channel_id` au lien YouTube de la fiche MusicBrainz les montre.
 - **Lettres détachées** : un titre envoyé depuis un Mac peut arriver en `NFD`. Il s'affiche pareil, mais aucune expression coréenne ne le reconnaît. `normalize('NFC')` avant toute lecture.
 
 ### 3.28 — Nettoyer un titre sans abîmer la chanson (2026-12-24)
@@ -464,24 +464,22 @@ Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-aud
 - **Les homonymes, et les pages mêlées** (AVION, 2004 et 2024) : une page n'est prise qu'avec un disque du même titre et des mêmes jours qu'un clip connu ; elle est refusée si la plupart des disques précèdent les débuts.
 - **Le même disque sous deux noms** : traduit, un nom par boutique, ou réédité. `lib/discs/merge.ts`, d'après 3 830 vrais disques.
 
-### Pages Spotify, par Spotify (2026-12-27)
-
-`lib/scrapers/spotify-pages.ts`, colonne `apple_albums.spotify_id`. Même accès que le robot Images (`SPOTIFY_CLIENT_ID`), donc **même quota**, compté par compte et non publié.
-
-- `GET /artists/{id}/albums` : dix disques par demande au plus depuis février 2026. Sans `market`, la réponse est vide pour une application.
-- **429 avec un long `Retry-After`** : le quota du jour, vers 140 demandes tous robots confondus, puis 24 heures d'attente (mesuré le 27/12/2026). On s'arrête, sans recommencer, et les autres robots patientent aussi.
-- **Un disque absent de la liste d'un artiste** peut être rangé sous son label : on le cherche par ses titres.
-- **Un EP est un « single »** pour Spotify : on regarde le nombre de titres.
-
 ### Fiches MusicBrainz (2026-12-27)
 
-`lib/scrapers/discography.ts`, table `discs`. Réseaux sociaux, et page Spotify quand Spotify n'a pas encore répondu :
+`lib/scrapers/discography.ts`, table `discs`. La page Spotify de chaque disque, et les réseaux sociaux qui manquent :
 
 - **Leur serveur répond souvent 503** (« busy ») : `mbFetch` réessaie toutes les 1,1 seconde, huit fois au plus. Au bout de trois artistes sans réponse, le passage s'arrête.
 - **Les homonymes** : l'artiste se retrouve par son lien Spotify (`/url?resource=…&inc=artist-rels`), si la fiche est coréenne ou porte un de nos disques : le lien peut être celui d'un autre (« A.C.E » menait à « ACE »). À défaut, par son nom **et** un disque sorti à moins de quatorze jours d'un clip du même titre chez nous.
 - **`first-release-date` est parfois une date inventée** (le 1er janvier) : celle de l'édition en ligne est la bonne.
 - **Il manque de gros albums**, et ses numéros Apple Music viennent d'une boutique au hasard : ne s'en servir que pour reconnaître un disque, jamais pour un lien.
-- **La réédition est rangée avec l'original** : sa page « XOXO » est la Repackage. Le titre vient donc de Spotify (`oembed`), qui dit aussi si la page existe encore.
+- **La réédition est rangée avec l'original**, et chaque édition a son titre : « EXODUS » contient « LOVE ME RIGHT », « XOXO » porte la mention `repackage`. On lit donc les éditions, pas la fiche commune ; deux titres sortis le même jour sont une traduction.
+
+### Spotify : des liens et son lecteur, rien d'autre (2026-12-27)
+
+Ses conditions du 7 janvier 2027 interdisent de garder ses données (images et numéros compris) et de les relever par robot. Le contrat `spotify-links-only` refuse son API et ses images dans le code.
+
+- **Ce qui reste permis** : un lien, une recherche, et le lecteur intégré (`open.spotify.com/embed/…`). Celui d'un artiste montre sa photo et ses titres du moment, à jour tout seul, sans rien chez nous.
+- **Une page manque ?** L'ajouter sur musicbrainz.org : le robot la prend dans la semaine. En attendant, une loupe ouvre la recherche.
 
 ### Enrichissement MusicBrainz du dossier (2026-07-17)
 
@@ -854,7 +852,7 @@ Deuxième tour le 2026-12-27 :
 - **Précommandes d'Apple Music** : trois disques à venir pour nos 325 artistes, les trois déjà annoncés sur le site. Rien à gagner.
 - **KOPIS** (Corée, réseau public des spectacles) : à brancher dès qu'on a une clé. Liste (`/pblprfr`, genre `CCCD`), puis une demande par concert pour les billetteries (`relates`). Moins de dix demandes par seconde.
 - **Songkick** : plus de nouvelles clés, et rien pour les projets personnels. **Bandsintown** : une clé par artiste, réservée à son équipe. **JamBase** : 1 000 demandes par mois, mais une carte bancaire et un tarif au-delà.
-- **Photos de groupe de Wikimedia Commons** (`P18` sur Wikidata) : 127 des 196 artistes à image Spotify. À regarder une par une : certaines datent, ou ne montrent qu'un membre.
+- **Photos de groupe de Wikimedia Commons** (`P18` sur Wikidata) : 127 des 196 artistes qui en cherchaient une, mais une sur trois date d'avant 2020, et certaines ne montrent qu'un membre. Les clips font mieux.
 - **Wikipedia, « 2027 in South Korean music »** : la page n'existe pas encore ; le robot la demande déjà.
 - **kpopping** : robots interdits. **kpopcomebacks**, **kpopcal** : concurrents directs, on ne les lit pas.
 
@@ -878,12 +876,14 @@ Catégorie 2026 = 133 pages. Résultat : **38 créés** (33 avec chaîne vérifi
 - Les chemins HTML de fandom (`/wiki/...`, robots.txt) sont derrière un challenge Cloudflare — seul `api.php` passe. Si `blocked` apparaît dans scrape_log (`fandom_debuts`) depuis Vercel : re-router l'étage vers GitHub Actions (scheduler secondaire, pattern CRON_SECRET).
 - La catégorie mélange groupes, membres et chansons → seules les pages avec infobox musicale sont retenues (le reste part en `dismissed / no-infobox`).
 
-## 12. Images fraîches — Spotify by-ID, bannières YT, photos fandom
+## 12. Images
 
-`src/lib/images/refresh.ts` (robot quotidien `refresh-images`) :
+Robot quotidien `refresh-images`.
 
-1. `groups.image_url` ← Spotify **par ID** (`links->>'spotify'`), jamais par nom : le repli `items[0]` du search a écrit « Weird Al » Yankovic sur WEi et le cron hebdo re-corrompait chaque lundi. Garde de nom (égalité/inclusion normalisée + alias `txt→tomorrowxtogether`) : mismatch = lien mal seedé → loggé, **rien écrit** (TXT pointait un faux artiste « T.X.T. »).
-2. `groups.banner_yt_url` ← `channels.list part=brandingSettings` de la chaîne **exclusive** au groupe (jamais une chaîne label partagée), URL + `=w2560` (2560×1440 réel ; l'URL nue = 512×288). 100/112 servis, 3 units/jour. Chaîne de rendu : `banner_url` (crop admin) ?? `banner_yt_url` ?? `faceCrop(image_url)` — helper unique `groupBannerSrc()`.
-3. `members.photo_url` ← kpop.fandom `prop=pageimages&piprop=original`, titre « {Stage Name} ({group name}) », batch 50/requête, rotation ~100 membres/jour. Clé de changement = `cb=` de l'URL (re-download seulement si ça bouge), self-host bucket `member-photos` + `?v=cb` (upsert même chemin = CDN sinon périmé). Premier passage : 172/534 à l'ère courante ; 362 titres non résolus (mapping à améliorer — la rotation retente).
+1. **L'image d'un groupe** (`src/lib/images/group-image.ts`) : la vignette de son dernier clip où l'on voit au moins deux visages, parmi les cinq derniers ; sinon un visage ; sinon la dernière. Elle change donc toute seule à chaque sortie. Cloudinary compte les visages, sans clé ni module payant : une image d'un pixel de large par visage, plus un (`countFaces`). Il en voit parfois dans une peluche ou une statue : la vidéo rejoint `NOT_THEM`.
+2. **Un soliste** porte son portrait. Sans clip ni portrait, l'avatar de la chaîne exclusive.
+3. **Une image rangée dans `group-photos`** a été choisie dans l'administration, ou importée avec l'artiste : aucun robot n'y touche (`isFollowed`).
+4. **Les bandeaux** : `channels.list part=brandingSettings` de la chaîne **exclusive** au groupe, jamais celle d'un label, avec `=w2560` au bout de l'adresse. Ordre d'affichage : `groupBannerSrc()`.
+5. **Les portraits** : Fandom (`pageimages`), à tour de rôle, puis Wikimedia Commons. Le nom du fichier dit qui est dessus : « AM8IC_Chen » n'est pas le Chen d'EXO (`showsNamesake`).
 
-Deezer et TheAudioDB **supprimés** du cron : par-nom (même classe d'erreur que Weird Al) et fanarts 2018-2021 (les visuels datés reprochés 3 rounds de suite). `image_landscape` n'est plus dans aucune chaîne de rendu.
+Deezer et TheAudioDB sont écartés : recherche par nom, et visuels de 2018 à 2021.

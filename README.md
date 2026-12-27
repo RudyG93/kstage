@@ -18,7 +18,7 @@ Around 370 artists, 1,700 members and 4,300 music videos, kept up to date by sch
 ## How it works
 
 ```
-YouTube · Kpop Wiki · Wikipedia · Apple Music · Spotify · MusicBrainz · broadcasters
+YouTube · Kpop Wiki · Wikipedia · Apple Music · MusicBrainz · Wikidata · broadcasters
                                    │
                       scheduled jobs (Vercel Cron)
                  parse → match the artist → deduplicate

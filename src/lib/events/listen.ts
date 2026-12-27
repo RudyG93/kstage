@@ -1,5 +1,6 @@
 import { appleAlbumOf, type Numbers } from '@/lib/discs/stores'
 import { normalize } from '@/lib/scrapers/group-match'
+import { spotifySearch } from '@/lib/spotify'
 import { displayEventTitle } from './title'
 
 // Où écouter une sortie. Un lien qui mène au disque, pas au site qui a donné la date.
@@ -46,6 +47,6 @@ export function listenLinks(
     appleMusic: apple.url,
     spotify: spotifyId
       ? `https://open.spotify.com/album/${spotifyId}`
-      : `https://open.spotify.com/search/${encodeURIComponent(`${artist} ${album}`)}/albums`,
+      : spotifySearch(artist, album),
   }
 }

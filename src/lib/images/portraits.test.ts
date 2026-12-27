@@ -53,7 +53,7 @@ describe('withoutOwnPortrait', () => {
     photo_url: 'https://x/p.webp',
     photo_source_key: null,
     photo_credit: null,
-    groups: { slug: 'loossemble', links: {} },
+    groups: { slug: 'loossemble', name: 'Loossemble', links: {} },
     ...over,
   })
   const names = (roster: RosterMember[]) => withoutOwnPortrait(roster).map((m) => m.stage_name)
@@ -84,6 +84,37 @@ describe('withoutOwnPortrait', () => {
       photo_source_key: key,
     })
     expect(names([main, unit])).toEqual([])
+  })
+
+  // Vus le 27/12/2026 : Chen, Doha et Kevin en solo, Nana et Yuki d'EL7Z UP.
+  it('Chen d’EXO ne porte pas la photo du Chen d’AM8IC, sauf si c’est lui', () => {
+    const inGroup = (group: string, birthday: string) =>
+      member({
+        group_id: group,
+        stage_name: 'Chen',
+        birthday,
+        photo_source_key: fandom('AM8IC_Chen_Link_Up_concept_photo_1.png'),
+        groups: { slug: group, name: group, links: {} },
+      })
+    const his = inGroup('AM8IC', '2004-08-08')
+    const exo = inGroup('EXO', '1992-09-21')
+    expect(withoutOwnPortrait([his, exo])).toEqual([exo])
+    expect(withoutOwnPortrait([his, inGroup('Solo', '2004-08-08')])).toEqual([])
+  })
+
+  it('un autre nom de scène dans un autre groupe n’accuse personne', () => {
+    // Kaede, de tripleS, s'appelle Karin dans IRION : c'est bien elle.
+    const kaede = member({
+      stage_name: 'Kaede',
+      photo_source_key: fandom('IRION_Karin_Memoria_concept_photo_6.png'),
+    })
+    const karin = member({
+      stage_name: 'Karin',
+      group_id: 'irion',
+      photo_url: null,
+      groups: { slug: 'irion', name: 'IRION', links: {} },
+    })
+    expect(withoutOwnPortrait([kaede, karin])).toEqual([karin])
   })
 
   it('ne touche jamais à une photo choisie à la main', () => {

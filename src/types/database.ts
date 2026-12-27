@@ -24,7 +24,6 @@ export type Database = {
           title: string
           kind: string
           released_on: string
-          spotify_id: string | null
           stores: string[]
         }
         Insert: {
@@ -33,7 +32,6 @@ export type Database = {
           title: string
           kind: string
           released_on: string
-          spotify_id?: string | null
           stores: string[]
         }
         Update: {
@@ -42,7 +40,6 @@ export type Database = {
           title?: string
           kind?: string
           released_on?: string
-          spotify_id?: string | null
           stores?: string[]
         }
         Relationships: []
@@ -681,7 +678,6 @@ export type Database = {
           disbanded_on: string | null
           fandom_name: string | null
           id: string
-          image_checked_at: string | null
           image_landscape: string | null
           image_url: string | null
           is_solo: boolean
@@ -692,8 +688,6 @@ export type Database = {
           name: string
           name_aliases: string[]
           slug: string
-          spotify_checked_at: string | null
-          spotify_followers: number | null
           on_hiatus: boolean
           part_of: string | null
           discreet: boolean
@@ -712,7 +706,6 @@ export type Database = {
           disbanded_on?: string | null
           fandom_name?: string | null
           id?: string
-          image_checked_at?: string | null
           image_landscape?: string | null
           image_url?: string | null
           is_solo?: boolean
@@ -723,8 +716,6 @@ export type Database = {
           name: string
           name_aliases?: string[]
           slug: string
-          spotify_checked_at?: string | null
-          spotify_followers?: number | null
           on_hiatus?: boolean
           part_of?: string | null
           discreet?: boolean
@@ -743,7 +734,6 @@ export type Database = {
           disbanded_on?: string | null
           fandom_name?: string | null
           id?: string
-          image_checked_at?: string | null
           image_landscape?: string | null
           image_url?: string | null
           is_solo?: boolean
@@ -754,8 +744,6 @@ export type Database = {
           name?: string
           name_aliases?: string[]
           slug?: string
-          spotify_checked_at?: string | null
-          spotify_followers?: number | null
           on_hiatus?: boolean
           part_of?: string | null
           discreet?: boolean

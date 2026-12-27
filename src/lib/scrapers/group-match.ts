@@ -239,3 +239,29 @@ export function mentionsArtist(
   const tags = text.match(HASHTAG_RE) ?? []
   return tags.some((h) => needles.some((n) => normalize(h) === n))
 }
+
+const MIN_SUBSTRING_LEN = 4
+
+/**
+ * Notre artiste et le nom affiché ailleurs (Apple Music, sa chaîne YouTube), est-ce le même ?
+ * Deux façons, chacune née d'un cas réel :
+ *   1. mots entiers : « i-dle » dans « (G)I-DLE », « POW » dans « POW (파우 » ;
+ *   2. inclusion brute, à partir de 4 caractères : « GENBLUE » dans « GENBLUE幻藍小熊 ».
+ * Sans ce plancher, « wei » est dans « weirdalyankovic » : WEi a porté la photo de « Weird Al ».
+ */
+export function isSameArtistName(
+  groupName: string,
+  artistName: string,
+  aliases: readonly string[] = [],
+): boolean {
+  const s = normalize(artistName)
+  if (!s) return false
+  const needles = [groupName, ...aliases].map(normalize).filter(Boolean)
+  const index = tokenIndex(artistName)
+  return needles.some(
+    (n) =>
+      n === s ||
+      needleInTitle(n, index) ||
+      (n.length >= MIN_SUBSTRING_LEN && (s.includes(n) || n.includes(s))),
+  )
+}

@@ -1,8 +1,7 @@
 // Discographies : la liste et les liens tels qu'un visiteur les voit (2026-12-27).
 //
-// Rudy a trouvé à la main des pages mortes et des liens vers un autre disque, sur une
-// section que tous les tests disaient bonne. Ce contrôle ouvre donc de vrais liens.
-import { albumTitle } from '@/lib/discs/album-title'
+// Rudy a trouvé à la main des pages mortes, sur une section que tous les tests disaient bonne.
+// Ce contrôle ouvre donc de vrais liens, chez Apple ; Spotify interdit de relever ses pages.
 import { mergeDiscs, sameTitle, type ShownDisc } from '@/lib/discs/merge'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { USER_AGENT } from '@/lib/user-agent'
@@ -23,19 +22,6 @@ async function read(url: string): Promise<Response | null> {
     // Pas de réponse : on ne sait pas, on n'accuse personne.
     return null
   }
-}
-
-/** Ce qui cloche avec sa page Spotify, ou `null`. */
-async function spotifyFault(disc: ShownDisc, others: readonly ShownDisc[]): Promise<string | null> {
-  if (!disc.spotifyId) return null
-  const page = encodeURIComponent(`https://open.spotify.com/album/${disc.spotifyId}`)
-  const res = await read(`https://open.spotify.com/oembed?url=${page}`)
-  if (res?.status === 400 || res?.status === 404) return 'page Spotify disparue'
-  if (!res?.ok) return null
-  const title = albumTitle(((await res.json()) as { title?: string }).title ?? '')
-  // Un titre traduit est normal ; celui d'un AUTRE de ses disques, non.
-  const isOther = !sameTitle({ title }, disc) && others.some((other) => sameTitle({ title }, other))
-  return isOther ? `Spotify ouvre « ${title} »` : null
 }
 
 /** Ceux dont le numéro n'existe pas dans la boutique où l'on envoie le visiteur. */
@@ -65,7 +51,7 @@ export async function discographies({
     fetchAllRows((from, to) =>
       supabase
         .from('apple_albums')
-        .select('group_id, album_id, title, kind, released_on, stores, spotify_id')
+        .select('group_id, album_id, title, kind, released_on, stores')
         .order('group_id')
         .order('album_id')
         .range(from, to),
@@ -118,20 +104,14 @@ export async function discographies({
       disc: artist.discs[Math.floor(Math.random() * artist.discs.length)],
     }))
   const dead = await deadAppleUrls(picks.map(({ disc }) => disc))
-  const faults = await Promise.all(
-    picks.map(async ({ name, disc, discs }) => {
-      const fault = dead.has(disc.apple?.url ?? '')
-        ? 'page Apple Music disparue'
-        : await spotifyFault(disc, discs)
-      return fault && `${name} : ${disc.title} — ${fault}`
-    }),
-  )
-  const wrong = faults.filter((fault) => fault !== null)
+  const wrong = picks
+    .filter(({ disc }) => dead.has(disc.apple?.url ?? ''))
+    .map(({ name, disc }) => `${name} : ${disc.title}`)
 
   return [
     {
       id: 'wrong_disc_links',
-      label: `Liens d'écoute morts ou vers un autre disque (${ARTISTS_SAMPLED} essayés par jour)`,
+      label: `Pages Apple Music disparues (${ARTISTS_SAMPLED} essayées par jour)`,
       severity: 'warn',
       count: wrong.length,
       sample: wrong.slice(0, SAMPLE_MAX),

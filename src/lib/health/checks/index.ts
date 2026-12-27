@@ -40,7 +40,7 @@ const CHECKS: readonly Check[] = [
   members.membersWithoutPhoto,
   members.membersWithWrongPhoto,
   members.membersListedTwice,
-  images.spotifyLinkMismatch,
+  images.doubtfulSpotifyLinks,
   catalogue.linksToAnotherSite,
   images.oversizedPhotos,
   images.deadImageUrls,

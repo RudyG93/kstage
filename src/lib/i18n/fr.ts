@@ -225,6 +225,9 @@ export const fr = {
     'Dates tirées de {wiki}, sous licence {licence}, et de {soompi}.',
   'Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.':
     'Dates tirées de {wiki} et de {wikipedia}, sous licence {licence}, et de Kpop Official.',
+  'Top songs': 'Ses titres les plus écoutés',
+  'Straight from Spotify': 'Directement chez Spotify',
+  'Search {title} on Spotify': 'Chercher {title} sur Spotify',
   'Listen to {title} on {service}': 'Écouter {title} sur {service}',
   'Tour dates ({n})': 'Dates de tournée ({n})',
   'All concerts': 'Tous les concerts',

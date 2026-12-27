@@ -5,9 +5,11 @@ import { revalidatePath, revalidateTag } from 'next/cache'
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/auth/admin'
 import { requireAdmin } from '@/lib/auth/require-admin'
-import { HAND_PICKED } from '@/lib/images/refresh'
 import { hostUpload, selfHostImage } from '@/lib/images/self-host'
 import { createServiceClient } from '@/lib/supabase/service'
+
+/** Dans `group-photos`, aucun robot n'y touche (`isFollowed`). */
+const HAND_PICKED = 'admin-'
 
 export type BannerResult = { error: string } | { ok: true; bannerUrl: string }
 

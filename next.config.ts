@@ -83,7 +83,6 @@ const nextConfig: NextConfig = {
       // absent de l'allowlist THROW au premier rendu optimisé futur (audit
       // 2026-08-20). Les 2 rows www.theaudiodb ont été normalisées vers r2.
       { protocol: 'https', hostname: 'yt3.googleusercontent.com' },
-      { protocol: 'https', hostname: 'i.scdn.co' },
     ],
   },
 }

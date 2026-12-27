@@ -19,7 +19,7 @@ const delay = (minutes: number) =>
  * passage sans effet ressemblerait à un succès.
  *
  * `waitMinutes` : il vient de passer, le relancer n'apporterait rien de neuf et
- * mangerait le quota gratuit de YouTube ou de Spotify.
+ * mangerait le quota gratuit de YouTube.
  *
  * Rend un bouton et sa réponse, à poser dans un `flex flex-wrap`.
  */

@@ -1,4 +1,4 @@
-// Images : liens Spotify douteux, fichiers trop lourds, URLs mortes.
+// Images et liens : fichiers trop lourds, adresses mortes, liens Spotify douteux.
 import { isConsistentRiffSize, isValidWebpHeader } from '@/lib/images/upload'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
@@ -74,32 +74,30 @@ async function listBucketOversized(supabase: ServiceClient, bucket: string) {
   return hits
 }
 
-// Lien Spotify refusé par le garde de nom : rien n'a été écrit pour ce
-// groupe. C'est un ÉTAT à corriger à la main (lien mal seedé, ou alias hangul
-// manquant), plus un statut de run dégradé — sinon le monitor crie au loup
-// tous les jours (StelLive, 16–21/08).
-export async function spotifyLinkMismatch({ supabase }: HealthContext): Promise<HealthCheck[]> {
-  // Le DERNIER run ne suffit pas : s'il s'est interrompu (quota Spotify), il
-  // n'a comparé aucun nom et rapporterait « 0 mismatch » alors qu'on ne sait
-  // simplement rien. On remonte au dernier run dont la phase 1 est allée au
-  // bout (`aborted` null).
+const WEEK_MS = 7 * 86_400_000
+
+/** Le robot MusicBrainz relit chaque artiste une fois par semaine, et doute parfois. */
+export async function doubtfulSpotifyLinks({
+  supabase,
+  now,
+}: HealthContext): Promise<HealthCheck[]> {
   const { data: runs } = await supabase
     .from('scrape_log')
     .select('details')
-    .eq('source', 'refresh_images')
-    .order('started_at', { ascending: false })
-    .limit(10)
-  const complete = (runs ?? [])
-    .map((r) => ((r.details ?? {}) as Record<string, unknown>).images as Record<string, unknown>)
-    .find((img) => img && img.aborted == null)
-  const mismatches = Array.isArray(complete?.mismatches) ? (complete.mismatches as string[]) : []
+    .eq('source', 'discography')
+    .gte('started_at', new Date(now.getTime() - WEEK_MS).toISOString())
+  const names = new Set(
+    (runs ?? []).flatMap(
+      ({ details }) => (details as { doubtful?: string[] } | null)?.doubtful ?? [],
+    ),
+  )
   return [
     {
       id: 'spotify_link_mismatch',
       label: 'Liens Spotify vers un autre artiste',
       severity: 'warn',
-      count: mismatches.length,
-      sample: mismatches.slice(0, SAMPLE_MAX),
+      count: names.size,
+      sample: [...names].slice(0, SAMPLE_MAX),
     },
   ]
 }

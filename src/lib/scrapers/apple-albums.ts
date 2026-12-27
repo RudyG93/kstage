@@ -1,12 +1,11 @@
 import { albumKind, albumTitle, isVariant, originalOf } from '@/lib/discs/album-title'
 import { daysApart, sameTitle, type AppleAlbum } from '@/lib/discs/merge'
 import { STORES, type Store } from '@/lib/discs/stores'
-import { spotifyNameMatches } from '@/lib/spotify'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 import { isSameArtist, knownSongs } from './discography'
-import { bearsName, normalize } from './group-match'
+import { bearsName, isSameArtistName, normalize } from './group-match'
 
 // Tous les disques de tous les artistes chez Apple Music, pays par pays. L'API est
 // ouverte, sans clé, à 20 demandes par minute, et répond pour 25 artistes à la fois :
@@ -313,7 +312,7 @@ async function readBatch(
   for (const artist of batch) {
     const name = names.get(artist.appleId!)
     if (name === undefined) continue
-    if (!spotifyNameMatches(artist.name, name, artist.aliases)) {
+    if (!isSameArtistName(artist.name, name, artist.aliases)) {
       result.mismatched.push(`${artist.name} ≠ ${name}`)
       continue
     }

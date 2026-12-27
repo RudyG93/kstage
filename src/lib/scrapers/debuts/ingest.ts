@@ -14,7 +14,7 @@ import type { Json } from '@/types/database'
 import { kstToUtcISO } from '@/lib/events/date'
 import { optimizeImageBuffer } from '@/lib/images/optimize'
 import { uploadVerified } from '@/lib/images/upload'
-import { findFirstImage } from '@/lib/images/first-image'
+import { refreshGroupImages } from '@/lib/images/group-image'
 import { refreshMemberPhotos } from '@/lib/images/refresh'
 import { findCanonicalMatch, type PersonEvidence } from '@/lib/members/matching'
 import { samePersonInGroup } from '@/lib/members/names'
@@ -609,7 +609,8 @@ export async function createFromPayload(
   // Sans image, pas de publication : la chercher maintenant, pas demain.
   let visible = false
   try {
-    visible = await findFirstImage(supabase, groupId, process.env.YOUTUBE_API_KEY)
+    const youtubeKey = process.env.YOUTUBE_API_KEY
+    visible = (await refreshGroupImages(supabase, { groupId, youtubeKey })).without.length === 0
   } catch (e) {
     stepErrors.push(String(e))
   }
@@ -991,11 +992,11 @@ export async function enrichNewGroupMedia(
     .eq('type', 'youtube_api')
 
   // Une chaîne trouvée en route apporte aussi son avatar, donc la publication.
-  const picture = () =>
-    findFirstImage(supabase, groupId, apiKey).catch((e: unknown) => {
-      notes.push(String(e))
-      return false
-    })
+  const picture = async () => {
+    const { without, errors } = await refreshGroupImages(supabase, { groupId, youtubeKey: apiKey })
+    notes.push(...errors)
+    return without.length === 0 && errors.length === 0
+  }
 
   if (sources && sources.length > 0) {
     for (const source of sources) {

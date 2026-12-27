@@ -1,12 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fakeDb, type Row } from '../../../tests/helpers/fake-db'
-import {
-  confirmPages,
-  isSameArtist,
-  parseDiscs,
-  refreshDiscographies,
-  type Disc,
-} from './discography'
+import { isSameArtist, parseDiscs, refreshDiscographies } from './discography'
 import type { mbFetch } from './musicbrainz'
 
 const link = (resource: string, ended = false) => ({ type: 'streaming', ended, url: { resource } })
@@ -141,48 +135,73 @@ describe('isSameArtist', () => {
 })
 
 // Vraies réponses de Spotify, le 27/12/2026.
-describe('confirmPages', () => {
-  const page = (title: string, spotify_id: string | null): Disc => ({
-    mbid: title,
+// Vraies éditions d'EXO et d'aespa, le 27/12/2026 : un groupe d'éditions, plusieurs disques.
+describe('parseDiscs : une réédition est un disque à elle', () => {
+  const work = (title: string, date: string, type = 'Album') => ({
+    id: title,
     title,
-    kind: 'album',
-    released_on: '2013-08-05',
-    spotify_id,
-    apple_music_id: 7,
+    'primary-type': type,
+    'secondary-types': [],
+    'first-release-date': date,
   })
-  const answers: Record<string, string | null | undefined> = {
-    repackage: "The 1st Album 'XOXO' (Repackage)",
-    korean: 'A flower bookmark, Pt. 3',
-    gone: null,
-    remix: 'Whiplash (Remixes)',
-    silent: undefined,
-  }
+  const online = (
+    [title, note, date, page]: [string, string, string, string],
+    group: ReturnType<typeof work>,
+  ) => ({
+    id: `${title}-${date}`,
+    title,
+    disambiguation: note,
+    date,
+    country: 'XW',
+    'release-group': group,
+    relations: [spotify(page.padEnd(22, '0'))],
+  })
+  const shown = (releases: object[]) =>
+    parseDiscs(releases).map((disc) => [disc.title, disc.released_on, disc.spotify_id?.slice(0, 5)])
 
-  it('prend le titre de la page, et lâche une page morte', async () => {
-    const discs = await confirmPages(
-      [
-        page('XOXO', 'repackage'),
-        page('꽃갈피 셋', 'korean'),
-        page('Disparu', 'gone'),
-        page('Whiplash', 'remix'),
-        page('Spotify ne répond pas', 'silent'),
-        page('Sans page', null),
-      ],
-      async (id) => answers[id],
-    )
-    expect(discs.map((d) => [d.title, d.spotify_id])).toEqual([
-      ['XOXO (Repackage)', 'repackage'],
-      ['A flower bookmark, Pt. 3', 'korean'],
-      ['Disparu', null],
-      ['Whiplash', null],
-      ['Spotify ne répond pas', 'silent'],
-      ['Sans page', null],
+  it('« EXODUS » et « LOVE ME RIGHT », chacun sa page ; jamais la version chinoise', () => {
+    const exodus = work('EXODUS', '2015-03-30')
+    expect(
+      shown([
+        online(['EXODUS', 'Chinese version', '2015-03-30', '5qYVl'], exodus),
+        online(['LOVE ME RIGHT', 'Korean version', '2015-06-03', '1LAtX'], exodus),
+        online(['EXODUS', 'Korean version', '2015-03-30', '783a1'], exodus),
+        online(['LOVE ME RIGHT', 'Chinese version', '2015-06-03', '2aBcD'], exodus),
+      ]),
+    ).toEqual([
+      ['LOVE ME RIGHT', '2015-06-03', '1LAtX'],
+      ['EXODUS', '2015-03-30', '783a1'],
+    ])
+  })
+
+  it('« XOXO » : la seule page en ligne est celle de la réédition, et le dit', () => {
+    const xoxo = work('XOXO', '2013-06-03')
+    expect(shown([online(['XOXO', 'repackage', '2013-08-05', '4qduC'], xoxo)])).toEqual([
+      ['XOXO (Repackage)', '2013-08-05', '4qduC'],
+    ])
+  })
+
+  it('le même jour sous deux noms : un seul disque, et pas sa vidéo de danse', () => {
+    const wish = work('세가지 소원 (Wish Tree)', '2015-12-18', 'Single')
+    const wda = work('WDA (Whole Different Animal)', '2026-05-11', 'Single')
+    expect(
+      shown([
+        online(['세가지 소원 (Wish Tree)', '', '2015-12-18', '69a7Y'], wish),
+        online(['Wish Tree', '', '2015-12-18', '7zzzz'], wish),
+        online(
+          ['WDA (Whole Different Animal) (performance video)', '', '2026-05-23', '0RaZU'],
+          wda,
+        ),
+        online(['WDA (Whole Different Animal)', '', '2026-05-11', '6IttH'], wda),
+      ]),
+    ).toEqual([
+      ['WDA (Whole Different Animal)', '2026-05-11', '6IttH'],
+      ['세가지 소원 (Wish Tree)', '2015-12-18', '69a7Y'],
     ])
   })
 })
 
 describe('refreshDiscographies', () => {
-  const titleOf = async () => undefined
   const group = (over: Row) => ({
     id: 'g',
     name: 'XLOV',
@@ -211,7 +230,7 @@ describe('refreshDiscographies', () => {
       '/release?artist=mb-xlov': { releases: XLOV, 'release-count': XLOV.length },
     })
 
-    const result = await refreshDiscographies(fakeDb(tables), { read, titleOf })
+    const result = await refreshDiscographies(fakeDb(tables), { read })
 
     expect(result).toMatchObject({ read: 1, error: null, unknown: [] })
     expect(read.mock.calls[0][0]).toContain('artist%2F2b8aDRZFgUGWiUGchpWsyC&inc')
@@ -252,7 +271,7 @@ describe('refreshDiscographies', () => {
       '/release?artist=': { releases: [], 'release-count': 0 },
     })
 
-    await refreshDiscographies(fakeDb(tables), { read, titleOf })
+    await refreshDiscographies(fakeDb(tables), { read })
 
     const asked = read.mock.calls.map(([path]) => String(path))
     expect(asked.filter((path) => path.startsWith('/url'))).toHaveLength(1)
@@ -298,7 +317,7 @@ describe('refreshDiscographies', () => {
       },
     })
 
-    const result = await refreshDiscographies(fakeDb(tables), { read, titleOf })
+    const result = await refreshDiscographies(fakeDb(tables), { read })
 
     expect(result.error).toBeNull()
     expect(tables.groups[0]).toMatchObject({
@@ -346,7 +365,7 @@ describe('refreshDiscographies', () => {
       '/artist/seoul': { relations: [] },
     })
 
-    const result = await refreshDiscographies(fakeDb(tables), { read, titleOf })
+    const result = await refreshDiscographies(fakeDb(tables), { read })
 
     expect(result).toMatchObject({ doubtful: ['A.C.E'], unknown: [], error: null })
     expect(tables.groups[0].mbid).toBe('seoul')
@@ -379,7 +398,7 @@ describe('refreshDiscographies', () => {
         'release-count': 1,
       },
     })
-    const result = await refreshDiscographies(fakeDb(tables), { read, titleOf })
+    const result = await refreshDiscographies(fakeDb(tables), { read })
     expect(result.doubtful).toEqual([])
     expect(tables.groups[0].mbid).toBe('la')
   })

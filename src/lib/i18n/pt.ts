@@ -223,6 +223,9 @@ export const pt: Dictionary = {
     'Datas de {wiki}, sob a licença {licence}, e de {soompi}.',
   'Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.':
     'Datas de {wiki} e {wikipedia}, sob a licença {licence}, e de Kpop Official.',
+  'Top songs': 'As músicas mais ouvidas',
+  'Straight from Spotify': 'Diretamente no Spotify',
+  'Search {title} on Spotify': 'Procurar {title} no Spotify',
   'Listen to {title} on {service}': 'Ouvir {title} no {service}',
   'Tour dates ({n})': 'Datas da turnê ({n})',
   'All concerts': 'Todos os shows',
