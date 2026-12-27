@@ -4,6 +4,27 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-27 — Les discographies, contrôlées une par une
+
+**Branche** : `fix/discographies-controlees`.
+
+**Pourquoi** : Rudy : « même quand les choses fonctionnent bien […] tu n'as pas vérifié que c'était à 100 % OK ». Vrai. Cette fois, le code a tourné sur toutes les vraies données avant d'être livré.
+
+| Erreur trouvée par le contrôle                                  | Cause                                                           | Garde-fou                                                                                                                    |
+| --------------------------------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| 136 artistes sur 356 sans page Apple Music (KATSEYE, DAY6, RM…) | Personne ne la cherchait : on attendait un lien venu d'ailleurs | Le robot cherche par le nom, et exige un disque sorti le même jour qu'un clip connu. Contrôle « Artistes sans aucun disque » |
+| 5 pages d'un autre : A.C.E, TIMT, Puzzle, Jimin, GIRLSET        | Un lien trouvé par le seul nom                                  | Une page faite surtout de disques d'avant les débuts est refusée et signalée                                                 |
+| Un disque sur deux lignes (« Dingga » et « 딩가딩가 »)          | Apple le vend sous deux noms, ou le ressort                     | `merge.ts` les réunit. Contrôle « Disques affichés deux fois »                                                               |
+| « XOXO (Repackage) » aurait ouvert « XOXO » sur Spotify         | MusicBrainz range la réédition avec l'original                  | Spotify confirme le titre de chaque page. Contrôle quotidien sur 25 artistes                                                 |
+| Titres bavards, versions « JP ver. », « (Voice Memo) »          | Règles essayées sur moins de titres                             | Vrais titres dans les tests                                                                                                  |
+| VERIVERY : débuts le 1er septembre 2019                         | Jour et mois inversés (9 janvier)                               | Corrigé en base. Les autres dates vérifiées de la même façon : aucune autre                                                  |
+
+**Règle** : `CLAUDE.md` § « Avant de dire que c'est fini ».
+
+**Vérification** : 325 artistes lus dans quatre boutiques, 3 830 disques. 0 doublon, 0 homonyme. 3 artistes ont une page mais pas encore de disque (PINKVERSE, New-L, et Lee Know, dont l'EP sort le 19 janvier). Les 120 pages Spotify connues s'ouvrent. 109 liens d'artiste écrits en base.
+
+**Pas couvert** : 31 artistes restent sans page (une vingtaine de tentatives par jour). AVION, ANGEL NOISE et Kubin : Apple mêle leurs disques à ceux d'un homonyme.
+
 ## 2026-12-27 — Des liens qui mènent au disque
 
 **Branche** : `fix/liens-des-disques`. Migrations `0099_apple_albums.sql` et `0100_apple_albums_indonesia.sql` (appliquées).

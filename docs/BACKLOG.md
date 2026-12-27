@@ -21,7 +21,7 @@
 - ✅ **Billetterie** : 144 dates sur 198 reliées, cherchées à la main (2026-12-26). À refaire mi-janvier. Le lien suit la date quand elle bouge.
 - **Une deuxième source de concerts** : le wiki ignorait 18 artistes suivis, ajoutés à la main le 2026-12-26. Un concert à la main s'efface quand le wiki le connaît. Candidat : la liste des tournées de Soompi, à essayer depuis Vercel (`robots.txt` à lire d'abord).
 - ✅ **Sauvegarde de la base** : chaque jour, quatorze gardées, à télécharger dans Admin → Robots (2026-12-27). **Rudy, facultatif** : les deux clés Cloudinary dans Vercel, pour une copie hors de Supabase.
-- ✅ **Discographies** sur les pages d'artiste, écoute sur place avec Spotify ou Apple Music (2026-12-27). À surveiller dans le compte rendu : `mismatched` (la page Apple porte un autre nom) et `unknown` (inconnu de MusicBrainz).
+- ✅ **Discographies** sur les pages d'artiste, écoute sur place avec Spotify ou Apple Music (2026-12-27). À surveiller dans le compte rendu : `mismatched` (la page Apple est celle d'un autre) et `unknown` (inconnu de MusicBrainz). 31 artistes encore sans page.
 - ✅ **Sept langues** : coréen, espagnol, portugais du Brésil et indonésien ajoutés (2026-12-27). À faire relire par des natifs. Une langue de plus : un fichier dans `src/lib/i18n/`, une page dans chaque `_texts/`, la contrainte `profiles_locale_known` ; TypeScript réclame le reste.
 - ✅ **Sous-unités de tripleS** : douze pages sur seize, celles qui ont un clip (2026-12-25).
 - ✅ **Liens d'écoute** : Apple Music et Spotify sur les sorties, robot chaque soir (2026-12-25).

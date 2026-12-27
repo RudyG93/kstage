@@ -1,6 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fakeDb, type Row } from '../../../tests/helpers/fake-db'
-import { isSameArtist, parseDiscs, refreshDiscographies } from './discography'
+import {
+  confirmPages,
+  isSameArtist,
+  parseDiscs,
+  refreshDiscographies,
+  type Disc,
+} from './discography'
 import type { mbFetch } from './musicbrainz'
 
 const link = (resource: string, ended = false) => ({ type: 'streaming', ended, url: { resource } })
@@ -134,7 +140,49 @@ describe('isSameArtist', () => {
   })
 })
 
+// Vraies réponses de Spotify, le 27/12/2026.
+describe('confirmPages', () => {
+  const page = (title: string, spotify_id: string | null): Disc => ({
+    mbid: title,
+    title,
+    kind: 'album',
+    released_on: '2013-08-05',
+    spotify_id,
+    apple_music_id: 7,
+  })
+  const answers: Record<string, string | null | undefined> = {
+    repackage: "The 1st Album 'XOXO' (Repackage)",
+    korean: 'A flower bookmark, Pt. 3',
+    gone: null,
+    remix: 'Whiplash (Remixes)',
+    silent: undefined,
+  }
+
+  it('prend le titre de la page, et lâche une page morte', async () => {
+    const discs = await confirmPages(
+      [
+        page('XOXO', 'repackage'),
+        page('꽃갈피 셋', 'korean'),
+        page('Disparu', 'gone'),
+        page('Whiplash', 'remix'),
+        page('Spotify ne répond pas', 'silent'),
+        page('Sans page', null),
+      ],
+      async (id) => answers[id],
+    )
+    expect(discs.map((d) => [d.title, d.spotify_id])).toEqual([
+      ['XOXO (Repackage)', 'repackage'],
+      ['A flower bookmark, Pt. 3', 'korean'],
+      ['Disparu', null],
+      ['Whiplash', null],
+      ['Spotify ne répond pas', 'silent'],
+      ['Sans page', null],
+    ])
+  })
+})
+
 describe('refreshDiscographies', () => {
+  const titleOf = async () => undefined
   const group = (over: Row) => ({
     id: 'g',
     name: 'XLOV',
@@ -163,7 +211,7 @@ describe('refreshDiscographies', () => {
       '/release?artist=mb-xlov': { releases: XLOV, 'release-count': XLOV.length },
     })
 
-    const result = await refreshDiscographies(fakeDb(tables), { read })
+    const result = await refreshDiscographies(fakeDb(tables), { read, titleOf })
 
     expect(result).toMatchObject({ read: 1, error: null, unknown: [] })
     expect(read.mock.calls[0][0]).toContain('artist%2F2b8aDRZFgUGWiUGchpWsyC&inc')
@@ -204,7 +252,7 @@ describe('refreshDiscographies', () => {
       '/release?artist=': { releases: [], 'release-count': 0 },
     })
 
-    await refreshDiscographies(fakeDb(tables), { read })
+    await refreshDiscographies(fakeDb(tables), { read, titleOf })
 
     const asked = read.mock.calls.map(([path]) => String(path))
     expect(asked.filter((path) => path.startsWith('/url'))).toHaveLength(1)
@@ -250,7 +298,7 @@ describe('refreshDiscographies', () => {
       },
     })
 
-    const result = await refreshDiscographies(fakeDb(tables), { read })
+    const result = await refreshDiscographies(fakeDb(tables), { read, titleOf })
 
     expect(result.error).toBeNull()
     expect(tables.groups[0]).toMatchObject({

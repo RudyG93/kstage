@@ -19,6 +19,7 @@ import * as members from './members'
 import * as images from './images'
 import * as catalogue from './catalogue'
 import * as episodes from './episodes'
+import * as discs from './discs'
 import * as system from './system'
 import * as visitor from './visitor'
 import {
@@ -35,6 +36,7 @@ type Check = (ctx: HealthContext) => HealthCheck[] | Promise<HealthCheck[]>
 // Ordre d'affichage dans /admin/robots.
 const CHECKS: readonly Check[] = [
   visitor.whatVisitorsFind,
+  discs.discographies,
   members.membersWithoutPhoto,
   members.membersWithWrongPhoto,
   members.membersListedTwice,

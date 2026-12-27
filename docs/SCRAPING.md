@@ -524,6 +524,8 @@ Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-aud
 - **Un duo porte le numéro d'un autre artiste** : c'est l'ordre de la réponse qui dit à qui est le disque.
 - **Les noms sont bavards** (« The 2nd Mini Album 'Overdose' - EP ») : `lib/discs/album-title.ts`, essayé sur 4 362 vrais noms.
 - **Une réponse vide est une panne** : le passage s'arrête, rien n'est effacé.
+- **Les homonymes, et les pages mêlées** (AVION, 2004 et 2024) : une page n'est prise qu'avec un disque du même titre et des mêmes jours qu'un clip connu ; elle est refusée si la plupart des disques précèdent les débuts.
+- **Le même disque sous deux noms** : traduit, un nom par boutique, ou réédité. `lib/discs/merge.ts`, d'après 3 830 vrais disques.
 
 ### Pages Spotify, par MusicBrainz (2026-12-27)
 
@@ -533,6 +535,7 @@ Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-aud
 - **Les homonymes** : l'artiste se retrouve par son lien Spotify (`/url?resource=…&inc=artist-rels`). À défaut, par son nom **et** un disque sorti à moins de quatorze jours d'un clip du même titre chez nous.
 - **`first-release-date` est parfois une date inventée** (le 1er janvier) : celle de l'édition en ligne est la bonne.
 - **Il manque de gros albums**, et ses numéros Apple Music viennent d'une boutique au hasard : ne s'en servir que pour reconnaître un disque, jamais pour un lien.
+- **La réédition est rangée avec l'original** : sa page « XOXO » est la Repackage. Le titre vient donc de Spotify (`oembed`), qui dit aussi si la page existe encore.
 
 ### Enrichissement MusicBrainz du dossier (2026-07-17)
 

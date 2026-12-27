@@ -1,10 +1,11 @@
 import { albumKind, albumTitle, isVariant } from '@/lib/discs/album-title'
-import type { AppleAlbum } from '@/lib/discs/merge'
+import { daysApart, type AppleAlbum } from '@/lib/discs/merge'
 import { STORES, type Store } from '@/lib/discs/stores'
 import { spotifyNameMatches } from '@/lib/spotify'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
+import { isSameArtist, knownSongs } from './discography'
 import { normalize } from './group-match'
 
 // Tous les disques de tous les artistes chez Apple Music, pays par pays. L'API est
@@ -27,24 +28,32 @@ interface Result {
   releaseDate?: string
 }
 export type Lookup = (ids: readonly number[], store: Store, albums: boolean) => Promise<Result[]>
+export type Search = (name: string) => Promise<Result[]>
 
 let lastReadAt = 0
-const lookup: Lookup = async (ids, store, albums) => {
+async function ask(path: string): Promise<Result[]> {
   const wait = lastReadAt + PAUSE_MS - Date.now()
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
   lastReadAt = Date.now()
-  const query = new URLSearchParams({
-    id: ids.join(','),
-    country: store,
-    ...(albums ? { entity: 'album', limit: '200' } : {}),
-  })
-  const res = await fetch(`https://itunes.apple.com/lookup?${query}`, {
+  const res = await fetch(`https://itunes.apple.com/${path}`, {
     headers: { 'User-Agent': USER_AGENT },
     signal: AbortSignal.timeout(30_000),
   })
   if (!res.ok) throw new Error(`Apple Music répond ${res.status}`)
   return ((await res.json()) as { results?: Result[] }).results ?? []
 }
+const lookup: Lookup = (ids, store, albums) => {
+  const query = new URLSearchParams({
+    id: ids.join(','),
+    country: store,
+    ...(albums ? { entity: 'album', limit: '200' } : {}),
+  })
+  return ask(`lookup?${query}`)
+}
+const searchArtist: Search = (name) =>
+  ask(
+    `search?${new URLSearchParams({ term: name, entity: 'musicArtist', country: 'us', limit: '25' })}`,
+  )
 
 type Links = Record<string, string>
 interface Artist {
@@ -52,6 +61,7 @@ interface Artist {
   name: string
   aliases: string[]
   links: Links
+  debut: string | null
   appleId: number | null
 }
 
@@ -95,6 +105,17 @@ export function albumsByArtist(
   return byArtist
 }
 
+/** Un disque d'avant ses débuts : émission de sélection, ou homonyme. */
+const EARLY_DAYS = 200
+/** Deux ans avant ses débuts, ce n'est plus lui : « Pentagon », 2002. */
+const TOO_EARLY_DAYS = 730
+const daysBeforeDebut = (album: { released_on: string }, debut: string | null) =>
+  debut && album.released_on < debut ? daysApart(album.released_on, debut) : 0
+
+/** A.C.E, débuts en 2017, avait pour toute discographie un disque de 2011. */
+const isNamesake = (albums: readonly { released_on: string }[], debut: string | null) =>
+  albums.filter((album) => daysBeforeDebut(album, debut) > EARLY_DAYS).length > albums.length / 2
+
 export interface AppleAlbumsResult {
   /** Artistes lus dans toutes les boutiques. */
   read: number
@@ -103,14 +124,19 @@ export interface AppleAlbumsResult {
   removed: number
   /** Artistes dont on vient de trouver la page. */
   linked: string[]
-  /** La page Apple ne porte pas le nom de l'artiste : rien n'est écrit. */
+  /** La page Apple est celle d'un autre : rien n'est écrit. */
   mismatched: string[]
   error: string | null
 }
 
 export async function refreshAppleAlbums(
   supabase: ServiceClient,
-  { find = lookup, budgetMs = TIME_BUDGET_MS, today = new Date().toISOString().slice(0, 10) } = {},
+  {
+    find = lookup,
+    search = searchArtist,
+    budgetMs = TIME_BUDGET_MS,
+    today = new Date().toISOString().slice(0, 10),
+  } = {},
 ): Promise<AppleAlbumsResult> {
   const result: AppleAlbumsResult = {
     read: 0,
@@ -125,18 +151,19 @@ export async function refreshAppleAlbums(
   const rows = await fetchAllRows((from, to) =>
     supabase
       .from('groups')
-      .select('id, name, name_aliases, links')
+      .select('id, name, name_aliases, links, debut_date')
       .not('image_url', 'is', null)
       // Une sous-unité de tripleS sort tout sous le nom de son groupe.
       .is('part_of', null)
       .order('id')
       .range(from, to),
   )
-  const artists: Artist[] = rows.map(({ id, name, name_aliases, links }) => ({
+  const artists: Artist[] = rows.map(({ id, name, name_aliases, links, debut_date }) => ({
     id,
     name,
     aliases: name_aliases ?? [],
     links: (links ?? {}) as Links,
+    debut: debut_date,
     appleId: appleArtistId((links ?? {}) as Links),
   }))
 
@@ -147,6 +174,18 @@ export async function refreshAppleAlbums(
       if (Date.now() - startedAt > budgetMs) {
         throw new Error(`Temps écoulé : ${result.read} artistes lus sur ${known.length}`)
       }
+      await readBatch(supabase, batch, find, today, result)
+    }
+    // Le temps qui reste : une autre tranche des introuvables chaque jour.
+    const lost = artists.filter((artist) => artist.appleId === null)
+    const turn =
+      lost.length > 0 ? (Math.floor(Date.parse(today) / 86_400_000) * 20) % lost.length : 0
+    const found: Artist[] = []
+    for (const artist of [...lost.slice(turn), ...lost.slice(0, turn)]) {
+      if (Date.now() - startedAt > budgetMs) break
+      if (await searchPage(supabase, artist, { find, search }, result)) found.push(artist)
+    }
+    for (const batch of chunks(found, ARTISTS_PER_READ)) {
       await readBatch(supabase, batch, find, today, result)
     }
   } catch (e) {
@@ -189,22 +228,57 @@ async function findPages(
         const owner = ownerOf.get(collectionId ?? 0)
         if (!owner || owner.appleId !== null || !artistId) continue
         // Un duo a sa propre page : seul son nom exact compte.
-        const isHim = [owner.name, ...owner.aliases].some(
-          (name) => normalize(name) === normalize(artistName ?? ''),
-        )
-        if (!isHim) continue
-        owner.appleId = artistId
-        const { error } = await supabase
-          .from('groups')
-          .update({
-            links: { ...owner.links, apple_music: `https://music.apple.com/us/artist/${artistId}` },
-          })
-          .eq('id', owner.id)
-        if (error) throw error
-        result.linked.push(owner.name)
+        if (!hasHisName(owner, artistName)) continue
+        await savePage(supabase, owner, artistId, result)
       }
     }
   }
+}
+
+/** « NOWZ (나우즈) » est NOWZ. */
+const hasHisName = (artist: Artist, name = '') => {
+  const names = [normalize(name), normalize(name.replace(/\(.*\)/, ''))]
+  return [artist.name, ...artist.aliases].some((own) => names.includes(normalize(own)))
+}
+
+async function savePage(
+  supabase: ServiceClient,
+  artist: Artist,
+  appleId: number,
+  result: AppleAlbumsResult,
+): Promise<void> {
+  artist.appleId = appleId
+  const apple_music = `https://music.apple.com/us/artist/${appleId}`
+  const { error } = await supabase
+    .from('groups')
+    .update({ links: { ...artist.links, apple_music } })
+    .eq('id', artist.id)
+  if (error) throw error
+  result.linked.push(artist.name)
+}
+
+/** Par son nom, avec pour preuve un disque du même jour qu'un clip ou une sortie déjà connus. */
+async function searchPage(
+  supabase: ServiceClient,
+  artist: Artist,
+  { find, search }: { find: Lookup; search: Search },
+  result: AppleAlbumsResult,
+): Promise<boolean> {
+  const songs = await knownSongs(supabase, artist)
+  if (songs.length === 0) return false
+  const namesakes = (await search(artist.name))
+    .filter((page) => page.artistId && hasHisName(artist, page.artistName))
+    .map((page) => page.artistId!)
+  if (namesakes.length === 0) return false
+  const pages = albumsByArtist(await find(namesakes.slice(0, 10), 'us', true))
+  for (const [appleId, albums] of pages) {
+    const discs = albums.map(({ title, released_on }) => ({ title, date: released_on }))
+    // Apple mêle parfois deux artistes sur une page (AVION, 2004 et 2024) : mieux vaut rien.
+    if (!isSameArtist(songs, discs) || isNamesake(albums, artist.debut)) continue
+    await savePage(supabase, artist, appleId, result)
+    return true
+  }
+  return false
 }
 
 async function readBatch(
@@ -237,11 +311,16 @@ async function readBatch(
       result.mismatched.push(`${artist.name} ≠ ${name}`)
       continue
     }
+    if (isNamesake(seen.get('us')!.get(artist.appleId!) ?? [], artist.debut)) {
+      result.mismatched.push(`${artist.name} : page d’un homonyme`)
+      continue
+    }
     const albums = new Map<number, AppleAlbum>()
     for (const store of STORES) {
       for (const album of seen.get(store)!.get(artist.appleId!) ?? []) {
         // En précommande : pas encore un disque.
         if (album.released_on > today) continue
+        if (daysBeforeDebut(album, artist.debut) > TOO_EARLY_DAYS) continue
         const known = albums.get(album.album_id)
         if (known) known.stores.push(store)
         else albums.set(album.album_id, { ...album, stores: [store] })

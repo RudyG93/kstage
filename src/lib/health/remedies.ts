@@ -122,6 +122,16 @@ export const REMEDIES: Record<string, Remedy> = {
     note: 'Le label n’a pas encore dévoilé le titre. Le robot le prend dès qu’il paraît.',
     cron: 'scrape-comebacks',
   },
+  wrong_disc_links: {
+    kind: 'one_click',
+    note: 'Page Apple Music disparue : le robot Discographies prend la nouvelle. Lien Spotify : le robot Pages Spotify le relit à son tour.',
+    cron: 'apple-albums',
+  },
+  artists_without_discs: {
+    kind: 'one_click',
+    note: 'Le robot cherche leur page Apple Music, une vingtaine par jour. Il ne prend que celle dont un disque correspond à un clip connu.',
+    cron: 'apple-albums',
+  },
   stale_sources: {
     kind: 'one_click',
     note: 'Un passage du robot Clips dit si la chaîne est calme ou si elle a disparu.',
@@ -181,6 +191,10 @@ export const REMEDIES: Record<string, Remedy> = {
   predebut_incomplete: {
     kind: 'code',
     note: 'roster_watch relit la page Fandom chaque jour. Si le line-up est public ailleurs, l’ajouter dans members.',
+  },
+  discs_listed_twice: {
+    kind: 'code',
+    note: 'Apple le vend sous deux noms. La règle qui les réunit est dans `lib/discs/merge.ts`.',
   },
   members_listed_twice: {
     kind: 'code',
