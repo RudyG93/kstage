@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { fakeDb, type Row } from '../../../tests/helpers/fake-db'
-import { albumsByArtist, refreshAppleAlbums, type Lookup } from './apple-albums'
+import { albumsByArtist, refreshAppleAlbums, type Lookup, type Search } from './apple-albums'
 
 const artist = (artistId: number, artistName: string) => ({
   wrapperType: 'artist',
@@ -39,6 +39,7 @@ describe('albumsByArtist', () => {
 })
 
 describe('refreshAppleAlbums', () => {
+  const noSearch: Search = async () => []
   const group = (over: Row): Row => ({
     image_url: 'x',
     part_of: null,
@@ -78,7 +79,7 @@ describe('refreshAppleAlbums', () => {
       ]
     })
 
-    const result = await refreshAppleAlbums(fakeDb(tables), { find, today })
+    const result = await refreshAppleAlbums(fakeDb(tables), { find, search: noSearch, today })
 
     expect(result).toMatchObject({
       read: 1,
@@ -98,6 +99,90 @@ describe('refreshAppleAlbums', () => {
     ])
   })
 
+  // A.C.E, KATSEYE… 136 artistes n'avaient aucune page le 27/12/2026.
+  it('cherche par le nom, et ne garde que la page qui a sorti nos clips', async () => {
+    const tables: Record<string, Row[]> = {
+      groups: [group({ id: 'day6', name: 'DAY6', links: {} })],
+      events: [
+        {
+          group_id: 'day6',
+          type: 'mv',
+          hidden: false,
+          title: '[MV] DAY6 “Welcome to the Show”',
+          start_at: '2024-03-18T09:00:00Z',
+        },
+      ],
+    }
+    const search = vi.fn<Search>(async () => [
+      artist(1, 'DAY6'),
+      artist(2, 'Day 6 Band'),
+      artist(3, 'Day6 (데이식스)'),
+    ])
+    const find: Lookup = async (ids) =>
+      [
+        [artist(1, 'DAY6'), disc(10, 'Six Days', 'DAY6', 1, '2009-05-01T07:00:00Z')],
+        [
+          artist(3, 'Day6'),
+          disc(30, 'Welcome to the Show - Single', 'Day6', 3, '2024-03-18T07:00:00Z'),
+        ],
+      ]
+        .filter(([page]) => ids.includes(page.artistId))
+        .flat()
+
+    const result = await refreshAppleAlbums(fakeDb(tables), { find, search, today })
+
+    expect(result.linked).toEqual(['DAY6'])
+    expect(tables.groups[0].links).toEqual({ apple_music: 'https://music.apple.com/us/artist/3' })
+    expect(tables.apple_albums.map((a) => a.title)).toEqual(['Welcome to the Show'])
+  })
+
+  it('sans clip à comparer, ou sans preuve, il ne devine pas', async () => {
+    const tables: Record<string, Row[]> = {
+      groups: [group({ id: 'k', name: 'Kevin' }), group({ id: 'n', name: 'NOMAD' })],
+      events: [
+        {
+          group_id: 'n',
+          type: 'mv',
+          hidden: false,
+          title: 'NOMAD - No Pressure',
+          start_at: '2024-02-28T09:00:00Z',
+        },
+      ],
+    }
+    const search = vi.fn<Search>(async () => [artist(9, 'Nomad')])
+    const find: Lookup = async () => [
+      artist(9, 'Nomad'),
+      disc(1, 'No Pressure - Single', 'Nomad', 9, '2014-02-28T07:00:00Z'),
+    ]
+    const result = await refreshAppleAlbums(fakeDb(tables), { find, search, today })
+    expect(search.mock.calls).toEqual([['NOMAD']])
+    expect(result.linked).toEqual([])
+  })
+
+  it('la page d’un homonyme : signalée, pas rangée', async () => {
+    const link = (id: number) => ({ apple_music: `https://music.apple.com/us/artist/${id}` })
+    const tables: Record<string, Row[]> = {
+      groups: [
+        group({ id: 'ace', name: 'A.C.E', debut_date: '2017-05-23', links: link(1) }),
+        group({ id: 'ptg', name: 'PENTAGON', debut_date: '2016-10-10', links: link(2) }),
+      ],
+    }
+    const find: Lookup = async () => [
+      artist(1, 'A.C.E'),
+      disc(1, 'Good Mistakes +', 'A.C.E', 1, '2011-10-10T07:00:00Z'),
+      artist(2, 'PENTAGON'),
+      disc(2, 'PENTAGON - EP', 'PENTAGON', 2, '2016-10-10T07:00:00Z'),
+      disc(3, 'DAISY - Single', 'PENTAGON', 2, '2020-10-12T07:00:00Z'),
+      disc(4, 'Pentagon', 'Pentagon', 2, '2002-12-23T08:00:00Z'),
+    ]
+    const result = await refreshAppleAlbums(fakeDb(tables), { find, search: noSearch, today })
+    expect(result.mismatched).toEqual(['A.C.E : page d’un homonyme'])
+    expect(tables.apple_albums.map((a) => [a.group_id, a.album_id])).toEqual([
+      ['ptg', 2],
+      ['ptg', 3],
+    ])
+  })
+
   it('ne prend pas la page d’un duo pour celle de l’artiste', async () => {
     const tables: Record<string, Row[]> = {
       groups: [group({ id: 'solar', name: 'Solar' })],
@@ -112,7 +197,7 @@ describe('refreshAppleAlbums', () => {
       ],
     }
     const find: Lookup = async () => [disc(5, 'A Song from the Past - Single', 'Solar & Kassy', 42)]
-    const result = await refreshAppleAlbums(fakeDb(tables), { find, today })
+    const result = await refreshAppleAlbums(fakeDb(tables), { find, search: noSearch, today })
     expect(result.linked).toEqual([])
     expect(tables.groups[0].links).toEqual({})
   })
@@ -131,7 +216,7 @@ describe('refreshAppleAlbums', () => {
     }
     const find: Lookup = async (_ids, store) =>
       store === 'jp' ? [] : [artist(1, 'EXO'), disc(8, 'EXIST - The 7th Album', 'EXO')]
-    const result = await refreshAppleAlbums(fakeDb(tables), { find, today })
+    const result = await refreshAppleAlbums(fakeDb(tables), { find, search: noSearch, today })
     expect(result.error).toBe('Apple Music ne répond rien pour « jp »')
     expect(tables.apple_albums).toEqual([kept])
   })
@@ -151,7 +236,7 @@ describe('refreshAppleAlbums', () => {
       artist(2, '"Weird Al" Yankovic'),
       disc(9, 'Bad Hair Day', '"Weird Al" Yankovic', 2),
     ]
-    const result = await refreshAppleAlbums(fakeDb(tables), { find, today })
+    const result = await refreshAppleAlbums(fakeDb(tables), { find, search: noSearch, today })
     expect(result.mismatched).toEqual(['WEi ≠ "Weird Al" Yankovic'])
     expect(tables.apple_albums).toEqual([kept])
   })

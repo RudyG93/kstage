@@ -1,6 +1,8 @@
+import { albumTitle, isVariant } from '@/lib/discs/album-title'
 import {
   DISC_KINDS,
   daysApart,
+  sameTitle,
   withoutPromoSingles,
   type DiscKind,
   type ListedDisc,
@@ -11,6 +13,7 @@ import { parseSpotifyArtistId } from '@/lib/spotify'
 import { fansByGroup, type ChannelRow } from '@/lib/sources/popularity'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
+import { USER_AGENT } from '@/lib/user-agent'
 import type { Json } from '@/types/database'
 import { normalize } from './group-match'
 import { artistsNamed, extractLinks, mbFetch } from './musicbrainz'
@@ -117,10 +120,46 @@ export function isSameArtist(songs: readonly KnownSong[], releases: readonly unk
   return releases.some((raw) => {
     const { title, date } = obj(raw)
     const day = str(date)
-    const key = normalize(str(title))
-    if (key.length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false
-    return songs.some((song) => normalize(song.title) === key && daysApart(song.day, day) <= 14)
+    const name = str(title)
+    if (normalize(name).length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false
+    return songs.some((song) => sameTitle(song, { title: name }) && daysApart(song.day, day) <= 14)
   })
+}
+
+/** Ce que Spotify dit d'une page : son titre, `null` si elle n'existe plus, rien s'il se tait. */
+export type SpotifyTitle = (albumId: string) => Promise<string | null | undefined>
+const spotifyTitle: SpotifyTitle = async (albumId) => {
+  const page = encodeURIComponent(`https://open.spotify.com/album/${albumId}`)
+  try {
+    const res = await fetch(`https://open.spotify.com/oembed?url=${page}`, {
+      headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(10_000),
+    })
+    if (res.status === 400 || res.status === 404) return null
+    return res.ok ? str(obj(await res.json()).title) || undefined : undefined
+  } catch {
+    return undefined
+  }
+}
+
+const PAGES_AT_ONCE = 4
+
+/**
+ * Chaque page Spotify, relue chez Spotify. MusicBrainz range une réédition avec
+ * l'original : sa page « XOXO » est la Repackage. Le bon titre est celui de la page.
+ */
+export async function confirmPages(discs: readonly Disc[], titleOf: SpotifyTitle): Promise<Disc[]> {
+  const confirmed: Disc[] = []
+  for (let i = 0; i < discs.length; i += PAGES_AT_ONCE) {
+    const some = discs.slice(i, i + PAGES_AT_ONCE).map(async (disc) => {
+      const name = disc.spotify_id ? await titleOf(disc.spotify_id) : undefined
+      if (name === undefined) return disc
+      if (name === null || isVariant(name)) return { ...disc, spotify_id: null }
+      return { ...disc, title: albumTitle(name) }
+    })
+    confirmed.push(...(await Promise.all(some)))
+  }
+  return confirmed
 }
 
 type Read = typeof mbFetch
@@ -229,7 +268,10 @@ async function artistByName(
   return null
 }
 
-async function knownSongs(supabase: ServiceClient, group: Group): Promise<KnownSong[]> {
+export async function knownSongs(
+  supabase: ServiceClient,
+  group: { id: string; name: string },
+): Promise<KnownSong[]> {
   const { data, error } = await supabase
     .from('events')
     .select('type, title, start_at')
@@ -262,7 +304,11 @@ export interface DiscographyResult {
 /** Relit les disques des artistes qui attendent depuis le plus longtemps. */
 export async function refreshDiscographies(
   supabase: ServiceClient,
-  { read = mbFetch, budgetMs = TIME_BUDGET_MS }: { read?: Read; budgetMs?: number } = {},
+  {
+    read = mbFetch,
+    titleOf = spotifyTitle,
+    budgetMs = TIME_BUDGET_MS,
+  }: { read?: Read; titleOf?: SpotifyTitle; budgetMs?: number } = {},
 ): Promise<DiscographyResult> {
   const groups = await groupsToRead(supabase)
   const result: DiscographyResult = {
@@ -283,7 +329,7 @@ export async function refreshDiscographies(
     if (Date.now() - startedAt > budgetMs) break
     try {
       const known = bySpotify.get(parseSpotifyArtistId(group.links.spotify) ?? '') ?? null
-      await refreshOne(supabase, group, known, read, result)
+      await refreshOne(supabase, group, known, { read, titleOf }, result)
       failures = 0
     } catch (e) {
       result.error = `${group.name} : ${e instanceof Error ? e.message : String(e)}`
@@ -297,7 +343,7 @@ async function refreshOne(
   supabase: ServiceClient,
   group: Group,
   bySpotify: string | null,
-  read: Read,
+  { read, titleOf }: { read: Read; titleOf: SpotifyTitle },
   result: DiscographyResult,
 ): Promise<void> {
   const mbid =
@@ -319,7 +365,8 @@ async function refreshOne(
         result.linked.push(`${group.name} : ${missing.join(', ')}`)
       }
     }
-    await saveDiscs(supabase, group, parseDiscs(await readReleases(mbid, read)), result)
+    const discs = await confirmPages(parseDiscs(await readReleases(mbid, read)), titleOf)
+    await saveDiscs(supabase, group, discs, result)
     result.read += 1
   }
 

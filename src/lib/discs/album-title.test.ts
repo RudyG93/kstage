@@ -20,7 +20,16 @@ describe('albumTitle', () => {
       "In a million noises, I'll be your harmony",
     ],
     ['Forever - SM STATION - Single', 'Forever'],
+    ["CORTIS The 2nd EP 'GREENGREEN'", 'GREENGREEN'],
+    ['TUIDE The 1st EP [TUNE & PLAY] - EP', 'TUNE & PLAY'],
+    ['The Vision - The 1st Digital EP', 'The Vision'],
+    ['The 3rd Digital Single BRUISE - Single', 'BRUISE'],
+    ['ODD YOUTH 3rd Single (can′t go back) - Single', 'can′t go back'],
+    ['NMIXX 1st Intermixxion Single <Funky Glitter Christmas> - Single', 'Funky Glitter Christmas'],
+    ['XXL EP', 'XXL'],
     // Rien à retirer : ces mots-là sont le titre.
+    ["'The Story of Light' EP.3", "'The Story of Light' EP.3"],
+    ['TREASURE EP.FIN : All To Action', 'TREASURE EP.FIN : All To Action'],
     ['&TWICE (Repackage)', '&TWICE (Repackage)'],
     ['THE ALBUM', 'THE ALBUM'],
     ['OH MY GIRL Japan 2nd Album', 'OH MY GIRL Japan 2nd Album'],
@@ -44,6 +53,11 @@ it.each([
 describe('isVariant', () => {
   it.each([
     'LEMONADE (Zedd Remix) - Single',
+    'BONA BONA -JP ver.- - Single',
+    'Echo (+1db)',
+    'CHAT (_login_inst_ok niko) - Single',
+    'Happy (Voice Memo)',
+    'ICONIC BY MISTAKE (Instrumetal) - Single',
     'iScreaM Vol. 10 : Next Level Remixes - Single',
     'SUPER REAL ME (Sped Up) - EP',
     'LEMONADE - The 2nd Album (KARINA Special Ver.)',

@@ -78,6 +78,20 @@ Validation : voir `feedback-pre-clear-ritual`, `feedback-real-data-over-fixtures
 
 ---
 
+## Avant de dire que c'est fini (demande de Rudy, 2026-12-27)
+
+Des tests verts et un écran qui a l'air bon ne prouvent rien. **Rudy ne doit jamais être le premier à regarder.** Avant de livrer, et de nouveau en ligne une fois les données arrivées :
+
+1. **Tout, pas un exemple.** Faire tourner le vrai code sur toutes les vraies données, sans rien écrire en base, et compter : les vides, les doublons, les titres bizarres, les homonymes, les dates impossibles.
+2. **Ouvrir ce qu'on affiche.** Chaque sorte de lien, comme un visiteur au Japon et en France : la page existe, et c'est **la bonne**.
+3. **Comparer à ce qu'on sait déjà.** Un artiste très connu, sa liste entière, contre sa vraie discographie.
+4. **Chaque défaut trouvé suit la règle du dessous** : cause, ailleurs aussi, garde-fou.
+5. **Dire à Rudy ce qui a été contrôlé, et ce qui ne l'a pas été.**
+
+Exemple : la discographie, livrée le matin avec 5 674 tests verts. Rudy a trouvé des pages mortes. Le contrôle complet, fait ensuite : 136 artistes sans page, 5 pages d'un autre artiste, une cinquantaine de disques en double, « XOXO (Repackage) » qui aurait ouvert « XOXO ».
+
+---
+
 ## Corriger une erreur (demande de Rudy, 2026-12-24)
 
 Réparer ne suffit pas : une erreur doit être **comprise**, puis **empêchée de revenir**.

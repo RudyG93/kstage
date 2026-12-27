@@ -1,5 +1,5 @@
 import { normalize } from '@/lib/scrapers/group-match'
-import { appleAlbumOf, type Numbers, type Store } from './stores'
+import { STORES, appleAlbumOf, type Numbers, type Store } from './stores'
 
 export const DISC_KINDS = ['album', 'ep', 'single'] as const
 export type DiscKind = (typeof DISC_KINDS)[number]
@@ -39,7 +39,14 @@ export const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date
 type Titled = { title: string; kind: string; released_on: string }
 /** EP ou album, les sources ne sont pas d'accord ; un single, si. */
 const sameSize = (a: Titled, b: Titled) => (a.kind === 'single') === (b.kind === 'single')
-const sameTitle = (a: Titled, b: Titled) => normalize(a.title) === normalize(b.title)
+
+/** « eight (feat. SUGA) » est « eight », « Part 2 » est « Pt. 2 ». */
+const nameKey = (title: string) =>
+  normalize(
+    title.replace(/[([](?:feat|ft|with|prod)\b[^)\]]*[)\]]/gi, '').replace(/\bpart\b/gi, 'pt'),
+  )
+export const sameTitle = (a: { title: string }, b: { title: string }) =>
+  nameKey(a.title) === nameKey(b.title)
 
 /** « LEMONADE », le titre sorti seul pour annoncer « LEMONADE », l'album : un seul disque. */
 export function withoutPromoSingles<T extends Titled>(discs: readonly T[]): T[] {
@@ -55,29 +62,94 @@ export function withoutPromoSingles<T extends Titled>(discs: readonly T[]): T[] 
   )
 }
 
+/** Un disque, et son numéro dans chaque boutique où il se vend. */
 interface Shelf extends Titled {
   numbers: Numbers
   spotifyId: string | null
 }
 
+/** Le même disque revient sous un autre numéro : autre boutique, ou réédition. */
+function isSameDisc(shelf: Shelf, album: AppleAlbum): boolean {
+  if (!sameSize(shelf, album)) return false
+  if (shelf.title.toLowerCase() === album.title.toLowerCase()) return true
+  // « DREAM( )SCAPE » et « DREAMSCAPE » sont deux disques, à huit mois d'écart.
+  return sameTitle(shelf, album) && daysApart(shelf.released_on, album.released_on) <= 14
+}
+
+const ASIAN = /[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/u
+const sameDay = (a: Shelf, b: Shelf) =>
+  sameSize(a, b) && daysApart(a.released_on, b.released_on) <= 1
+
+/** « Ruby » et « Ruby - JENNIE Only », le même jour. */
+function hasLongerName(a: Shelf, b: Shelf): boolean {
+  const [short, long] = [nameKey(a.title), nameKey(b.title)].toSorted((x, y) => x.length - y.length)
+  return sameDay(a, b) && short.length >= 3 && long.includes(short)
+}
+
+/** « Dingga » et « 딩가딩가 » : les deux seuls disques du jour, traduits ou chacun sa boutique. */
+function isTranslated(a: Shelf, b: Shelf, all: readonly Shelf[]): boolean {
+  if (!sameDay(a, b) || all.filter((shelf) => sameDay(shelf, a)).length !== 2) return false
+  const isSplit = !STORES.some((store) => a.numbers[store] && b.numbers[store])
+  // Seule la boutique américaine vend un titre et sa traduction. Au Japon, « FREEDOM » et
+  // « オレンジ色の空 » de FTISLAND sont deux disques.
+  const isTwiceInAmerica = Boolean(a.numbers.us && b.numbers.us)
+  return isSplit || (isTwiceInAmerica && ASIAN.test(a.title) !== ASIAN.test(b.title))
+}
+
+/** Le nom américain d'abord, puis celui en lettres latines, puis le plus court. */
+const nameRank = ({ title, numbers }: Shelf) =>
+  (numbers.us ? 0 : 2_000) + (ASIAN.test(title) ? 1_000 : 0) + title.length
+
+function foldTwins(
+  shelves: readonly Shelf[],
+  isTwin: (a: Shelf, b: Shelf, all: readonly Shelf[]) => boolean,
+): Shelf[] {
+  const kept: Shelf[] = []
+  for (const shelf of shelves) {
+    const at = kept.findIndex((other) => isTwin(other, shelf, shelves))
+    if (at < 0) {
+      kept.push(shelf)
+      continue
+    }
+    const [main, twin] = [kept[at], shelf].toSorted((a, b) => nameRank(a) - nameRank(b))
+    kept[at] = { ...main, numbers: { ...twin.numbers, ...main.numbers } }
+  }
+  return kept
+}
+
+/** Où ranger cette page Spotify. Son titre d'abord : un numéro Apple se trompe d'édition. */
+function shelfOf(disc: ListedDisc, shelves: readonly Shelf[]): Shelf | undefined {
+  // MusicBrainz date « THE WAR » du jour de sa réédition : le titre compte plus que le jour.
+  const distance = (shelf: Shelf) =>
+    (sameSize(shelf, disc) ? 0 : 10_000) + daysApart(shelf.released_on, disc.released_on)
+  const [named] = shelves
+    .filter((shelf) => sameTitle(shelf, disc))
+    .sort((a, b) => distance(a) - distance(b))
+  if (named) return named
+  const near = shelves.filter(
+    (shelf) => sameSize(shelf, disc) && daysApart(shelf.released_on, disc.released_on) <= 1,
+  )
+  return (
+    shelves.find(({ numbers }) =>
+      Object.values(numbers).some((id) => id === disc.apple_music_id),
+    ) ??
+    // « 밤편지 » s'appelle « Through the Night » chez Apple : son seul disque du jour.
+    (near.length === 1 ? near[0] : undefined)
+  )
+}
+
 /**
  * La discographie telle qu'on la montre. Apple dit quels disques existent, et où ;
- * MusicBrainz y ajoute la page Spotify, reconnue par le numéro Apple, le titre ou le jour.
+ * MusicBrainz y ajoute la page Spotify, et ne donne la liste que si Apple n'a rien.
  */
 export function mergeDiscs(
   albums: readonly AppleAlbum[],
   listed: readonly ListedDisc[],
   country: string | null,
 ): ShownDisc[] {
-  const shelves: Shelf[] = []
-  for (const album of albums) {
-    // Le même disque, sous un autre numéro dans une autre boutique.
-    let shelf = shelves.find(
-      (s) =>
-        sameTitle(s, album) &&
-        sameSize(s, album) &&
-        daysApart(s.released_on, album.released_on) <= 14,
-    )
+  let shelves: Shelf[] = []
+  for (const album of albums.toSorted((a, b) => a.released_on.localeCompare(b.released_on))) {
+    let shelf = shelves.find((other) => isSameDisc(other, album))
     if (!shelf) {
       const { title, kind, released_on } = album
       shelf = { title, kind, released_on, numbers: {}, spotifyId: null }
@@ -85,28 +157,24 @@ export function mergeDiscs(
     }
     for (const store of album.stores as Store[]) shelf.numbers[store] ??= album.album_id
   }
+  shelves = foldTwins(foldTwins(shelves, hasLongerName), isTranslated)
 
-  const alone: Shelf[] = []
-  for (const disc of listed) {
-    const free = shelves.filter((s) => s.spotifyId === null)
-    const near = free.filter((s) => daysApart(s.released_on, disc.released_on) <= 1)
-    const shelf =
-      free.find((s) => Object.values(s.numbers).some((id) => id === disc.apple_music_id)) ??
-      free.find((s) => sameTitle(s, disc) && daysApart(s.released_on, disc.released_on) <= 30) ??
-      // « 밤편지 » s'appelle « Through the Night » chez Apple : son seul disque du jour.
-      (near.length === 1 && sameSize(near[0], disc) ? near[0] : undefined)
-    if (shelf) shelf.spotifyId = disc.spotify_id
-    // Apple ne le connaît pas. Sans page Spotify, ou le même jour qu'un autre, on s'abstient.
-    else if (
-      albums.length === 0 ||
-      (disc.spotify_id && !shelves.some((s) => daysApart(s.released_on, disc.released_on) <= 3))
-    ) {
-      const { title, kind, released_on, spotify_id } = disc
-      alone.push({ title, kind, released_on, numbers: {}, spotifyId: spotify_id })
+  if (albums.length === 0) {
+    shelves = listed.map(({ title, kind, released_on, spotify_id }) => ({
+      title,
+      kind,
+      released_on,
+      numbers: {},
+      spotifyId: spotify_id,
+    }))
+  } else {
+    for (const disc of listed) {
+      const shelf = disc.spotify_id ? shelfOf(disc, shelves) : undefined
+      if (shelf) shelf.spotifyId ??= disc.spotify_id
     }
   }
 
-  return withoutPromoSingles([...shelves, ...alone])
+  return withoutPromoSingles(shelves)
     .sort((a, b) => b.released_on.localeCompare(a.released_on) || a.title.localeCompare(b.title))
     .map(({ numbers, title, kind, released_on, spotifyId }) => ({
       key: String(Object.values(numbers)[0] ?? spotifyId ?? `${title}-${released_on}`),

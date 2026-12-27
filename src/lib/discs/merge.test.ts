@@ -78,10 +78,88 @@ describe('la page Spotify', () => {
     )
   })
 
-  it('un disque que seul Spotify a s’ajoute, sauf s’il double un autre du même jour', () => {
-    expect(Object.keys(spotifyOf(listed('Hors Apple', '2016-01-01')))).toContain('Hors Apple')
-    const two = [listed('OBSESSION', '2019-11-27'), listed('옵세션', '2019-11-27')]
-    expect(Object.keys(spotifyOf(...two))).toEqual(['OBSESSION', 'LOVE SHOT'])
+  // MusicBrainz range une réédition avec l'original : numéro Apple et jour de l'une,
+  // page Spotify de l'autre. « THE POWER OF MUSIC » ouvrait « THE WAR ».
+  it('entre l’original et sa réédition, le titre décide', () => {
+    const discs = mergeDiscs(
+      [
+        album(1263043441, 'THE WAR', '2017-07-18', ['jp']),
+        album(1279099104, 'THE POWER OF MUSIC', '2017-09-05', ['jp'], 'ep'),
+      ],
+      [listed('THE WAR', '2017-09-05', { apple_music_id: 1279099104 })],
+      'JP',
+    )
+    expect(discs.map((d) => [d.title, d.spotifyId])).toEqual([
+      ['THE POWER OF MUSIC', null],
+      ['THE WAR', 'spotify-THE WAR'],
+    ])
+  })
+
+  it('seul un artiste absent d’Apple Music garde la liste de MusicBrainz', () => {
+    const guest = listed('GANADARA', '2022-03-11', { kind: 'single' })
+    expect(mergeDiscs(EXO, [guest], 'JP').map((d) => d.title)).toEqual(['OBSESSION', 'LOVE SHOT'])
+    expect(mergeDiscs([], [guest], 'JP').map((d) => d.title)).toEqual(['GANADARA'])
+  })
+})
+
+// Vrais cas, relevés sur les 3 212 disques de 220 artistes le 27/12/2026.
+describe('un disque, une ligne', () => {
+  const shown = (...albums: AppleAlbum[]) => mergeDiscs(albums, [], 'JP').map((d) => d.title)
+
+  it('sous son nom coréen et son nom anglais', () => {
+    const dingga = [
+      album(1, '딩가딩가', '2020-10-20', ['us', 'jp', 'id'], 'single'),
+      album(2, 'Dingga', '2020-10-20', ['us', 'id'], 'single'),
+    ]
+    expect(shown(...dingga)).toEqual(['Dingga'])
+    // Le numéro japonais du premier sert toujours.
+    expect(urls(mergeDiscs(dingga, [], 'JP'))).toEqual(['https://music.apple.com/jp/album/1'])
+  })
+
+  it('sous un nom par boutique', () => {
+    expect(
+      shown(
+        album(1, 'LOVE YOURSELF Ten ‘Tear’', '2018-05-18', ['jp']),
+        album(2, 'Love Yourself 轉 ‘Tear’', '2018-05-18', ['us', 'id']),
+      ),
+    ).toEqual(['Love Yourself 轉 ‘Tear’'])
+  })
+
+  it('avec un invité, ou une mention en plus', () => {
+    expect(
+      shown(
+        album(1, 'Dirty Work', '2025-06-27', ['us'], 'single'),
+        album(2, 'Dirty Work (feat. Flo Milli)', '2025-06-27', ['us'], 'single'),
+        album(3, 'HOP', '2024-12-13', ['us', 'kr']),
+        album(4, '合 (HOP)', '2024-12-13', ['jp']),
+      ),
+    ).toEqual(['Dirty Work', 'HOP'])
+  })
+
+  it('ressorti des années plus tard : sa première date', () => {
+    expect(
+      mergeDiscs(
+        [
+          album(1, 'Red Moon', '2022-06-01', ['jp'], 'ep'),
+          album(2, 'Red Moon', '2018-07-16', ['us'], 'ep'),
+        ],
+        [],
+        'JP',
+      ).map((d) => [d.released_on, d.apple?.url]),
+    ).toEqual([['2018-07-16', 'https://music.apple.com/jp/album/1']])
+  })
+
+  it('mais deux disques du même jour restent deux disques', () => {
+    expect(
+      shown(
+        album(1, 'Falling Up', '2024-10-07', ['us', 'jp'], 'single'),
+        album(2, 'NIGHT', '2024-10-07', ['us', 'jp'], 'single'),
+        album(3, 'DREAMSCAPE', '2024-11-11', ['us']),
+        album(4, 'DREAM( )SCAPE', '2024-03-25', ['us'], 'ep'),
+        album(5, 'FREEDOM', '2013-05-25', ['jp']),
+        album(6, 'オレンジ色の空', '2013-05-25', ['jp']),
+      ),
+    ).toEqual(['DREAMSCAPE', 'Falling Up', 'NIGHT', 'DREAM( )SCAPE', 'FREEDOM', 'オレンジ色の空'])
   })
 })
 
