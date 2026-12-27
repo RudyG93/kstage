@@ -19,16 +19,22 @@ import {
 import { kstDayKey } from '@/lib/events/date'
 import { getEventsForMonth } from '@/lib/events/queries'
 import { useT } from '#i18n'
+import { getDiscsBetween } from '@/lib/discs/queries'
 import { getT } from '@/lib/i18n/server'
 import type { Locale } from '@/lib/i18n/config'
 
 const loadEntries = cache(async (year: number, month: number) => {
-  const [events, visitor] = await Promise.all([
+  const first = Date.UTC(year, month - 1, 1)
+  const dayKey = (offset: number) =>
+    new Date(first + offset * 86_400_000).toISOString().slice(0, 10)
+  const [events, visitor, discs] = await Promise.all([
     getEventsForMonth({ year, month, types: ['release', 'mv'] }),
     headers(),
+    // Un peu avant et un peu après : tout le monde ne date pas un disque du même jour.
+    getDiscsBetween(dayKey(-3), dayKey(34)),
   ])
   // Apple Music n'a pas les mêmes numéros au Japon (`listenLinks`).
-  return buildComebackEntries(events, undefined, visitor.get('x-vercel-ip-country') === 'JP')
+  return buildComebackEntries(events, undefined, visitor.get('x-vercel-ip-country') === 'JP', discs)
 })
 
 /** « ENHYPEN, IU and ATEEZ » : les premiers artistes du mois, sans doublon. */

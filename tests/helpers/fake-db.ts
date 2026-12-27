@@ -11,9 +11,21 @@ export function fakeDb(
   const from = (table: string) => {
     let rows = tables[table] ?? []
     let patch: Row | null = null
+    let isDeleting = false
     const query = {
       select: () => query,
       update: (values: Row) => ((patch = values), query),
+      delete: () => ((isDeleting = true), query),
+      upsert: async (sent: Row[], { onConflict }: { onConflict: string }) => {
+        const all = (tables[table] ??= [])
+        const keyOf = (row: Row) => JSON.stringify(onConflict.split(',').map((c) => row[c]))
+        for (const row of sent) {
+          const known = all.find((r) => keyOf(r) === keyOf(row))
+          if (known) Object.assign(known, row)
+          else all.push({ ...row })
+        }
+        return { error: null }
+      },
       eq: (column: string, value: unknown) => (
         (rows = rows.filter((r) => r[column] === value)),
         query
@@ -52,6 +64,7 @@ export function fakeDb(
       maybeSingle: async () => ({ data: rows[0] ?? null }),
       then: (resolve: (result: { data: Row[]; error: null }) => void) => {
         if (patch) rows.forEach((row) => Object.assign(row, patch))
+        if (isDeleting) tables[table] = (tables[table] ?? []).filter((row) => !rows.includes(row))
         resolve({ data: rows, error: null })
       },
     }

@@ -341,6 +341,13 @@ export const id: Dictionary = {
   'All →': 'Lihat semua →',
   'Photo: {author}': 'Foto: {author}',
   cropped: 'dipotong',
+  Discography: 'Diskografi',
+  Album: 'Album',
+  EP: 'EP',
+  Single: 'Single',
+  'All releases ({n})': 'Semua rilisan ({n})',
+  'Listed by {musicbrainz}. Without a Spotify account, the player gives previews.':
+    'Daftar dari {musicbrainz}. Tanpa akun Spotify, pemutar hanya memutar cuplikan.',
   Career: 'Karier',
   'Real name': 'Nama asli',
   Position: 'Posisi',

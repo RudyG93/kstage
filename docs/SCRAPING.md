@@ -516,6 +516,14 @@ Table `lineup_unmatched` (migration 0059, deny-all RLS) alimentée par le cron `
 
 Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-audience.ts` : fiche Fandom, abonnés YouTube, fans Deezer), 40 par passage, relue tous les 14 jours. Un groupe déjà sur le site sous son nom latin est reconnu par sa fiche : son nom coréen rejoint `name_aliases`. L'admin ne montre que ceux que `standsOut` retient.
 
+### Discographies MusicBrainz (2026-12-27)
+
+`lib/scrapers/discography.ts`, table `discs`. Trois pièges :
+
+- **Leur serveur répond souvent 503** (« busy ») : `mbFetch` réessaie quatre fois, en attendant deux fois plus à chaque fois. Au bout de trois artistes sans réponse, le passage s'arrête.
+- **Les homonymes** : l'artiste se retrouve par son lien Spotify (`/url?resource=…&inc=artist-rels`). À défaut, par son nom **et** un disque sorti à moins de quatorze jours d'un clip du même titre chez nous.
+- **`first-release-date` est parfois une date inventée** (le 1er janvier) : celle de l'édition en ligne est la bonne.
+
 ### Enrichissement MusicBrainz du dossier (2026-07-17)
 
 `createFromPayload` appelle `fetchMbEnrichment` (best-effort) : réseaux/streaming officiels (13 clés `LinksBar` par domaine) + membres/birthdays. **Noms membres MB en hangul → romanisé dans `sort-name`** ; match strict score ≥ 90. Détails et pièges : [[reference_musicbrainz_enrichment]].

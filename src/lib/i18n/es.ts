@@ -341,6 +341,13 @@ export const es: Dictionary = {
   'All →': 'Ver todo →',
   'Photo: {author}': 'Foto: {author}',
   cropped: 'recortada',
+  Discography: 'Discografía',
+  Album: 'Álbum',
+  EP: 'EP',
+  Single: 'Single',
+  'All releases ({n})': 'Todos los lanzamientos ({n})',
+  'Listed by {musicbrainz}. Without a Spotify account, the player gives previews.':
+    'Lista de {musicbrainz}. Sin cuenta de Spotify, el reproductor ofrece fragmentos.',
   Career: 'Trayectoria',
   'Real name': 'Nombre real',
   Position: 'Posición',

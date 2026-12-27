@@ -21,6 +21,7 @@ const NAMES = new Set([
   'Kpop Wiki',
   'Wikipedia',
   'Soompi',
+  'MusicBrainz',
   'CC BY-SA',
   'Admin',
   'your_handle',

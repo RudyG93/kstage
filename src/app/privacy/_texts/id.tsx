@@ -50,12 +50,18 @@ export function Text() {
           Layanan ini hanya menerima lima karakter pertama dari sidik acak, bukan kata sandi, email,
           atau nama penggunamu.
         </li>
+        <li>
+          <strong>YouTube</strong> dan <strong>Spotify</strong> memutar MV dan rilisan. Pemutarnya
+          baru dimuat saat kamu membukanya. Saat itu mereka melihat alamat jaringanmu dan bisa
+          memasang cookie mereka sendiri.
+        </li>
       </ul>
       <h2>Cookie</h2>
       <p>
         KStage hanya memakai cookie miliknya sendiri: sesi masukmu, zona waktumu, grup yang kamu
         ikuti tanpa akun, beberapa pilihan tampilan seperti bahasa, dan ID acak untuk menghitung
-        kunjungan. Tidak ada yang untuk iklan, dan tidak ada yang berasal dari pihak ketiga.
+        kunjungan. Tidak ada yang untuk iklan. YouTube dan Spotify baru memasang cookie mereka jika
+        kamu membuka pemutarnya.
       </p>
       <h2>Pilihanmu</h2>
       <p>

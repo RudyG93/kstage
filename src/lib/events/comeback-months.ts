@@ -1,6 +1,8 @@
 import type { Route } from 'next'
 import { isOut, isTimeTBA, kstDayKey, kstTime24h } from './date'
-import { listenLinks, type ListenLinks } from './listen'
+import type { Disc } from '@/lib/discs/queries'
+import { normalize } from '@/lib/scrapers/group-match'
+import { creditOf, listenLinks, type ListenLinks } from './listen'
 import { displayEventTitle } from './title'
 import type { UpcomingEvent } from './queries'
 import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
@@ -101,6 +103,21 @@ export interface ComebackEntry {
 
 const DAY_MS = 86_400_000
 
+/** Sa page Spotify : même numéro chez Apple Music, ou même titre à trois jours près. */
+function spotifyIdOf(event: UpcomingEvent, discs: readonly Disc[]): string | null {
+  const stores = [event.apple_music_id, event.apple_music_world_id]
+  const title = normalize(creditOf({ title: event.title, groupName: event.groups!.name }).album)
+  const day = Date.parse(kstDayKey(event.start_at))
+  const own = discs.filter((disc) => disc.group_id === event.group_id)
+  const disc =
+    own.find((d) => d.apple_music_id !== null && stores.includes(d.apple_music_id)) ??
+    own.find(
+      (d) =>
+        normalize(d.title) === title && Math.abs(Date.parse(d.released_on) - day) <= 3 * DAY_MS,
+    )
+  return disc?.spotify_id ?? null
+}
+
 /**
  * Une ligne par sortie : l'album et son clip, parus le même jour ou à un jour
  * près, n'en font qu'une (le titre de l'album, avec un lien vers le clip).
@@ -109,6 +126,7 @@ export function buildComebackEntries(
   events: readonly UpcomingEvent[],
   nowIso: string = new Date().toISOString(),
   isInJapan = false,
+  discs: readonly Disc[] = [],
 ): ComebackEntry[] {
   const entries: ComebackEntry[] = []
   const withGroup = events.filter((e) => e.groups)
@@ -117,6 +135,7 @@ export function buildComebackEntries(
       { title: e.title, groupName: e.groups!.name },
       { japan: e.apple_music_id, world: e.apple_music_world_id },
       isInJapan,
+      spotifyIdOf(e, discs),
     )
   const toEntry = (e: UpcomingEvent): ComebackEntry => ({
     id: e.id,

@@ -36,13 +36,14 @@ export interface AppleMusicIds {
 /**
  * `null` tant que le disque n'est pas reconnu chez Apple Music : c'est la preuve
  * qu'il est en ligne. Le lien ouvre la boutique du visiteur, ou à défaut la seule
- * qui ait le disque. Spotify n'a pas d'accès gratuit pour nous, son lien lance la
- * recherche.
+ * qui ait le disque. Chez Spotify, la page du disque si MusicBrainz la connaît
+ * déjà ; sinon, la recherche.
  */
 export function listenLinks(
   release: Release,
   { japan, world }: AppleMusicIds,
   isInJapan: boolean,
+  spotifyId?: string | null,
 ): ListenLinks | null {
   const inJapan = japan && `https://music.apple.com/jp/album/${japan}`
   const elsewhere = world && `https://geo.music.apple.com/album/${world}`
@@ -52,6 +53,8 @@ export function listenLinks(
   const { artist, album } = creditOf(release)
   return {
     appleMusic,
-    spotify: `https://open.spotify.com/search/${encodeURIComponent(`${artist} ${album}`)}/albums`,
+    spotify: spotifyId
+      ? `https://open.spotify.com/album/${spotifyId}`
+      : `https://open.spotify.com/search/${encodeURIComponent(`${artist} ${album}`)}/albums`,
   }
 }

@@ -77,20 +77,20 @@ t.count(n, '{n} event', '{n} events') // un nombre à accorder
 t.rich('We sent a code to {email}.', { email: <b>{email}</b> }) // du JSX dans la phrase
 ```
 
-Puis ses traductions dans `src/lib/i18n/fr.ts` et `ja.ts`. En oublier une est une erreur de compilation ; un texte écrit en dur, ou une traduction devenue inutile, fait échouer les tests.
+Puis ses traductions dans les six fichiers de `src/lib/i18n/` (`fr.ts`, `es.ts`, `pt.ts`, `id.ts`, `ko.ts`, `ja.ts`). En oublier une est une erreur de compilation ; un texte écrit en dur, ou une traduction devenue inutile, fait échouer les tests.
 
 - **Dates** : passer `t.locale` aux fonctions de `src/lib/events/date.ts`.
 - **Notifications, e-mails, agenda** : `translatorFor(profile.locale)`, il n'y a pas de navigateur à qui demander.
 - **Jamais traduits** : noms de groupes, titres, `/admin`, images de partage.
 
-**Ajouter une langue** (le coréen, par exemple) :
+**Ajouter une langue** (le thaï, par exemple) :
 
 1. `config.ts` : le code dans `LOCALES`, son nom, son réglage `Intl`.
-2. `ko.ts`, sur le modèle de `ja.ts` : le type `Dictionary` signale tout texte manquant. Le brancher dans `dictionaries.ts`, `provider.tsx` et `translations.test.ts`.
-3. `ordinal.ts` et les trois pages légales : leur version dans cette langue.
+2. `th.ts`, sur le modèle de `ko.ts` : le type `Dictionary` signale tout texte manquant. Le brancher dans `dictionaries.ts` et `provider.tsx`.
+3. `ordinal.ts`, et un fichier dans les trois dossiers `_texts/` (about, terms, privacy).
 4. Une migration qui élargit la contrainte `profiles_locale_known`.
 
-Les polices ne couvrent que l'alphabet latin : en japonais, le téléphone prend la sienne.
+Les polices ne couvrent que l'alphabet latin : ailleurs, l'appareil prend la sienne (`--font-cjk` dans `globals.css`). Jamais une police « UI » de Windows : ses kana sont écrasés.
 
 ## 5. Avant de pousser
 

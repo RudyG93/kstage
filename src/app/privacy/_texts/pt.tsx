@@ -51,12 +51,18 @@ export function Text() {
           só recebe os cinco primeiros caracteres de uma impressão embaralhada, nunca sua senha, seu
           e-mail ou seu nome de usuário.
         </li>
+        <li>
+          <strong>YouTube</strong> e <strong>Spotify</strong> tocam os MVs e os discos. O player
+          deles só carrega quando você abre um. Nesse momento, eles veem seu endereço de rede e
+          podem usar os próprios cookies.
+        </li>
       </ul>
       <h2>Cookies</h2>
       <p>
         O KStage só usa os próprios cookies: sua sessão, seu fuso horário, os grupos seguidos sem
         conta, algumas opções de exibição como o idioma, e um identificador aleatório para contar as
-        visitas. Nenhum é publicitário e nenhum vem de terceiros.
+        visitas. Nenhum é publicitário. YouTube e Spotify só adicionam os deles se você abrir o
+        player.
       </p>
       <h2>Suas opções</h2>
       <p>

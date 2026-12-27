@@ -92,6 +92,12 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(d.linked), 'fiche rattachée', 'fiches rattachées'),
     ...some(count(d.unknown), 'membre à rapprocher', 'membres à rapprocher'),
   ],
+  discography: (d) => [
+    ...some(count(d.read), 'artiste relu', 'artistes relus'),
+    ...some(count(d.added), 'nouveau disque', 'nouveaux disques'),
+    ...some(count(d.linked), 'artiste avec de nouveaux liens', 'artistes avec de nouveaux liens'),
+    ...some(count(d.unknown), 'artiste introuvable', 'artistes introuvables'),
+  ],
   backup: (d) => [
     ...some(count(record(d.rows).events), 'événement copié', 'événements copiés'),
     ...(count(d.bytes) > 0 ? [`${(count(d.bytes) / 1e6).toFixed(1).replace('.', ',')} Mo`] : []),

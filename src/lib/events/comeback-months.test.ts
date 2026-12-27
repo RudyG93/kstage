@@ -46,6 +46,31 @@ const event = (over: Partial<UpcomingEvent>): UpcomingEvent =>
   }) as UpcomingEvent
 
 describe('buildComebackEntries', () => {
+  it('mène à la page Spotify du disque quand on la connaît, sinon à la recherche', () => {
+    const release = event({
+      group_id: 'g',
+      title: 'aespa 2nd Album – LEMONADE (2026)',
+      start_at: '2026-05-29T04:00:00.000Z',
+      apple_music_world_id: 7,
+      groups: { slug: 'aespa', name: 'aespa' } as UpcomingEvent['groups'],
+    })
+    const disc = {
+      group_id: 'g',
+      mbid: 'd',
+      title: 'LEMONADE',
+      kind: 'album',
+      released_on: '2026-05-29',
+      spotify_id: 'x'.repeat(22),
+      apple_music_id: null,
+    }
+    const spotify = (discs: (typeof disc)[]) =>
+      buildComebackEntries([release], NOW.toISOString(), false, discs)[0].listen?.spotify
+    expect(spotify([disc])).toBe(`https://open.spotify.com/album/${'x'.repeat(22)}`)
+    // Le disque d'un autre, ou d'une autre époque, ne compte pas.
+    for (const other of [{ group_id: 'h' }, { released_on: '2024-05-29' }, { title: 'Armageddon' }])
+      expect(spotify([{ ...disc, ...other }])).toContain('/search/')
+  })
+
   it('fond l’album et son clip en une ligne', () => {
     const rows = buildComebackEntries([
       event({

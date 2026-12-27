@@ -45,6 +45,13 @@ export const ROBOTS: readonly Robot[] = [
     sources: ['apple_music'],
   },
   {
+    name: 'Discographies',
+    does: 'Les disques de chaque artiste, et leur page Spotify. Une partie des artistes à chaque passage.',
+    every: '2 fois par jour',
+    cron: 'discography',
+    sources: ['discography'],
+  },
+  {
     name: 'Programmes des émissions',
     does: 'Qui passe dans les prochains épisodes.',
     every: '2 fois par jour',
