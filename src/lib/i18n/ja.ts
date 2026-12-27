@@ -301,7 +301,6 @@ export const ja: Dictionary = {
   Active: '活動中',
   'Your bias': 'あなたの推し',
   '{n} yrs': '{n}歳',
-  '{n} yr': '{n}歳',
   Upcoming: '今後の予定',
   'Upcoming for {name}': '{name}の今後の予定',
   'No upcoming events': '予定はありません',

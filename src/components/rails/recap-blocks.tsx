@@ -175,7 +175,7 @@ export async function OnThisDayBlock() {
                   </span>
                 </span>
                 <span className="tabular text-muted-foreground shrink-0 text-[11px]">
-                  {t.count(years, '{n} yr', '{n} yrs')}
+                  {years === 1 ? t('1y ago') : t('{n}y ago', { n: years })}
                 </span>
               </Link>
             </li>
