@@ -346,8 +346,8 @@ export const id: Dictionary = {
   EP: 'EP',
   Single: 'Single',
   'All releases ({n})': 'Semua rilisan ({n})',
-  'Listed by {musicbrainz}. Without a Spotify account, the player gives previews.':
-    'Daftar dari {musicbrainz}. Tanpa akun Spotify, pemutar hanya memutar cuplikan.',
+  'Listed by Apple Music and {musicbrainz}. Without an account, the players give previews.':
+    'Daftar dari Apple Music dan {musicbrainz}. Tanpa akun, pemutar hanya memutar cuplikan.',
   Career: 'Karier',
   'Real name': 'Nama asli',
   Position: 'Posisi',

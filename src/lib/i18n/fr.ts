@@ -348,8 +348,8 @@ export const fr = {
   EP: 'EP',
   Single: 'Single',
   'All releases ({n})': 'Toutes les sorties ({n})',
-  'Listed by {musicbrainz}. Without a Spotify account, the player gives previews.':
-    'Liste tirée de {musicbrainz}. Sans compte Spotify, le lecteur donne des extraits.',
+  'Listed by Apple Music and {musicbrainz}. Without an account, the players give previews.':
+    'Liste tirée d’Apple Music et de {musicbrainz}. Sans compte, les lecteurs donnent des extraits.',
   Career: 'Parcours',
   'Real name': 'Vrai nom',
   Position: 'Rôle',

@@ -8,6 +8,7 @@ import { TourDates } from '@/components/concerts/tour-dates'
 import { ReleaseList } from '@/components/events/release-list'
 import { buildComebackEntries } from '@/lib/events/comeback-months'
 import type { Concert } from '@/lib/events/concerts'
+import type { MonthDiscs } from '@/lib/discs/queries'
 import type { UpcomingEvent } from '@/lib/events/queries'
 
 /**
@@ -33,8 +34,13 @@ const release = (name: string, title: string, source_url: string, over = {}) =>
     ...over,
   }) as UpcomingEvent
 
-const linksOf = (events: UpcomingEvent[], isInJapan = false) => {
-  const entries = buildComebackEntries(events, '2026-12-25T07:47:00Z', isInJapan)
+type Albums = MonthDiscs['albums']
+
+const linksOf = (events: UpcomingEvent[], country: string | null = null, albums: Albums = []) => {
+  const entries = buildComebackEntries(events, '2026-12-25T07:47:00Z', country, {
+    albums,
+    listed: [],
+  })
   const { container } = render(<ReleaseList entries={entries} isPast />)
   return { container, hrefs: [...container.querySelectorAll('a')].map((a) => a.href) }
 }
@@ -65,14 +71,37 @@ describe('une sortie mène au disque', () => {
       { ...SKZ, apple_music_id: 1, apple_music_world_id: 2 },
       { ...SKZ, apple_music_id: 1 },
     ]
-    const store = (one: UpcomingEvent, isInJapan: boolean) =>
-      linksOf([one], isInJapan).hrefs.find((h) => h.includes('music.apple'))
-    expect(store(both, true)).toBe('https://music.apple.com/jp/album/1')
-    expect(store(both, false)).toBe('https://geo.music.apple.com/album/2')
-    expect(store(japanOnly, false)).toBe('https://music.apple.com/jp/album/1')
-    expect(store({ ...SKZ, apple_music_world_id: 2 }, true)).toBe(
+    const store = (one: UpcomingEvent, country: string) =>
+      linksOf([one], country).hrefs.find((h) => h.includes('music.apple'))
+    expect(store(both, 'JP')).toBe('https://music.apple.com/jp/album/1')
+    expect(store(both, 'FR')).toBe('https://geo.music.apple.com/album/2')
+    expect(store(japanOnly, 'FR')).toBe('https://music.apple.com/jp/album/1')
+    expect(store({ ...SKZ, apple_music_world_id: 2 }, 'JP')).toBe(
       'https://music.apple.com/us/album/2',
     )
+  })
+
+  // Depuis Séoul ou Jakarta, le numéro américain mène souvent à une page morte.
+  it('en Corée et en Indonésie, le numéro que la discographie y a trouvé', () => {
+    const album = (album_id: number, stores: string[], over = {}) => ({
+      group_id: 'skz',
+      album_id,
+      title: 'SKZ-REPLAY 2026 Pt.2',
+      kind: 'album',
+      released_on: '2026-12-21',
+      stores,
+      ...over,
+    })
+    const known = { ...SKZ, group_id: 'skz', apple_music_world_id: 2 }
+    const store = (country: string, albums: Albums) =>
+      linksOf([known], country, albums).hrefs.find((h) => h.includes('music.apple'))
+    const albums = [album(2, ['us']), album(3, ['kr']), album(4, ['id'])]
+    expect(store('KR', albums)).toBe('https://music.apple.com/kr/album/3')
+    expect(store('ID', albums)).toBe('https://music.apple.com/id/album/4')
+    expect(store('FR', albums)).toBe('https://geo.music.apple.com/album/2')
+    // Celui d'un autre, ou d'une autre époque : la seule page sûre, l'américaine.
+    for (const other of [{ group_id: 'x' }, { released_on: '2025-12-21' }, { title: 'KARMA' }])
+      expect(store('KR', [album(3, ['kr'], other)])).toBe('https://music.apple.com/us/album/2')
   })
 
   it('jamais un nom de site sans lien, ni la page de toute une année', () => {

@@ -4,6 +4,26 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-27 — Des liens qui mènent au disque
+
+**Branche** : `fix/liens-des-disques`. Migrations `0099_apple_albums.sql` et `0100_apple_albums_indonesia.sql` (appliquées).
+
+**Pourquoi** : Rudy, sur la page d'EXO : des liens Apple Music vers une page morte ou l'accueil de l'artiste, des liens Spotify qui ne mènent pas au disque, des disques sans lecture, et rien sur la plupart des groupes.
+
+| Erreur                                                       | Cause                                                                                                                                                           | Garde-fou                                                                               |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Liens Apple Music morts                                      | Un disque n'a pas le même numéro partout. MusicBrainz en donne un, d'une boutique au hasard, et on jetait le pays : 22 numéros sur 82 n'existaient pas au Japon | `lib/discs/stores.ts` décide seul de la boutique, pour toutes les pages. Tests par pays |
+| Le même défaut sur Comebacks, en Corée et en Asie du Sud-Est | On ne connaissait que « Japon » et « le reste » : 72 disques sur 198 morts en Corée, 31 en Indonésie                                                            | Contrat `useful-links` : chaque pays, le numéro qui y existe                            |
+| Le bouton Spotify ouvrait une recherche                      | Ajouté le matin même pour les disques sans page connue                                                                                                          | Un logo mène au disque, ou n'est pas là. Test sur les liens affichés                    |
+| Pas de lecture sur certains disques                          | Le lecteur demandait la page Spotify                                                                                                                            | Sans elle, le lecteur d'Apple Music. Testé à l'écran                                    |
+| OBSESSION, LOTTO, Overdose absents chez EXO                  | MusicBrainz est incomplet                                                                                                                                       | La liste vient d'Apple Music, qui les a tous                                            |
+
+**Quoi** : table `apple_albums`, robot « Discographies » (Apple Music, 1 fois par jour, tous les artistes en un passage). L'ancien robot devient « Pages Spotify ». Il retrouve aussi la page Apple Music des artistes qui n'en avaient pas, par un disque déjà reconnu : 56, dont ALPHA DRIVE ONE.
+
+**Vérification** : le code essayé sur les vraies réponses d'Apple, quatre boutiques. EXO : 30 disques, tous présents au Japon. ALPHA DRIVE ONE : 5. IU : 40. Les numéros américains existent tous en France, en Espagne et au Brésil.
+
+**Décision** : sur Comebacks, le bouton Spotify garde la recherche quand la page n'est pas connue. Les disques y sont trop récents pour MusicBrainz.
+
 ## 2026-12-27 — Les discographies, au premier passage
 
 **Branche** : `fix/discographies-plus-vite`. Migration `0098_discs_without_link.sql` (appliquée).

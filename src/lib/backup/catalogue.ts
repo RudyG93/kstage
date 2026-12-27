@@ -11,6 +11,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
 export const CATALOGUE = {
   groups: ['id'],
   discs: ['group_id', 'mbid'],
+  apple_albums: ['group_id', 'album_id'],
   sources: ['id'],
   members: ['id'],
   events: ['id'],

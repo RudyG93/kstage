@@ -33,6 +33,7 @@ on:
           - aired-shows
           - backup
           - discography
+          - apple-albums
 
 jobs:
   run:

@@ -1,3 +1,4 @@
+import { appleAlbumOf, type Numbers } from '@/lib/discs/stores'
 import { normalize } from '@/lib/scrapers/group-match'
 import { displayEventTitle } from './title'
 
@@ -27,38 +28,24 @@ export interface ListenLinks {
   spotify: string
 }
 
-/** Le même disque porte souvent deux numéros : un au Japon, un dans le reste du monde. */
-export interface AppleMusicIds {
-  japan: number | null
-  world: number | null
-}
-
-/** Quand on ne connaît pas l'adresse d'un disque chez Spotify. */
-export const spotifySearch = (artist: string, album: string) =>
-  `https://open.spotify.com/search/${encodeURIComponent(`${artist} ${album}`)}/albums`
-
 /**
  * `null` tant que le disque n'est pas reconnu chez Apple Music : c'est la preuve
- * qu'il est en ligne. Le lien ouvre la boutique du visiteur, ou à défaut la seule
- * qui ait le disque. Chez Spotify, la page du disque si MusicBrainz la connaît
+ * qu'il est en ligne. Chez Spotify, la page du disque si MusicBrainz la connaît
  * déjà ; sinon, la recherche.
  */
 export function listenLinks(
   release: Release,
-  { japan, world }: AppleMusicIds,
-  isInJapan: boolean,
+  numbers: Numbers,
+  country: string | null,
   spotifyId?: string | null,
 ): ListenLinks | null {
-  const inJapan = japan && `https://music.apple.com/jp/album/${japan}`
-  const elsewhere = world && `https://geo.music.apple.com/album/${world}`
-  const inAmerica = world && `https://music.apple.com/us/album/${world}`
-  const appleMusic = isInJapan ? inJapan || inAmerica : elsewhere || inJapan
-  if (!appleMusic) return null
+  const apple = appleAlbumOf(numbers, country)
+  if (!apple) return null
   const { artist, album } = creditOf(release)
   return {
-    appleMusic,
+    appleMusic: apple.url,
     spotify: spotifyId
       ? `https://open.spotify.com/album/${spotifyId}`
-      : spotifySearch(artist, album),
+      : `https://open.spotify.com/search/${encodeURIComponent(`${artist} ${album}`)}/albums`,
   }
 }

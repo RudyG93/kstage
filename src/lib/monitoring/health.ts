@@ -86,7 +86,13 @@ export const MONITORED_SOURCES: readonly SourceSpec[] = [
   { source: 'aired_shows', label: 'Épisodes diffusés', cadenceHours: 8, critical: true },
   {
     source: 'discography',
-    label: 'Discographies (MusicBrainz)',
+    label: 'Pages Spotify (MusicBrainz)',
+    cadenceHours: 24,
+    critical: false,
+  },
+  {
+    source: 'apple_albums',
+    label: 'Discographies (Apple Music)',
     cadenceHours: 24,
     critical: false,
   },

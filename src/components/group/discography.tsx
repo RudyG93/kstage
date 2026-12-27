@@ -5,30 +5,28 @@ import { ChevronDown, Play } from 'lucide-react'
 import { ListenLink } from '@/components/events/listen-link'
 import { Expandable } from '@/components/ui/expandable'
 import { Panel, PanelHeader } from '@/components/ui/panel'
-import type { Disc } from '@/lib/discs/queries'
-import { spotifySearch } from '@/lib/events/listen'
+import type { ShownDisc } from '@/lib/discs/merge'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
 const SHOWN = 5
 const KINDS = { album: 'Album', ep: 'EP', single: 'Single' } as const
 
-/** Ses disques. Celui qu'on ouvre se joue sur place, dans le lecteur de Spotify. */
-export function Discography({ artist, discs }: { artist: string; discs: readonly Disc[] }) {
+/** Ses disques. Celui qu'on ouvre se joue sur place, chez Spotify, sinon chez Apple Music. */
+export function Discography({ discs }: { discs: readonly ShownDisc[] }) {
   const t = useT()
   // Un seul lecteur à la fois : en ouvrir un autre arrête le premier.
   const [playing, setPlaying] = useState<string | null>(null)
   if (discs.length === 0) return null
 
-  const rows = (some: readonly Disc[]) => (
+  const rows = (some: readonly ShownDisc[]) => (
     <ul className="divide-y">
       {some.map((disc) => (
         <DiscRow
-          key={disc.mbid}
+          key={disc.key}
           disc={disc}
-          artist={artist}
-          isPlaying={playing === disc.mbid}
-          onToggle={() => setPlaying(playing === disc.mbid ? null : disc.mbid)}
+          isPlaying={playing === disc.key}
+          onToggle={() => setPlaying(playing === disc.key ? null : disc.key)}
         />
       ))}
     </ul>
@@ -43,13 +41,16 @@ export function Discography({ artist, discs }: { artist: string; discs: readonly
         </Expandable>
       )}
       <p className="text-muted-foreground border-t px-3 py-2 text-[11px]">
-        {t.rich('Listed by {musicbrainz}. Without a Spotify account, the player gives previews.', {
-          musicbrainz: (
-            <a href="https://musicbrainz.org" className="underline underline-offset-2">
-              MusicBrainz
-            </a>
-          ),
-        })}
+        {t.rich(
+          'Listed by Apple Music and {musicbrainz}. Without an account, the players give previews.',
+          {
+            musicbrainz: (
+              <a href="https://musicbrainz.org" className="underline underline-offset-2">
+                MusicBrainz
+              </a>
+            ),
+          },
+        )}
       </p>
     </Panel>
   )
@@ -57,30 +58,31 @@ export function Discography({ artist, discs }: { artist: string; discs: readonly
 
 function DiscRow({
   disc,
-  artist,
   isPlaying,
   onToggle,
 }: {
-  disc: Disc
-  artist: string
+  disc: ShownDisc
   isPlaying: boolean
   onToggle: () => void
 }) {
   const t = useT()
   const playerId = useId()
-  const { title, kind, released_on, spotify_id, apple_music_id } = disc
+  const { title, kind, released_on, spotifyId, apple } = disc
+  const player = spotifyId
+    ? { src: `https://open.spotify.com/embed/album/${spotifyId}`, height: 'h-[352px]' }
+    : apple && { src: apple.embedUrl, height: 'h-[450px]' }
   const text = (
     <span className="min-w-0 flex-1">
       <span className="block truncate text-sm font-semibold">{title}</span>
       <span className="text-muted-foreground block truncate text-xs">
-        {t(KINDS[kind as keyof typeof KINDS])} · {released_on.slice(0, 4)}
+        {t(KINDS[kind])} · {released_on.slice(0, 4)}
       </span>
     </span>
   )
   return (
     <li>
       <div className="flex items-center gap-1.5 pr-3">
-        {spotify_id ? (
+        {player ? (
           <button
             type="button"
             aria-expanded={isPlaying}
@@ -108,32 +110,25 @@ function DiscRow({
             {text}
           </div>
         )}
-        {apple_music_id && (
+        {/* Un logo promet le disque : jamais une recherche, jamais la page de l'artiste. */}
+        {apple && <ListenLink href={apple.url} service="Apple Music" title={title} />}
+        {spotifyId && (
           <ListenLink
-            href={`https://geo.music.apple.com/album/${apple_music_id}`}
-            service="Apple Music"
+            href={`https://open.spotify.com/album/${spotifyId}`}
+            service="Spotify"
             title={title}
           />
         )}
-        <ListenLink
-          href={
-            spotify_id
-              ? `https://open.spotify.com/album/${spotify_id}`
-              : spotifySearch(artist, title)
-          }
-          service="Spotify"
-          title={title}
-        />
       </div>
-      {/* Rien n'est demandé à Spotify avant ce clic. Lecteur tel quel : ses conditions
-          interdisent de le modifier ou de le recouvrir. */}
+      {/* Rien n'est demandé à Spotify ni à Apple avant ce clic. Lecteurs tels quels : leurs
+          conditions interdisent de les modifier ou de les recouvrir. */}
       <div id={playerId} hidden={!isPlaying} className="px-3 pb-3">
-        {isPlaying && (
+        {isPlaying && player && (
           <iframe
-            src={`https://open.spotify.com/embed/album/${spotify_id}`}
+            src={player.src}
             title={title}
-            allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
-            className="h-[352px] w-full rounded-xl [color-scheme:normal]"
+            allow="autoplay *; clipboard-write; encrypted-media *; fullscreen *; picture-in-picture"
+            className={cn('w-full rounded-xl [color-scheme:normal]', player.height)}
           />
         )}
       </div>

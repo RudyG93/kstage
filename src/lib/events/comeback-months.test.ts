@@ -64,7 +64,8 @@ describe('buildComebackEntries', () => {
       apple_music_id: null,
     }
     const spotify = (discs: (typeof disc)[]) =>
-      buildComebackEntries([release], NOW.toISOString(), false, discs)[0].listen?.spotify
+      buildComebackEntries([release], NOW.toISOString(), null, { albums: [], listed: discs })[0]
+        .listen?.spotify
     expect(spotify([disc])).toBe(`https://open.spotify.com/album/${'x'.repeat(22)}`)
     // Le disque d'un autre, ou d'une autre époque, ne compte pas.
     for (const other of [{ group_id: 'h' }, { released_on: '2024-05-29' }, { title: 'Armageddon' }])

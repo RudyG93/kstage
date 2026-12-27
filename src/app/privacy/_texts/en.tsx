@@ -55,9 +55,9 @@ export function Text() {
           your password, email or username.
         </li>
         <li>
-          <strong>YouTube</strong> and <strong>Spotify</strong> play the videos and releases. Their
-          player only loads when you open one. They then see your network address, and may set their
-          own cookies.
+          <strong>YouTube</strong>, <strong>Spotify</strong> and <strong>Apple Music</strong> play
+          the videos and releases. Their player only loads when you open one. They then see your
+          network address, and may set their own cookies.
         </li>
       </ul>
 
@@ -65,8 +65,8 @@ export function Text() {
       <p>
         KStage only sets its own cookies: your sign-in session, your timezone, the groups you follow
         without an account, a few display choices such as your language, and a random ID used to
-        count visits. None of them are for advertising. YouTube and Spotify only add theirs if you
-        open their player.
+        count visits. None of them are for advertising. YouTube, Spotify and Apple Music only add
+        theirs if you open their player.
       </p>
 
       <h2>Your choices</h2>

@@ -1,3 +1,10 @@
+import {
+  DISC_KINDS,
+  daysApart,
+  withoutPromoSingles,
+  type DiscKind,
+  type ListedDisc,
+} from '@/lib/discs/merge'
 import { creditOf } from '@/lib/events/listen'
 import { displaySongTitle } from '@/lib/events/title'
 import { parseSpotifyArtistId } from '@/lib/spotify'
@@ -8,26 +15,18 @@ import type { Json } from '@/types/database'
 import { normalize } from './group-match'
 import { artistsNamed, extractLinks, mbFetch } from './musicbrainz'
 
-// Les disques d'un artiste chez MusicBrainz, une base libre tenue par ses lecteurs :
-// titre, date, et l'adresse exacte de chacun chez Spotify et Apple Music.
+// Les disques d'un artiste chez MusicBrainz, une base libre tenue par ses lecteurs, pour
+// l'adresse de chacun chez Spotify. La discographie, elle, vient d'Apple Music
+// (`apple-albums.ts`) : ici, il manque de gros albums.
 
-const DAY_MS = 86_400_000
 /** Le cron s'arrête à 300 secondes ; la suite attend le passage suivant. */
 const TIME_BUDGET_MS = 230_000
 const PAGE = 100
 /** Trois artistes de suite sans réponse : leur serveur est débordé, on n'insiste pas. */
 const MAX_FAILURES = 3
 
-export const DISC_KINDS = ['album', 'ep', 'single'] as const
-export type DiscKind = (typeof DISC_KINDS)[number]
-
-export interface Disc {
-  mbid: string
-  title: string
+export interface Disc extends ListedDisc {
   kind: DiscKind
-  released_on: string
-  spotify_id: string | null
-  apple_music_id: number | null
 }
 
 type Fields = Record<string, unknown>
@@ -103,22 +102,6 @@ export function parseDiscs(
   })
   return withoutPromoSingles(listed).sort((a, b) => b.released_on.localeCompare(a.released_on))
 }
-
-/** « LEMONADE », le titre sorti seul pour annoncer « LEMONADE », l'album : un seul disque. */
-function withoutPromoSingles(discs: readonly Disc[]): Disc[] {
-  return discs.filter(
-    (single) =>
-      single.kind !== 'single' ||
-      !discs.some(
-        (disc) =>
-          disc.kind !== 'single' &&
-          normalize(disc.title) === normalize(single.title) &&
-          daysApart(disc.released_on, single.released_on) <= 60,
-      ),
-  )
-}
-
-const daysApart = (a: string, b: string) => Math.abs(Date.parse(a) - Date.parse(b)) / DAY_MS
 
 /** Un clip ou une sortie qu'on connaît déjà : son titre et son jour. */
 export interface KnownSong {

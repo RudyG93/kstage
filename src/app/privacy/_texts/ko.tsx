@@ -48,16 +48,16 @@ export function Text() {
           처음 다섯 글자만 보내며, 비밀번호, 이메일, 사용자 이름은 보내지 않습니다.
         </li>
         <li>
-          <strong>YouTube</strong>와 <strong>Spotify</strong>: 뮤비와 앨범을 재생합니다. 직접 열었을
-          때만 플레이어를 불러오며, 이때 네트워크 주소가 전달되고 각 서비스의 쿠키가 저장될 수
-          있습니다.
+          <strong>YouTube</strong>, <strong>Spotify</strong>, <strong>Apple Music</strong>: 뮤비와
+          앨범을 재생합니다. 직접 열었을 때만 플레이어를 불러오며, 이때 네트워크 주소가 전달되고 각
+          서비스의 쿠키가 저장될 수 있습니다.
         </li>
       </ul>
       <h2>쿠키</h2>
       <p>
         KStage는 자체 쿠키만 사용합니다. 로그인 상태, 시간대, 계정 없이 팔로우한 그룹, 언어 같은
-        화면 설정, 방문 수를 세기 위한 임의의 ID입니다. 광고용 쿠키는 없습니다. YouTube와 Spotify의
-        쿠키는 플레이어를 열었을 때만 추가됩니다.
+        화면 설정, 방문 수를 세기 위한 임의의 ID입니다. 광고용 쿠키는 없습니다. YouTube, Spotify,
+        Apple Music의 쿠키는 플레이어를 열었을 때만 추가됩니다.
       </p>
       <h2>할 수 있는 일</h2>
       <p>

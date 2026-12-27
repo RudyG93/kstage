@@ -17,6 +17,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      apple_albums: {
+        Row: {
+          group_id: string
+          album_id: number
+          title: string
+          kind: string
+          released_on: string
+          stores: string[]
+        }
+        Insert: {
+          group_id: string
+          album_id: number
+          title: string
+          kind: string
+          released_on: string
+          stores: string[]
+        }
+        Update: {
+          group_id?: string
+          album_id?: number
+          title?: string
+          kind?: string
+          released_on?: string
+          stores?: string[]
+        }
+        Relationships: []
+      }
       artist_suggestions: {
         Row: {
           agency: string | null
