@@ -1,0 +1,326 @@
+import { albumTitle, isVariant } from '@/lib/discs/album-title'
+import {
+  daysApart,
+  sameTitle,
+  shelfOf,
+  shelve,
+  type AppleAlbum,
+  type Shelf,
+} from '@/lib/discs/merge'
+import { parseSpotifyArtistId } from '@/lib/spotify'
+import { fetchAllRows } from '@/lib/supabase/paginate'
+import type { ServiceClient } from '@/lib/supabase/service'
+import { fullDate } from './discography'
+import { bearsName } from './group-match'
+import { byInterest } from './interest'
+
+// La page Spotify de chaque disque, demandée à Spotify : MusicBrainz n'en connaissait que
+// trois sur quatre (27/12/2026, vingt-quatre artistes). On n'en garde que le numéro, relu
+// tous les trente jours : leurs conditions interdisent d'accumuler leur catalogue.
+
+const API = 'https://api.spotify.com/v1'
+const PAUSE_MS = 250
+/** Leur quota n'est pas publié. Au-delà, l'accès se coupe pour des heures. */
+const MAX_REQUESTS = 250
+/** Le cron s'arrête à 300 secondes. */
+const TIME_BUDGET_MS = 230_000
+/** Leur maximum depuis février 2026. */
+const PAGE = 10
+/** Une seule adresse par disque : celle qui s'écoute au Japon. Essayé sur 39 disques, une
+ * page connue ailleurs s'y écoute aussi, sauf une. */
+const MARKET = 'JP'
+const STALE_DAYS = 30
+/** Un disque tout neuf arrive parfois chez Spotify après Apple : on redemande. */
+const NEW_DAYS = 14
+
+/** Inutile de continuer : quota atteint (`retryAfter`), ou accès refusé. */
+export class SpotifyStop extends Error {
+  constructor(
+    message: string,
+    readonly retryAfter: number | null = null,
+  ) {
+    super(message)
+  }
+}
+
+/** `null` : cette page n'existe pas. */
+export type SpotifyRead = (path: string) => Promise<unknown>
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+export function spotifyReader(token: string): SpotifyRead {
+  let lastReadAt = 0
+  return async (path) => {
+    for (let attempt = 0; ; attempt++) {
+      const wait = lastReadAt + PAUSE_MS - Date.now()
+      if (wait > 0) await sleep(wait)
+      lastReadAt = Date.now()
+      const res = await fetch(`${API}${path}`, {
+        headers: { Authorization: `Bearer ${token}` },
+        signal: AbortSignal.timeout(15_000),
+      })
+      if (res.status === 404) return null
+      if (res.status === 429) {
+        const seconds = Number(res.headers.get('retry-after')) || 0
+        // Quelques secondes : trop vite. Des heures : le quota du jour.
+        if (attempt === 0 && seconds > 0 && seconds <= 10) {
+          await sleep(seconds * 1000)
+          continue
+        }
+        throw new SpotifyStop('quota Spotify atteint', seconds)
+      }
+      if (res.status === 401 || res.status === 403) {
+        throw new SpotifyStop(
+          `Spotify refuse (${res.status}) : ${(await res.text()).slice(0, 150)}`,
+        )
+      }
+      if (!res.ok) throw new Error(`Spotify répond ${res.status}`)
+      return res.json()
+    }
+  }
+}
+
+type Fields = Record<string, unknown>
+const obj = (v: unknown): Fields => (v && typeof v === 'object' ? (v as Fields) : {})
+const str = (v: unknown): string => (typeof v === 'string' ? v : '')
+const list = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
+
+interface SpotifyAlbum {
+  id: string
+  title: string
+  kind: string
+  released_on: string
+  artists: { id: string; name: string }[]
+}
+
+/** Un disque chez Spotify, ou `null` si c'est une déclinaison (remix, instrumental…). */
+export function parseAlbum(raw: unknown): SpotifyAlbum | null {
+  const album = obj(raw)
+  const [id, name] = [str(album.id), str(album.name)]
+  const released_on = fullDate(str(album.release_date))
+  if (!/^[A-Za-z0-9]{22}$/.test(id) || !name || !released_on || isVariant(name)) return null
+  // Pour Spotify, un EP est un « single » ; Apple l'appelle EP dès quatre titres.
+  const isSingle = album.album_type === 'single' && Number(album.total_tracks ?? 1) <= 3
+  return {
+    id,
+    title: albumTitle(name),
+    kind: isSingle ? 'single' : 'album',
+    released_on,
+    artists: list(album.artists).map((artist) => ({
+      id: str(obj(artist).id),
+      name: str(obj(artist).name),
+    })),
+  }
+}
+
+/** À chaque disque sa page : même titre d'abord, et la plus proche du jour de sortie. */
+export function assignPages(
+  shelves: readonly Shelf[],
+  albums: readonly SpotifyAlbum[],
+): Map<Shelf, string> {
+  const best = new Map<Shelf, { id: string; days: number }>()
+  for (const album of albums) {
+    const shelf = shelfOf({ ...album, apple_music_id: null }, shelves)
+    if (!shelf) continue
+    const days = daysApart(shelf.released_on, album.released_on)
+    if (days < (best.get(shelf)?.days ?? Infinity)) best.set(shelf, { id: album.id, days })
+  }
+  return new Map([...best].map(([shelf, { id }]) => [shelf, id]))
+}
+
+type Links = Record<string, string>
+type Album = AppleAlbum & { group_id: string }
+interface Artist {
+  id: string
+  name: string
+  names: string[]
+  links: Links
+  checkedOn: string | null
+  albums: Album[]
+  shelves: Shelf[]
+}
+
+export interface SpotifyPagesResult {
+  read: number
+  requests: number
+  /** Disques qui viennent de trouver leur page. */
+  pages: number
+  /** Artistes dont on vient de trouver la page. */
+  linked: string[]
+  unknown: string[]
+  /** Secondes à attendre si leur quota est atteint : ce n'est pas une panne. */
+  quota: number | null
+  error: string | null
+}
+
+export async function refreshSpotifyPages(
+  supabase: ServiceClient,
+  read: SpotifyRead,
+  { today = new Date().toISOString().slice(0, 10), maxRequests = MAX_REQUESTS } = {},
+): Promise<SpotifyPagesResult> {
+  const result: SpotifyPagesResult = {
+    read: 0,
+    requests: 0,
+    pages: 0,
+    linked: [],
+    unknown: [],
+    quota: null,
+    error: null,
+  }
+  const startedAt = Date.now()
+  const ask: SpotifyRead = (path) => {
+    result.requests += 1
+    return read(path)
+  }
+  try {
+    for (const artist of await artistsToRead(supabase, today)) {
+      if (result.requests >= maxRequests || Date.now() - startedAt > TIME_BUDGET_MS) break
+      await refreshOne(supabase, artist, ask, result)
+    }
+  } catch (e) {
+    if (e instanceof SpotifyStop && e.retryAfter !== null) result.quota = e.retryAfter
+    else result.error = e instanceof Error ? e.message : String(e)
+  }
+  return result
+}
+
+/** Une nouveauté sans page d'abord, puis les jamais lus, les plus suivis en tête. */
+async function artistsToRead(supabase: ServiceClient, today: string): Promise<Artist[]> {
+  const [groups, albums, interest] = await Promise.all([
+    fetchAllRows((from, to) =>
+      supabase
+        .from('groups')
+        .select('id, name, name_aliases, links, spotify_checked_at')
+        .not('image_url', 'is', null)
+        .is('part_of', null)
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('apple_albums')
+        .select('group_id, album_id, title, kind, released_on, stores, spotify_id')
+        .order('group_id')
+        .order('album_id')
+        .range(from, to),
+    ),
+    byInterest(supabase),
+  ])
+  const albumsOf = Map.groupBy(albums, (album) => album.group_id)
+  const rank = ({ checkedOn, shelves }: Artist): number | null => {
+    if (shelves.length === 0) return null
+    if (checkedOn === null) return 1
+    const age = daysApart(checkedOn, today)
+    const awaits = shelves.some(
+      (shelf) => !shelf.spotifyId && daysApart(shelf.released_on, today) <= NEW_DAYS,
+    )
+    if (awaits && age >= 1) return 0
+    return age >= STALE_DAYS ? 2 : null
+  }
+  return groups
+    .toSorted(interest)
+    .map((group): Artist => {
+      const own = albumsOf.get(group.id) ?? []
+      return {
+        id: group.id,
+        name: group.name,
+        names: [group.name, ...(group.name_aliases ?? [])],
+        links: (group.links ?? {}) as Links,
+        checkedOn: group.spotify_checked_at?.slice(0, 10) ?? null,
+        albums: own,
+        shelves: shelve(own),
+      }
+    })
+    .flatMap((artist) => {
+      const place = rank(artist)
+      return place === null ? [] : [{ artist, place }]
+    })
+    .sort((a, b) => a.place - b.place)
+    .map(({ artist }) => artist)
+}
+
+const SEARCHES = 2
+
+/**
+ * Sa page, par l'un de ses disques : même titre, même semaine, et un artiste de ce nom.
+ * Le nom seul donnait « Weird Al » Yankovic à WEi.
+ */
+async function findArtist(artist: Artist, ask: SpotifyRead): Promise<string | null> {
+  // Un titre long a moins d'homonymes ; trop long, leur recherche s'y perd.
+  const tries = artist.shelves
+    .filter(({ title }) => title.length <= 40)
+    .toSorted((a, b) => b.title.length - a.title.length)
+    .slice(0, SEARCHES)
+  for (const shelf of tries) {
+    const words = (text: string) => text.replace(/["“”]/g, ' ').trim()
+    const q = `album:"${words(shelf.title)}" artist:"${words(artist.name)}"`
+    const query = new URLSearchParams({ q, type: 'album', market: MARKET, limit: String(PAGE) })
+    const found = obj(obj(await ask(`/search?${query}`)).albums)
+    for (const raw of list(found.items)) {
+      const album = parseAlbum(raw)
+      if (!album || !sameTitle(album, shelf)) continue
+      if (daysApart(album.released_on, shelf.released_on) > 7) continue
+      const page = album.artists.find(({ name }) => bearsName(artist.names, name))
+      if (page) return page.id
+    }
+  }
+  return null
+}
+
+async function readAlbums(artistId: string, ask: SpotifyRead): Promise<SpotifyAlbum[] | null> {
+  const albums: SpotifyAlbum[] = []
+  for (let offset = 0; ; offset += PAGE) {
+    const query = `include_groups=album,single,compilation&market=${MARKET}&limit=${PAGE}&offset=${offset}`
+    const answer = await ask(`/artists/${artistId}/albums?${query}`)
+    if (answer === null) return null
+    const page = obj(answer)
+    const items = list(page.items)
+    albums.push(...items.flatMap((item) => parseAlbum(item) ?? []))
+    if (!page.next || items.length === 0) return albums
+  }
+}
+
+async function refreshOne(
+  supabase: ServiceClient,
+  artist: Artist,
+  ask: SpotifyRead,
+  result: SpotifyPagesResult,
+): Promise<void> {
+  const known = parseSpotifyArtistId(artist.links.spotify)
+  const spotifyId = known ?? (await findArtist(artist, ask))
+  const albums = spotifyId ? await readAlbums(spotifyId, ask) : null
+  const checked: { spotify_checked_at: string; links?: Links } = {
+    spotify_checked_at: new Date().toISOString(),
+  }
+
+  if (!spotifyId || !albums) result.unknown.push(artist.name)
+  else {
+    if (!known) {
+      checked.links = {
+        ...artist.links,
+        spotify: `https://open.spotify.com/artist/${spotifyId}`,
+      }
+      result.linked.push(artist.name)
+    }
+    const pages = assignPages(artist.shelves, albums)
+    const changed = artist.shelves.flatMap((shelf) => {
+      const spotify_id = pages.get(shelf) ?? null
+      if (spotify_id && !shelf.spotifyId) result.pages += 1
+      return artist.albums
+        .filter(({ album_id }) => shelf.albumIds.includes(album_id))
+        .filter((album) => (album.spotify_id ?? null) !== spotify_id)
+        .map((album) => ({ ...album, spotify_id }))
+    })
+    // Rien du tout chez eux : une réponse vide n'efface pas des pages connues.
+    if (changed.length > 0 && albums.length > 0) {
+      const { error } = await supabase
+        .from('apple_albums')
+        .upsert(changed, { onConflict: 'group_id,album_id' })
+      if (error) throw error
+    }
+    result.read += 1
+  }
+
+  const { error } = await supabase.from('groups').update(checked).eq('id', artist.id)
+  if (error) throw error
+}

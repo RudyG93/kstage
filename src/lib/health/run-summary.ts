@@ -98,6 +98,13 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(d.linked), 'artiste avec de nouveaux liens', 'artistes avec de nouveaux liens'),
     ...some(count(d.unknown), 'artiste introuvable', 'artistes introuvables'),
   ],
+  spotify_pages: (d) => [
+    ...some(count(d.read), 'artiste relu', 'artistes relus'),
+    ...some(count(d.pages), 'disque relié à Spotify', 'disques reliés à Spotify'),
+    ...some(count(d.linked), 'page d’artiste trouvée', 'pages d’artiste trouvées'),
+    ...some(count(d.unknown), 'artiste introuvable', 'artistes introuvables'),
+    ...(d.quota ? ['quota Spotify atteint'] : []),
+  ],
   apple_albums: (d) => [
     ...some(count(d.read), 'artiste relu', 'artistes relus'),
     ...some(count(d.added), 'nouveau disque', 'nouveaux disques'),

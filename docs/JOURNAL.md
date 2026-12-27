@@ -4,6 +4,24 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-27 — Les pages Spotify, demandées à Spotify
+
+**Branche** : `feat/pages-spotify`. Migration `0101_spotify_pages.sql` (appliquée).
+
+**Pourquoi** : Rudy : « il n'y a pas l'album Lemonade Spotify […] RESCENE, il n'y a aucun lien ». Mesuré : 24 artistes lus sur 356, et chez eux 483 disques sur 642 avec leur page.
+
+| Erreur                                               | Cause                                                                                                               | Garde-fou                                                                                |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Des pages manquantes chez des artistes déjà lus      | MusicBrainz ne les a pas : « LEMONADE » y est, sans adresse Spotify                                                 | On demande à Spotify. Contrôle « Disques sans page Spotify », avec le compte par artiste |
+| 158 artistes sans lien Spotify du tout               | On attendait un lien venu d'ailleurs                                                                                | Recherche par un de leurs disques : même titre, même semaine, même nom                   |
+| Décision « pas de clé Spotify », prise le matin même | J'avais lu les conditions d'accès sans regarder si le site en avait déjà un : le robot Images s'en sert chaque jour | Avant d'écarter une source, chercher dans `src/` et `.env.example`                       |
+
+**Quoi** : robot « Pages Spotify », 1 fois par jour, 250 demandes au plus. Une nouveauté sans page passe devant, puis les artistes jamais lus, les plus suivis d'abord. L'ancien robot s'appelle maintenant « Fiches MusicBrainz ».
+
+**Conditions de Spotify** : on ne garde que le numéro de la page, relu tous les trente jours. L'accès est réservé à un usage non commercial : à revoir si KStage devient payant.
+
+**Vérification** : données en ligne relues après le passage du robot Apple Music : 322 artistes, 3 820 disques, 0 doublon, 0 date impossible. 39 pages Spotify ouvertes depuis le Japon : 38 s'écoutent.
+
 ## 2026-12-27 — Les discographies, contrôlées une par une
 
 **Branche** : `fix/discographies-controlees`.

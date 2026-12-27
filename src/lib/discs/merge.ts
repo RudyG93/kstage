@@ -11,6 +11,8 @@ export interface AppleAlbum {
   kind: string
   released_on: string
   stores: string[]
+  /** Sa page, demandée à Spotify. */
+  spotify_id?: string | null
 }
 
 /** Un disque chez MusicBrainz : c'est lui qui connaît la page Spotify. */
@@ -63,8 +65,10 @@ export function withoutPromoSingles<T extends Titled>(discs: readonly T[]): T[] 
 }
 
 /** Un disque, et son numéro dans chaque boutique où il se vend. */
-interface Shelf extends Titled {
+export interface Shelf extends Titled {
   numbers: Numbers
+  /** Tous ses numéros chez Apple, rééditions comprises. */
+  albumIds: number[]
   spotifyId: string | null
 }
 
@@ -112,13 +116,21 @@ function foldTwins(
       continue
     }
     const [main, twin] = [kept[at], shelf].toSorted((a, b) => nameRank(a) - nameRank(b))
-    kept[at] = { ...main, numbers: { ...twin.numbers, ...main.numbers } }
+    kept[at] = {
+      ...main,
+      numbers: { ...twin.numbers, ...main.numbers },
+      albumIds: [...main.albumIds, ...twin.albumIds],
+      spotifyId: main.spotifyId ?? twin.spotifyId,
+    }
   }
   return kept
 }
 
 /** Où ranger cette page Spotify. Son titre d'abord : un numéro Apple se trompe d'édition. */
-function shelfOf(disc: ListedDisc, shelves: readonly Shelf[]): Shelf | undefined {
+export function shelfOf(
+  disc: Titled & { apple_music_id: number | null },
+  shelves: readonly Shelf[],
+): Shelf | undefined {
   // MusicBrainz date « THE WAR » du jour de sa réédition : le titre compte plus que le jour.
   const distance = (shelf: Shelf) =>
     (sameSize(shelf, disc) ? 0 : 10_000) + daysApart(shelf.released_on, disc.released_on)
@@ -138,33 +150,40 @@ function shelfOf(disc: ListedDisc, shelves: readonly Shelf[]): Shelf | undefined
   )
 }
 
+/** Les disques d'un artiste chez Apple Music, chacun une seule fois. */
+export function shelve(albums: readonly AppleAlbum[]): Shelf[] {
+  const shelves: Shelf[] = []
+  for (const album of albums.toSorted((a, b) => a.released_on.localeCompare(b.released_on))) {
+    let shelf = shelves.find((other) => isSameDisc(other, album))
+    if (!shelf) {
+      const { title, kind, released_on } = album
+      shelf = { title, kind, released_on, numbers: {}, albumIds: [], spotifyId: null }
+      shelves.push(shelf)
+    }
+    for (const store of album.stores as Store[]) shelf.numbers[store] ??= album.album_id
+    shelf.albumIds.push(album.album_id)
+    shelf.spotifyId ??= album.spotify_id ?? null
+  }
+  return foldTwins(foldTwins(shelves, hasLongerName), isTranslated)
+}
+
 /**
  * La discographie telle qu'on la montre. Apple dit quels disques existent, et où ;
- * MusicBrainz y ajoute la page Spotify, et ne donne la liste que si Apple n'a rien.
+ * Spotify y ajoute sa page, MusicBrainz à défaut, et la liste si Apple n'a rien.
  */
 export function mergeDiscs(
   albums: readonly AppleAlbum[],
   listed: readonly ListedDisc[],
   country: string | null,
 ): ShownDisc[] {
-  let shelves: Shelf[] = []
-  for (const album of albums.toSorted((a, b) => a.released_on.localeCompare(b.released_on))) {
-    let shelf = shelves.find((other) => isSameDisc(other, album))
-    if (!shelf) {
-      const { title, kind, released_on } = album
-      shelf = { title, kind, released_on, numbers: {}, spotifyId: null }
-      shelves.push(shelf)
-    }
-    for (const store of album.stores as Store[]) shelf.numbers[store] ??= album.album_id
-  }
-  shelves = foldTwins(foldTwins(shelves, hasLongerName), isTranslated)
-
+  let shelves = shelve(albums)
   if (albums.length === 0) {
     shelves = listed.map(({ title, kind, released_on, spotify_id }) => ({
       title,
       kind,
       released_on,
       numbers: {},
+      albumIds: [],
       spotifyId: spotify_id,
     }))
   } else {

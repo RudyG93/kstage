@@ -15,6 +15,7 @@ export const TRIGGERABLE_CRONS = [
   'backup',
   'discography',
   'apple-albums',
+  'spotify-pages',
 ] as const
 export type TriggerableCron = (typeof TRIGGERABLE_CRONS)[number]
 
@@ -36,6 +37,7 @@ export const CRON_LOG_SOURCE: Record<TriggerableCron, string> = {
   backup: 'backup',
   discography: 'discography',
   'apple-albums': 'apple_albums',
+  'spotify-pages': 'spotify_pages',
 }
 
 /**
@@ -63,6 +65,7 @@ export const REMEDY_COOLDOWN_MIN: Record<TriggerableCron, number> = {
   backup: 30,
   discography: 60, // serveur tenu par des bénévoles
   'apple-albums': 60,
+  'spotify-pages': 60,
 }
 
 /**
@@ -124,8 +127,13 @@ export const REMEDIES: Record<string, Remedy> = {
   },
   wrong_disc_links: {
     kind: 'one_click',
-    note: 'Page Apple Music disparue : le robot Discographies prend la nouvelle. Lien Spotify : le robot Pages Spotify le relit à son tour.',
+    note: 'Page Apple Music disparue : le robot Discographies prend la nouvelle. Lien Spotify : le robot Pages Spotify relit chaque artiste tous les trente jours.',
     cron: 'apple-albums',
+  },
+  discs_without_spotify: {
+    kind: 'one_click',
+    note: 'Le robot demande les pages à Spotify, les artistes les plus suivis d’abord. Certains disques n’y sont pas.',
+    cron: 'spotify-pages',
   },
   artists_without_discs: {
     kind: 'one_click',

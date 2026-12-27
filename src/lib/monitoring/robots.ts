@@ -53,7 +53,14 @@ export const ROBOTS: readonly Robot[] = [
   },
   {
     name: 'Pages Spotify',
-    does: 'Relie chaque disque à sa page Spotify, d’après MusicBrainz. Une partie des artistes à chaque passage.',
+    does: 'La page de chaque disque, et celle des artistes à qui elle manque. Les plus suivis d’abord.',
+    every: '1 fois par jour',
+    cron: 'spotify-pages',
+    sources: ['spotify_pages'],
+  },
+  {
+    name: 'Fiches MusicBrainz',
+    does: 'Les réseaux sociaux et liens d’écoute des artistes à qui il en manque. Une partie des artistes à chaque passage.',
     every: '2 fois par jour',
     cron: 'discography',
     sources: ['discography'],

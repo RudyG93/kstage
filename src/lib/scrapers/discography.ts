@@ -10,12 +10,12 @@ import {
 import { creditOf } from '@/lib/events/listen'
 import { displaySongTitle } from '@/lib/events/title'
 import { parseSpotifyArtistId } from '@/lib/spotify'
-import { fansByGroup, type ChannelRow } from '@/lib/sources/popularity'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 import type { Json } from '@/types/database'
 import { normalize } from './group-match'
+import { byInterest } from './interest'
 import { artistsNamed, extractLinks, mbFetch } from './musicbrainz'
 
 // Les disques d'un artiste chez MusicBrainz, une base libre tenue par ses lecteurs, pour
@@ -45,7 +45,7 @@ const editionRank = (release: unknown) => {
 }
 
 /** « 2021-05 » se range au premier du mois ; sans année, le disque n'a pas de place. */
-function fullDate(date: string): string | null {
+export function fullDate(date: string): string | null {
   const [, year, month = '01', day = '01'] = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(date) ?? []
   return year ? `${year}-${month}-${day}` : null
 }
@@ -218,7 +218,7 @@ async function artistsBySpotify(
  * puis les plus connus sur YouTube ; ensuite, ceux qui attendent depuis le plus longtemps.
  */
 async function groupsToRead(supabase: ServiceClient): Promise<Group[]> {
-  const [groups, channels, follows] = await Promise.all([
+  const [groups, interest] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from('groups')
@@ -229,25 +229,12 @@ async function groupsToRead(supabase: ServiceClient): Promise<Group[]> {
         .order('id')
         .range(from, to),
     ),
-    fetchAllRows<ChannelRow>((from, to) =>
-      supabase
-        .from('sources')
-        .select('group_id, channel_id, url, subscriber_count')
-        .not('subscriber_count', 'is', null)
-        .order('id')
-        .range(from, to),
-    ),
-    supabase.rpc('group_follow_counts'),
+    byInterest(supabase),
   ])
-  const fans = fansByGroup(channels)
-  const followers = new Map((follows.data ?? []).map((row) => [row.group_id, row.follows]))
-  const of = (counts: Map<string, number>, { id }: { id: string }) => counts.get(id) ?? 0
   return groups
     .toSorted(
       (a, b) =>
-        (a.discs_checked_at ?? '').localeCompare(b.discs_checked_at ?? '') ||
-        of(followers, b) - of(followers, a) ||
-        of(fans, b) - of(fans, a),
+        (a.discs_checked_at ?? '').localeCompare(b.discs_checked_at ?? '') || interest(a, b),
     )
     .map((group) => ({ ...group, links: (group.links ?? {}) as Links }))
 }

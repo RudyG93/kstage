@@ -2,7 +2,7 @@ import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
 import { mergeDiscs, type ShownDisc } from './merge'
 
-const ALBUM = 'album_id, title, kind, released_on, stores'
+const ALBUM = 'album_id, title, kind, released_on, stores, spotify_id'
 const LISTED = 'group_id, mbid, title, kind, released_on, spotify_id, apple_music_id'
 
 /** La discographie d'un artiste, avec les liens qui marchent dans le pays du visiteur. */

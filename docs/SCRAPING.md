@@ -527,9 +527,17 @@ Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-aud
 - **Les homonymes, et les pages mêlées** (AVION, 2004 et 2024) : une page n'est prise qu'avec un disque du même titre et des mêmes jours qu'un clip connu ; elle est refusée si la plupart des disques précèdent les débuts.
 - **Le même disque sous deux noms** : traduit, un nom par boutique, ou réédité. `lib/discs/merge.ts`, d'après 3 830 vrais disques.
 
-### Pages Spotify, par MusicBrainz (2026-12-27)
+### Pages Spotify, par Spotify (2026-12-27)
 
-`lib/scrapers/discography.ts`, table `discs`. Trois pièges :
+`lib/scrapers/spotify-pages.ts`, colonne `apple_albums.spotify_id`. Même accès que le robot Images (`SPOTIFY_CLIENT_ID`), donc **même quota**, compté par compte et non publié.
+
+- `GET /artists/{id}/albums` : dix disques par demande au plus depuis février 2026. Sans `market`, la réponse est vide pour une application.
+- **429 avec un long `Retry-After`** : le quota du jour. On s'arrête, sans recommencer. Ce n'est pas une panne.
+- **Un EP est un « single »** pour Spotify : on regarde le nombre de titres.
+
+### Fiches MusicBrainz (2026-12-27)
+
+`lib/scrapers/discography.ts`, table `discs`. Réseaux sociaux, et page Spotify quand Spotify n'a pas encore répondu :
 
 - **Leur serveur répond souvent 503** (« busy ») : `mbFetch` réessaie toutes les 1,1 seconde, huit fois au plus. Au bout de trois artistes sans réponse, le passage s'arrête.
 - **Les homonymes** : l'artiste se retrouve par son lien Spotify (`/url?resource=…&inc=artist-rels`). À défaut, par son nom **et** un disque sorti à moins de quatorze jours d'un clip du même titre chez nous.
