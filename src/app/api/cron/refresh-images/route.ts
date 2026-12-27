@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { findFirstImages } from '@/lib/images/first-image'
-import { spotifyToken } from '@/lib/spotify'
+import { spotifyPausedUntil, spotifyToken } from '@/lib/spotify'
 import { fillPortraits, portraitsBroken, type PortraitsSummary } from '@/lib/images/fill-portraits'
 import {
   photosBroken,
+  NO_GROUP_IMAGES,
   refreshGroupImages,
   refreshMemberPhotos,
   refreshYtBanners,
@@ -40,18 +41,21 @@ export async function GET(req: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
+  const supabase = createServiceClient()
   const token = await spotifyToken()
   if (!token) {
     return NextResponse.json({ error: 'Spotify credentials missing or invalid' }, { status: 500 })
   }
 
-  const supabase = createServiceClient()
   const startedAt = new Date().toISOString()
   const url = new URL(req.url)
   const limit = Number(url.searchParams.get('limit') ?? '0') || SPOTIFY_PAR_RUN
   const photoBatch = Number(url.searchParams.get('photo_batch') ?? '0') || undefined
 
-  const images = await refreshGroupImages(supabase, token, { limit })
+  // Quota atteint par un autre robot : les images d'artistes attendent demain, sans alerte.
+  const images = (await spotifyPausedUntil(supabase))
+    ? NO_GROUP_IMAGES
+    : await refreshGroupImages(supabase, token, { limit })
 
   const ytKey = process.env.YOUTUBE_API_KEY
   const banners = ytKey

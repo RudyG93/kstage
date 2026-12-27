@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { albumKind, albumTitle, isVariant } from './album-title'
+import { albumKind, albumTitle, isVariant, originalOf } from './album-title'
 
 // Vrais noms, lus chez Apple Music le 27/12/2026.
 describe('albumTitle', () => {
@@ -27,6 +27,11 @@ describe('albumTitle', () => {
     ['ODD YOUTH 3rd Single (can′t go back) - Single', 'can′t go back'],
     ['NMIXX 1st Intermixxion Single <Funky Glitter Christmas> - Single', 'Funky Glitter Christmas'],
     ['XXL EP', 'XXL'],
+    [
+      'HELLO Chapter 1: Hello, Stranger (1st EP) [Japanese Version]',
+      'HELLO Chapter 1: Hello, Stranger [Japanese Version]',
+    ],
+    ['Girls - The 2nd Mini Album (Apple Music Edition)', 'Girls'],
     // Rien à retirer : ces mots-là sont le titre.
     ["'The Story of Light' EP.3", "'The Story of Light' EP.3"],
     ['TREASURE EP.FIN : All To Action', 'TREASURE EP.FIN : All To Action'],
@@ -73,6 +78,27 @@ describe('isVariant', () => {
     'Overdose - EP',
     'WDA (Whole Different Animal) [feat. G-DRAGON] - Single',
     'LOVE DIVE - Single',
+    'GO LIVE',
+    'Regret of the Times (2024 aespa Remake Version) - SM STATION - Single',
     'Universe – Winter Special Album, 2017',
   ])('garde %s', (name) => expect(isVariant(name)).toBe(false))
+})
+
+// « Girls », le deuxième mini-album d'aespa, manquait sur sa page : Apple ne le vend qu'en
+// « Apple Music Edition », et toute édition était jetée (Rudy, 27/12/2026).
+describe('originalOf : le disque dont ce nom n’est qu’une édition', () => {
+  it.each([
+    ['Girls - The 2nd Mini Album (Apple Music Edition)', 'Girls'],
+    ['NEW DNA (Apple Music Edition) - EP', 'NEW DNA'],
+    ['LEMONADE - The 2nd Album (KARINA Special Ver.)', 'LEMONADE'],
+    ['Social Path / Super Bowl -Japanese ver.- - EP', 'Social Path / Super Bowl'],
+    ['GingaMingaYo (The Strange World) - Japanese Ver. - - EP', 'GingaMingaYo (The Strange World)'],
+    // Un single dans une autre langue, un remix, un concert : jamais.
+    ['KISS N TELL (English Ver.) - Single', null],
+    ['LIGHTSABER Japanese Ver.- Single', null],
+    ['BEAUTIFUL CHAOS: The Remixes', null],
+    ['Live 2019 FNC KINGDOM -WINTER FOREST CAMP-', null],
+    // Un vrai disque n'est l'édition de rien.
+    ['Whiplash - The 5th Mini Album - EP', null],
+  ])('%s → %s', (name, original) => expect(originalOf(name)).toBe(original))
 })

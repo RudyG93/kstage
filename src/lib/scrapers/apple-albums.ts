@@ -1,5 +1,5 @@
-import { albumKind, albumTitle, isVariant } from '@/lib/discs/album-title'
-import { daysApart, type AppleAlbum } from '@/lib/discs/merge'
+import { albumKind, albumTitle, isVariant, originalOf } from '@/lib/discs/album-title'
+import { daysApart, sameTitle, type AppleAlbum } from '@/lib/discs/merge'
 import { STORES, type Store } from '@/lib/discs/stores'
 import { spotifyNameMatches } from '@/lib/spotify'
 import { fetchAllRows } from '@/lib/supabase/paginate'
@@ -72,6 +72,9 @@ const appleArtistId = (links: Links) => {
   return id ? Number(id) : null
 }
 
+/** `original` : le titre du vrai disque, si celui-ci n'en est qu'une édition. */
+type FoundAlbum = Omit<AppleAlbum, 'stores' | 'spotify_id'> & { original: string | null }
+
 function* chunks<T>(items: readonly T[], size: number) {
   for (let i = 0; i < items.length; i += size) yield items.slice(i, i + size)
 }
@@ -80,11 +83,9 @@ function* chunks<T>(items: readonly T[], size: number) {
  * Les albums d'une réponse, rangés par artiste. Apple donne l'artiste, puis ses disques ;
  * un duo porte le numéro de quelqu'un d'autre, c'est donc l'ordre qui dit à qui il est.
  */
-export function albumsByArtist(
-  results: readonly Result[],
-): Map<number, Omit<AppleAlbum, 'stores'>[]> {
-  const byArtist = new Map<number, Omit<AppleAlbum, 'stores'>[]>()
-  let current: { name: string; albums: Omit<AppleAlbum, 'stores'>[] } | null = null
+export function albumsByArtist(results: readonly Result[]): Map<number, FoundAlbum[]> {
+  const byArtist = new Map<number, FoundAlbum[]>()
+  let current: { name: string; albums: FoundAlbum[] } | null = null
   for (const item of results) {
     if (item.wrapperType === 'artist' && item.artistId) {
       current = { name: normalize(item.artistName ?? ''), albums: [] }
@@ -93,17 +94,26 @@ export function albumsByArtist(
     }
     const { collectionId, collectionName, artistName, releaseDate } = item
     if (!current || !collectionId || !collectionName || !releaseDate) continue
-    // Son disque à lui : pas un invité (« SoulMate (feat. IU) »), pas une déclinaison.
-    if (!normalize(artistName ?? '').startsWith(current.name) || isVariant(collectionName)) continue
+    // Son disque à lui : ni invité (« SoulMate (feat. IU) »), ni un parmi d'autres. Les
+    // duos ajoutaient 433 lignes, presque toutes des émissions et des séries.
+    if (!normalize(artistName ?? '').startsWith(current.name)) continue
+    const original = originalOf(collectionName)
+    if (original === null && isVariant(collectionName)) continue
     current.albums.push({
       album_id: collectionId,
       title: albumTitle(collectionName),
       kind: albumKind(collectionName),
       released_on: releaseDate.slice(0, 10),
+      original,
     })
   }
   return byArtist
 }
+
+/** Une édition spéciale ne compte que si l'original n'est nulle part, dans aucune boutique. */
+const isSpare = (album: FoundAlbum, all: readonly FoundAlbum[]) =>
+  album.original !== null &&
+  all.some((other) => other.original === null && sameTitle(other, { title: album.original! }))
 
 /** Un disque d'avant ses débuts : émission de sélection, ou homonyme. */
 const EARLY_DAYS = 200
@@ -285,7 +295,7 @@ async function readBatch(
   result: AppleAlbumsResult,
 ): Promise<void> {
   const ids = [...new Set(batch.map((artist) => artist.appleId!))]
-  const seen = new Map<Store, Map<number, Omit<AppleAlbum, 'stores'>[]>>()
+  const seen = new Map<Store, Map<number, FoundAlbum[]>>()
   const names = new Map<number, string>()
   for (const store of STORES) {
     const results = await find(ids, store, true)
@@ -312,8 +322,12 @@ async function readBatch(
       continue
     }
     const albums = new Map<number, AppleAlbum>()
+    const all = STORES.flatMap((store) => seen.get(store)!.get(artist.appleId!) ?? [])
     for (const store of STORES) {
-      for (const album of seen.get(store)!.get(artist.appleId!) ?? []) {
+      for (const found of seen.get(store)!.get(artist.appleId!) ?? []) {
+        if (isSpare(found, all)) continue
+        const { album_id, title, kind, released_on } = found
+        const album = { album_id, title, kind, released_on }
         // En précommande : pas encore un disque.
         if (album.released_on > today) continue
         if (daysBeforeDebut(album, artist.debut) > TOO_EARLY_DAYS) continue

@@ -18,7 +18,13 @@
     { "path": "/api/cron/discover-channels", "schedule": "0 14 * * 1" },
     { "path": "/api/cron/recover-mvs", "schedule": "0 15 * * *" },
     { "path": "/api/cron/aired-shows", "schedule": "0 16 * * *" },
+    { "path": "/api/cron/discography", "schedule": "0 0 * * *" },
+    { "path": "/api/cron/discography", "schedule": "0 2 * * *" },
+    { "path": "/api/cron/discography", "schedule": "0 9 * * *" },
+    { "path": "/api/cron/discography", "schedule": "0 13 * * *" },
+    { "path": "/api/cron/discography", "schedule": "0 16 * * *" },
     { "path": "/api/cron/discography", "schedule": "0 19 * * *" },
+    { "path": "/api/cron/discography", "schedule": "0 22 * * *" },
     { "path": "/api/cron/aired-shows", "schedule": "0 21 * * *" }
   ]
 }

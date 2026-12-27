@@ -13,6 +13,7 @@
 //     `Retry-After` de plusieurs HEURES (47 486 s observées).
 
 import { needleInTitle, normalize, tokenIndex } from '@/lib/scrapers/group-match'
+import type { ServiceClient } from '@/lib/supabase/service'
 
 /** Token client-credentials (sans login user). Null si les creds manquent. */
 export async function spotifyToken(): Promise<string | null> {
@@ -29,6 +30,27 @@ export async function spotifyToken(): Promise<string | null> {
   })
   if (!res.ok) return null
   return ((await res.json()) as { access_token?: string }).access_token ?? null
+}
+
+/**
+ * Jusqu'à quand Spotify nous a fermé la porte, ou `null`. Leur quota est commun à tous nos
+ * robots : quand l'un l'atteint, les autres n'ont plus rien à demander.
+ */
+export async function spotifyPausedUntil(
+  supabase: ServiceClient,
+  now = new Date(),
+): Promise<Date | null> {
+  const { data } = await supabase
+    .from('scrape_log')
+    .select('ended_at, details')
+    .eq('source', 'spotify_pages')
+    .order('started_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+  const seconds = Number((data?.details as { quota?: unknown } | null)?.quota ?? 0)
+  if (!data?.ended_at || !(seconds > 0)) return null
+  const until = new Date(Date.parse(data.ended_at) + seconds * 1000)
+  return until > now ? until : null
 }
 
 /** ID artiste depuis une URL open.spotify.com/artist/<id> (groups.links). */

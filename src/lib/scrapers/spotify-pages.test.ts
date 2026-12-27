@@ -106,7 +106,7 @@ describe('refreshSpotifyPages', () => {
 
     const result = await refreshSpotifyPages(fakeDb(tables), read, { today })
 
-    expect(result).toMatchObject({ read: 1, requests: 2, pages: 2, quota: null, error: null })
+    expect(result).toMatchObject({ read: 1, requests: 3, pages: 2, quota: null, error: null })
     expect(pagesOf(tables.apple_albums)).toEqual({
       LEMONADE: id('l'),
       Whiplash: id('w'),
@@ -174,6 +174,89 @@ describe('refreshSpotifyPages', () => {
     expect(tables.groups[1].spotify_checked_at).toBeTruthy()
   })
 
+  // Rudy : « K-Pop Scream 1 et 2, et Better Things, ils sont sur Spotify ».
+  it('cherche par leurs titres les disques absents de sa liste', async () => {
+    const tables: Record<string, Row[]> = {
+      groups: [group('a', 'aespa')],
+      apple_albums: [
+        atApple('a', 1, 'Better Things', '2023-08-18', 'single'),
+        atApple('a', 2, 'K-POP ScreaM 2', '2025-04-11'),
+      ],
+    }
+    const track = (name: string, singer: string, album: object) => ({
+      name,
+      artists: [{ name: singer }],
+      album,
+    })
+    const read = vi.fn<SpotifyRead>(async (path) => {
+      if (path.startsWith('/artists/'))
+        return { items: [onSpotify('w', 'Whiplash', '2024-10-21')], next: null }
+      const q = new URLSearchParams(path.split('?')[1]).get('q')!
+      return {
+        tracks: {
+          items: q.startsWith('track:')
+            ? [
+                track(
+                  'Better Things',
+                  'Karaoke Stars',
+                  onSpotify('k', 'Better Things', '2023-08-18'),
+                ),
+                track(
+                  'Better Things - Sped Up Version',
+                  'aespa',
+                  onSpotify('s', 'Better Things (Sped Up + Slowed Down)', '2023-09-08'),
+                ),
+                track(
+                  'Better Things',
+                  'aespa',
+                  onSpotify('s', 'Better Things (Sped Up + Slowed Down)', '2023-09-08'),
+                ),
+                track('Better Things', 'aespa', onSpotify('h', 'Summer Hits', '2023-08-20')),
+              ]
+            : [
+                track(
+                  'Boom Boom Bass - Arkins Remix',
+                  'RIIZE',
+                  onSpotify('z', 'K-POP ScreaM 2', '2025-04-11'),
+                ),
+                track(
+                  'Licorice - LOOZBONE Remix',
+                  'aespa',
+                  onSpotify('t', 'K-POP ScreaM 2', '2025-04-11'),
+                ),
+              ],
+        },
+      }
+    })
+    const result = await refreshSpotifyPages(fakeDb(tables), read, { today })
+    expect(result.requests).toBe(3)
+    expect(pagesOf(tables.apple_albums)).toEqual({
+      'Better Things': id('s'),
+      'K-POP ScreaM 2': id('t'),
+    })
+  })
+
+  it('ce que MusicBrainz sait déjà ne coûte pas de demande', async () => {
+    const tables: Record<string, Row[]> = {
+      groups: [group('a', 'aespa'), group('b', 'Billlie')],
+      apple_albums: [
+        atApple('a', 1, 'LEMONADE', '2026-05-29'),
+        atApple('b', 2, 'WORK', '2026-01-01'),
+      ],
+      discs: [
+        { ...atApple('a', 0, 'LEMONADE', '2026-05-29'), spotify_id: id('m'), apple_music_id: null },
+      ],
+    }
+    const asked: string[] = []
+    const read: SpotifyRead = async (path) => {
+      asked.push(path.slice(0, 12))
+      return path.startsWith('/search') ? { tracks: { items: [] } } : { items: [], next: null }
+    }
+    await refreshSpotifyPages(fakeDb(tables), read, { today, maxRequests: 1 })
+    // Un seul artiste possible : celui à qui il manque quelque chose.
+    expect(asked[0]).toBe(`/artists/${'b'.repeat(3)}`)
+  })
+
   it('une nouveauté sans page passe devant, puis les jamais lus ; le reste attend trente jours', async () => {
     const seen = (day: string) => ({ spotify_checked_at: `${day}T08:00:00Z` })
     const tables: Record<string, Row[]> = {
@@ -193,7 +276,8 @@ describe('refreshSpotifyPages', () => {
     }
     const asked: string[] = []
     const read: SpotifyRead = async (path) => {
-      asked.push(/artists\/(\w)/.exec(path)![1])
+      const artist = /artists\/(\w)/.exec(path)?.[1]
+      if (artist) asked.push(artist)
       return { items: [], next: null }
     }
     await refreshSpotifyPages(fakeDb(tables), read, { today })

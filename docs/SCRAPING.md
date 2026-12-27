@@ -523,6 +523,7 @@ Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-aud
 - **Un numéro n'existe pas partout.** Quatre familles de boutiques : États-Unis (Europe et Amérique avec), Japon, Corée (Taïwan et Hong Kong avec), Indonésie (Asie du Sud-Est avec). Toute adresse passe par `appleAlbumOf` (`lib/discs/stores.ts`).
 - **Un duo porte le numéro d'un autre artiste** : c'est l'ordre de la réponse qui dit à qui est le disque.
 - **Les noms sont bavards** (« The 2nd Mini Album 'Overdose' - EP ») : `lib/discs/album-title.ts`, essayé sur 4 362 vrais noms.
+- **Une édition n'est à jeter que si l'original est en vente** : « Girls » d'aespa n'existe qu'en « Apple Music Edition ».
 - **Une réponse vide est une panne** : le passage s'arrête, rien n'est effacé.
 - **Les homonymes, et les pages mêlées** (AVION, 2004 et 2024) : une page n'est prise qu'avec un disque du même titre et des mêmes jours qu'un clip connu ; elle est refusée si la plupart des disques précèdent les débuts.
 - **Le même disque sous deux noms** : traduit, un nom par boutique, ou réédité. `lib/discs/merge.ts`, d'après 3 830 vrais disques.
@@ -532,7 +533,8 @@ Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-aud
 `lib/scrapers/spotify-pages.ts`, colonne `apple_albums.spotify_id`. Même accès que le robot Images (`SPOTIFY_CLIENT_ID`), donc **même quota**, compté par compte et non publié.
 
 - `GET /artists/{id}/albums` : dix disques par demande au plus depuis février 2026. Sans `market`, la réponse est vide pour une application.
-- **429 avec un long `Retry-After`** : le quota du jour. On s'arrête, sans recommencer. Ce n'est pas une panne.
+- **429 avec un long `Retry-After`** : le quota du jour, vers 140 demandes tous robots confondus, puis 24 heures d'attente (mesuré le 27/12/2026). On s'arrête, sans recommencer, et les autres robots patientent aussi.
+- **Un disque absent de la liste d'un artiste** peut être rangé sous son label : on le cherche par ses titres.
 - **Un EP est un « single »** pour Spotify : on regarde le nombre de titres.
 
 ### Fiches MusicBrainz (2026-12-27)

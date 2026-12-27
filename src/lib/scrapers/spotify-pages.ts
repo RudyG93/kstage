@@ -4,6 +4,7 @@ import {
   sameTitle,
   shelfOf,
   shelve,
+  worldPages,
   type AppleAlbum,
   type Shelf,
 } from '@/lib/discs/merge'
@@ -20,8 +21,11 @@ import { byInterest } from './interest'
 
 const API = 'https://api.spotify.com/v1'
 const PAUSE_MS = 250
-/** Leur quota n'est pas publié. Au-delà, l'accès se coupe pour des heures. */
-const MAX_REQUESTS = 250
+/**
+ * Leur quota n'est pas publié. Le 27/12/2026, l'accès s'est coupé vingt-quatre heures après
+ * 141 demandes, celles du robot Images comprises (40 par jour). On reste en dessous.
+ */
+const MAX_REQUESTS = 85
 /** Le cron s'arrête à 300 secondes. */
 const TIME_BUDGET_MS = 230_000
 /** Leur maximum depuis février 2026. */
@@ -30,6 +34,8 @@ const PAGE = 10
  * page connue ailleurs s'y écoute aussi, sauf une. */
 const MARKET = 'JP'
 const STALE_DAYS = 30
+/** Demandes de plus par artiste, pour les disques absents de sa liste. */
+const HOLES_PER_ARTIST = 4
 /** Un disque tout neuf arrive parfois chez Spotify après Apple : on redemande. */
 const NEW_DAYS = 14
 
@@ -138,6 +144,8 @@ interface Artist {
   checkedOn: string | null
   albums: Album[]
   shelves: Shelf[]
+  /** Les pages que MusicBrainz connaît déjà. */
+  world: ReadonlyMap<Shelf, string>
 }
 
 export interface SpotifyPagesResult {
@@ -186,7 +194,7 @@ export async function refreshSpotifyPages(
 
 /** Une nouveauté sans page d'abord, puis les jamais lus, les plus suivis en tête. */
 async function artistsToRead(supabase: ServiceClient, today: string): Promise<Artist[]> {
-  const [groups, albums, interest] = await Promise.all([
+  const [groups, albums, discs, interest] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from('groups')
@@ -204,23 +212,33 @@ async function artistsToRead(supabase: ServiceClient, today: string): Promise<Ar
         .order('album_id')
         .range(from, to),
     ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('discs')
+        .select('group_id, mbid, title, kind, released_on, spotify_id, apple_music_id')
+        .not('spotify_id', 'is', null)
+        .order('group_id')
+        .order('mbid')
+        .range(from, to),
+    ),
     byInterest(supabase),
   ])
   const albumsOf = Map.groupBy(albums, (album) => album.group_id)
-  const rank = ({ checkedOn, shelves }: Artist): number | null => {
+  const discsOf = Map.groupBy(discs, (disc) => disc.group_id)
+  const rank = ({ checkedOn, shelves, world, links }: Artist): number | null => {
     if (shelves.length === 0) return null
-    if (checkedOn === null) return 1
-    const age = daysApart(checkedOn, today)
-    const awaits = shelves.some(
-      (shelf) => !shelf.spotifyId && daysApart(shelf.released_on, today) <= NEW_DAYS,
-    )
-    if (awaits && age >= 1) return 0
+    const holes = shelves.filter((shelf) => !shelf.spotifyId && !world.has(shelf))
+    const age = checkedOn === null ? Infinity : daysApart(checkedOn, today)
+    if (age >= 1 && holes.some((shelf) => daysApart(shelf.released_on, today) <= NEW_DAYS)) return 0
+    // Les demandes sont comptées : d'abord ceux à qui il manque vraiment quelque chose.
+    if (checkedOn === null) return holes.length > 0 || !links.spotify ? 1 : 3
     return age >= STALE_DAYS ? 2 : null
   }
   return groups
     .toSorted(interest)
     .map((group): Artist => {
       const own = albumsOf.get(group.id) ?? []
+      const shelves = shelve(own)
       return {
         id: group.id,
         name: group.name,
@@ -228,7 +246,8 @@ async function artistsToRead(supabase: ServiceClient, today: string): Promise<Ar
         links: (group.links ?? {}) as Links,
         checkedOn: group.spotify_checked_at?.slice(0, 10) ?? null,
         albums: own,
-        shelves: shelve(own),
+        shelves,
+        world: worldPages(shelves, discsOf.get(group.id) ?? []),
       }
     })
     .flatMap((artist) => {
@@ -240,6 +259,7 @@ async function artistsToRead(supabase: ServiceClient, today: string): Promise<Ar
 }
 
 const SEARCHES = 2
+const searchable = (text: string) => text.replace(/["“”]/g, ' ').trim()
 
 /**
  * Sa page, par l'un de ses disques : même titre, même semaine, et un artiste de ce nom.
@@ -252,8 +272,7 @@ async function findArtist(artist: Artist, ask: SpotifyRead): Promise<string | nu
     .toSorted((a, b) => b.title.length - a.title.length)
     .slice(0, SEARCHES)
   for (const shelf of tries) {
-    const words = (text: string) => text.replace(/["“”]/g, ' ').trim()
-    const q = `album:"${words(shelf.title)}" artist:"${words(artist.name)}"`
+    const q = `album:"${searchable(shelf.title)}" artist:"${searchable(artist.name)}"`
     const query = new URLSearchParams({ q, type: 'album', market: MARKET, limit: String(PAGE) })
     const found = obj(obj(await ask(`/search?${query}`)).albums)
     for (const raw of list(found.items)) {
@@ -280,6 +299,40 @@ async function readAlbums(artistId: string, ask: SpotifyRead): Promise<SpotifyAl
   }
 }
 
+/**
+ * Un disque absent de sa liste, retrouvé par ses titres. « K-POP ScreaM 1 », d'aespa, est
+ * rangé chez son label ; « Better Things » n'existe que dans « Better Things (Sped Up +
+ * Slowed Down) », avec l'original. La preuve : un titre chanté par lui.
+ */
+async function findDisc(artist: Artist, shelf: Shelf, ask: SpotifyRead): Promise<string | null> {
+  const title = searchable(shelf.title)
+  const field = shelf.kind === 'single' ? 'track' : 'album'
+  const query = new URLSearchParams({
+    q: `${field}:"${title}" artist:"${searchable(artist.name)}"`,
+    type: 'track',
+    market: MARKET,
+    limit: String(PAGE),
+  })
+  const tracks = list(obj(obj(await ask(`/search?${query}`)).tracks).items).map(obj)
+  const discs = tracks.flatMap((track) => {
+    const isHis = list(track.artists).some((one) => bearsName(artist.names, str(obj(one).name)))
+    const album = obj(track.album)
+    const [id, name] = [str(album.id), str(album.name)]
+    const day = fullDate(str(album.release_date))
+    if (!isHis || !day || !/^[A-Za-z0-9]{22}$/.test(id)) return []
+    const days = daysApart(day, shelf.released_on)
+    if (days <= 7 && sameTitle({ title: albumTitle(name) }, shelf)) return [{ id, days }]
+    // Le même nom en plus long, avec l'original dedans.
+    const holdsIt =
+      shelf.kind === 'single' &&
+      days <= 60 &&
+      sameTitle({ title: str(track.name) }, shelf) &&
+      name.toLowerCase().startsWith(shelf.title.toLowerCase())
+    return holdsIt ? [{ id, days: days + 100 }] : []
+  })
+  return discs.toSorted((a, b) => a.days - b.days)[0]?.id ?? null
+}
+
 async function refreshOne(
   supabase: ServiceClient,
   artist: Artist,
@@ -302,9 +355,15 @@ async function refreshOne(
       }
       result.linked.push(artist.name)
     }
-    const pages = assignPages(artist.shelves, albums)
+    const pages: Map<Shelf, string | null> = assignPages(artist.shelves, albums)
+    // Les plus récents d'abord ; ceux qu'on n'a pas pu chercher gardent leur page.
+    const absent = artist.shelves.filter((shelf) => !pages.has(shelf) && !artist.world.has(shelf))
+    for (const shelf of absent.toReversed().slice(0, HOLES_PER_ARTIST)) {
+      pages.set(shelf, await findDisc(artist, shelf, ask))
+    }
     const changed = artist.shelves.flatMap((shelf) => {
-      const spotify_id = pages.get(shelf) ?? null
+      const spotify_id = pages.get(shelf)
+      if (spotify_id === undefined) return []
       if (spotify_id && !shelf.spotifyId) result.pages += 1
       return artist.albums
         .filter(({ album_id }) => shelf.albumIds.includes(album_id))

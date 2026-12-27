@@ -234,7 +234,7 @@ describe('refreshDiscographies', () => {
         ...over,
       })
     const tables: Record<string, Row[]> = {
-      groups: [one('ive', { discs_checked_at: '2026-12-27T04:26:00Z' }), one('iu'), one('exo')],
+      groups: [one('ive', { discs_checked_at: '2026-01-05T04:26:00Z' }), one('iu'), one('exo')],
       sources: [
         { group_id: 'iu', channel_id: 'c1', url: 'a', subscriber_count: 9 },
         { group_id: 'exo', channel_id: 'c2', url: 'b', subscriber_count: 5 },
