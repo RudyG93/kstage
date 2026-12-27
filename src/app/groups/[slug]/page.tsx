@@ -378,7 +378,7 @@ async function GroupBody({ group }: { group: Group }) {
 
       <TourDates concerts={concerts} />
 
-      <Discography discs={discs} />
+      <Discography artist={group.name} discs={discs} />
 
       {/* MVs : grille complète (fin du rail horizontal + « See more » —
           la place existe, autant tout montrer ; retour Rudy 2026-07-12). */}

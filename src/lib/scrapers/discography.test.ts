@@ -78,6 +78,28 @@ describe('parseDiscs', () => {
     expect(disc.released_on).toBe('2023-05-08')
   })
 
+  // Vraies fiches de ZEROBASEONE, le 27/12/2026.
+  it('liste un album sans adresse, pas un brouillon ni un single promo', () => {
+    const discs = parseDiscs([
+      edition(['nsn', 'NEVER SAY NEVER', 'Album', '2025-09-01'], 'XW'),
+      edition(['asc', 'Ascend-', 'EP', '2026-05-18'], 'XW', [
+        link('https://open.spotify.com/prerelease/77bgLltthVpWW4Gqmiq6E9'),
+      ]),
+      edition(['kai', '回帰 Love', 'EP', '2026'], 'JP'),
+      edition(['sla', 'SLAM DUNK', 'Single', '2025-07-23'], 'XW'),
+    ])
+    expect(discs.map((d) => d.mbid)).toEqual(['asc', 'nsn'])
+    expect(discs.map((d) => d.spotify_id)).toEqual([null, null])
+  })
+
+  it('un disque annoncé n’est pas encore un disque', () => {
+    const soon = edition(['s', 'Soon', 'EP', '2027-01-11'], 'XW', [
+      spotify('46slN6OuQu3lRKvfUeIBOW'),
+    ])
+    expect(parseDiscs([soon], '2027-01-10')).toEqual([])
+    expect(parseDiscs([soon], '2027-01-11')).toHaveLength(1)
+  })
+
   it('le single du même nom que l’album n’est pas un deuxième disque', () => {
     const LINK = [spotify('46slN6OuQu3lRKvfUeIBOW')]
     const discs = parseDiscs([
@@ -133,12 +155,10 @@ describe('refreshDiscographies', () => {
   it('retrouve l’artiste par son lien Spotify et range ses disques', async () => {
     const tables: Record<string, Row[]> = { groups: [group({})], discs: [] }
     const read = answers({
-      '/url': { relations: [{ artist: { id: 'mb-xlov' } }] },
-      '/artist/mb-xlov': {
-        relations: [
-          { 'target-type': 'url', url: { resource: 'https://www.tiktok.com/@xlov' } },
-          { 'target-type': 'url', url: { resource: 'https://open.spotify.com/artist/autre' } },
-        ],
+      // Une seule adresse demandée : ils rendent l'adresse, pas une liste.
+      '/url': {
+        resource: 'https://open.spotify.com/artist/2b8aDRZFgUGWiUGchpWsyC',
+        relations: [{ artist: { id: 'mb-xlov' } }],
       },
       '/release?artist=mb-xlov': { releases: XLOV, 'release-count': XLOV.length },
     })
@@ -151,19 +171,54 @@ describe('refreshDiscographies', () => {
       ['g', 'I,God'],
       ['g', 'UXLXVE'],
     ])
-    expect(tables.groups[0]).toMatchObject({
-      mbid: 'mb-xlov',
-      // Un lien nouveau s'ajoute, un lien choisi reste.
-      links: {
-        spotify: 'https://open.spotify.com/artist/2b8aDRZFgUGWiUGchpWsyC?si=abc',
-        tiktok: 'https://www.tiktok.com/@xlov',
+    expect(tables.groups[0].mbid).toBe('mb-xlov')
+    // Deux demandes, pas trois : à ce rythme, une de plus par artiste coûte des jours.
+    expect(read).toHaveBeenCalledTimes(2)
+  })
+
+  it('retrouve tous les artistes en une demande, et lit d’abord les plus suivis', async () => {
+    const SPOTIFY = { ive: 'i'.repeat(22), iu: 'u'.repeat(22), exo: 'e'.repeat(22) }
+    const one = (id: keyof typeof SPOTIFY, over: Row = {}) =>
+      group({
+        id,
+        name: id,
+        links: { spotify: `https://open.spotify.com/artist/${SPOTIFY[id]}` },
+        ...over,
+      })
+    const tables: Record<string, Row[]> = {
+      groups: [one('ive', { discs_checked_at: '2026-12-27T04:26:00Z' }), one('iu'), one('exo')],
+      sources: [
+        { group_id: 'iu', channel_id: 'c1', url: 'a', subscriber_count: 9 },
+        { group_id: 'exo', channel_id: 'c2', url: 'b', subscriber_count: 5 },
+      ],
+      group_follow_counts: [{ group_id: 'exo', follows: 1 }],
+      discs: [],
+    }
+    const read = answers({
+      '/url': {
+        urls: Object.entries(SPOTIFY).map(([id, spotifyId]) => ({
+          resource: `https://open.spotify.com/artist/${spotifyId}`,
+          relations: [{ artist: { id: `mb-${id}` } }],
+        })),
       },
+      '/release?artist=': { releases: [], 'release-count': 0 },
     })
+
+    await refreshDiscographies(fakeDb(tables), { read })
+
+    const asked = read.mock.calls.map(([path]) => String(path))
+    expect(asked.filter((path) => path.startsWith('/url'))).toHaveLength(1)
+    // Suivi, puis connu, puis celui qu'on vient de lire.
+    expect(asked.slice(1).map((path) => /artist=mb-(\w+)/.exec(path)?.[1])).toEqual([
+      'exo',
+      'iu',
+      'ive',
+    ])
   })
 
   it('sans lien, entre deux homonymes, choisit celui qui a sorti nos clips', async () => {
     const tables: Record<string, Row[]> = {
-      groups: [group({ name: 'BESTie', links: {} })],
+      groups: [group({ name: 'BESTie', links: { instagram: 'https://www.instagram.com/bestie' } })],
       events: [
         {
           group_id: 'g',
@@ -187,13 +242,25 @@ describe('refreshDiscographies', () => {
         releases: [edition(['hot', 'Hot Baby', 'EP', '2014-07-28'], 'XW', XLOV[2].relations)],
         'release-count': 1,
       },
-      '/artist/seoul': { relations: [] },
+      '/artist/seoul': {
+        relations: [
+          { 'target-type': 'url', url: { resource: 'https://www.tiktok.com/@bestie' } },
+          { 'target-type': 'url', url: { resource: 'https://www.instagram.com/autre' } },
+        ],
+      },
     })
 
     const result = await refreshDiscographies(fakeDb(tables), { read })
 
     expect(result.error).toBeNull()
-    expect(tables.groups[0].mbid).toBe('seoul')
+    expect(tables.groups[0]).toMatchObject({
+      mbid: 'seoul',
+      // Un lien nouveau s'ajoute, un lien choisi reste.
+      links: {
+        instagram: 'https://www.instagram.com/bestie',
+        tiktok: 'https://www.tiktok.com/@bestie',
+      },
+    })
     expect(tables.discs.map((d) => d.title)).toEqual(['Hot Baby'])
   })
 

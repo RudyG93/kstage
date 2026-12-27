@@ -16,14 +16,18 @@ const THROTTLE_MS = 1100
 /** Au-delà, on renonce aux birthdays plutôt que de bloquer la création. */
 const MAX_MEMBER_LOOKUPS = 12
 
-/** Leur serveur, tenu par des bénévoles, répond souvent « occupé ». */
-const BUSY_RETRIES = 4
+/**
+ * Aux heures chargées, leur serveur refuse une demande sur trois, au hasard, et dit de
+ * revenir une seconde plus tard (`Retry-After: 1`, `x-ratelimit-zone: global`, mesuré le
+ * 2026-12-27). Notre rythme respecte déjà cette seconde : attendre plus n'aide personne.
+ */
+const BUSY_RETRIES = 8
 
 let lastFetchAt = 0
 /** `null` : MusicBrainz ne connaît pas cette adresse. */
 export async function mbFetch(path: string): Promise<unknown> {
   for (let attempt = 0; ; attempt++) {
-    const wait = lastFetchAt + THROTTLE_MS * 2 ** attempt - Date.now()
+    const wait = lastFetchAt + THROTTLE_MS - Date.now()
     if (wait > 0) await new Promise((r) => setTimeout(r, wait))
     lastFetchAt = Date.now()
     const res = await fetch(`${MB_API}${path}`, {

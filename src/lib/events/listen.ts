@@ -33,6 +33,10 @@ export interface AppleMusicIds {
   world: number | null
 }
 
+/** Quand on ne connaît pas l'adresse d'un disque chez Spotify. */
+export const spotifySearch = (artist: string, album: string) =>
+  `https://open.spotify.com/search/${encodeURIComponent(`${artist} ${album}`)}/albums`
+
 /**
  * `null` tant que le disque n'est pas reconnu chez Apple Music : c'est la preuve
  * qu'il est en ligne. Le lien ouvre la boutique du visiteur, ou à défaut la seule
@@ -55,6 +59,6 @@ export function listenLinks(
     appleMusic,
     spotify: spotifyId
       ? `https://open.spotify.com/album/${spotifyId}`
-      : `https://open.spotify.com/search/${encodeURIComponent(`${artist} ${album}`)}/albums`,
+      : spotifySearch(artist, album),
   }
 }

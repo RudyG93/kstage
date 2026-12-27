@@ -170,7 +170,7 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
 
       <TourDates concerts={concerts} />
 
-      <Discography discs={discs} />
+      <Discography artist={group.name} discs={discs} />
 
       {gridMvs.length > 0 && (
         <section className="space-y-3">

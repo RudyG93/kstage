@@ -1,6 +1,8 @@
 import { creditOf } from '@/lib/events/listen'
 import { displaySongTitle } from '@/lib/events/title'
 import { parseSpotifyArtistId } from '@/lib/spotify'
+import { fansByGroup, type ChannelRow } from '@/lib/sources/popularity'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import type { Json } from '@/types/database'
 import { normalize } from './group-match'
@@ -50,8 +52,13 @@ function fullDate(date: string): string | null {
 const isOwnWork = (types: unknown[]) => types.every((type) => type === 'Compilation')
 
 /** Une ligne par disque : MusicBrainz en a une par édition, et par pays. */
-export function parseDiscs(releases: readonly unknown[]): Disc[] {
+export function parseDiscs(
+  releases: readonly unknown[],
+  today = new Date().toISOString().slice(0, 10),
+): Disc[] {
   const discs = new Map<string, Disc>()
+  /** Ceux dont on connaît le jour : une fiche sans jour est souvent un brouillon. */
+  const dated = new Set<string>()
   for (const raw of releases.toSorted((a, b) => editionRank(a) - editionRank(b))) {
     const release = obj(raw)
     const work = obj(release['release-group'])
@@ -78,6 +85,7 @@ export function parseDiscs(releases: readonly unknown[]): Disc[] {
       const apple = /music\.apple\.com\/[a-z]{2}\/album\/(?:[^/?]+\/)?(\d+)/.exec(url)?.[1]
       disc.apple_music_id ??= apple ? Number(apple) : null
     }
+    if (/^\d{4}-\d{2}-\d{2}$/.test(str(work['first-release-date']))) dated.add(mbid)
     // La première date connue est parfois inventée (« 2023-01-01 ») : celle de l'édition
     // en ligne est la bonne.
     if (!isLinked && onlineOn && (disc.spotify_id || disc.apple_music_id)) {
@@ -85,8 +93,15 @@ export function parseDiscs(releases: readonly unknown[]): Disc[] {
     }
     discs.set(mbid, disc)
   }
-  const reachable = [...discs.values()].filter((d) => d.spotify_id || d.apple_music_id)
-  return withoutPromoSingles(reachable).sort((a, b) => b.released_on.localeCompare(a.released_on))
+  const listed = [...discs.values()].filter((disc) => {
+    const isReachable = disc.spotify_id !== null || disc.apple_music_id !== null
+    // Un album dont personne n'a noté l'adresse reste un album : sans lui, il manquait
+    // « NEVER SAY NEVER » à ZEROBASEONE. Un single sans adresse n'est souvent qu'une promo.
+    return (
+      disc.released_on <= today && (isReachable || (disc.kind !== 'single' && dated.has(disc.mbid)))
+    )
+  })
+  return withoutPromoSingles(listed).sort((a, b) => b.released_on.localeCompare(a.released_on))
 }
 
 /** « LEMONADE », le titre sorti seul pour annoncer « LEMONADE », l'album : un seul disque. */
@@ -143,21 +158,76 @@ async function readReleases(artist: string, read: Read): Promise<unknown[]> {
   }
 }
 
-/** Par son lien Spotify : aucun homonyme possible. */
-async function artistBySpotify(links: Links, read: Read): Promise<string | null> {
-  const id = parseSpotifyArtistId(links.spotify)
-  if (!id) return null
-  const url = encodeURIComponent(`https://open.spotify.com/artist/${id}`)
-  const page = obj(await read(`/url?resource=${url}&inc=artist-rels&fmt=json`))
-  const [relation] = list(page.relations).map(obj)
-  return str(obj(relation?.artist).id) || null
-}
-
 interface Group {
   id: string
   name: string
   links: Links
   mbid: string | null
+}
+
+/** Ils acceptent cent adresses par demande ; la moitié garde une adresse raisonnable. */
+const URLS_PER_READ = 50
+
+/** Par leur lien Spotify, cinquante artistes à la fois : aucun homonyme possible. */
+async function artistsBySpotify(
+  groups: readonly Group[],
+  read: Read,
+): Promise<Map<string, string>> {
+  const ids = groups.flatMap((group) => parseSpotifyArtistId(group.links.spotify) ?? [])
+  const found = new Map<string, string>()
+  for (let i = 0; i < ids.length; i += URLS_PER_READ) {
+    const resources = ids
+      .slice(i, i + URLS_PER_READ)
+      .map((id) => `resource=${encodeURIComponent(`https://open.spotify.com/artist/${id}`)}`)
+    const page = obj(await read(`/url?${resources.join('&')}&inc=artist-rels&fmt=json`))
+    // Une seule adresse : la réponse n'est pas une liste, c'est l'adresse elle-même.
+    for (const url of page.resource ? [page] : list(page.urls).map(obj)) {
+      const [relation] = list(url.relations).map(obj)
+      const spotifyId = parseSpotifyArtistId(str(url.resource))
+      const mbid = str(obj(relation?.artist).id)
+      if (spotifyId && mbid) found.set(spotifyId, mbid)
+    }
+  }
+  return found
+}
+
+/**
+ * Dans l'ordre où l'on veut les voir : jamais lus d'abord, les plus suivis sur KStage
+ * puis les plus connus sur YouTube ; ensuite, ceux qui attendent depuis le plus longtemps.
+ */
+async function groupsToRead(supabase: ServiceClient): Promise<Group[]> {
+  const [groups, channels, follows] = await Promise.all([
+    fetchAllRows((from, to) =>
+      supabase
+        .from('groups')
+        .select('id, name, links, mbid, discs_checked_at')
+        .not('image_url', 'is', null)
+        // Une sous-unité de tripleS sort tout sous le nom de son groupe.
+        .is('part_of', null)
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAllRows<ChannelRow>((from, to) =>
+      supabase
+        .from('sources')
+        .select('group_id, channel_id, url, subscriber_count')
+        .not('subscriber_count', 'is', null)
+        .order('id')
+        .range(from, to),
+    ),
+    supabase.rpc('group_follow_counts'),
+  ])
+  const fans = fansByGroup(channels)
+  const followers = new Map((follows.data ?? []).map((row) => [row.group_id, row.follows]))
+  const of = (counts: Map<string, number>, { id }: { id: string }) => counts.get(id) ?? 0
+  return groups
+    .toSorted(
+      (a, b) =>
+        (a.discs_checked_at ?? '').localeCompare(b.discs_checked_at ?? '') ||
+        of(followers, b) - of(followers, a) ||
+        of(fans, b) - of(fans, a),
+    )
+    .map((group) => ({ ...group, links: (group.links ?? {}) as Links }))
 }
 
 /** À défaut de lien, par son nom, avec un disque pour preuve. */
@@ -211,17 +281,7 @@ export async function refreshDiscographies(
   supabase: ServiceClient,
   { read = mbFetch, budgetMs = TIME_BUDGET_MS }: { read?: Read; budgetMs?: number } = {},
 ): Promise<DiscographyResult> {
-  const { data, error } = await supabase
-    .from('groups')
-    .select('id, name, links, mbid')
-    .not('image_url', 'is', null)
-    // Une sous-unité de tripleS sort tout sous le nom de son groupe.
-    .is('part_of', null)
-    .order('discs_checked_at', { ascending: true, nullsFirst: true })
-    .order('discreet', { ascending: true })
-    .limit(200)
-  if (error) throw error
-
+  const groups = await groupsToRead(supabase)
   const result: DiscographyResult = {
     read: 0,
     added: [],
@@ -231,12 +291,16 @@ export async function refreshDiscographies(
     error: null,
   }
   const startedAt = Date.now()
+  const bySpotify = await artistsBySpotify(
+    groups.filter((group) => !group.mbid),
+    read,
+  )
   let failures = 0
-  for (const row of data) {
+  for (const group of groups) {
     if (Date.now() - startedAt > budgetMs) break
-    const group: Group = { ...row, links: (row.links ?? {}) as Links }
     try {
-      await refreshOne(supabase, group, read, result)
+      const known = bySpotify.get(parseSpotifyArtistId(group.links.spotify) ?? '') ?? null
+      await refreshOne(supabase, group, known, read, result)
       failures = 0
     } catch (e) {
       result.error = `${group.name} : ${e instanceof Error ? e.message : String(e)}`
@@ -249,21 +313,21 @@ export async function refreshDiscographies(
 async function refreshOne(
   supabase: ServiceClient,
   group: Group,
+  bySpotify: string | null,
   read: Read,
   result: DiscographyResult,
 ): Promise<void> {
   const mbid =
-    group.mbid ??
-    (await artistBySpotify(group.links, read)) ??
-    (await artistByName(group, await knownSongs(supabase, group), read))
+    group.mbid ?? bySpotify ?? (await artistByName(group, await knownSongs(supabase, group), read))
   const checked: { discs_checked_at: string; mbid?: string; links?: Json } = {
     discs_checked_at: new Date().toISOString(),
   }
 
   if (!mbid) result.unknown.push(group.name)
   else {
-    if (!group.mbid) {
-      checked.mbid = mbid
+    if (!group.mbid) checked.mbid = mbid
+    // Sans lien Spotify, il lui en manque sans doute d'autres : sa fiche les a.
+    if (!group.mbid && !bySpotify) {
       const known = extractLinks(await read(`/artist/${mbid}?inc=url-rels&fmt=json`))
       const missing = Object.keys(known).filter((key) => !group.links[key])
       if (missing.length > 0) {

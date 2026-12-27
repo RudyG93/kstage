@@ -6,6 +6,7 @@ import { ListenLink } from '@/components/events/listen-link'
 import { Expandable } from '@/components/ui/expandable'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import type { Disc } from '@/lib/discs/queries'
+import { spotifySearch } from '@/lib/events/listen'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
@@ -13,7 +14,7 @@ const SHOWN = 5
 const KINDS = { album: 'Album', ep: 'EP', single: 'Single' } as const
 
 /** Ses disques. Celui qu'on ouvre se joue sur place, dans le lecteur de Spotify. */
-export function Discography({ discs }: { discs: readonly Disc[] }) {
+export function Discography({ artist, discs }: { artist: string; discs: readonly Disc[] }) {
   const t = useT()
   // Un seul lecteur à la fois : en ouvrir un autre arrête le premier.
   const [playing, setPlaying] = useState<string | null>(null)
@@ -25,6 +26,7 @@ export function Discography({ discs }: { discs: readonly Disc[] }) {
         <DiscRow
           key={disc.mbid}
           disc={disc}
+          artist={artist}
           isPlaying={playing === disc.mbid}
           onToggle={() => setPlaying(playing === disc.mbid ? null : disc.mbid)}
         />
@@ -55,10 +57,12 @@ export function Discography({ discs }: { discs: readonly Disc[] }) {
 
 function DiscRow({
   disc,
+  artist,
   isPlaying,
   onToggle,
 }: {
   disc: Disc
+  artist: string
   isPlaying: boolean
   onToggle: () => void
 }) {
@@ -111,13 +115,15 @@ function DiscRow({
             title={title}
           />
         )}
-        {spotify_id && (
-          <ListenLink
-            href={`https://open.spotify.com/album/${spotify_id}`}
-            service="Spotify"
-            title={title}
-          />
-        )}
+        <ListenLink
+          href={
+            spotify_id
+              ? `https://open.spotify.com/album/${spotify_id}`
+              : spotifySearch(artist, title)
+          }
+          service="Spotify"
+          title={title}
+        />
       </div>
       {/* Rien n'est demandé à Spotify avant ce clic. Lecteur tel quel : ses conditions
           interdisent de le modifier ou de le recouvrir. */}

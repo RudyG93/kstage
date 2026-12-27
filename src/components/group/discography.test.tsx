@@ -22,7 +22,7 @@ const players = () => [...document.querySelectorAll('iframe')].map((f) => f.src)
 
 describe('la discographie', () => {
   it('ne demande rien à Spotify avant qu’on ouvre un disque, puis un seul à la fois', () => {
-    render(<Discography discs={[disc(1), disc(2)]} />)
+    render(<Discography artist="aespa" discs={[disc(1), disc(2)]} />)
     expect(players()).toEqual([])
 
     fireEvent.click(screen.getByRole('button', { name: /Disque 1/ }))
@@ -36,7 +36,7 @@ describe('la discographie', () => {
   })
 
   it('chaque lien mène au disque, pas à une recherche', () => {
-    render(<Discography discs={[disc(1)]} />)
+    render(<Discography artist="aespa" discs={[disc(1)]} />)
     const href = (name: string) => screen.getByRole('link', { name }).getAttribute('href')
     expect(href('Écouter Disque 1 sur Spotify')).toBe(
       `https://open.spotify.com/album/${'1'.repeat(22)}`,
@@ -45,14 +45,19 @@ describe('la discographie', () => {
     expect(document.body.textContent).toContain('EP · 2026')
   })
 
-  it('sans page Spotify : pas de bouton qui ne ferait rien', () => {
-    render(<Discography discs={[disc(1, { spotify_id: null })]} />)
+  it('sans page Spotify connue : pas de lecteur, mais une recherche', () => {
+    render(
+      <Discography artist="aespa" discs={[disc(1, { spotify_id: null, apple_music_id: null })]} />,
+    )
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.queryByRole('link', { name: /Spotify/ })).toBeNull()
+    expect(screen.queryByRole('link', { name: /Apple Music/ })).toBeNull()
+    expect(screen.getByRole('link', { name: /Spotify/ }).getAttribute('href')).toBe(
+      'https://open.spotify.com/search/aespa%20Disque%201/albums',
+    )
   })
 
   it('aucun disque : aucune section', () => {
-    const { container } = render(<Discography discs={[]} />)
+    const { container } = render(<Discography artist="aespa" discs={[]} />)
     expect(container.innerHTML).toBe('')
   })
 })
