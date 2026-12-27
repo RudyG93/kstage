@@ -4,23 +4,34 @@ import { useT } from '#i18n'
 export function DateCredit({ of }: { of: 'concerts' | 'releases' }) {
   const t = useT()
   const wiki = <SourceAnchor href="https://kpop.fandom.com">Kpop Wiki</SourceAnchor>
-  const licence = (
-    <SourceAnchor href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA</SourceAnchor>
-  )
+  // Même licence, deux versions : 3.0 chez Fandom, 4.0 chez Wikipedia.
+  const wikiLicence = <Licence version="3.0" />
   return (
     <p className="text-faint text-xs">
       {of === 'concerts'
         ? t.rich('Dates from {wiki}, under {licence}, and from {soompi}.', {
             wiki,
-            licence,
+            licence: wikiLicence,
             soompi: <SourceAnchor href="https://www.soompi.com">Soompi</SourceAnchor>,
           })
         : t.rich('Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.', {
             wiki,
             wikipedia: <SourceAnchor href="https://en.wikipedia.org">Wikipedia</SourceAnchor>,
-            licence,
+            licence: (
+              <>
+                {wikiLicence} / <Licence version="4.0" />
+              </>
+            ),
           })}
     </p>
+  )
+}
+
+function Licence({ version }: { version: '3.0' | '4.0' }) {
+  return (
+    <SourceAnchor href={`https://creativecommons.org/licenses/by-sa/${version}/`}>
+      {`CC BY-SA ${version}`}
+    </SourceAnchor>
   )
 }
 
