@@ -92,6 +92,12 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(d.linked), 'fiche rattachée', 'fiches rattachées'),
     ...some(count(d.unknown), 'membre à rapprocher', 'membres à rapprocher'),
   ],
+  backup: (d) => [
+    ...some(count(record(d.rows).events), 'événement copié', 'événements copiés'),
+    ...(count(d.bytes) > 0 ? [`${(count(d.bytes) / 1e6).toFixed(1).replace('.', ',')} Mo`] : []),
+    ...some(count(d.kept), 'sauvegarde gardée', 'sauvegardes gardées'),
+    ...(d.elsewhere === true ? ['copiée aussi sur Cloudinary'] : []),
+  ],
   notify_comebacks: (d) => some(count(d.sent), 'alerte envoyée', 'alertes envoyées'),
   send_digest: (d) => some(count(d.sent), 'résumé envoyé', 'résumés envoyés'),
 }

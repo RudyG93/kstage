@@ -84,6 +84,7 @@ export const MONITORED_SOURCES: readonly SourceSpec[] = [
   // le monitor ne regardait pas.
   { source: 'recover_mvs', label: 'Clips manquants (Fandom)', cadenceHours: 24, critical: true },
   { source: 'aired_shows', label: 'Épisodes diffusés', cadenceHours: 8, critical: true },
+  { source: 'backup', label: 'Sauvegarde', cadenceHours: 24, critical: true },
 ]
 
 export type SourceCheck = {

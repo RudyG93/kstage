@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 
 /**
- * Upload webp + vérification d'intégrité post-upload.
+ * Envoi d'un fichier (webp par défaut), relu et comparé une fois rangé.
  *
  * Incident 2026-08-20 : 180 objets uploadés depuis les crons Vercel (~24
  * juillet et après) portaient des octets U+FFFD (EF BF BD) dans le header
@@ -18,17 +18,18 @@ import type { Database } from '@/types/database'
  * directe) : un GET public taperait le cache CDN, qui sert encore
  * l'ancienne version après un upsert même-chemin.
  */
-export async function uploadWebpVerified(
+export async function uploadVerified(
   client: SupabaseClient<Database>,
   bucket: string,
   path: string,
-  optimized: Buffer,
+  file: Buffer,
+  contentType = 'image/webp',
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   let lastError = 'Upload failed.'
   for (let attempt = 0; attempt < 2; attempt++) {
     const { error: upErr } = await client.storage
       .from(bucket)
-      .upload(path, optimized, { upsert: true, contentType: 'image/webp' })
+      .upload(path, file, { upsert: true, contentType })
     if (upErr) {
       lastError = upErr.message
       continue
@@ -43,8 +44,8 @@ export async function uploadWebpVerified(
     // laissant le header RIFF intact (cas 9b31e537 le 2026-08-20 : header sain,
     // corps gonflé 46 Ko→83 Ko) — une vérification de signature ne suffit pas.
     const stored = Buffer.from(await blob.arrayBuffer())
-    if (stored.equals(optimized)) return { ok: true }
-    lastError = `Stored object differs from uploaded buffer (${stored.byteLength} vs ${optimized.byteLength} bytes).`
+    if (stored.equals(file)) return { ok: true }
+    lastError = `Stored object differs from uploaded buffer (${stored.byteLength} vs ${file.byteLength} bytes).`
   }
   return { ok: false, error: lastError }
 }
