@@ -5,7 +5,7 @@ import type { HealthContext } from './context'
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
 
-const { unfoundReleases } = await import('./catalogue')
+const { linksToAnotherSite, unfoundReleases } = await import('./catalogue')
 
 describe('unfoundReleases : une sortie qui n’a pas eu lieu', () => {
   const release = (group_id: string, title: string, day: string, more = {}) => ({
@@ -35,4 +35,22 @@ describe('unfoundReleases : une sortie qui n’a pas eu lieu', () => {
     } as unknown as HealthContext)
     expect(check.sample).toEqual(['UNCHILD : Ting Ting — 2026-09-24'])
   })
+})
+
+it('linksToAnotherSite : YUTA et son compte X qui ouvrait KKBOX', () => {
+  const groups = [
+    {
+      name: 'YUTA',
+      links: {
+        twitter: 'https://www.kkbox.com/jp/artist/1ZNtYbR7SG0cD6UAV1',
+        instagram: 'https://www.instagram.com/yuu_taa_1026',
+        amazon_music: 'https://music.amazon.co.jp/artists/B01K9JX710',
+      },
+    },
+    { name: 'Bliss', links: null },
+  ]
+  const [check] = linksToAnotherSite({ groups } as unknown as HealthContext)
+  expect(check.sample).toEqual([
+    'YUTA : twitter → https://www.kkbox.com/jp/artist/1ZNtYbR7SG0cD6UAV1',
+  ])
 })

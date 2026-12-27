@@ -4,6 +4,23 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-27 — Les liens des homonymes
+
+**Branche** : `fix/liens-homonymes`.
+
+**Pourquoi** : Rudy demande s'il existe de meilleures sources. En comparant les 207 liens Spotify d'artistes à Wikidata et à MusicBrainz, trois menaient à quelqu'un d'autre. Le reste a suivi en relisant tous les comptes X, Facebook, TikTok et Instagram.
+
+| Erreur                                                                                                                             | Cause                                                                                                                                                                               | Garde-fou                                                                                                            |
+| ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| TIMT avait les réseaux et la photo d'un beatmaker de Tokyo, NATTY ceux d'un chanteur de reggae, AVION et Puzzle un lien d'un autre | À l'ajout d'un artiste, sa fiche MusicBrainz se cherchait par le nom ; un homonyme était refusé si son pays n'était pas la Corée, mais leur recherche ne donne pas toujours le pays | Il faut un compte YouTube ou Instagram en commun, sinon une fiche qui dit « Corée ». Tests avec les vraies fiches    |
+| A.C.E avait pour image la pochette d'un duo japonais, « ACE »                                                                      | Un lien Spotify posé en mai, cru sur parole depuis : « par leur lien, aucun homonyme possible »                                                                                     | Une fiche qui n'est pas coréenne doit porter un de nos disques. Sinon « lien Spotify à revoir » dans `/admin/robots` |
+| Le bouton X de YUTA ouvrait KKBOX ; YouTube ouvrait YouTube Music pour trois artistes                                              | « x.com » cherché n'importe où dans l'adresse : il est dans « kkbox.com »                                                                                                           | Le service se lit sur le nom du site entier. Contrôle quotidien « Liens vers un autre site que celui annoncé »       |
+| 112 sorties affichaient 18:00 sans que personne ne l'ait annoncé                                                                   | Le premier disque d'un groupe ajouté prenait l'heure habituelle des sorties                                                                                                         | `debutRelease` : minuit et `tentative`, « heure pas annoncée ». Test                                                 |
+
+**En base** : liens des huit fiches corrigés, image d'A.C.E et de TIMT remplacée par celle de leur chaîne, 112 sorties ramenées à minuit. Puzzle (séparé en 2025) n'a plus d'image à lui : sa fiche n'est plus publiée.
+
+**Sources examinées** : voir `SCRAPING.md` § 11. **À décider** : Spotify, dont les règles changent le 7 janvier (`BACKLOG.md`).
+
 ## 2026-12-27 — Trois tables vides en moins
 
 **Branche** : `chore/tables-vides`. Migration 0102.

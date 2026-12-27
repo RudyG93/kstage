@@ -228,6 +228,10 @@ export const REMEDIES: Record<string, Remedy> = {
     kind: 'code',
     note: 'Corriger groups.links, ou ajouter le nom localisé à groups.name_aliases. Rien n’est écrit tant que les noms ne concordent pas.',
   },
+  links_to_another_site: {
+    kind: 'code',
+    note: 'Corriger groups.links. Si le site a changé d’adresse, l’ajouter à SITES dans musicbrainz.ts.',
+  },
   oversized_orphans: {
     kind: 'code',
     note: 'Vérifier qu’aucune adresse ne pointe dessus, puis purger : reprocess --purge-orphans',

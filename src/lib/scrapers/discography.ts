@@ -192,13 +192,16 @@ interface Group {
 /** Ils acceptent cent adresses par demande ; la moitié garde une adresse raisonnable. */
 const URLS_PER_READ = 50
 
-/** Par leur lien Spotify, cinquante artistes à la fois : aucun homonyme possible. */
-async function artistsBySpotify(
-  groups: readonly Group[],
-  read: Read,
-): Promise<Map<string, string>> {
+/** Un artiste chez eux ; `isKorean` quand sa fiche le dit. */
+interface Found {
+  mbid: string
+  isKorean: boolean
+}
+
+/** Par leur lien Spotify, cinquante artistes à la fois. */
+async function artistsBySpotify(groups: readonly Group[], read: Read): Promise<Map<string, Found>> {
   const ids = groups.flatMap((group) => parseSpotifyArtistId(group.links.spotify) ?? [])
-  const found = new Map<string, string>()
+  const found = new Map<string, Found>()
   for (let i = 0; i < ids.length; i += URLS_PER_READ) {
     const resources = ids
       .slice(i, i + URLS_PER_READ)
@@ -208,8 +211,9 @@ async function artistsBySpotify(
     for (const url of page.resource ? [page] : list(page.urls).map(obj)) {
       const [relation] = list(url.relations).map(obj)
       const spotifyId = parseSpotifyArtistId(str(url.resource))
-      const mbid = str(obj(relation?.artist).id)
-      if (spotifyId && mbid) found.set(spotifyId, mbid)
+      const { id, country } = obj(relation?.artist)
+      const mbid = str(id)
+      if (spotifyId && mbid) found.set(spotifyId, { mbid, isKorean: country === 'KR' })
     }
   }
   return found
@@ -253,10 +257,14 @@ async function artistByName(
   const query = encodeURIComponent(`"${group.name}"`)
   const found = await read(`/artist?query=artist:${query}&limit=5&fmt=json`)
   for (const { id } of artistsNamed(found, group.name).slice(0, 3)) {
-    const page = obj(await read(`/release?artist=${id}&status=official&limit=${PAGE}&fmt=json`))
-    if (isSameArtist(songs, list(page.releases))) return id
+    if (await sangOurs(id, songs, read)) return id
   }
   return null
+}
+
+async function sangOurs(mbid: string, songs: readonly KnownSong[], read: Read): Promise<boolean> {
+  const page = obj(await read(`/release?artist=${mbid}&status=official&limit=${PAGE}&fmt=json`))
+  return isSameArtist(songs, list(page.releases))
 }
 
 export async function knownSongs(
@@ -289,6 +297,8 @@ export interface DiscographyResult {
   /** Liens d'écoute ou de réseaux trouvés au passage. */
   linked: string[]
   unknown: string[]
+  /** Leur lien Spotify semble mener à un autre artiste. */
+  doubtful: string[]
   error: string | null
 }
 
@@ -308,6 +318,7 @@ export async function refreshDiscographies(
     removed: 0,
     linked: [],
     unknown: [],
+    doubtful: [],
     error: null,
   }
   const startedAt = Date.now()
@@ -333,12 +344,21 @@ export async function refreshDiscographies(
 async function refreshOne(
   supabase: ServiceClient,
   group: Group,
-  bySpotify: string | null,
+  bySpotify: Found | null,
   { read, titleOf }: { read: Read; titleOf: SpotifyTitle },
   result: DiscographyResult,
 ): Promise<void> {
-  const mbid =
-    group.mbid ?? bySpotify ?? (await artistByName(group, await knownSongs(supabase, group), read))
+  let mbid = group.mbid ?? (bySpotify?.isKorean ? bySpotify.mbid : null)
+  if (!mbid) {
+    // Notre lien peut être celui d'un homonyme : « Puzzle » menait à un Américain, « A.C.E »
+    // à un duo japonais. Une fiche qui n'est pas coréenne doit porter l'un de nos disques.
+    const songs = await knownSongs(supabase, group)
+    if (bySpotify) {
+      if (await sangOurs(bySpotify.mbid, songs, read)) mbid = bySpotify.mbid
+      else result.doubtful.push(group.name)
+    }
+    mbid ??= await artistByName(group, songs, read)
+  }
   const checked: { discs_checked_at: string; mbid?: string; links?: Json } = {
     discs_checked_at: new Date().toISOString(),
   }

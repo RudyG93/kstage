@@ -4,6 +4,7 @@ import { isClumsySongName } from '@/lib/events/song-title'
 import { displaySongTitle } from '@/lib/events/title'
 import { isOfficialMvTitle } from '@/lib/scrapers/is-official-mv'
 import { isPlaceholderRelease } from '@/lib/scrapers/comeback-ingest'
+import { LINK_KEYS, siteOf } from '@/lib/scrapers/musicbrainz'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
 
 // Catalogue MV « maigre » : sous ce seuil, une page groupe paraît vide.
@@ -243,6 +244,24 @@ export async function agencyWikitext({ supabase }: HealthContext): Promise<Healt
       severity: 'warn',
       count: (badAgencies ?? []).length,
       sample: (badAgencies ?? []).slice(0, SAMPLE_MAX).map((g) => `${g.slug} — ${g.agency}`),
+    },
+  ]
+}
+
+/** Un bouton « X » qui ouvre KKBOX : chaque lien doit mener au service qu'il annonce. */
+export function linksToAnotherSite({ groups }: HealthContext): HealthCheck[] {
+  const wrong = groups.flatMap(({ name, links }) =>
+    Object.entries((links ?? {}) as Record<string, string>)
+      .filter(([key, url]) => LINK_KEYS.has(key) && siteOf(url) !== key)
+      .map(([key, url]) => `${name} : ${key} → ${url}`),
+  )
+  return [
+    {
+      id: 'links_to_another_site',
+      label: 'Liens vers un autre site que celui annoncé',
+      severity: 'warn',
+      count: wrong.length,
+      sample: wrong.slice(0, SAMPLE_MAX),
     },
   ]
 }
