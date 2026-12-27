@@ -12,6 +12,10 @@
 
 **Vérification** : la reconnaissance a tourné sur les 363 concerts à venir de leur site, relus un par un. 24 trouvés, 23 pris, tous justes ; le dernier, « HIGHLIGHT Ⅴ » de Touched, est resté « à vérifier ». L'essai a aussi trouvé deux défauts avant la mise en ligne : un nom à tiret (« J-Hope ») arrêtait tout, et les liens Melon s'ouvraient sur une page vide hors de Corée.
 
+**Premier passage en ligne** (0 h 52) : 13 concerts ajoutés, 7 pages de billets, aucun doublon. Les liens de billets ouverts un par un ; Ticketlink vérifié par Rudy.
+
+**Concerts corrigés à la main le même soir**, d'après les sites officiels : FTISLAND (Taipei le 17, Tokyo les 20 et 21 janvier), ENHYPEN (Berlin le 6, Londres le 8 mars), ALL(H)OURS (Jersey City, et leurs billets), EVNNE (salle de Taipei). Pour ENHYPEN, c'est la page de Kpop Wiki qui oublie ces deux soirs : ajoutés sans source, ils céderont leur place si elle se corrige.
+
 **Décision** : le wiki garde la priorité. KOPIS annonce NCT WISH les 15 et 16 janvier ; Melon et la presse, du 14 au 16, comme le site.
 
 ## 2026-12-27 — Sans l'API de Spotify
