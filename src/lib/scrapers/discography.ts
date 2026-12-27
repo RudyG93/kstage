@@ -25,6 +25,8 @@ import { artistsNamed, extractLinks, mbFetch } from './musicbrainz'
 /** Le cron s'arrête à 300 secondes ; la suite attend le passage suivant. */
 const TIME_BUDGET_MS = 230_000
 const PAGE = 100
+/** Plusieurs passages par jour, tant qu'il reste des artistes ; chacun une fois par semaine. */
+const REST_DAYS = 7
 /** Trois artistes de suite sans réponse : leur serveur est débordé, on n'insiste pas. */
 const MAX_FAILURES = 3
 
@@ -231,7 +233,9 @@ async function groupsToRead(supabase: ServiceClient): Promise<Group[]> {
     ),
     byInterest(supabase),
   ])
+  const recent = new Date(Date.now() - REST_DAYS * 86_400_000).toISOString()
   return groups
+    .filter(({ discs_checked_at }) => !discs_checked_at || discs_checked_at < recent)
     .toSorted(
       (a, b) =>
         (a.discs_checked_at ?? '').localeCompare(b.discs_checked_at ?? '') || interest(a, b),

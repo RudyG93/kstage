@@ -4,6 +4,25 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-27 — Les disques oubliés
+
+**Branche** : `fix/disques-oublies`.
+
+**Pourquoi** : Rudy, sur aespa : « K-Pop Scream 1 et 2, et Better Things, ils sont sur Spotify mais il n'y a pas le lien ». Et rien sur tripleS. Premier passage du robot Spotify : 19 artistes, 484 pages, puis l'accès coupé pour 24 heures après 101 demandes.
+
+| Erreur                                                                                          | Cause                                                                                                                                                        | Garde-fou                                                                                             |
+| ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------- |
+| « Girls », mini-album d'aespa, absent. « GO LIVE » de Stray Kids et ONF, « NEW DNA » d'XG aussi | Apple ne vend « Girls » qu'en « Apple Music Edition », et toute édition était jetée sans vérifier que l'original existe. « GO LIVE » passait pour un concert | `originalOf` : une édition compte si l'original n'est dans aucune boutique. Vrais noms dans les tests |
+| Des disques sur Spotify, sans lien chez nous                                                    | Rangés sous leur label (K-POP ScreaM), ou dans un disque plus long (Better Things)                                                                           | Recherche par leurs titres, avec pour preuve un titre chanté par l'artiste                            |
+| « ENEMY » de TWICE ouvrait « superstars »                                                       | Faute de même titre, on prenait le seul disque du même jour                                                                                                  | Il faut que l'un traduise l'autre, ou le contienne                                                    |
+| Accès Spotify coupé un jour, robot Images compris                                               | 250 demandes prévues, leur limite est vers 140 par jour                                                                                                      | 85 au plus. Un robot qui touche la limite fait patienter les autres (`spotifyPausedUntil`)            |
+
+**Aussi** : le robot MusicBrainz passe huit fois par jour au lieu de deux, chaque artiste une fois par semaine au plus. Ce qu'il sait ne coûte pas de demande à Spotify. Au Japon on ouvre la page japonaise, ailleurs la mondiale.
+
+**Essayé puis abandonné** : ajouter les duos. 433 lignes de plus, presque toutes des émissions et des séries chez les solistes.
+
+**Vérification** : règles essayées sur les vrais noms de 323 artistes. 35 éditions gardées, relues une par une ; 0 doublon. Sur les 19 artistes lus : 505 disques sur 538 ont leur page Spotify, d'une source ou de l'autre.
+
 ## 2026-12-27 — La base ne se fige plus
 
 **Branche** : `fix/gel-de-la-base`.

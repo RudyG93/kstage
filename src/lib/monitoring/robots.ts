@@ -60,8 +60,8 @@ export const ROBOTS: readonly Robot[] = [
   },
   {
     name: 'Fiches MusicBrainz',
-    does: 'Les réseaux sociaux et liens d’écoute des artistes à qui il en manque. Une partie des artistes à chaque passage.',
-    every: '2 fois par jour',
+    does: 'Les réseaux sociaux et liens d’écoute des artistes à qui il en manque. Chaque artiste une fois par semaine.',
+    every: '8 fois par jour',
     cron: 'discography',
     sources: ['discography'],
   },

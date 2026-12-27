@@ -133,6 +133,18 @@ function numbersOf(event: UpcomingEvent, albums: MonthDiscs['albums']): Numbers 
   return numbers
 }
 
+/** Sa page : au Japon, celle que Spotify y donne ; ailleurs, l'édition mondiale d'abord. */
+function spotifyIdOf(
+  event: UpcomingEvent,
+  { albums, listed }: MonthDiscs,
+  country: string | null,
+): string | undefined {
+  const japan = sameDisc(event, albums, (album) => album.album_id)
+  const world = sameDisc(event, listed, (disc) => disc.apple_music_id)
+  const pages = country === 'JP' ? [...japan, ...world] : [...world, ...japan]
+  return pages.find((disc) => disc.spotify_id)?.spotify_id ?? undefined
+}
+
 /**
  * Une ligne par sortie : l'album et son clip, parus le même jour ou à un jour
  * près, n'en font qu'une (le titre de l'album, avec un lien vers le clip).
@@ -150,10 +162,7 @@ export function buildComebackEntries(
       { title: e.title, groupName: e.groups!.name },
       numbersOf(e, albums),
       country,
-      [
-        ...sameDisc(e, albums, (album) => album.album_id),
-        ...sameDisc(e, listed, (disc) => disc.apple_music_id),
-      ].find((disc) => disc.spotify_id)?.spotify_id,
+      spotifyIdOf(e, { albums, listed }, country),
     )
   const toEntry = (e: UpcomingEvent): ComebackEntry => ({
     id: e.id,

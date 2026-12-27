@@ -61,9 +61,9 @@ describe('la page Spotify', () => {
     Object.fromEntries(mergeDiscs(EXO, discs, 'JP').map((d) => [d.title, d.spotifyId]))
 
   it('se retrouve par le numéro Apple, le titre, ou le jour', () => {
-    expect(
-      spotifyOf(listed('Autre nom', '2018-01-01', { apple_music_id: 1446231540 })),
-    ).toMatchObject({ 'LOVE SHOT': 'spotify-Autre nom' })
+    expect(spotifyOf(listed('러브샷', '2018-01-01', { apple_music_id: 1446231540 }))).toMatchObject(
+      { 'LOVE SHOT': 'spotify-러브샷' },
+    )
     expect(spotifyOf(listed('Obsession', '2019-11-28'))).toMatchObject({
       OBSESSION: 'spotify-Obsession',
     })
@@ -76,6 +76,24 @@ describe('la page Spotify', () => {
     expect(obsession.apple?.embedUrl).toBe(
       'https://embed.music.apple.com/jp/album/1488308374?theme=auto',
     )
+  })
+
+  it('un autre single du même jour n’est pas le même disque sous un autre nom', () => {
+    const [enemy] = mergeDiscs(
+      [album(1, 'ENEMY', '2025-07-30', ['jp'], 'single')],
+      [listed('superstars', '2025-07-31', { kind: 'single' })],
+      'JP',
+    )
+    expect(enemy.spotifyId).toBeNull()
+  })
+
+  it('au Japon la page japonaise, ailleurs la mondiale, et l’autre à défaut', () => {
+    const drama = { ...album(1, 'Drama', '2023-11-10', ['jp', 'us']), spotify_id: 'japon' }
+    const page = (country: string, known: ListedDisc[]) =>
+      mergeDiscs([drama], known, country)[0].spotifyId
+    expect(page('JP', [listed('Drama', '2023-11-10')])).toBe('japon')
+    expect(page('FR', [listed('Drama', '2023-11-10')])).toBe('spotify-Drama')
+    expect(page('FR', [])).toBe('japon')
   })
 
   // MusicBrainz range une réédition avec l'original : numéro Apple et jour de l'une,

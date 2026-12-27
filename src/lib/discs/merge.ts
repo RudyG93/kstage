@@ -84,11 +84,15 @@ const ASIAN = /[\p{Script=Hangul}\p{Script=Han}\p{Script=Hiragana}\p{Script=Kata
 const sameDay = (a: Shelf, b: Shelf) =>
   sameSize(a, b) && daysApart(a.released_on, b.released_on) <= 1
 
-/** « Ruby » et « Ruby - JENNIE Only », le même jour. */
-function hasLongerName(a: Shelf, b: Shelf): boolean {
-  const [short, long] = [nameKey(a.title), nameKey(b.title)].toSorted((x, y) => x.length - y.length)
-  return sameDay(a, b) && short.length >= 3 && long.includes(short)
+function isLongerName(a: string, b: string): boolean {
+  const [short, long] = [nameKey(a), nameKey(b)].toSorted((x, y) => x.length - y.length)
+  return short.length >= 3 && long.includes(short)
 }
+/** « Ruby » et « Ruby - JENNIE Only », le même jour. */
+const hasLongerName = (a: Shelf, b: Shelf) => sameDay(a, b) && isLongerName(a.title, b.title)
+/** Un nom peut être la traduction de l'autre, ou l'autre en plus long. */
+const couldBeSameName = (a: string, b: string) =>
+  ASIAN.test(a) !== ASIAN.test(b) || isLongerName(a, b)
 
 /** « Dingga » et « 딩가딩가 » : les deux seuls disques du jour, traduits ou chacun sa boutique. */
 function isTranslated(a: Shelf, b: Shelf, all: readonly Shelf[]): boolean {
@@ -141,13 +145,25 @@ export function shelfOf(
   const near = shelves.filter(
     (shelf) => sameSize(shelf, disc) && daysApart(shelf.released_on, disc.released_on) <= 1,
   )
-  return (
-    shelves.find(({ numbers }) =>
-      Object.values(numbers).some((id) => id === disc.apple_music_id),
-    ) ??
-    // « 밤편지 » s'appelle « Through the Night » chez Apple : son seul disque du jour.
+  const guess =
+    shelves.find(({ albumIds }) => albumIds.some((id) => id === disc.apple_music_id)) ??
     (near.length === 1 ? near[0] : undefined)
-  )
+  // « 밤편지 » s'appelle « Through the Night » chez Apple. Mais « superstars » n'est pas
+  // « ENEMY », le seul disque de TWICE ce jour-là.
+  return guess && couldBeSameName(guess.title, disc.title) ? guess : undefined
+}
+
+/** Les pages Spotify que MusicBrainz connaît, chacune sur son disque. */
+export function worldPages(
+  shelves: readonly Shelf[],
+  listed: readonly ListedDisc[],
+): Map<Shelf, string> {
+  const pages = new Map<Shelf, string>()
+  for (const disc of listed) {
+    const shelf = disc.spotify_id ? shelfOf(disc, shelves) : undefined
+    if (shelf && !pages.has(shelf)) pages.set(shelf, disc.spotify_id!)
+  }
+  return pages
 }
 
 /** Les disques d'un artiste chez Apple Music, chacun une seule fois. */
@@ -187,9 +203,11 @@ export function mergeDiscs(
       spotifyId: spotify_id,
     }))
   } else {
-    for (const disc of listed) {
-      const shelf = disc.spotify_id ? shelfOf(disc, shelves) : undefined
-      if (shelf) shelf.spotifyId ??= disc.spotify_id
+    const world = worldPages(shelves, listed)
+    // Spotify a répondu pour le Japon ; MusicBrainz donne l'édition mondiale.
+    for (const shelf of shelves) {
+      const pages = [shelf.spotifyId, world.get(shelf)]
+      shelf.spotifyId = (country === 'JP' ? pages : pages.toReversed()).find(Boolean) ?? null
     }
   }
 

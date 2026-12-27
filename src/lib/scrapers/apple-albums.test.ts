@@ -23,6 +23,14 @@ const disc = (
 })
 
 describe('albumsByArtist', () => {
+  it('un invité ne signe pas le disque', () => {
+    const byArtist = albumsByArtist([
+      artist(409076743, 'IU'),
+      disc(1, 'SoulMate (feat. IU) - Single', 'ZICO', 9),
+    ])
+    expect(byArtist.get(409076743)).toEqual([])
+  })
+
   it('range un duo chez l’artiste qui précède, pas chez un inconnu', () => {
     // Vraie réponse : EXO-K a son propre numéro, mais vient sous EXO.
     const byArtist = albumsByArtist([
@@ -157,6 +165,28 @@ describe('refreshAppleAlbums', () => {
     const result = await refreshAppleAlbums(fakeDb(tables), { find, search, today })
     expect(search.mock.calls).toEqual([['NOMAD']])
     expect(result.linked).toEqual([])
+  })
+
+  it('une édition spéciale compte si l’original n’est nulle part', async () => {
+    const tables: Record<string, Row[]> = {
+      groups: [
+        group({
+          id: 'aespa',
+          name: 'aespa',
+          links: { apple_music: 'https://music.apple.com/us/artist/1' },
+        }),
+      ],
+    }
+    const find: Lookup = async (_ids, store) => [
+      artist(1, 'aespa'),
+      disc(1, 'Girls - The 2nd Mini Album (Apple Music Edition)', 'aespa'),
+      disc(2, 'LEMONADE - The 2nd Album (KARINA Special Ver.)', 'aespa'),
+      // L'original n'est en vente qu'au Japon : il compte quand même.
+      ...(store === 'jp' ? [disc(3, 'LEMONADE - The 2nd Album', 'aespa')] : []),
+    ]
+    await refreshAppleAlbums(fakeDb(tables), { find, search: noSearch, today })
+    expect(tables.apple_albums.map((a) => a.title)).toEqual(['Girls', 'LEMONADE'])
+    expect(tables.apple_albums[0]).not.toHaveProperty('original')
   })
 
   it('la page d’un homonyme : signalée, pas rangée', async () => {

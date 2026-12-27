@@ -133,6 +133,17 @@ export interface GroupImagesSummary {
   aborted: { reason: 'rate_limited' | 'auth'; retryAfterSec: number | null; skipped: number } | null
 }
 
+/** Aucune demande faite. */
+export const NO_GROUP_IMAGES: GroupImagesSummary = {
+  total: 0,
+  updated: 0,
+  mismatches: [],
+  noLink: 0,
+  notFound: 0,
+  apiErrors: 0,
+  aborted: null,
+}
+
 /** Début du fichier d'une image choisie dans l'administration : les robots n'y touchent pas. */
 export const HAND_PICKED = 'admin-'
 const isHandPicked = (url: string | null) => url?.includes(`/group-photos/${HAND_PICKED}`) ?? false
