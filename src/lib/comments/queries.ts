@@ -43,7 +43,7 @@ export async function getCommentsForEvent(
   return getCommentsForTarget({ eventId }, viewerId)
 }
 
-/** Même chargement, cible générique : event (MV) ou épisode de music show (Lot N). */
+/** Même chargement, cible générique : event (MV) ou épisode de music show. */
 export async function getCommentsForTarget(
   target: { eventId: string; episodeId?: never } | { episodeId: string; eventId?: never },
   viewerId: string | null,

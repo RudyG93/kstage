@@ -1,4 +1,4 @@
-// Vocabulaire des events produit (Phase 2, audit §10.3) — fermé et typé.
+// Vocabulaire des events produit — fermé et typé.
 // Le CHECK de la migration 0054 reflète EXACTEMENT cette liste : ajouter un
 // event = ce fichier + une migration (garde-fou anti-prolifération).
 // Module pur (aucun I/O) : politiques de dédup et sanitisation testables.

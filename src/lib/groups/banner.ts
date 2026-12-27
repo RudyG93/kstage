@@ -1,7 +1,7 @@
 import { cloudinaryProxy, faceCrop, isSpotifyImage } from '@/lib/images/cloudinary'
 
 // Chaîne bannière UNIQUE pour toutes les surfaces (héros groupe/artiste,
-// strip Drops) — R4-B : les surfaces divergeaient (le strip /mvs servait le
+// strip Drops) : elles divergeaient (le strip /mvs servait le
 // carré Spotify brut, les héros un hqdefault YouTube 480px flou).
 //   1. banner_url     — crop manuel admin (priorité absolue)
 //   2. banner_yt_url  — bannière de la chaîne YT officielle, rafraîchie par les

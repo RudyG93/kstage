@@ -1,5 +1,5 @@
 /**
- * Auto-découverte des debuts (R4-I) — orchestration :
+ * Auto-découverte des debuts — orchestration :
  *   1. DÉTECTION  : Category:{YYYY}_debuts sur kpop.fandom (diff contre
  *      debut_candidates, idempotence par fandom_pageid).
  *   2. GATE       : auto-création SEULEMENT si sa chaîne YouTube vérifiée
@@ -36,7 +36,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 import { KNOWN_SUBS } from '@/lib/groups/prominence'
 import { MIN_YT_SUBS } from '@/lib/debuts/standing'
-import { deplacerEvents, eventsANommer, NOM_TROP_COURT } from '@/lib/roster/promote-soloist'
+import { eventsNaming, moveEvents, SHORT_NAME_LENGTH } from './member-events'
 
 // Bornes de run : la catégorie fandom contient ~100+ pages au premier scan —
 // on avale le stock en quelques jours sans faire déborder le cron (parse =
@@ -81,7 +81,7 @@ export interface DebutCandidatePayload {
   ytVerified: { channelId: string; subs: number } | null
   fandomUrl: string
   reason?: string
-  /** Fans Deezer au moment du scan (Phase 3 Lot 3) — persisté pour que la
+  /** Fans Deezer au moment du scan — persisté pour que la
    * revue admin voie le signal d'audience qui a décidé du gate. */
   deezerFans?: number
   /** Nature de la page fandom (2026-08-20) : « members vide » ≠ soliste —
@@ -235,7 +235,7 @@ export async function memberBehind(
  * Crée groupe + membres + source + event debut depuis un payload candidat.
  * Utilisé par le gate automatique ET par le bouton Ajouter de /admin.
  *
- * RÉCUPÉRABLE (Phase 3 Lot 3, action « création transactionnelle ou
+ * RÉCUPÉRABLE (action « création transactionnelle ou
  * récupérable ») : chaque étape est idempotente et un rappel REPREND une
  * création interrompue (groupe déjà là → resume, membres insérés par
  * différence, source tolérante au duplicate, event déjà idempotent). Pas de
@@ -360,9 +360,9 @@ export async function createFromPayload(
         birthday: known?.birthday ?? null,
       })
       if (soErr && soErr.code !== '23505') stepErrors.push(`soloist member: ${soErr.message}`)
-      if (known && payload.name.length >= NOM_TROP_COURT) {
-        const named = await eventsANommer(supabase, known.group_id, payload.name)
-        const moveError = await deplacerEvents(supabase, groupId, named)
+      if (known && payload.name.length >= SHORT_NAME_LENGTH) {
+        const named = await eventsNaming(supabase, known.group_id, payload.name)
+        const moveError = await moveEvents(supabase, groupId, named)
         if (moveError) stepErrors.push(`ses sorties : ${moveError}`)
       }
     }
@@ -404,7 +404,7 @@ export async function createFromPayload(
     if (sErr && sErr.code !== '23505') stepErrors.push(`source: ${sErr.message}`)
   }
 
-  // Enrichissement MusicBrainz BEST-EFFORT (Lot L 2026-07-17, décision Rudy :
+  // Enrichissement MusicBrainz BEST-EFFORT (décision Rudy :
   // « faire ça propre ») : réseaux/streaming officiels + birthdays des membres.
   // Un échec MB n'échoue jamais la création — journalisé en stepErrors.
   try {
@@ -499,7 +499,7 @@ export async function createFromPayload(
     stepErrors.push(`fandom birthdays: ${String(e)}`)
   }
 
-  // Dédup de personnes cross-groupe (round 2026-07-18, cas SuA/JiU/Yoohyeon
+  // Dédup de personnes cross-groupe (cas SuA/JiU/Yoohyeon
   // recréées par la création du sub-unit UAU) : chaque nouveau membre est
   // canonical-lié à sa row d'origine si la preuve est FORTE (real_name, ou
   // birthday posé par MusicBrainz + stage name) et UNIQUE — l'ambigu reste
@@ -529,7 +529,7 @@ export async function createFromPayload(
         if (isSolo) {
           // Direction INVERSÉE pour un soliste (patron Lisa : blackpink-lisa
           // pointe canonical → membre Soloist, jamais l'inverse — un Soloist
-          // avec canonical_id disparaîtrait de l'onglet Solo/getSoloArtists).
+          // avec canonical_id disparaîtrait de l'onglet Solo).
           const other = others.find((o) => o.id === target)
           if (other && other.canonical_id == null) {
             // Anti-chaîne (invariant 0012, review 2026-08-20) : si target était
@@ -589,7 +589,7 @@ export async function createFromPayload(
     }
   }
 
-  // Photos membres IMMÉDIATES (best-effort, round 2026-07-18) : sans ça, un
+  // Photos membres IMMÉDIATES (best-effort, 2026-07-18) : sans ça, un
   // nouveau groupe attend la rotation quotidienne (~100/j) et s'affiche avec
   // des avatars vides pendant des jours (cas idntt). Échec ≠ échec création —
   // la rotation refresh-images reste le filet de sécurité.

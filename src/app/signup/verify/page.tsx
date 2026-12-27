@@ -13,7 +13,7 @@ export default async function VerifySignupPage({
 }) {
   const t = await getT()
   // Pas de redirection si l'email manque : l'user a pu fermer la page après
-  // l'inscription (§1.4). On l'accueille en mode récupération (saisie manuelle
+  // l'inscription. On l'accueille en mode récupération (saisie manuelle
   // de l'email + code) plutôt que de le renvoyer vers /signup.
   const { email } = await searchParams
 

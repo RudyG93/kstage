@@ -13,7 +13,7 @@ export interface RatingSummary {
   avg: number | null // moyenne /10, null si aucun vote
   count: number
   userScore: number | null // ton score si connecté+voté, null sinon
-  scores: number[] // toutes les notes (histogramme de distribution §7.7)
+  scores: number[] // toutes les notes (histogramme de distribution)
   scoreByUser: Record<string, number> // note par user (badge auteur dans les commentaires)
 }
 
@@ -104,7 +104,7 @@ export interface UserRecentRating {
   groupName: string | null
 }
 
-/** Dernières notes posées par un user (§7.8.4) + sa moyenne globale. */
+/** Dernières notes posées par un user + sa moyenne globale. */
 export async function getUserRatings(
   userId: string,
   limit = 8,

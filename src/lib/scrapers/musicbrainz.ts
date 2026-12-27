@@ -1,5 +1,5 @@
 // Client MusicBrainz (ws/2) — enrichissement BEST-EFFORT des créations de
-// groupes (Lot L 2026-07-17) : liens officiels (réseaux + streaming) et
+// groupes : liens officiels (réseaux + streaming) et
 // membres/birthdays. Règles d'usage MB : User-Agent identifiant obligatoire,
 // ≤ 1 req/s → mbFetch sérialise avec un throttle.
 //
@@ -50,7 +50,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '')
 /**
  * Match STRICT du résultat de recherche : score ≥ 90 ET nom normalisé égal ET
  * pays compatible Corée. Un homonyme étranger score 100 sur son propre nom —
- * cas réel (round 2026-07-18) : le groupe eurodance italien « Antares » a
+ * cas réel : le groupe eurodance italien « Antares » a
  * fourni 4 « membres » italiens au boys group k-pop ANTARES. Un `country`
  * présent et ≠ KR disqualifie ; absent → accepté (beaucoup d'artistes k-pop
  * n'ont pas le champ renseigné).

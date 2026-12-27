@@ -1,4 +1,4 @@
-// Monitoring actif du scraping (Phase 1 Lot 5, audit §6.3) — logique pure et
+// Monitoring actif du scraping — logique pure et
 // testable (aucun I/O). Le cron /api/cron/monitor fournit les rows scrape_log
 // récentes ; on évalue le contrat d'alerte :
 //   1. deux runs consécutifs non-`ok` d'une même source → alerte qualifiée ;

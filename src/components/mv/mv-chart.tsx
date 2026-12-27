@@ -41,7 +41,7 @@ const PERIODS: { key: TopRatedPeriod; label: PlainMessage; empty: PlainMessage }
   { key: 'alltime', label: 'All', empty: 'No rated drops yet.' },
 ]
 
-// TOP RATED (§7.4.2, périodes 2026-07-11) : rang (n°1 amber), barre de score
+// TOP RATED (périodes 2026-07-11) : rang (n°1 amber), barre de score
 // 64×4px gradient primary→teal, badge « New » pour les sorties < 7 j.
 // Client : les 3 périodes sont préchargées côté serveur (le volume de notes
 // est minuscule), la bascule est instantanée — pas de searchParams, le widget
@@ -130,13 +130,13 @@ export function MvChart({
                   </span>
                 )}
                 <span className="min-w-0 flex-1">
-                  {/* Nommage court unifié (R5) : la chanson seule, comme
+                  {/* Nommage court unifié : la chanson seule, comme
                       Recent comebacks — plus de « Groupe 'X' Official MV ». */}
                   <span className="block truncate text-xs font-semibold">
                     {displaySongTitle(item.title, item.groupName)}
                   </span>
-                  {/* Date de sortie plutôt que le nb de ratings (R6), format
-                      mois-année sans apostrophe (R7). */}
+                  {/* Date de sortie plutôt que le nb de ratings, format
+                      mois-année sans apostrophe. */}
                   <span className="text-muted-foreground block truncate text-[11px]">
                     {item.groupName} · {monthYear(item.releaseAt, t.locale, timeZone)}
                   </span>
@@ -150,8 +150,7 @@ export function MvChart({
                 <span className="tabular w-8 shrink-0 text-right text-[13px] font-bold">
                   {item.avg.toFixed(1)}
                 </span>
-                {/* Nb de votes visible (audit §8.7 — cumul avec la date R6 :
-                    la date reste en sous-titre, le volume qualifie le score). */}
+                {/* Le nombre de votes qualifie le score. */}
                 <span className="tabular text-faint shrink-0 text-[11px]">({item.count})</span>
                 <DeltaBadge delta={item.delta} />
               </Link>

@@ -22,7 +22,7 @@ export async function SidebarLeft({
 }: {
   // Slot optionnel injecté dans la section Filters (filtre Group du calendrier).
   groupFilter?: ReactNode
-  // /groups réutilise le template SANS le bloc Filters (§3.4).
+  // /groups réutilise le template SANS le bloc Filters.
   showFilters?: boolean
 }) {
   const t = await getT()
@@ -56,13 +56,13 @@ export async function SidebarLeft({
     <div className="space-y-6">
       {showFilters && groupFilter && (
         /* hidden lg:block : en mobile le filtre vit AVANT la grille
-           (MobileGroupFilter, audit §8.5) — pas de doublon. */
+           (MobileGroupFilter) — pas de doublon. */
         <section className="bg-card hidden rounded-lg border p-4 lg:block">
           <div className="mb-3">
             <span className="label-data">{t('Filters')}</span>
           </div>
           {/* Filtre groupe/artiste (Calendar). Le filtre de type vit désormais
-              dans les chips de la page Calendar (Data Desk §7.2). */}
+              dans les chips de la page Calendar (Data Desk). */}
           {groupFilter}
         </section>
       )}

@@ -56,7 +56,7 @@ export interface RawLineup {
   artistsRaw: string[]
 }
 
-export type { ParsedLineup, ShowId }
+export type { ParsedLineup }
 
 /**
  * La page porte-t-elle au moins un bandeau de show ? Vrai même pendant les
@@ -282,7 +282,7 @@ export function withStartAt(lineups: RawLineup[], now: Date): ParsedLineup[] {
 }
 
 /** Fetch + parse. Renvoie les lineups avec date ISO calculée. */
-export async function fetchAllLineups(now: Date = new Date()): Promise<ParsedLineup[]> {
+async function fetchAllLineups(now: Date = new Date()): Promise<ParsedLineup[]> {
   const markdown = await fetchViaJina(FETCH_URL)
   if (!hasShowSections(markdown)) {
     throw new Error(

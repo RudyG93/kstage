@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vitest'
 
 const PUBLIC_COPY_FILES = [
   'README.md',
-  'docs/KSTAGE_BRIEF.md',
   'docs/PROJECT.md',
   'public/manifest.webmanifest',
   'src/app/layout.tsx',

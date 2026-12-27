@@ -27,7 +27,7 @@ import { kstDateTimeToIso, nextWeeklySlotIso } from '../slots'
 import type { ParsedLineup, SourceScraper } from '../types'
 import { fetchViaJina } from '../jina-fetch'
 
-export const SOURCE_URL = 'https://m.imbc.com/program/1003864100000100000'
+const SOURCE_URL = 'https://m.imbc.com/program/1003864100000100000'
 const SOURCE_LABEL = 'show-champion'
 
 export interface ParsedShowChampion {
@@ -100,7 +100,7 @@ export function parseShowChampion(markdown: string): ParsedShowChampion | null {
   return null
 }
 
-export async function fetchShowChampion(now: Date = new Date()): Promise<ParsedLineup[]> {
+async function fetchShowChampion(now: Date = new Date()): Promise<ParsedLineup[]> {
   const markdown = await fetchViaJina(SOURCE_URL)
   const parsed = parseShowChampion(markdown)
   if (!parsed) return []

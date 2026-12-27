@@ -41,7 +41,7 @@ interface CalendarFilterState {
   toggleType: (type: string | null) => void
   /** Events du mois filtrés + music shows regroupés par épisode. */
   events: GroupedUpcomingEvent[]
-  /** Mois affiché + navigation 100 % client (round 2026-07-18). */
+  /** Mois affiché + navigation 100 % client. */
   month: { year: number; month: number }
   navigateMonth: (year: number, month: number) => void
   monthLoading: boolean
@@ -103,7 +103,7 @@ export function CalendarFilterProvider({
   const [activeTypes, setActiveTypes] = useState<readonly string[]>([])
   const hydratedFromStorage = useRef(false)
 
-  // Navigation de mois 100 % CLIENT (round 2026-07-18, demande explicite —
+  // Navigation de mois 100 % CLIENT (demande explicite —
   // « éviter les changements via l'URL ») : cache mémoire par mois, fetch
   // /api/calendar/month (payload public, CDN 5 min), prefetch des mois
   // adjacents à l'idle, deep-link ?month= maintenu via history.replaceState.

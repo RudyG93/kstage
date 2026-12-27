@@ -9,23 +9,23 @@ import AxeBuilder from '@axe-core/playwright'
  * titres. Il ne dit RIEN de l'ordre de tabulation ni des pièges de focus, qui
  * restent à vérifier à la main.
  *
- * Ce qu'il protège concrètement : les correctifs de contraste du Lot 4 et les
+ * Ce qu'il protège concrètement : les correctifs de contraste et les
  * douze titres de section passés en `<h2>` le 2026-08-23 — deux corrections
  * qu'aucun test ne gardait.
  *
  * Chromium seul (le moteur, pas le viewport, décide de ce qu'axe voit), et
  * `/admin` exclu : ce n'est pas une surface publique.
  */
-const GABARITS: { nom: string; path: string }[] = [
-  { nom: 'landing', path: '/' },
-  { nom: 'annuaire', path: '/groups' },
-  { nom: 'drops', path: '/mvs' },
-  { nom: 'recherche (vide)', path: '/search' },
-  { nom: 'index des shows', path: '/shows' },
+const TEMPLATES: { name: string; path: string }[] = [
+  { name: 'landing', path: '/' },
+  { name: 'annuaire', path: '/groups' },
+  { name: 'drops', path: '/mvs' },
+  { name: 'recherche (vide)', path: '/search' },
+  { name: 'index des shows', path: '/shows' },
   // Les deux pages qui portent la zone COMMENTAIRES n'étaient pas scannées —
   // c'est là que vivent les formulaires, donc les noms accessibles.
-  { nom: 'page MV', path: '/mv/aespa-rich-man-yellow-claw-remix-mv' },
-  { nom: 'page épisode', path: '/show/inkigayo/2026-08-16' },
+  { name: 'page MV', path: '/mv/aespa-rich-man-yellow-claw-remix-mv' },
+  { name: 'page épisode', path: '/show/inkigayo/2026-08-16' },
 ]
 
 /**
@@ -41,7 +41,7 @@ const GABARITS: { nom: string; path: string }[] = [
  *
  * Y remettre `color-contrast` reviendrait à ré-autoriser la classe entière.
  */
-const DETTE_CALENDRIER: readonly string[] = []
+const CALENDAR_DEBT: readonly string[] = []
 
 /**
  * Attendre que la page ait FINI de streamer avant de scanner.
@@ -73,8 +73,8 @@ async function scan(page: Page) {
 }
 
 test.describe('Accessibilité', () => {
-  for (const { nom, path } of GABARITS) {
-    test(`${nom} : aucune violation sérieuse`, async ({ page }) => {
+  for (const { name, path } of TEMPLATES) {
+    test(`${name} : aucune violation sérieuse`, async ({ page }) => {
       test.skip(test.info().project.name !== 'chromium', 'axe : chromium seulement')
       await page.goto(path)
       await settle(page)
@@ -113,7 +113,7 @@ test.describe('Accessibilité', () => {
       // non se transformer en second scan du sombre.
       await expect(page.locator('html')).toHaveClass(new RegExp(`(^|\\s)${theme}(\\s|$)`))
       const ids = (await scan(page)).map((v) => v.split(' ')[0])
-      expect([...new Set(ids)].filter((id) => !DETTE_CALENDRIER.includes(id))).toEqual([])
+      expect([...new Set(ids)].filter((id) => !CALENDAR_DEBT.includes(id))).toEqual([])
     })
   }
 })

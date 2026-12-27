@@ -4,7 +4,7 @@
 // folding byte-aware à 75 octets (le hangul = 3 octets/char UTF-8 — Google
 // tolère les lignes longues, Outlook non).
 
-export type IcsWhen = { kind: 'datetime'; iso: string } | { kind: 'date'; day: string }
+type IcsWhen = { kind: 'datetime'; iso: string } | { kind: 'date'; day: string }
 
 export interface IcsEvent {
   uid: string

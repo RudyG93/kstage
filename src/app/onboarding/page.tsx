@@ -53,7 +53,7 @@ export default async function OnboardingPage() {
     getGroupEventCounts(),
   ])
   const groups = [...nonSolo, ...solo]
-  // P0.6 : on met en avant en priorité les groupes au calendrier non vide (events
+  // On met en avant en priorité les groupes au calendrier non vide (events
   // ou catalogue MV) — sinon un nouveau compte suit des groupes qui n'afficheront
   // rien. Tri : follows ↓ (utile dès qu'il y a des users), puis volume de contenu
   // ↓ (départage sur un compte neuf où follows ≈ 0), puis nom. Les groupes sans
@@ -77,7 +77,7 @@ export default async function OnboardingPage() {
     )
   })
   // Liste COMPLÈTE (la grille montre le top 30 par défaut, la recherche client
-  // couvre tout — audit §12 action 3 : « trouver SES trois artistes »).
+  // couvre tout : « trouver SES trois artistes »).
   const all = sorted.map((g) => ({ id: g.id, name: g.name, image: g.image_url }))
 
   return (

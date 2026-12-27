@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, it, expect } from 'vitest'
 import { PanelHeader } from './panel'
 
-// A11y §8.6 : les headers de panel sont de VRAIS headings (navigation par
+// A11y : les headers de panel sont de VRAIS headings (navigation par
 // sections au lecteur d'écran), aspect inchangé (classes .label-data).
 describe('PanelHeader', () => {
   it('rend un h2 par défaut', () => {

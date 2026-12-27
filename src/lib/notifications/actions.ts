@@ -73,7 +73,7 @@ export async function isPushEndpointRegistered(endpoint: string): Promise<boolea
 // Types acceptés par l'action. L'UI expose les quatre catégories du lancement ;
 // live reste accepté pour les anciennes préférences et la compatibilité interne.
 const PREF_TYPES = ['mv', 'release', 'music_show', 'anniversary', 'live'] as const
-export type NotificationPrefType = (typeof PREF_TYPES)[number]
+type NotificationPrefType = (typeof PREF_TYPES)[number]
 
 /** Upsert la préférence push d'un type d'event (absence de row = activé). */
 export async function setNotificationPref(eventType: string, enabled: boolean) {
@@ -98,7 +98,7 @@ export async function setNotificationPref(eventType: string, enabled: boolean) {
   )
   if (error) throw error
 
-  // Signal de sur-notification (audit §10.3) : seule la DÉSACTIVATION compte.
+  // Signal de sur-notification : seule la DÉSACTIVATION compte.
   if (!enabled) {
     await trackEvent('notification_type_disabled', {
       userId: user.id,

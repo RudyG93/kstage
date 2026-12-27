@@ -7,7 +7,7 @@ import { SITE_URL } from '@/lib/site'
 import { createServiceClient } from '@/lib/supabase/service'
 import { translatorFor } from '@/lib/i18n/dictionaries'
 
-// Feed iCal perso par token-capability (R3). Public par design : le token
+// Feed iCal perso par token-capability. Public par design : le token
 // uuid (122 bits) EST l'authentification — guard de forme + 404 uniforme
 // (ne jamais confirmer l'existence d'un token). Pas de rate-limit V1 : les
 // polls sont de l'ordre de 1-2×/jour par abonné (Google), token non énumérable.

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
 /**
- * Filtres de groupes AVANT la grille en mobile (audit §8.5 : la sidebar
+ * Filtres de groupes AVANT la grille en mobile (la sidebar
  * Filters arrive après tout le calendrier dans l'ordre mobile). `lg:hidden` —
  * en desktop la sidebar reste la seule surface (le doublon de scope avait été
  * retiré sur retour Rudy 2026-07-12 ; ici il n'existe pas : la sidebar est

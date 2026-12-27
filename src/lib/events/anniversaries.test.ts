@@ -77,7 +77,7 @@ describe('generateAnniversaries', () => {
     expect(res[0].title).toBe('Karina — 27')
   })
 
-  it('dédup soliste+membre (Hwasa) : un seul anniv, version groupe préférée (R8)', () => {
+  it('dédup soliste+membre (Hwasa) : un seul anniv, version groupe préférée', () => {
     const res = generateAnniversaries(
       [
         group({ id: 'mmm', slug: 'mamamoo', name: 'MAMAMOO', is_solo: false }),

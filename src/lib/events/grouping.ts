@@ -55,7 +55,7 @@ function dedupePerGroupEpisode(events: readonly UpcomingEvent[]): UpcomingEvent[
     }
     // Doublon : préférer la row ENRICHIE (stage_url posé). Critère direct sur
     // la colonne — l'ancien test « href externe » ne discrimine plus depuis
-    // que tous les music_show routent vers la page épisode (Lot N 2026-07-17).
+    // que tous les music_show routent vers la page épisode.
     if (e.stage_url && !out[at].stage_url) {
       out[at] = e
     }
@@ -94,7 +94,7 @@ function foldEpisodes(events: readonly UpcomingEvent[]): GroupedUpcomingEvent[] 
   const out: GroupedUpcomingEvent[] = []
 
   for (const e of dedupePerGroupEpisode(events)) {
-    // Depuis la page épisode (Lot N 2026-07-17), TOUTES les rows music_show
+    // Depuis la page épisode, TOUTES les rows music_show
     // routent en interne — les rows à stage_url ne sortent plus du groupe
     // (leur vidéo vit dans la page épisode). L'exclusion href-externe ne garde
     // que le repli des shows inconnus du descripteur.
@@ -133,7 +133,7 @@ export function lineupLabel(names: readonly string[], t: Translate, max = 3): st
 
 /**
  * Regroupe les events d'un même groupe côte à côte dans la liste d'un jour
- * (retour Rudy R6 : deux sorties Young Posse le même jour doivent se suivre).
+ * (retour de Rudy : deux sorties Young Posse le même jour doivent se suivre).
  * L'ordre chronologique fixe la position d'ANCRAGE (premier event du groupe) ;
  * ses autres events du jour remontent juste après. Stable pour le reste.
  */

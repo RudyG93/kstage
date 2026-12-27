@@ -8,7 +8,7 @@ import { useT } from '#i18n'
 
 // `prefetch` : la page ENTIÈRE se charge d'avance (par défaut, Next ne charge que
 // son squelette). Réservé à ces quelques onglets, les plus utilisés.
-// Data Desk §6 : 5 entrées, Search central en FAB sur mobile.
+// 5 entrées, Search central en FAB sur mobile.
 const ITEMS = [
   { href: '/', label: 'Home', Icon: HouseIcon, fab: false },
   { href: '/calendar', label: 'Calendar', Icon: CalendarIcon, fab: false },
@@ -75,7 +75,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
         if (fab) {
           return (
             <div key={href} className="flex flex-1 items-start justify-center">
-              {/* FAB : carré 46px surélevé de 14px (§6). */}
+              {/* FAB : carré 46px surélevé de 14px. */}
               <Link
                 href={href}
                 prefetch

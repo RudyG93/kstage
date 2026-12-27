@@ -183,7 +183,7 @@ describe('displayEventTitle — releases kpopofficial (fix 2026-07-12)', () => {
   })
 })
 
-describe('displaySongTitle — classes du balayage R6 (168 titres prod mal rendus)', () => {
+describe('displaySongTitle — classes au balayage (168 titres prod mal rendus)', () => {
   it('tiret orphelin après strip du groupe (EPEX en-dash sans quotes)', () => {
     expect(displaySongTitle('EPEX(이펙스) – ECHO M/V', 'EPEX')).toBe('ECHO')
   })

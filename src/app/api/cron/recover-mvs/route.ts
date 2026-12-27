@@ -49,7 +49,7 @@ export async function GET(req: Request) {
 
   // Groupes actifs à catalogue maigre, les plus démunis d'abord (un groupe à
   // 0 MV est une page vide pour un fan — c'est là que ça se voit).
-  const targets: { id: string; slug: string; n: number; verifieLe: string | null }[] = []
+  const targets: { id: string; slug: string; n: number; checkedAt: string | null }[] = []
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase
       .from('groups')
@@ -61,7 +61,7 @@ export async function GET(req: Request) {
       if (g.disbanded_on) continue
       const n = (g.events ?? []).filter((e) => e.type === 'mv' && !e.hidden).length
       if (n <= THIN_CATALOG_MVS)
-        targets.push({ id: g.id, slug: g.slug, n, verifieLe: g.mv_recovery_checked_at })
+        targets.push({ id: g.id, slug: g.slug, n, checkedAt: g.mv_recovery_checked_at })
     }
     if (!data || data.length < 1000) break
   }
@@ -84,13 +84,13 @@ export async function GET(req: Request) {
   // vide pour un fan, c'est là que ça se voit.
   targets.sort(
     (a, b) =>
-      (a.verifieLe === null
-        ? b.verifieLe === null
+      (a.checkedAt === null
+        ? b.checkedAt === null
           ? 0
           : -1
-        : b.verifieLe === null
+        : b.checkedAt === null
           ? 1
-          : a.verifieLe.localeCompare(b.verifieLe)) || a.n - b.n,
+          : a.checkedAt.localeCompare(b.checkedAt)) || a.n - b.n,
   )
   const batch = targets.slice(0, MAX_GROUPS_PER_RUN)
 
@@ -102,22 +102,22 @@ export async function GET(req: Request) {
     dead = { error: String(e).slice(0, 200) }
   }
 
-  const echeance = Date.now() + BUDGET_MS
+  const deadline = Date.now() + BUDGET_MS
   let inserted = 0
   let units = 0
-  let tronqueParLeTemps = false
-  let traites = 0
+  let truncatedByTime = false
+  let handled = 0
   let quotaExhausted = false
   const gains: Record<string, number> = {}
   const reasons: Record<string, number> = {}
-  const marques: string[] = []
+  const checkedIds: string[] = []
 
   for (const t of batch) {
-    if (Date.now() > echeance) {
-      tronqueParLeTemps = true
+    if (Date.now() > deadline) {
+      truncatedByTime = true
       break
     }
-    traites++
+    handled++
     try {
       const res = await recoverMvsFromFandom(supabase, t.id, apiKey)
       inserted += res.inserted
@@ -137,13 +137,13 @@ export async function GET(req: Request) {
     // tourner la file. Ne marquer que les succès ramènerait indéfiniment en
     // tête les groupes qui échouent — le défaut corrigé le même jour sur
     // `image_checked_at`, où 95 groupes bloquaient la fenêtre pour toujours.
-    marques.push(t.id)
+    checkedIds.push(t.id)
   }
-  if (marques.length > 0) {
+  if (checkedIds.length > 0) {
     const { error } = await supabase
       .from('groups')
       .update({ mv_recovery_checked_at: new Date().toISOString() })
-      .in('id', marques)
+      .in('id', checkedIds)
     if (error) console.error(`recover-mvs: horodatage échoué — ${error.message}`)
   }
 
@@ -158,12 +158,12 @@ export async function GET(req: Request) {
     errorMsg: quotaExhausted ? 'quota YouTube épuisé — run tronqué' : deadError,
     details: {
       dead,
-      scanned: traites,
-      truncatedByTime: tronqueParLeTemps,
+      scanned: handled,
+      truncatedByTime,
       // `pool` = tous les groupes à catalogue maigre ; `batchSize` = ce que la
       // rotation en prend ce tour-ci. Le rapport des deux donne la période de
       // revisite en jours, lisible d'un coup d'œil dans le journal.
-      remaining: Math.max(0, targets.length - traites),
+      remaining: Math.max(0, targets.length - handled),
       batchSize: batch.length,
       pool: targets.length,
       inserted,
@@ -176,8 +176,8 @@ export async function GET(req: Request) {
 
   return NextResponse.json({
     dead,
-    scanned: traites,
-    truncatedByTime: tronqueParLeTemps,
+    scanned: handled,
+    truncatedByTime,
     inserted,
     units,
     gains,

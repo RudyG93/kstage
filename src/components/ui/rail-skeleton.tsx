@@ -1,6 +1,6 @@
 import { Skeleton } from '@/components/ui/skeleton'
 
-/** Fallback Suspense des sidebars (Lot F) : un panneau hairline aux dimensions
+/** Fallback Suspense des sidebars : un panneau hairline aux dimensions
  * du rail — l'espace est réservé, zéro layout shift au streaming. */
 export function RailSkeleton() {
   return (

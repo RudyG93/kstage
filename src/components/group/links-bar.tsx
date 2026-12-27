@@ -40,7 +40,7 @@ function SiWeverse({ size = 18, color = 'currentColor', className }: IconProps) 
 type LinkGroup = 'streaming' | 'social'
 
 // Ordre de priorité en mode compact (stats strip) : les réseaux clés d'abord,
-// pour qu'ils ne sautent jamais derrière le streaming (R8).
+// pour qu'ils ne sautent jamais derrière le streaming.
 const COMPACT_PRIORITY = [
   'spotify',
   'instagram',
@@ -57,7 +57,7 @@ const COMPACT_PRIORITY = [
   'weibo',
 ]
 
-// Couleur de marque appliquée au survol (§6.3). Par défaut l'icône suit la
+// Couleur de marque appliquée au survol. Par défaut l'icône suit la
 // couleur du texte (theme-safe) : les marques quasi-noires (X, TikTok, Tidal)
 // resteraient invisibles si on les forçait en permanence sur fond sombre/clair.
 const ENTRIES: {
@@ -124,7 +124,7 @@ function Row({
           aria-label={label}
           title={label}
           style={{ '--brand': brand } as CSSProperties}
-          // Data Desk §7.6.2 : couleur de marque par défaut (les variantes de
+          // couleur de marque par défaut (les variantes de
           // palette choisies restent visibles sur fond sombre — X/TikTok/Tidal
           // sont en bleu/cyan, pas en noir).
           className={
@@ -141,7 +141,7 @@ function Row({
 }
 
 /**
- * Liens externes d'un groupe/artiste en couleurs de marque (§7.6.2).
+ * Liens externes d'un groupe/artiste en couleurs de marque.
  * Mode plein : deux rangées (streaming puis social). Mode `compact` : une seule
  * rangée dense (cellule LINKS du stats strip), cap à 6 icônes.
  */
@@ -157,7 +157,7 @@ export function LinksBar({
   if (present.length === 0) return null
 
   if (compact) {
-    // Ordre de priorité compact (R8) : les réseaux clés passent AVANT le
+    // Ordre de priorité compact : les réseaux clés passent AVANT le
     // streaming secondaire — sans ça l'Instagram/TikTok sautaient (les 6
     // premières entrées étant toutes du streaming → cap coupait les socials,
     // « oubli » de l'IG de ZB1). Le Row wrap déjà, cap monté à 8.

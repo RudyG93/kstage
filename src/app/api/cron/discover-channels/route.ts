@@ -5,18 +5,18 @@ import { QuotaExceededError, scrapeGroup } from '@/lib/scrapers/youtube'
 import { logScrapeRun, type ScrapeStatus } from '@/lib/scrapers/scrape-log'
 import { createServiceClient } from '@/lib/supabase/service'
 
-// Découverte hebdo de chaînes MV (Phase 3 Lot 3) : pour les groupes à
+// Découverte hebdo de chaînes MV : pour les groupes à
 // catalogue FIN (< 3 MVs) récents ou en quarantaine `candidate`, chercher la
 // chaîne qui héberge leurs MVs, la seeder si ≥ 2 MVs title-matchés, backfiller,
 // et promouvoir candidate → monitored. Inclure les `candidate` est LE chemin de
-// sortie de quarantaine du gate Phase 3 (« un candidat fiable passe de la
+// sortie de quarantaine du gate (« un candidat fiable passe de la
 // détection à la publication de ses premiers MVs sans intervention »).
 //
 // Budget quota : ~205 unités/groupe (2 search.list) + backfill (~10/chaîne) →
 // MAX_GROUPS_PER_RUN = 3 ≈ 650 unités sur les 10 000/jour (le scrape quotidien
 // en consomme ~500). Hebdo (lundi 14 h UTC) — cf. vercel.json.
 
-// Débit relevé 10→20 (audit 2026-08-20, APRÈS le fix du no-op « source déjà
+// Débit relevé 10→20 (APRÈS le fix du no-op « source déjà
 // présente » : l'élargir avant n'aurait que doublé le gaspillage) : cycle du
 // pool ~10 semaines → ~5. ~205 units/groupe × 20 ≈ 4 100/lundi — tient dans
 // les 10 000/jour avec le scrape quotidien (~1 900).
@@ -29,7 +29,7 @@ import { createServiceClient } from '@/lib/supabase/service'
 // à petit débit, pas le moteur principal.
 const MAX_GROUPS_PER_RUN = 3
 // Seuil « fin » : ≤ 5 MVs, une page groupe paraît vide — ALIGNÉ sur le check
-// santé thin_mv_catalogs (audit 2026-08-20 : le `<` strict excluait à jamais
+// santé thin_mv_catalogs (le `<` strict excluait à jamais
 // les 12 groupes à exactement 5 MVs, drain impossible par construction).
 const THIN_CATALOG_MVS = 5
 
@@ -56,7 +56,7 @@ export async function GET(req: Request) {
 
   // Catalogue fin = < THIN_CATALOG_MVS MVs. ⚠️ Fetch PAGINÉ : le select simple
   // plafonnait silencieusement à 1000 rows (>2400 MVs en base) → counts faux et
-  // pool « thin » pollué (bug préexistant repéré au round 2026-07-18).
+  // pool « thin » pollué (bug préexistant repéré le 2026-07-18).
   const mvCount = new Map<string, number>()
   for (let from = 0; ; from += 1000) {
     const { data: mvRows } = await supabase
@@ -95,7 +95,7 @@ export async function GET(req: Request) {
         review.push(`${group.slug}: aucune chaîne candidate`)
         continue
       }
-      // Itération des candidats (audit 2026-08-20) : candidates[0] seul → 58 %
+      // Itération des candidats : candidates[0] seul → 58 %
       // des visites finissaient en no-op « source déjà présente » (~200 unités
       // de search gaspillées). On seed le PREMIER candidat absent de la base ;
       // tout autre motif de refus (anti-homonyme, insert KO) reste bloquant.

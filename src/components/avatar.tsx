@@ -22,7 +22,7 @@ export function Avatar({
     // hotlinking → proxy Cloudinary + centrage visage. Les avatars USERS
     // (Supabase Storage, bucket avatars) restent bruts (déjà servis
     // correctement) — mais les photos MEMBRES self-hostées (bucket
-    // member-photos, 98 % du roster depuis R4) doivent être recadrées aussi :
+    // member-photos, 98 % du roster) doivent être recadrées aussi :
     // servies brutes, le picker bias chargeait 60+ photos pleine résolution
     // (retour Rudy 2026-07-17, listes lentes).
     // `isOwnStorageUrl` compare l'ORIGINE, pas une sous-chaîne : un
@@ -39,7 +39,7 @@ export function Avatar({
         alt=""
         width={size}
         height={size}
-        // `unoptimized` (§5) : les photos membres viennent de hosts externes
+        // `unoptimized` : les photos membres viennent de hosts externes
         // hétérogènes (up.kpop.re, ygfamily.com, …) non whitelistés dans
         // next.config → l'optimiseur Next renvoie 400 et l'avatar casse (bug
         // bias). À taille avatar (≤112px) le gain d'optimisation est nul.

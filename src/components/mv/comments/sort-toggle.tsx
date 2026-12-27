@@ -4,7 +4,7 @@ import { cn } from '@/lib/utils'
 import type { SortMode } from '@/lib/comments/tree'
 import { useT } from '#i18n'
 
-// Tri CONTRÔLÉ (R5) : plus de navigation ?sort= — le changement d'URL
+// Tri CONTRÔLÉ : plus de navigation ?sort= — le changement d'URL
 // re-rendait toute la page (« ça ralentit », retour Rudy). Le parent
 // (CommentSection, client) trie l'arbre en mémoire via sortTree.
 export function SortToggle({

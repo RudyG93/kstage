@@ -25,7 +25,7 @@ export interface ShowDescriptor {
    */
   weekly: boolean
   // Avatar de la chaîne YouTube officielle du diffuseur (fetch channels.list
-  // du 2026-07-13, R5) : visuel des bandeaux « Lineup TBA » à la place de
+  // du 2026-07-13) : visuel des bandeaux « Lineup TBA » à la place de
   // l'initiale. Les URLs yt3.ggpht sont stables tant que la chaîne ne change
   // pas de logo — rafraîchissement manuel acceptable.
   iconUrl: string
@@ -89,7 +89,7 @@ export const SHOW_ICON_BY_TITLE: Record<string, string> = Object.fromEntries(
 )
 
 // displayName → id de route (« Music Bank » → music-bank) pour les pages
-// épisode /show/[show]/[day] (Lot N 2026-07-17).
+// épisode /show/[show]/[day].
 export const SHOW_ID_BY_TITLE: Record<string, string> = Object.fromEntries(
   SHOW_DESCRIPTORS.map((s) => [s.displayName, s.id]),
 )
@@ -118,7 +118,7 @@ export interface ParsedLineup {
 export interface SourceScraper {
   label: string
   /** URL canonique de la source — clé de la row `sources` correspondante
-   * (provenance exacte des fallbacks, Phase 3 Lot 4 : events.source_id doit
+   * (provenance exacte des fallbacks : events.source_id doit
    * pointer le provider RÉEL du lineup, pas toujours le carrd). */
   sourceUrl: string
   /** Shows que ce scraper peut potentiellement fournir. */

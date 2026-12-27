@@ -2,17 +2,17 @@ import type { PlainMessage } from '@/lib/i18n/translate'
 
 // Limite app < contrainte DB `comments_body_len` (5000, migration 0009) : 2000
 // suffit largement pour un avis de fan et coupe les pavés.
-export const BODY_MIN = 1
+const BODY_MIN = 1
 export const BODY_MAX = 2000
 // Anti mur-de-texte (« une lettre par ligne ») : au-delà = rejet.
-export const MAX_LINES = 25
+const MAX_LINES = 25
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 // Blocklist anti-spam basique (mots/patterns). La config admin est V2 — pour
 // l'instant une constante. Orientée spam plutôt que profanité casual (évite les
 // faux positifs dans une communauté de fans).
-export const BLOCKED_PATTERNS: readonly RegExp[] = [
+const BLOCKED_PATTERNS: readonly RegExp[] = [
   /\bviagra\b/i,
   /\bcialis\b/i,
   /\bcasino\b/i,

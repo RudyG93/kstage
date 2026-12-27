@@ -19,7 +19,7 @@ export function displayEventTitle(
   episodeNumber?: number | null,
   type?: string | null,
 ): string {
-  // MVs (R5, 2026-07-13) : même nommage court partout — le nom de la chanson
+  // MVs : même nommage court partout — le nom de la chanson
   // seul (« Crow »), sans « Groupe 'X' Official MV ». displaySongTitle
   // rappelle displayEventTitle SANS type → pas de récursion.
   if (type === 'mv') {
@@ -206,7 +206,7 @@ function extractSong(title: string, groupName?: string | null): string {
 
   let t = displayEventTitle(title, groupName)
   // Tags de tête « [MV] », « [Let's Play MCND] », « (MV) »… (conventions
-  // Starship/WM/labels, 168 titres en prod au balayage R6).
+  // Starship/WM/labels, 168 titres en prod au balayage).
   t = t.replace(/^(?:\[[^\]]*\]\s*|\((?:MV|M\/V|Music Video)\)\s*)+/i, '')
   if (groupName) {
     const escaped = groupName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -250,7 +250,7 @@ function extractSong(title: string, groupName?: string | null): string {
     if (collab && t.slice(collab[0].length).trim()) t = t.slice(collab[0].length)
   }
   // Séparateur orphelin en tête après retrait du groupe (« – ECHO M/V » sur
-  // EPEX(이펙스) – ECHO : le strip du groupe ne consommait pas le tiret, R6).
+  // EPEX(이펙스) – ECHO : le strip du groupe ne consommait pas le tiret).
   const stripped = withoutLabel(t.replace(TRAILING_MV_RE, ''))
     .replace(/^[\s—–\-:·|_]+/, '')
     // « PINKVERSE official Cherry blossom MV ».

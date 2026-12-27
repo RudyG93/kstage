@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 
 // Garde anti-régression a11y : un titre de SECTION doit être un heading, pas
-// un <span> stylé. Le correctif §8.6 avait converti PanelHeader en <h2> mais
+// un <span> stylé. Le correctif avait converti PanelHeader en <h2> mais
 // laissé douze `<span className="label-data">` écrits à la main sur les pages
 // détail — invisibles à la revue parce que le rendu est identique (Preflight
 // neutralise taille et marge des headings), et aucune règle jsx-a11y ne les

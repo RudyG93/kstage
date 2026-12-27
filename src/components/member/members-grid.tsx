@@ -3,7 +3,7 @@ import { MemberCard } from './member-card'
 import type { MemberSummary } from '@/lib/members/queries'
 
 /**
- * Rail horizontal de membres (Data Desk §7.6.5) : cartes 84px scrollables.
+ * Rail horizontal de membres : cartes 84px scrollables.
  * Caller filtre par status si besoin. Le bias du visiteur passe en tête.
  * Un membre sans photo s'affiche par son nom, jamais par une case vide.
  */

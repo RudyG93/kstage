@@ -1,4 +1,4 @@
-// Dédup de personnes cross-groupe (round 2026-07-18, cas SuA Dreamcatcher/UAU) :
+// Dédup de personnes cross-groupe (cas SuA Dreamcatcher/UAU) :
 // la création d'un groupe (sub-unit, nouveau projet) recréait une personne déjà
 // en base — page dupliquée + mécanisme canonical_id (migration 0012) jamais posé
 // automatiquement. Ici : la règle de preuve, PURE et testée. Source unique —

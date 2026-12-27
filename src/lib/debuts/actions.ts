@@ -22,7 +22,7 @@ function refreshPublicLists() {
 }
 
 // Création admin → le nouveau groupe doit apparaître PARTOUT tout de suite :
-// purge du data cache public (listes /groups, next-event — Lot 4) + MVs
+// purge du data cache public (listes /groups, next-event) + MVs
 // récupérés en arrière-plan (after(), la réponse ne l'attend pas).
 function afterCreateGroup(groupId: string) {
   refreshPublicLists()

@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 
-// Smoke déconnecté : Landing (Data Desk §7.9) + calendar accessible.
+// Smoke déconnecté : Landing + calendar accessible.
 
 test.describe('Landing (logged out)', () => {
   test('hero + preuve live + mur visuel + double CTA', async ({ page }) => {
@@ -14,8 +14,8 @@ test.describe('Landing (logged out)', () => {
     // duplication marquee) → strict mode violation sinon, surtout en prod où
     // l'hydratation est assez rapide pour monter le doublon avant l'assertion.
     await expect(page.getByText(/events from \d+ groups/i).first()).toBeVisible()
-    // .first() : le CTA est rendu DEUX fois depuis P2 Lot 2 (2ᵉ écran + pied
-    // de page longue, audit §8.3) → strict mode violation sans .first().
+    // .first() : le CTA est rendu DEUX fois (2ᵉ écran + pied
+    // de page longue) → strict mode violation sans .first().
     await expect(page.getByRole('link', { name: /pick your groups/i }).first()).toBeVisible()
     await expect(
       page.getByRole('link', { name: /browse the calendar first/i }).first(),

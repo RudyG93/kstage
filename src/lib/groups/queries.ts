@@ -31,7 +31,7 @@ export const getGroupsCached = sharedCache(
 /**
  * Liste tous les groupes (solos + multi-membres). Utilisé par les surfaces qui
  * mélangent encore les deux (calendar filter, sidebar Home, home page). La page
- * `/groups` utilise désormais `getNonSoloGroups` / `getSoloArtists` (tabs).
+ * `/groups` utilise désormais `getNonSoloGroupsCached` et `getSoloArtistsCached` (deux onglets).
  */
 // `cache()` request-scoped : sidebar Home, calendar filter et home page l'appellent
 // dans le même render → une seule requête Supabase par requête HTTP.
@@ -46,28 +46,9 @@ export const getGroups = cache(async () => {
 })
 
 /**
- * Liste les **vrais groupes** (multi-membres) — exclut les solistes représentés
- * comme groupes à 1 membre (cf. `seed-soloists.ts`, flag `groups.is_solo`).
- * Sert le tab "Groups" sur `/groups`.
- */
-export async function getNonSoloGroups() {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('groups')
-    .select(GROUP_FIELDS)
-    .eq('is_solo', false)
-    .is('part_of', null)
-    .order('name', { ascending: true })
-  if (error) throw error
-  return data ?? []
-}
-
-/**
- * Variante `sharedCache` de getNonSoloGroups (audit perf 2026-08-20 :
- * données identiques pour tous les viewers, retapées à chaque vue de
- * /groups + onboarding). Client anon — `sharedCache` interdit cookies().
- * Invalidation : revalidate horaire + tag `groups` (revalidé en fin de cron
- * scraping via logScrapeRun).
+ * Les vrais groupes, sans les solistes (rangés comme des groupes à un membre,
+ * `groups.is_solo`) ni les sous-unités. Mêmes données pour tout le monde : lues
+ * sans cookies et gardées une heure, ou jusqu'au passage d'un robot (tag `groups`).
  */
 export const getNonSoloGroupsCached = sharedCache(
   async () => {
@@ -86,40 +67,8 @@ export const getNonSoloGroupsCached = sharedCache(
 )
 
 /**
- * Liste les solistes avec le slug de leur membre canonique pour pointer la
- * carte directement vers `/artists/[memberSlug]` (évite le détour
- * /groups → re-clic membre).
- *
- * Filtres :
- * - `groups.is_solo = true`
- * - membre embed `position = 'Soloist'` ET `canonical_id IS NULL` (le membre
- *   canonique du solo lui-même, pas un éventuel membership historique).
- */
-export async function getSoloArtists() {
-  const supabase = await createClient()
-  const { data, error } = await supabase
-    .from('groups')
-    .select(`${GROUP_FIELDS}, members!inner(slug, position, canonical_id)`)
-    .eq('is_solo', true)
-    .eq('members.position', 'Soloist')
-    .is('members.canonical_id', null)
-    .order('name', { ascending: true })
-  if (error) throw error
-  return (data ?? []).map((row) => {
-    const membersRaw = (row as { members: unknown }).members
-    const member = (Array.isArray(membersRaw) ? membersRaw[0] : membersRaw) as {
-      slug: string | null
-      position: string | null
-      canonical_id: string | null
-    } | null
-    return { ...row, memberSlug: member?.slug ?? null }
-  })
-}
-
-/**
  * Derniers groupes/solistes ajoutés au roster (« New on KStage », rail
- * /groups — Lot 6 rails contextuels 2026-08-20). Ordre = date d'INSERTION,
- * pas la date de debut : met en avant la couverture qui grandit. Cached anon
+ * /groups). Ordre = date d'INSERTION, pas la date de debut : met en avant la couverture qui grandit. Cached anon
  * (public, tag groups).
  */
 export const getNewestGroupsCached = sharedCache(
@@ -139,8 +88,11 @@ export const getNewestGroupsCached = sharedCache(
   { revalidate: 3600, tags: ['groups'] },
 )
 
-/** Variante `sharedCache` de getSoloArtists — mêmes raisons/invalidation
-    que getNonSoloGroupsCached (les 2 onglets de /groups). */
+/**
+ * Les solistes, avec le slug de leur membre : la carte mène droit à
+ * `/artists/[slug]`. Seul le membre canonique compte (`canonical_id` vide), pas
+ * une ancienne appartenance à un groupe. Même cache que les groupes.
+ */
 export const getSoloArtistsCached = sharedCache(
   async () => {
     const supabase = createPublicClient()
@@ -175,13 +127,12 @@ export const getGroupBySlug = cache(async (slug: string) => {
   return data
 })
 
-export type GroupSummary = Awaited<ReturnType<typeof getNonSoloGroups>>[number]
-export type SoloArtistSummary = Awaited<ReturnType<typeof getSoloArtists>>[number]
+export type GroupSummary = Awaited<ReturnType<typeof getNonSoloGroupsCached>>[number]
 
 /**
  * Compteurs de follows par groupe (RPC SECURITY DEFINER publique), mémoïsés
  * par requête — le RPC brut tournait 2× par render sur home et /groups
- * (page + SidebarLeft, Lot A perf 2026-07-18). Renvoie une Map group_id→follows.
+ * (page + SidebarLeft). Renvoie une Map group_id→follows.
  */
 export const getGroupFollowCounts = cache(async (): Promise<Map<string, number>> => {
   const supabase = await createClient()

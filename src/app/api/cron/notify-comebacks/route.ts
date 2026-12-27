@@ -16,8 +16,8 @@ import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { isValidTimeZone } from '@/lib/profiles/timezone'
 import { createServiceClient } from '@/lib/supabase/service'
 
-// Push datés par comeback (§7) : « J-1 / jour J » pour les groupes suivis
-// (le kind `announced` a été coupé — budget notifs, Lot 4). Le cron déclenche
+// Push datés par comeback : « J-1 / jour J » pour les groupes suivis
+// (le kind `announced` a été coupé — budget notifs). Le cron déclenche
 // en GET + en-tête Authorization: Bearer ${CRON_SECRET}.
 // Idempotent via la table event_notifications (cf. buildComebackNotifications).
 
@@ -73,7 +73,7 @@ export async function GET(req: Request) {
     subsRes.error ?? followsRes.error ?? prefsRes.error ?? upcomingRes.error ?? profilesRes.error
   if (err) return NextResponse.json({ error: err.message }, { status: 500 })
 
-  // Fuseau par abonné (Lot 3b) : profiles.timezone validé ; les abonnés sans
+  // Fuseau par abonné : profiles.timezone validé ; les abonnés sans
   // réglage restent en KST (défaut du builder). Le cookie tz des anonymes est
   // hors de portée d'un cron — assumé, le réglage existe dans /account.
   const timeZones = new Map<string, string>()
@@ -171,7 +171,7 @@ export async function GET(req: Request) {
     else failed += 1
   }
 
-  // Observabilité (Lot 4/5) : le run alimente scrape_log comme les scrapers —
+  // Observabilité : le run alimente scrape_log comme les scrapers —
   // c'est ce que lira le cron monitor. `error` = tout a échoué → 500 → run
   // GitHub Actions rouge → email natif.
   const status =

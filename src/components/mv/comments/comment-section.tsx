@@ -1,6 +1,6 @@
 'use client'
 
-// Client depuis R5 : le tri Top/New se fait en mémoire (tri pur) au lieu
+// Client : le tri Top/New se fait en mémoire (tri pur) au lieu
 // d'une navigation ?sort= qui re-rendait la page entière.
 import { useMemo, useState } from 'react'
 import { AuthLink } from '@/components/auth/auth-link'
@@ -12,7 +12,7 @@ import { countVisible, sortThreads, type CommentNode, type SortMode } from '@/li
 import { useT } from '#i18n'
 
 interface Props {
-  // Cible : event (MV) OU épisode de music show (Lot N 2026-07-17).
+  // Cible : event (MV) OU épisode de music show.
   eventId?: string
   episodeId?: string
   // Revalidation : slug MV OU chemin /show/... complet.
@@ -22,7 +22,7 @@ interface Props {
   viewerId: string | null
   threads: CommentNode[]
   initialSort: SortMode
-  // Note posée par chaque auteur sur CET event → badge amber (§7.7.4).
+  // Note posée par chaque auteur sur CET event → badge amber.
   ratingsByUser?: Record<string, number>
 }
 

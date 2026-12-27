@@ -82,7 +82,7 @@
   --secondary-foreground: oklch(0.209 0.01 268);
   --muted: oklch(0.944 0.004 272);
   --muted-foreground: oklch(0.501 0.024 262); /* texte secondaire (#5c6472) */
-  /* Survol d'item LISIBLE (round 2026-07-18) : --muted ≈ --card rendait les
+  /* Survol d'item LISIBLE : --muted ≈ --card rendait les
      hover:bg-muted/30-40 quasi invisibles sur les deux thèmes. */
   --hover: oklch(0.912 0.012 277);
 
@@ -189,7 +189,7 @@
   html {
     @apply font-sans;
   }
-  /* Focus visible UNIFORME (a11y §8.6, WCAG 2.4.7) : filet par défaut pour
+  /* Focus visible UNIFORME (a11y, WCAG 2.4.7) : filet par défaut pour
      tout élément focusable sans ring dédié. Les composants qui portent déjà
      `outline-none` + focus-visible:ring-* le neutralisent (couche utilities
      > base), rien ne double. */
@@ -235,7 +235,7 @@
      comeback / bannière groupe / hero landing. */
 }
 
-/* Dot LIVE : pulse d'opacité (§8). */
+/* Dot LIVE : pulse d'opacité. */
 @keyframes live-pulse {
   0%,
   100% {
@@ -293,7 +293,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .animate-live-pulse,
-    /* a11y §8.6 : les skeletons (PageSkeleton) pulsaient malgré la préférence. */
+    /* a11y : les skeletons (PageSkeleton) pulsaient malgré la préférence. */
     .animate-pulse {
       animation: none;
     }
@@ -321,7 +321,7 @@
       background-color: color-mix(in oklab, var(--primary) 10%, transparent);
     }
   }
-  /* Zone de frappe étendue en TACTILE (a11y §8.6, cible ~44px) sans changer le
+  /* Zone de frappe étendue en TACTILE (a11y, cible ~44px) sans changer le
      rendu : extension verticale seulement — l'horizontale mordrait sur les
      chips voisines (gap de quelques px) et détournerait les taps. */
   @media (pointer: coarse) {

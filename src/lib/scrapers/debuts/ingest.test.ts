@@ -9,7 +9,7 @@ import {
 } from './ingest'
 import { passesConfidenceGate } from '@/lib/notifications/comebacks'
 
-// GATE DE SORTIE Phase 3 (audit §12) — testé DANS LES DEUX SENS :
+// GATE DE SORTIE — testé DANS LES DEUX SENS :
 // « un candidat fiable passe de la détection à la publication de ses premiers
 // MVs sans intervention, tandis qu'un cas ambigu ne peut ni être publié ni
 // déclencher de notification. »

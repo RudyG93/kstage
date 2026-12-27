@@ -19,7 +19,7 @@ import { USER_AGENT } from '@/lib/user-agent'
 
 const BOARD =
   'https://m.mbcplus.com/web/program/{page}.do?searchCondition=001005&programMenuSeq=220&programInfoSeq=67'
-export const SOURCE_URL = BOARD.replace('{page}', 'contentList')
+const SOURCE_URL = BOARD.replace('{page}', 'contentList')
 const SOURCE_LABEL = 'mbcplus-show-champion'
 
 export interface BoardPost {

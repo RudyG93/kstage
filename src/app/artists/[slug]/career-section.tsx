@@ -39,8 +39,8 @@ export function CareerSection({
           } | null
           if (!stepGroup) return null
           const label = t(STATUS_LABELS[step.status] ?? 'Active')
-          const cible = groupHref(stepGroup)
-          const soiMeme = cible === `/artists/${currentSlug}`
+          const target = groupHref(stepGroup)
+          const isSelf = target === `/artists/${currentSlug}`
           return (
             <li key={step.id} className="text-sm">
               <span
@@ -48,10 +48,10 @@ export function CareerSection({
                 style={{ backgroundColor: stepGroup.color_hex ?? 'var(--muted-foreground)' }}
                 aria-hidden
               />
-              {soiMeme ? (
+              {isSelf ? (
                 <span className="font-medium">{stepGroup.name}</span>
               ) : (
-                <Link href={cible as Route} className="font-medium hover:underline">
+                <Link href={target as Route} className="font-medium hover:underline">
                   {stepGroup.name}
                 </Link>
               )}

@@ -43,7 +43,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
   )
 
-  // Gate de confiance (Phase 3 Lot 2) : les groupes `candidate` (identité
+  // Gate de confiance : les groupes `candidate` (identité
   // ambiguë) sont noindexés → ils ne doivent pas non plus être sitemappés.
   // Même correction pour les pre-debut (noindexés depuis toujours mais
   // sitemappés — incohérence historique).

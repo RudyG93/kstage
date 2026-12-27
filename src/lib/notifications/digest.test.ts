@@ -26,7 +26,7 @@ const daily = (
   timeZones?: ReadonlyMap<string, string>,
 ) => buildDigest(subs, follows, events, 'daily', disabled, timeZones, NOW)
 
-describe('buildDigest — gate de confiance (Phase 3 Lot 2)', () => {
+describe('buildDigest — gate de confiance', () => {
   const follows: DigestFollow[] = [{ userId: 'u1', groupId: 'g1' }]
 
   it('candidate : jamais dans le digest (ni titre ni corps)', () => {
@@ -95,7 +95,7 @@ describe('buildDigest', () => {
       title: 'aespa — New single · today',
       tag: 'digest',
       body: '',
-      // ?src=push = attribution des ouvertures (audit §10.3).
+      // ?src=push = attribution des ouvertures.
       url: '/calendar?src=push',
       actions: [{ action: 'open', title: 'Open calendar' }],
     })

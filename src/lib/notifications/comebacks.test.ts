@@ -43,7 +43,7 @@ describe('buildComebackNotifications', () => {
       title: '🔥 Out now: aespa — Whiplash',
       tag: 'comeback-e1',
       body: 'Just dropped — go watch',
-      // ?src=push = attribution des ouvertures (audit §10.3) ; le SW matche
+      // ?src=push = attribution des ouvertures ; le SW matche
       // les onglets par pathname, le param ne casse pas le focus.
       url: '/mv/aespa-whiplash?src=push',
       // Le buzz du remplacement est réservé aux comebacks (le digest se
@@ -102,7 +102,7 @@ describe('buildComebackNotifications', () => {
   })
 
   it("pas de kind 'announced' : un event futur lointain n'émet RIEN, même tout juste ajouté", () => {
-    // Budget notifs (Lot 4) : l'annonce vit dans le digest, le push est
+    // Budget notifs : l'annonce vit dans le digest, le push est
     // réservé aux échéances J-1 / jour J.
     const messages = buildComebackNotifications(
       [sub('u1')],
@@ -115,7 +115,7 @@ describe('buildComebackNotifications', () => {
   })
 
   it('contrat tentative : day_of émis (jour connu), aucun payload ne cite une heure', () => {
-    // Audit §7.5 : une date sans heure (tentative, minuit KST technique) ne
+    // Une date sans heure (tentative, minuit KST technique) ne
     // déclenche jamais d'alerte à heure précise. Les kinds jour existants sont
     // légitimes ; leur copy ne doit contenir AUCUNE heure.
     const [m] = buildComebackNotifications(
@@ -205,7 +205,7 @@ describe('buildComebackNotifications', () => {
     expect(without).toHaveLength(1)
   })
 
-  describe('gate de confiance (Phase 3 Lot 2, audit §4.1)', () => {
+  describe('gate de confiance', () => {
     it('candidate : JAMAIS notifié, quels que soient status et source', () => {
       for (const over of [
         { status: 'confirmed', sourceType: 'youtube_api' },

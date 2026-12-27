@@ -1,5 +1,5 @@
 /**
- * Signal de NOTABILITÉ pour le gate d'auto-création des debuts (R4-I) : les
+ * Signal de NOTABILITÉ pour le gate d'auto-création des debuts : les
  * sections « Debuting groups » / « Solo debuts » de la page Wikipedia
  * « {year} in South Korean music » (wikitext brut, même source que
  * wikipedia-releases). Un groupe présent ici est couvert par la presse — un

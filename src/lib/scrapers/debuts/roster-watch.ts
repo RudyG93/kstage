@@ -1,4 +1,4 @@
-// Roster watch des groupes (pre)debut récents (round 2026-07-18, cas
+// Roster watch des groupes (pre)debut récents (cas
 // OURBIRTHDAY) : les rosters n'étaient capturés QU'À la création — un membre
 // annoncé ensuite (reveal au compte-goutte des pre-debuts) n'arrivait jamais
 // en base. Ici : re-scrape fandom APPEND-ONLY des groupes dont le debut est

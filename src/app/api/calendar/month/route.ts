@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { getCalendarMonthEvents } from '@/lib/events/calendar-month'
 import { isValidTimeZone } from '@/lib/profiles/timezone'
 
-// Payload d'un mois calendrier pour la navigation client (round 2026-07-18 —
+// Payload d'un mois calendrier pour la navigation client (2026-07-18 —
 // demande explicite : plus de changement de mois par navigation URL). Données
 // 100 % publiques (events + anniversaires + slots) → cacheable CDN.
 export async function GET(req: Request) {

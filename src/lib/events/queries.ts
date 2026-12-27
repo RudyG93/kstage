@@ -82,7 +82,7 @@ export async function getUpcomingEvents({
 /**
  * Nombre d'events (toutes dates et types confondus) par group_id — proxy « ce
  * groupe a-t-il du contenu réel » (events à venir ou catalogue MV passé). Sert à
- * piloter les surfaces de promotion (onboarding P0.6) vers les groupes au
+ * piloter les surfaces de promotion (onboarding) vers les groupes au
  * calendrier non vide, sans figer la sélection sur les seuls follows (≈ 0 sur un
  * compte neuf). Les anniversaires (générés à la volée) ne comptent pas : ils sont
  * du contenu plancher, pas un critère de mise en avant.
@@ -434,7 +434,7 @@ export interface MvCursor {
   id: string
 }
 
-export function encodeMvCursor(c: MvCursor): string {
+function encodeMvCursor(c: MvCursor): string {
   return `${c.startAt}|${c.id}`
 }
 
@@ -550,8 +550,6 @@ export async function getRecentShowWins(days = 7, limit = 6) {
   return [...perShow.values()].slice(0, limit)
 }
 
-export type ShowWin = Awaited<ReturnType<typeof getRecentShowWins>>[number]
-
 /**
  * « Il y a N ans, jour pour jour » — MVs sortis ce même jour civil KST lors
  * d'une année précédente.
@@ -617,7 +615,7 @@ export async function getOnThisDayMvs(limit = 4) {
   return { rows: rows.slice(0, limit), referenceYear: year }
 }
 
-/** Nombre total d'events suivis (proof bar de la landing §7.9). Head-only. */
+/** Nombre total d'events suivis (proof bar de la landing). Head-only. */
 export async function getEventsCount(): Promise<number> {
   const supabase = await createClient()
   const { count } = await supabase
@@ -725,8 +723,7 @@ export async function getSpotlightReleases(): Promise<Map<string, SpotlightRelea
 
 /**
  * Events FUTURS fraîchement détectés par les scrapers (« Just announced »,
- * rail /calendar — Lot 6 rails contextuels 2026-08-20) : l'ordre est la date
- * d'INSERTION (created_at), pas la date de l'event — le bloc « fraîcheur »
+ * rail /calendar) : l'ordre est la date d'INSERTION (created_at), pas la date de l'event — le bloc « fraîcheur »
  * qui donne une raison de revenir. Cached anon (public, tag events).
  */
 export const getRecentlyAddedEvents = sharedCache(
@@ -837,7 +834,7 @@ export async function getLikedMvs(userId: string, limit = 30): Promise<MvEvent[]
 }
 
 /**
- * Entités les plus récemment commentées (format "forum-like", §7.2), triées par
+ * Entités les plus récemment commentées (format "forum-like"), triées par
  * date du dernier commentaire, avec le nombre de commentaires. Agrégation JS
  * bornée (fenêtre des 300 derniers commentaires) — suffisant pour une sidebar et
  * évite un RPC dédié. Les commentaires vivent sur les pages MV → liens internes.
@@ -848,7 +845,7 @@ export async function getRecentlyCommentedEvents(limit = 12) {
   const { data: recent, error } = await supabase
     .from('comments')
     .select('event_id, created_at')
-    // Les commentaires d'ÉPISODE (episode_id, Lot N) ont event_id null — la
+    // Les commentaires d'ÉPISODE (episode_id) ont event_id null — la
     // sidebar Recent discussions reste orientée MV/events.
     .not('event_id', 'is', null)
     .is('deleted_at', null)

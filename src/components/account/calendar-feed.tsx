@@ -8,9 +8,9 @@ import { enableCalendarFeed, regenerateCalendarFeedToken } from '@/lib/ical/acti
 import { useT } from '#i18n'
 
 /**
- * Feed iCal perso (R3) : abonnement Google/Apple Calendar par URL token.
+ * Feed iCal perso : abonnement Google/Apple Calendar par URL token.
  * V1 free intégral — un feed « mes groupes suivis » ; les feeds filtrés
- * multi-calendriers sont l'idée premium (BACKLOG).
+ * multi-calendriers sont l'idée premium.
  */
 export function CalendarFeed({
   feedUrl,

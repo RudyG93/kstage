@@ -47,7 +47,7 @@ async function wikitext(params: Record<string, string>): Promise<string | null> 
  * Discography d'une page groupe. Les sections voisines (Filmography, Trivia,
  * Members…) sont exclues : elles lient des émissions et des personnes.
  */
-export function parseDiscographyPages(wt: string): string[] {
+function parseDiscographyPages(wt: string): string[] {
   // Section « ==Discography== » jusqu'au prochain titre de niveau 2.
   const start = /^==\s*Discography\s*==/im.exec(wt)
   if (!start) return []
@@ -66,7 +66,7 @@ export function parseDiscographyPages(wt: string): string[] {
 }
 
 /** videoIds YouTube cités dans un wikitext (watch?v=, youtu.be, embed). */
-export function parseYouTubeIds(wt: string): string[] {
+function parseYouTubeIds(wt: string): string[] {
   const ids: string[] = []
   const re =
     /(?:youtube\.com\/(?:watch\?(?:[^"\s]*&)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/g

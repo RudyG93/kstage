@@ -173,7 +173,7 @@ describe('parsePerson', () => {
   })
 })
 
-describe('pickArtistMatch — garde pays (round 2026-07-18)', () => {
+describe('pickArtistMatch — garde pays (2026-07-18)', () => {
   it("rejette l'homonyme étranger même à score 100 (cas réel ANTARES italien)", () => {
     const search = {
       artists: [

@@ -98,7 +98,7 @@ const GROUP_SELECT =
 const SEARCH_ALIASES: Record<string, string> = { gidle: 'idle' }
 
 /**
- * Liste complète des groupes pour la recherche, mise en cache (§perf R8) : la
+ * Liste complète des groupes pour la recherche, mise en cache : la
  * recherche par frappe débouncée retapait Supabase 3× (searchGroups + 2×
  * allGroupRefs). Data publique quasi statique → cache 1h, tag `groups` (même
  * invalidation que `getGroupsCached`).
@@ -171,10 +171,8 @@ export async function searchGroups(q: string, limit = 5) {
   return rankGroups(groups, subs, q, limit)
 }
 
-export type SearchGroup = Awaited<ReturnType<typeof searchGroups>>[number]
-
 /**
- * Liste complète des groupes pour la recherche header CÔTÉ CLIENT (§perf R8.1) :
+ * Liste complète des groupes pour la recherche header CÔTÉ CLIENT :
  * envoyée une fois, filtrée localement à chaque frappe → « aespa » instantané,
  * zéro round-trip serveur pour le segment groupes. Pré-triée par notoriété
  * (subs YouTube). Cache 1h, tag `groups`.
@@ -225,8 +223,6 @@ export const allGroupsForClient = sharedCache(
   ['all-groups-client'],
   { revalidate: 3600, tags: ['groups'] },
 )
-
-export type ClientGroup = Awaited<ReturnType<typeof allGroupsForClient>>[number]
 
 const MV_SELECT = 'id, slug, title, type, start_at, source_url, groups!inner(name, slug)'
 
@@ -319,8 +315,6 @@ export async function searchMvs(q: string, limit = 6, opts: { withRatings?: bool
     .slice(0, limit)
 }
 
-export type SearchMv = Awaited<ReturnType<typeof searchMvs>>[number]
-
 const EVENT_SELECT =
   'id, group_id, slug, title, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, apple_music_world_id, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, discreet)'
 
@@ -349,12 +343,10 @@ export async function searchEvents(q: string, limit = 6) {
   return data ?? []
 }
 
-export type SearchEvent = Awaited<ReturnType<typeof searchEvents>>[number]
-
 const MEMBER_SELECT = 'id, slug, stage_name, real_name, photo_url, groups!inner(name, slug)'
 
 /**
- * Recherche de MEMBRES par nom (R10 : « Karina », « Hanni »… étaient
+ * Recherche de MEMBRES par nom (« Karina », « Hanni »… étaient
  * introuvables — la recherche n'indexait que groupes + MVs). Membres canoniques
  * cliquables uniquement (`canonical_id is null`, slug non-null).
  */
@@ -457,5 +449,3 @@ async function fuzzyMemberFallback(
   const { data } = await supabase.from('members').select(MEMBER_SELECT).in('slug', slugs)
   return data ?? []
 }
-
-export type SearchMember = Awaited<ReturnType<typeof searchMembers>>[number]

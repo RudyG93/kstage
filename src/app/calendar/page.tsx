@@ -78,7 +78,7 @@ export default async function CalendarPage({
   ])
   const followedSlugs = groups.filter((g) => followedIds.has(g.id)).map((g) => g.slug)
 
-  // North-star (audit §10.2) : /calendar compte comme « calendrier perso »
+  // North-star : /calendar compte comme « calendrier perso »
   // dès que le viewer a ≥1 follow ; « prêt » = ≥1 event FUTUR d'un groupe suivi
   // dans le mois affiché. Dédup 1/jour côté serveur.
   const followedSet = new Set(followedSlugs)
@@ -136,7 +136,7 @@ export default async function CalendarPage({
             </nav>
             <CalendarEvents timeZone={timeZone} />
           </div>
-          {/* Rail contextuel (Lot 6) : « Just announced » = events futurs
+          {/* Rail contextuel : « Just announced » = events futurs
               triés par date de DÉTECTION — la fraîcheur, que la grille (triée
               par date d'event) ne montre pas. Pas de lien de sortie : la page
               courante est déjà le calendrier. */}

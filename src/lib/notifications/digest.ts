@@ -29,16 +29,16 @@ export type DigestEvent = {
   // les anciens appelants/tests sans type gardent le comportement historique).
   type?: string | null
   // confirmed | tentative — projeté pour la politique « pas d'alerte à heure
-  // précise sur une date sans heure » (audit §7.5) ; le digest ne cite aucune
+  // précise sur une date sans heure » ; le digest ne cite aucune
   // heure, tous les statuts non-cancelled y sont légitimes.
   status?: string | null
-  // Tier de confiance du groupe + type de source (Phase 3 Lot 2) — mêmes
+  // Tier de confiance du groupe + type de source — mêmes
   // règles que le push (cf. passesConfidenceGate). Absents = historique.
   confidence?: 'verified' | 'monitored' | 'candidate' | null
   sourceType?: string | null
 }
 
-export type DigestPayload = {
+type DigestPayload = {
   title: string
   body: string
   url: string
@@ -215,7 +215,7 @@ export function buildDigest(
     const timeZone = timeZones?.get(subscription.userId) ?? 'Asia/Seoul'
     // Filtre AVANT digestLabels : le compte du titre et l'agrégation music_show
     // ne voient que les events pertinents. Event sans type → conservé (compat).
-    // Gate de confiance (Phase 3 Lot 2) : candidate jamais, monitored seulement
+    // Gate de confiance : candidate jamais, monitored seulement
     // confirmed/youtube_api — même règle que le push.
     // Partage des flux (audit notifs 2026-08-20) : un mv/release dont le jour
     // LOCAL de l'abonné est aujourd'hui/demain appartient au flux alertes

@@ -1,4 +1,4 @@
-// Envoi d'emails transactionnels via l'API Resend (§1.5). Appel HTTP direct
+// Envoi d'emails transactionnels via l'API Resend. Appel HTTP direct
 // (pas de SDK) pour rester sans dépendance. Server-only de fait : importé
 // uniquement depuis les Server Actions ('use server') — la clé Resend n'est
 // jamais bundlée côté client.

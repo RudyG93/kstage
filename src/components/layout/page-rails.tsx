@@ -9,9 +9,9 @@ import { getViewer } from '@/lib/supabase/viewer'
 /**
  * Shell 3 colonnes (My groups · contenu · Recent comebacks + discussions) —
  * extrait du patron déjà copié sur home/groups/calendar/mvs, pour ne plus
- * laisser les côtés vides sur les pages détail (retour Rudy R10).
+ * laisser les côtés vides sur les pages détail (retour de Rudy).
  *
- * Lot F (2026-07-18) : les rails sont AUTO-SUSPENDUS — leur fan-out de
+ * Les rails sont AUTO-SUSPENDUS — leur fan-out de
  * requêtes (SidebarLeft : 3 queries ; SidebarRight : 2) ne bloque plus le
  * premier octet des pages. La colonne gauche décide elle-même de son rendu
  * (connecté seulement) : `getViewer()` est mémoïsé par requête, donc déjà

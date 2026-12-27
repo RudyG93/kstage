@@ -10,7 +10,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
 
 type EventType = Database['public']['Enums']['event_type']
 
-// P0.4 (2026-06-12) : pipeline `playlistItems.list` (1 unit/page de 50) au lieu
+// Pipeline `playlistItems.list` (1 unit/page de 50), au lieu
 // de 2× `search.list` (100 units/call). Coût par source : 1 (channels.list) +
 // maxPages (playlistItems) + ~1 (videos.list batché sur les seuls candidats MV)
 // ≈ 4-5 units vs 200 avant — prérequis de l'élargissement de couverture.
@@ -89,7 +89,7 @@ const TEASER_MAX_AGE_DAYS = 45
 const DERIVATIVE_RE =
   /\bbehind\b|\bteaser\b|\btrailer\b|\bmaking[- ]of\b|\brecording\b|\brehearsal\b|\bpractice\b|\bpreview\b|\breaction\b|highlight medley|highlight clip|schedule poster|\brecipe\b|cheering guide|performance video|dance practice|documentary|r\(ae\)cord|\breplay\b|compilation|\bepisode\b|\bep\.\s*\d+|\bvlog\b|#shorts|비하인드|메이킹|티저|리액션|현장|예고/i
 
-// P0.2 (audit 2026-06-12) : un même MV est souvent posté par la chaîne du
+// Un même MV est souvent posté par la chaîne du
 // groupe ET celle du label (ex. ILLIT vs HYBE LABELS — titres identiques au
 // préfixe « # » près), avec des videoId/source_url différents : la contrainte
 // unique DB ne suffit pas. Dédup par titre normalisé à ±14 jours. L'égalité
@@ -248,11 +248,11 @@ export async function resolveChannelsBatch(
   const uniques = [...new Set(channelIds.filter(Boolean))]
   let units = 0
   for (let i = 0; i < uniques.length; i += 50) {
-    const lot = uniques.slice(i, i + 50)
+    const batch = uniques.slice(i, i + 50)
     units++
     const data = (await ytFetch(
       `https://www.googleapis.com/youtube/v3/channels?part=contentDetails,statistics` +
-        `&id=${lot.join(',')}&maxResults=50&key=${apiKey}`,
+        `&id=${batch.join(',')}&maxResults=50&key=${apiKey}`,
     )) as {
       items?: {
         id: string
@@ -424,20 +424,20 @@ export async function fetchLivingVideos(
  * et on arrête de payer.
  *
  * La preuve est toujours dans une page déjà payée, jamais une supposition :
- * - sans repère (`plusRecentConnu` null, source neuve), on ne s'arrête jamais ;
+ * - sans repère (`latestKnown` vide, source neuve), on ne s'arrête jamais ;
  * - une page vide n'autorise aucune conclusion ;
  * - une chaîne qui publie plus d'une page entre deux runs garde sa vidéo la
  *   plus ancienne AU-DESSUS du repère, la garde ne se déclenche pas, et la
  *   pagination continue. Le cas se détecte tout seul.
  */
-export function pageCouvreLeConnu(
+export function pageReachesKnown(
   items: readonly { publishedAt: string }[],
-  plusRecentConnu: number | null,
+  latestKnown: number | null,
 ): boolean {
-  if (plusRecentConnu === null || items.length === 0) return false
+  if (latestKnown === null || items.length === 0) return false
   const dates = items.map((i) => Date.parse(i.publishedAt)).filter((n) => Number.isFinite(n))
   if (dates.length === 0) return false
-  return Math.min(...dates) < plusRecentConnu
+  return Math.min(...dates) < latestKnown
 }
 
 export async function scrapeGroup(
@@ -447,7 +447,7 @@ export async function scrapeGroup(
   opts: {
     maxPages?: number
     pageCache?: Map<string, UploadItem[]>
-    /** Uploads INJECTÉS (Phase 3 Lot 4, chaînes impaginables type 1theK
+    /** Uploads INJECTÉS (chaînes impaginables type 1theK
      * > 20k uploads) : bypass de la pagination playlist, tout le reste du
      * pipeline (gates titre/durée, dédup ±14 j, slug, mv_kind) inchangé —
      * cf. scripts/backfill-mv-search.ts. */
@@ -471,7 +471,7 @@ export async function scrapeGroup(
    * 40 000 vidéos relues par jour et 52 insertions au mieux — zéro certains
    * jours. Une chaîne où rien n'a bougé coûtait 3 units au lieu de 1.
    */
-  const arretSiDejaVu = opts.maxPages === undefined
+  const stopWhenKnown = opts.maxPages === undefined
   let units = 0
 
   // Résolution de chaîne SEULEMENT quand il faut paginer sa playlist. Avec des
@@ -515,7 +515,7 @@ export async function scrapeGroup(
   const members: MemberRef[] = membersData ?? []
 
   // MVs déjà en DB pour ce groupe, toutes chaînes confondues — base de la
-  // dédup cross-chaînes (§3.9). Rechargé à chaque source : les inserts de la
+  // dédup cross-chaînes. Rechargé à chaque source : les inserts de la
   // chaîne précédente du même groupe sont visibles pour la suivante.
   const { data: existingMvs } = await supabase
     .from('events')
@@ -550,7 +550,7 @@ export async function scrapeGroup(
     // descend sous ce repère, tout ce qui suit est forcément déjà vu. La preuve
     // est toujours dans une page déjà payée — jamais une supposition. Sans MV
     // connu (source neuve), pas de repère : on pagine normalement.
-    const plusRecentConnu = knownMvs.length ? Math.max(...knownMvs.map((m) => m.startAt)) : null
+    const latestKnown = knownMvs.length ? Math.max(...knownMvs.map((m) => m.startAt)) : null
 
     items = []
     let pageToken: string | undefined
@@ -559,7 +559,7 @@ export async function scrapeGroup(
       const res = await fetchUploadsPage(channel!.uploadsPlaylistId, apiKey, pageToken)
       items.push(...res.items)
       if (!res.nextPageToken) break
-      if (arretSiDejaVu && pageCouvreLeConnu(res.items, plusRecentConnu)) break
+      if (stopWhenKnown && pageReachesKnown(res.items, latestKnown)) break
       pageToken = res.nextPageToken
     }
     opts.pageCache?.set(channel!.uploadsPlaylistId, items)
@@ -577,7 +577,7 @@ export async function scrapeGroup(
   // premiere que pour les vrais candidats MV (typiquement 0-5 par run).
   const candidates: UploadItem[] = []
   for (const item of items) {
-    // P0.1 (audit 2026-06-12) : YouTube n'ingère QUE les MV officiels. Un upload
+    // YouTube n'ingère QUE les MV officiels. Un upload
     // ne porte que sa date de publication — jamais la date d'un event réel
     // (sauf premieres programmées, datées plus bas par pickStartAt). Les types
     // 'release'/'concert' déduits d'uploads étaient du bruit promo. Désormais :
@@ -601,7 +601,7 @@ export async function scrapeGroup(
 
     // Filtre nom de groupe : sur une chaîne d'agence (SMTOWN, YG, HYBE…),
     // évite d'ingérer les MVs des autres groupes signés à la même agence.
-    // TITRE SEUL (§3.10) : les descriptions des chaînes umbrella listent tous
+    // TITRE SEUL : les descriptions des chaînes umbrella listent tous
     // leurs artistes en hashtags (#GIDLE #BTOB #VICTON…) — matcher la
     // description attribuait des MV d'autres artistes au groupe (faux positif
     // Lee Changsub→i-dle, 2026-06-13). Convention k-pop : le titre d'un MV
@@ -615,7 +615,7 @@ export async function scrapeGroup(
   }
 
   // Idempotence batchée AVANT l'appel payant : un seul SELECT pour tous les
-  // candidats (vs un par item avant P0.4). L'ordre compte — `fetchVideoDetails`
+  // candidats (vs un par item auparavant). L'ordre compte — `fetchVideoDetails`
   // passait ici en premier et on payait un videos.list pour des vidéos déjà
   // ingérées, dont le `details` n'était même jamais lu puisque le skip
   // d'idempotence précède son usage. Mesuré le 2026-08-24 : 170 sources ont
@@ -634,16 +634,16 @@ export async function scrapeGroup(
       if (row.source_url) existingUrls.add(row.source_url)
     }
   }
-  const nouveaux = candidates.filter(
+  const fresh = candidates.filter(
     (c) => !existingUrls.has(`https://www.youtube.com/watch?v=${c.videoId}`),
   )
-  skipped += candidates.length - nouveaux.length
+  skipped += candidates.length - fresh.length
 
   // Détails premiere (scheduledStartTime) des seuls candidats NOUVEAUX.
   let videoDetails = new Map<string, VideoDetails>()
-  if (nouveaux.length > 0) {
+  if (fresh.length > 0) {
     const res = await fetchVideoDetails(
-      nouveaux.map((c) => c.videoId),
+      fresh.map((c) => c.videoId),
       apiKey,
     )
     videoDetails = res.details
@@ -653,11 +653,11 @@ export async function scrapeGroup(
   let inserted = 0
   let premieres = 0
 
-  for (const item of nouveaux) {
+  for (const item of fresh) {
     const sourceUrl = `https://www.youtube.com/watch?v=${item.videoId}`
     const details = videoDetails.get(item.videoId)
 
-    // Gate durée (audit 2026-07-03) : un « MV » de moins de 75 s est un
+    // Gate durée : un « MV » de moins de 75 s est un
     // teaser/short/extrait — le titre seul ne suffit pas. Les premieres à
     // venir n'ont pas encore de durée (P0D) → non gatées ici.
     if (
@@ -746,7 +746,7 @@ export async function scrapeGroup(
 
   // last_scraped_at : on n'arrive ici que si les fetches ont réussi (les
   // erreurs réseau/quota ont throw plus haut). Au passage, on persiste le
-  // channel_id résolu + le subscriberCount (critère de popularité P0.5).
+  // channel_id résolu + le subscriberCount (critère de popularité).
   // `source.id` vide = source SYNTHÉTIQUE (ingestion par discographie fandom,
   // sans row sources) → rien à stamper. channel absent = uploads injectés.
   if (source.id) {

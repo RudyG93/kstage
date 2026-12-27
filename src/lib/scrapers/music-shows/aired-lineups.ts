@@ -1,6 +1,6 @@
 /**
  * Reconstruction des épisodes music-show À PARTIR DE CE QUI A ÉTÉ DIFFUSÉ
- * (round 2026-08-21) — pendant « aval » de `mv-recovery` pour les MV.
+ * — pendant « aval » de `mv-recovery` pour les MV.
  *
  * Le pipeline historique part d'un lineup PRÉVISIONNEL (carrd fan, boards
  * broadcaster) capté dans une fenêtre étroite : ce qui est raté est perdu,
@@ -56,7 +56,7 @@ export interface AiredScanOptions {
   apply?: boolean
 }
 
-export interface AiredShowStats {
+interface AiredShowStats {
   episodes: number
   episodesCreated: number
   numbersFilled: number
@@ -106,7 +106,7 @@ async function fetchAll<T>(
   return out
 }
 
-export async function buildRosterIndex(supabase: ServiceClient): Promise<RosterIndex> {
+async function buildRosterIndex(supabase: ServiceClient): Promise<RosterIndex> {
   const groups = await fetchAll<{
     id: string
     name: string
@@ -155,7 +155,7 @@ export async function buildRosterIndex(supabase: ServiceClient): Promise<RosterI
 }
 
 /** group_id des artistes cités par ce titre (mots entiers, sans ambiguïté). */
-export function groupsInTitle(title: string, roster: RosterIndex): string[] {
+function groupsInTitle(title: string, roster: RosterIndex): string[] {
   const index = tokenIndex(title)
   const hits = new Set<string>()
   for (const [needle, id] of roster.byNeedle) {
@@ -382,7 +382,7 @@ export async function scanAiredShows(
  * DEUX numéros différents pour le même épisode. Le numéro est une propriété
  * de l'épisode, pas du passage : il se recopie, il ne se redécouvre pas.
  */
-export async function syncEventEpisodeNumbers(
+async function syncEventEpisodeNumbers(
   supabase: ServiceClient,
   sinceKstDay: string,
 ): Promise<number> {

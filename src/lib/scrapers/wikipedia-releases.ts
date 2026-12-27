@@ -1,6 +1,6 @@
 /**
  * 2ᵉ source de comebacks ANNONCÉS (le futur) pour casser le SPOF kpopofficial
- * (BACKLOG P0.7). Source : la page Wikipedia EN « {year} in South Korean music »,
+ *. Source : la page Wikipedia EN « {year} in South Korean music »,
  * section « Releases », parsée depuis le **wikitext brut** (`?action=raw`) — pas
  * de HTML rendu, pas d'anti-bot, structure stable (wikitables `Date | Album |
  * Artist(s) | Ref`). Failure mode différent de kpopofficial (wiki communautaire
@@ -37,7 +37,7 @@ const MONTHS: Record<string, number> = {
 export function wikitextUrl(year: number): string {
   return `https://en.wikipedia.org/wiki/${year}_in_South_Korean_music?action=raw`
 }
-export function pageUrl(year: number): string {
+function pageUrl(year: number): string {
   return `https://en.wikipedia.org/wiki/${year}_in_South_Korean_music`
 }
 

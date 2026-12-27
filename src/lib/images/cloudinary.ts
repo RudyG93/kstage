@@ -66,8 +66,8 @@ export function isSpotifyImage(url: string): boolean {
  */
 export function faceCrop(url: string, width: number, height: number): string {
   if (!CLOUD || !isRemote(url)) return url
-  const cadrage = isSpotifyImage(url) ? 'c_fit' : 'c_fill,g_auto'
-  const t = `${cadrage},w_${width},h_${height},f_auto,q_auto`
+  const crop = isSpotifyImage(url) ? 'c_fit' : 'c_fill,g_auto'
+  const t = `${crop},w_${width},h_${height},f_auto,q_auto`
   return `https://res.cloudinary.com/${CLOUD}/image/fetch/${t}/${encodeURIComponent(url)}`
 }
 

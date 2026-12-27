@@ -2,8 +2,7 @@ import { SHOW_DESCRIPTORS, type ShowId } from '@/lib/scrapers/music-shows/types'
 import { kstDayKey } from './date'
 import type { UpcomingEvent } from './queries'
 
-// Créneaux hebdo synthétiques des music shows (BACKLOG P0.8, tranché
-// 2026-07-11) : générés à la lecture comme les anniversaires — JAMAIS en DB.
+// Créneaux hebdo synthétiques des music shows : générés à la lecture comme les anniversaires — JAMAIS en DB.
 // Les sources (carrd + broadcasters) ne publient les lineups que la veille ou
 // J-2/J-3 : entre-temps le calendrier futur paraissait vide alors que la grille
 // hebdo des shows est fixe et connue. Le slot s'affiche « Lineup TBA » puis

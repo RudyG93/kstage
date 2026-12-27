@@ -1,4 +1,4 @@
-// Recherche client de l'onboarding (audit §12 action 3 : « trouver trois
+// Recherche client de l'onboarding (« trouver trois
 // artistes puis voir son calendrier ») — fonction pure testable. Sans requête :
 // top 30 du classement serveur (l'onboarding ne doit pas être clairsemé) ;
 // avec requête : match sous-chaîne insensible casse/accents sur TOUTE la liste

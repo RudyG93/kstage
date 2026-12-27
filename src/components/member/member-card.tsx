@@ -7,11 +7,11 @@ import { ageFromBirthday, type MemberSummary } from '@/lib/members/queries'
 import { useT } from '#i18n'
 
 /**
- * Carte membre 84px du rail (§7.6.5) : portrait rounded-xl (fallback
+ * Carte membre 84px du rail : portrait rounded-xl (fallback
  * gradient couleur groupe + initiale), nom, position ou âge. Le bias se dit sous
  * le nom et passe en tête (`MembersGrid`) ; la photo, elle, reste intacte.
  *
- * Navigable vers `/artists/[slug]` depuis R8 : la page membre a désormais du
+ * Navigable vers `/artists/[slug]` : la page membre a désormais du
  * contenu unique (réseaux, birthday, carrière) — ce n'est plus un cul-de-sac.
  * Fallback `<div>` si le membre n'a pas de slug.
  */

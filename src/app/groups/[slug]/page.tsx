@@ -73,10 +73,10 @@ export async function generateMetadata({
     description,
     alternates: { canonical: `/groups/${slug}` },
     openGraph: { title: `${title} · KStage`, description, url: `/groups/${slug}` },
-    // Pré-debut (R4-I) : page atteignable (calendrier/follow) mais hors index
+    // Pré-debut : page atteignable (calendrier/follow) mais hors index
     // tant que le groupe n'a pas de contenu — cohérent avec le page-pruning.
-    // + tier `candidate` (Phase 3 Lot 2) : identité encore ambiguë → jamais
-    // indexée (audit §4.1 « Non ou noindex »), sitemap aligné.
+    // + tier `candidate` : identité encore ambiguë → jamais
+    // indexée (« Non ou noindex »), sitemap aligné.
     ...(isFutureDate(group.debut_date) || group.confidence === 'candidate'
       ? { robots: { index: false, follow: true } }
       : {}),
@@ -95,7 +95,7 @@ async function getOwnMvs(slug: string, groupId: string) {
 }
 
 // Données du corps de page, partagées entre les sections streamées (chip
-// comeback du hero, stats, listes) — cache() dédoublonne par args (Lot G).
+// comeback du hero, stats, listes) — cache() dédoublonne par args.
 const getGroupPageData = cache(async (slug: string, groupId: string) => {
   const timeZone = await getViewerTimeZone()
   const [
@@ -120,7 +120,7 @@ const getGroupPageData = cache(async (slug: string, groupId: string) => {
     getDiscs(groupId),
   ])
   // Anniversaires des membres fusionnés au flux : une page groupe sans event
-  // programmé n'est pas un dead-end (contenu plancher P0.6).
+  // programmé n'est pas un dead-end (contenu plancher).
   const events = foldEvents(
     [...dbEvents, ...anniversaries].sort((a, b) => a.start_at.localeCompare(b.start_at)),
   )
@@ -214,7 +214,7 @@ const MIN_VOTES_FOR_AVG = 3
 /** « 3 followers » sur Seventeen dit surtout que personne n'est là. */
 const MIN_FOLLOWERS_SHOWN = 50
 
-/** Corps (stats, membres, events, MVs) — streamé après le hero (Lot G). */
+/** Corps (stats, membres, events, MVs) — streamé après le hero. */
 async function GroupBody({ group }: { group: Group }) {
   const t = await getT()
   const [pageData, { profile: viewerProfile }, lastDrop, latestWin, { units }] = await Promise.all([
@@ -349,9 +349,9 @@ async function GroupBody({ group }: { group: Group }) {
       {/* Events */}
       {(otherEvents.length > 0 || !group.part_of) && (
         <Panel>
-          {/* Contribute retiré (R4-E) : signaler une donnée manquante passe
+          {/* Contribute retiré : signaler une donnée manquante passe
             par le widget Feedback du footer (catégorie Data). Lien
-            Calendar au niveau du header (R5) — plus de ligne footer. */}
+            Calendar au niveau du header — plus de ligne footer. */}
           <PanelHeader
             label={t('Upcoming')}
             action={{ label: t('Calendar'), href: `/calendar?group=${slug}` }}
@@ -441,7 +441,7 @@ async function GroupBody({ group }: { group: Group }) {
 export default async function GroupPage({ params }: { params: Promise<{ slug: string }> }) {
   const t = await getT()
   const { slug } = await params
-  // Lot G — invariant soft-404 : le SEUL await bloquant est ce check
+  // Invariant soft-404 : le SEUL await bloquant est ce check
   // d'existence (mémoïsé, partagé avec generateMetadata) + le redirect solo.
   // notFound()/redirect() tombent AVANT tout streaming.
   const group = await getGroupBySlug(slug)
@@ -452,7 +452,7 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
     if (memberSlug) redirect(`/artists/${memberSlug}`)
   }
 
-  // Hero : chaîne bannière unifiée (R4-B) — banner_yt_url (2560px, rafraîchie
+  // Hero : chaîne bannière unifiée — banner_yt_url (2560px, rafraîchie
   // par les labels à chaque ère) remplace le hqdefault 480px flou du dernier
   // MV et les fanarts TheAudioDB figés.
   const bannerSrc = groupBannerSrc(group)
@@ -465,7 +465,7 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
 
   return (
     <PageRails
-      // Rail contextuel (Lot 6) : spotlight (sans le groupe courant — jamais
+      // Rail contextuel : spotlight (sans le groupe courant — jamais
       // de lien vers soi-même) + discussions, au lieu du rail générique.
       right={
         <RailStack>
@@ -496,7 +496,7 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
       <div className="space-y-3">
         {/* SHELL : le hero peint immédiatement depuis la row groupe ; les
             morceaux dépendants (chip comeback, méta complète, follow) streament
-            dans leurs slots (Lot G). */}
+            dans leurs slots. */}
         <ArtistHero
           name={group.name}
           image={bannerSrc}

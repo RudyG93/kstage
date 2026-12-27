@@ -19,7 +19,7 @@ function partsMs(targetIso: string) {
 const pad = (n: number) => String(n).padStart(2, '0')
 
 /**
- * Countdown Data Desk (§7.1.3, §8) — tick 1s, chiffres zéro-paddés.
+ * Countdown Data Desk — tick 1s, chiffres zéro-paddés.
  * - `cells` (défaut) : 4 cellules D/H/M/S, secondes en primary (hero, landing).
  * - `inline` : « in 07:22:14 » teal (listes du calendrier).
  * - `clock` : l'horloge nue, dans la typo du parent (affiche, le jour J).

@@ -48,7 +48,7 @@ export async function GET(req: Request) {
     now.getTime() + (edition === 'weekly' ? WEEKLY_WINDOW_MS : DAILY_WINDOW_MS),
   )
 
-  // Idempotence (Lot 4) : une ligne digest_log par (user, jour UTC, édition)
+  // Idempotence : une ligne digest_log par (user, jour UTC, édition)
   // servi — un re-run du cron ne renvoie pas le digest aux users déjà servis.
   const dayKey = now.toISOString().slice(0, 10)
 
@@ -212,7 +212,7 @@ export async function GET(req: Request) {
     }
   }
 
-  // Observabilité (Lot 4/5) : alimente scrape_log pour le cron monitor.
+  // Observabilité : alimente scrape_log pour le cron monitor.
   const status =
     messages.length > 0 && sent === 0 && failed > 0
       ? 'error'

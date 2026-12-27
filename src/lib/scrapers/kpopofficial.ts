@@ -6,7 +6,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 
 // Matching + types vivent dans comeback-ingest (partagés avec la source
-// Wikipedia, P0.7) ; réexportés ici pour la compat des imports/tests existants.
+// Wikipedia) ; réexportés ici pour la compat des imports/tests existants.
 export { matchGroup, matchGroups } from './comeback-ingest'
 export type { GroupRef, ParsedComeback } from './comeback-ingest'
 
@@ -16,7 +16,7 @@ interface ScrapeResult {
   matched: number
   inserted: number
   skipped: number
-  // P0.3 observabilité : un `continue` silencieux sur !res.ok masquait la mort
+  // Observabilité : un `continue` silencieux sur !res.ok masquait la mort
   // de la source (404, changement de domaine). On remonte tout à la route.
   pagesTried: number
   pagesFetched: number

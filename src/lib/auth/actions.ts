@@ -149,7 +149,7 @@ export async function verifySignupOtp(_prev: AuthState, formData: FormData): Pro
   if (error) return { error: 'Invalid or expired code.' }
   if (data.user) await claimGuestFollows(supabase, data.user.id)
 
-  // Mail de bienvenue (§1.5) — best-effort : un échec d'envoi ne doit jamais
+  // Mail de bienvenue — best-effort : un échec d'envoi ne doit jamais
   // empêcher la finalisation de l'inscription. verifyOtp a ouvert la session,
   // donc getUser() retourne le compte fraîchement confirmé.
   try {

@@ -3,9 +3,8 @@
  * JAMAIS vers une source scrapée / site concurrent (kpopofficial, carrd…).
  *
  * - `mv` (+ slug) → page article interne `/mv/[slug]`.
- * - `music_show` → page ÉPISODE interne `/show/[show]/[day]` (Lot N
- *   2026-07-17 — évolution du ledger « stage links » : la vidéo YouTube du
- *   passage reste accessible DANS la page épisode) ; repli stage_url YouTube
+ * - `music_show` → page ÉPISODE interne `/show/[show]/[day]`
+ *   (la vidéo YouTube du passage reste accessible DANS la page épisode) ; repli stage_url YouTube
  *   puis page du groupe pour un show inconnu du descripteur.
  * - `concert` → bloc « Tour dates » de la page du groupe.
  * - `anniversary` → page du membre fêté.

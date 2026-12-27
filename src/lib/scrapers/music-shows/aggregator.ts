@@ -6,7 +6,7 @@
  *   1. Tente la source primary. Récupère les shows couverts.
  *   2. Pour chaque fallback qui couvre un show MANQUANT ou MAIGRE
  *      (< MIN_LINEUP artistes — section carrd en cours d'édition ou périmée,
- *      R4-D 2026-07-13) du résultat primary, tente le fetch. Catch les
+ *      2026-07-13) du résultat primary, tente le fetch. Catch les
  *      erreurs réseau pour ne pas faire échouer l'aggrégation globale.
  *   3. Concatène et renvoie (un lineup fallback plus riche remplace le
  *      lineup maigre du même show/jour).

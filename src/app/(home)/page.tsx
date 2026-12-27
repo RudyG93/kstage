@@ -94,7 +94,7 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
 
   return (
     <>
-      {/* North-star (audit §10.2) : ouverture du calendrier perso = home
+      {/* North-star : ouverture du calendrier perso = home
           connectée avec ≥1 follow. Dédup 1/jour côté serveur ; composant
           client monté = visite réelle (pas un prefetch). */}
       {ids.length > 0 && (

@@ -61,7 +61,7 @@ describe('eventHref', () => {
     ).toBe('/mv/ph1-nerdy')
   })
 
-  it('music_show connu → page ÉPISODE interne (Lot N 2026-07-17), stage_url ou pas', () => {
+  it('music_show connu → page ÉPISODE interne, stage_url ou pas', () => {
     // 06:25Z le 19/07 = 15:25 KST le 19/07 → jour KST 2026-07-19.
     expect(
       eventHref({

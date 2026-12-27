@@ -48,7 +48,7 @@ const SEGMENT_LABELS: Record<Segment, PlainMessage> = {
   events: 'Events',
 }
 
-// Recherche globale (§7.3) : groupes + MVs + events — le gap « findabilité »
+// Recherche globale : groupes + MVs + events — le gap « findabilité »
 // de l'audit UX. Server component sur ?q=&seg=, saisie debouncée côté client.
 export default async function SearchPage({
   searchParams,
@@ -79,7 +79,7 @@ export default async function SearchPage({
   const artists = members.filter((m) => !m.slug || !soloSlugs.has(m.slug))
   const hasResults = groups.length > 0 || artists.length > 0 || mvs.length > 0 || events.length > 0
 
-  // Signal produit « trou de catalogue » (audit §10.3) : chaque recherche vide
+  // Signal produit « trou de catalogue » : chaque recherche vide
   // compte (pas de dédup) — c'est la liste brute qui intéresse l'admin.
   if (q && !hasResults) {
     await trackEvent('search_no_results', {

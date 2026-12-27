@@ -28,7 +28,7 @@ export type GroupCardData = Pick<
 >
 
 /**
- * Tuile groupe carrée Data Desk (§7.5) : photo + scrim vers --page, nom
+ * Tuile groupe carrée Data Desk : photo + scrim vers --page, nom
  * Bricolage 15/800, ligne statut (dot type + « COMEBACK D-2 »), cœur 28px.
  * `href` optionnel pointe `/artists/[memberSlug]` côté tab Solo.
  */
@@ -105,7 +105,7 @@ export function GroupCard({
         </div>
       )}
 
-      {/* Scrim bas vers --page (§7.5). */}
+      {/* Scrim bas vers --page. */}
       <div
         className="absolute inset-0"
         style={{

@@ -19,7 +19,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
 // 14 paires en prod avant le fix).
 //
 // Chaînes VÉRIFIÉES via channels.list/forHandle le 2026-07-03 (règle : jamais
-// de handle deviné — cf. reference_youtube_handle_verification) :
+// de handle deviné) :
 //   @KBSKpop 10.3M · @MBCkpop 11.5M · @sbskpop 8.7M · @Mnet 22.5M ·
 //   @ALLTHEKPOP 6.9M (MBC M / Show Champion) · @thekpop 2.9M (SBS M / The Show)
 export const STAGE_CHANNELS: Record<ShowId, string> = {
@@ -64,7 +64,7 @@ export const MIN_STAGE_DURATION_SEC = 60
 
 // Score minimal pour lier : mieux vaut le repli page-groupe qu'un lien vers un
 // segment variety ou une caption Shorts (2 faux positifs réels aux runs 1-2).
-export const MIN_STAGE_SCORE = 1
+const MIN_STAGE_SCORE = 1
 
 // Contenus NON-stage des mêmes chaînes : interview, making, behind,
 // fancam/selfcam, réaction… Faux positif réel du 2026-07-09 : « '컴백 인터뷰'
@@ -72,7 +72,7 @@ export const MIN_STAGE_SCORE = 1
 // été lié comme stage. Un vrai passage ne porte aucun de ces marqueurs.
 // NB : « 풀캠 » (안방1열 풀캠 = plan large du groupe entier, SBS) N'EST PAS
 // dérivé — c'est LA vidéo de scène d'Inkigayo/The Show.
-export const DERIVATIVE_TITLE_RE =
+const DERIVATIVE_TITLE_RE =
   /인터뷰|interview|비하인드|behind|메이킹|making|리액션|reaction|백스테이지|backstage|셀프캠|self\s?-?cam|직캠|fan\s?-?cam|face\s?-?cam|얼빡|\btmi\b|소감/i
 
 /**
@@ -114,7 +114,7 @@ export function rankStageCandidates(
   otherGroupNames: readonly string[] = [],
   // groups.name_aliases (0061) : hangul officiel, membre facturé — sans eux,
   // « Forever July - 선미 » ou « Ice Cream - 연준 » (slot TXT) ne matchent
-  // jamais le nom DB latin (3 stages manquants du MB 1295, round 2026-07-18).
+  // jamais le nom DB latin (3 stages manquants du MB 1295, 2026-07-18).
   aliases: readonly string[] = [],
 ): UploadItem[] {
   const marker = STAGE_TITLE_MARKERS[showId]
@@ -150,7 +150,7 @@ export interface StageLinkOptions {
   sinceMs?: number
   untilMs?: number
   // Pages d'uploads par chaîne (50/page). Défaut 2 (cron) ; le BACKFILL des
-  // épisodes anciens (round 2026-07-18 : 3 juil. 5/9, 10 juil. 1/8, pré-0040
+  // épisodes anciens (3 juil. 5/9, 10 juil. 1/8, pré-0040
   // jamais enrichis) monte à ~40 — les chaînes postent 20-40 vidéos/jour, un
   // épisode de J-15 vit ~600 uploads en profondeur. Early-stop dès que la page
   // dépasse la fenêtre du plus vieil event en attente.

@@ -34,7 +34,7 @@ export function normalize(s: string): string {
 // « (with X) », « (prod. Y) ». On les retire AVANT de matcher car le nom d'un
 // invité ne désigne pas l'artiste interprète. Sans ça, le MV « LE SSERAFIM
 // (르세라핌) 'SPAGHETTI (feat. j-hope of BTS)' OFFICIAL MV » était attribué à BTS
-// (le « of BTS » du crédit contient « bts ») — faux positif vu au backfill P0.5.
+// (le « of BTS » du crédit contient « bts ») — faux positif réel.
 const FEATURING_RE = /[([]\s*(?:feat|ft|with|prod)\b[^)\]]*[)\]]/gi
 
 // Hashtags de fin de titre : sur les chaînes de label partagées, ils citent la
@@ -50,7 +50,7 @@ export function bearsName(names: readonly string[], found: string): boolean {
 }
 
 /** Retire les hashtags d'un titre (avant group-match). */
-export function stripHashtags(s: string): string {
+function stripHashtags(s: string): string {
   return s.replace(HASHTAG_RE, ' ')
 }
 
@@ -155,7 +155,7 @@ export function matchesGroup(
  * Tokens normalisés d'un texte : tout ce qui n'est ni lettre ni chiffre sépare.
  * Contrairement à `normalize`, les frontières de mots sont PRÉSERVÉES.
  */
-export function normalizedTokens(text: string): string[] {
+function normalizedTokens(text: string): string[] {
   return text
     .normalize('NFKD')
     .toLowerCase()
@@ -203,7 +203,7 @@ export function tokenIndex(text: string): TitleIndex {
  * donne les mots « i » et « ve », recollés en « ive » → passage d'IVE inventé
  * sur Music Core. Au-delà de 3 caractères la collision devient improbable.
  */
-export const SHORT_NEEDLE_MAX = 3
+const SHORT_NEEDLE_MAX = 3
 
 export function needleInTitle(needle: string, index: TitleIndex): boolean {
   return needle.length <= SHORT_NEEDLE_MAX ? index.singles.has(needle) : index.runs.has(needle)

@@ -4,7 +4,7 @@ import { getViewer } from '@/lib/supabase/viewer'
 
 // KST = référence historique du fandom + fallback quand on ne connaît pas encore
 // le fuseau du viewer (1er rendu anonyme avant que le cookie soit posé).
-export const DEFAULT_TIME_ZONE = 'Asia/Seoul'
+const DEFAULT_TIME_ZONE = 'Asia/Seoul'
 
 /** Valide un identifiant IANA (rejette une valeur cookie/DB corrompue). */
 export function isValidTimeZone(tz: string | null | undefined): tz is string {

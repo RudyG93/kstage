@@ -39,7 +39,7 @@ const MONTHS_AHEAD = 3
 const toIndex = ({ year, month }: YearMonth) => year * 12 + month - 1
 const fromIndex = (i: number): YearMonth => ({ year: Math.floor(i / 12), month: (i % 12) + 1 })
 
-export function currentMonth(now: Date): YearMonth {
+function currentMonth(now: Date): YearMonth {
   const [year, month] = kstDayKey(now.toISOString()).split('-').map(Number)
   return { year, month }
 }

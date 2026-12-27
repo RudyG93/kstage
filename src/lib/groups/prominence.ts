@@ -13,7 +13,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
  */
 export const KNOWN_SUBS = 50_000
 /** Sans sortie depuis un an, il faut avoir laissé plus de traces. */
-export const KNOWN_SUBS_WHEN_SILENT = 100_000
+const KNOWN_SUBS_WHEN_SILENT = 100_000
 
 const YEAR_MS = 365 * 86_400_000
 

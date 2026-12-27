@@ -75,7 +75,7 @@ export async function generateMetadata({
     description,
     alternates: { canonical: `/mv/${slug}` },
     openGraph: { title: `${title} — ${group?.name ?? 'KStage'}`, description },
-    // Tier `candidate` (Phase 3 Lot 2) : les MVs d'une identité encore ambiguë
+    // Tier `candidate` : les MVs d'une identité encore ambiguë
     // ne s'indexent pas — cohérent avec la page groupe et le sitemap.
     ...(group?.confidence === 'candidate' ? { robots: { index: false, follow: true } } : {}),
   }
@@ -141,7 +141,7 @@ function MvBodySkeleton() {
 }
 
 /**
- * Corps de la page (Lot G 2026-07-18) : tout ce qui dépend du viewer ou de
+ * Corps de la page : tout ce qui dépend du viewer ou de
  * données lourdes (notes, like, commentaires, catalogue) — streamé sous
  * Suspense APRÈS que le shell (player) a peint. Le statut HTTP est déjà
  * décidé (loadMv + notFound dans la page) : pas de soft-404 possible.
@@ -266,7 +266,7 @@ async function MvBody({
       </header>
 
       {/* Panneau notation : moyenne + histogramme SEULEMENT au-delà du seuil,
-          puis slider (§7.7.3). En dessous, « — / 10 · 0 ratings » + 20 barres
+          puis slider. En dessous, « — / 10 · 0 ratings » + 20 barres
           vides s'affichaient sur les 3 173 pages MV : un score absent présenté
           comme un score, et une anti-preuve sociale sur tout le catalogue. Le
           slider, lui, reste toujours là — c'est l'appel à l'action. */}
@@ -372,7 +372,7 @@ export default async function MvPage({
 }) {
   const t = await getT()
   const { slug } = await params
-  // Lot G — invariant soft-404 : le SEUL await bloquant est ce check
+  // Invariant soft-404 : le SEUL await bloquant est ce check
   // d'existence (getEventBySlug est mémoïsé, partagé avec generateMetadata).
   // notFound() tombe AVANT tout streaming → un slug bidon répond un vrai 404.
   const event = await loadMv(slug)
@@ -385,7 +385,7 @@ export default async function MvPage({
   const title = displaySongTitle(event.title, group?.name)
 
   return (
-    // Rails latéraux (round 2026-07-18) : My groups à gauche (connecté),
+    // Rails latéraux : My groups à gauche (connecté),
     // catalogue du groupe à droite — les deux streamés par PageRails.
     <PageRails
       right={
@@ -402,7 +402,7 @@ export default async function MvPage({
       <div className="mx-auto w-full max-w-4xl">
         <div className="space-y-3">
           {/* SHELL immédiat : player full-bleed — peint dès le premier
-              flush, le reste de la page streame dessous (Lot G). */}
+              flush, le reste de la page streame dessous. */}
           <div className="relative">
             {videoId ? (
               <div className="overflow-hidden md:rounded-lg [&_iframe]:!rounded-none md:[&_iframe]:!rounded-lg">

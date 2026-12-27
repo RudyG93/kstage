@@ -14,7 +14,7 @@ export interface AdminEvent {
   group: string
 }
 
-export interface AdminMember {
+interface AdminMember {
   id: string
   groupId: string
   name: string

@@ -273,7 +273,7 @@ export function dayMonthYear(iso: string, locale: Locale, timeZone = 'Asia/Seoul
 }
 
 /** « Mar 2026 » — mois + année (profil « Fan since » en UTC ; cartes MV / Top
- * Rated en KST — retour Rudy R7 : mois-année, pas de jour ni d'apostrophe). */
+ * Rated en KST — retour de Rudy : mois-année, pas de jour ni d'apostrophe). */
 export function monthYear(iso: string, locale: Locale, timeZone = 'UTC'): string {
   return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
     year: 'numeric',
