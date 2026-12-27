@@ -343,6 +343,13 @@ export const fr = {
   'All →': 'Tout voir →',
   'Photo: {author}': 'Photo : {author}',
   cropped: 'recadrée',
+  Discography: 'Discographie',
+  Album: 'Album',
+  EP: 'EP',
+  Single: 'Single',
+  'All releases ({n})': 'Toutes les sorties ({n})',
+  'Listed by {musicbrainz}. Without a Spotify account, the player gives previews.':
+    'Liste tirée de {musicbrainz}. Sans compte Spotify, le lecteur donne des extraits.',
   Career: 'Parcours',
   'Real name': 'Vrai nom',
   Position: 'Rôle',

@@ -720,6 +720,44 @@ export type Database = {
         }
         Relationships: []
       }
+      discs: {
+        Row: {
+          group_id: string
+          mbid: string
+          title: string
+          kind: string
+          released_on: string
+          spotify_id: string | null
+          apple_music_id: number | null
+        }
+        Insert: {
+          group_id: string
+          mbid: string
+          title: string
+          kind: string
+          released_on: string
+          spotify_id?: string | null
+          apple_music_id?: number | null
+        }
+        Update: {
+          group_id?: string
+          mbid?: string
+          title?: string
+          kind?: string
+          released_on?: string
+          spotify_id?: string | null
+          apple_music_id?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "discs_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       groups: {
         Row: {
           agency: string | null
@@ -738,6 +776,8 @@ export type Database = {
           image_url: string | null
           is_solo: boolean
           links: Json
+          mbid: string | null
+          discs_checked_at: string | null
           mv_recovery_checked_at: string | null
           name: string
           name_aliases: string[]
@@ -766,6 +806,8 @@ export type Database = {
           image_url?: string | null
           is_solo?: boolean
           links?: Json
+          mbid?: string | null
+          discs_checked_at?: string | null
           mv_recovery_checked_at?: string | null
           name: string
           name_aliases?: string[]
@@ -794,6 +836,8 @@ export type Database = {
           image_url?: string | null
           is_solo?: boolean
           links?: Json
+          mbid?: string | null
+          discs_checked_at?: string | null
           mv_recovery_checked_at?: string | null
           name?: string
           name_aliases?: string[]

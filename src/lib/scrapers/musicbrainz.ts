@@ -16,14 +16,25 @@ const THROTTLE_MS = 1100
 /** Au-delà, on renonce aux birthdays plutôt que de bloquer la création. */
 const MAX_MEMBER_LOOKUPS = 12
 
+/** Leur serveur, tenu par des bénévoles, répond souvent « occupé ». */
+const BUSY_RETRIES = 4
+
 let lastFetchAt = 0
-async function mbFetch(path: string): Promise<unknown> {
-  const wait = lastFetchAt + THROTTLE_MS - Date.now()
-  if (wait > 0) await new Promise((r) => setTimeout(r, wait))
-  lastFetchAt = Date.now()
-  const res = await fetch(`${MB_API}${path}`, { headers: { 'User-Agent': USER_AGENT } })
-  if (!res.ok) throw new Error(`musicbrainz ${res.status} on ${path}`)
-  return res.json()
+/** `null` : MusicBrainz ne connaît pas cette adresse. */
+export async function mbFetch(path: string): Promise<unknown> {
+  for (let attempt = 0; ; attempt++) {
+    const wait = lastFetchAt + THROTTLE_MS * 2 ** attempt - Date.now()
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait))
+    lastFetchAt = Date.now()
+    const res = await fetch(`${MB_API}${path}`, {
+      headers: { 'User-Agent': USER_AGENT },
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (res.status === 404) return null
+    if (res.status === 503 && attempt < BUSY_RETRIES) continue
+    if (!res.ok) throw new Error(`musicbrainz ${res.status} on ${path}`)
+    return res.json()
+  }
 }
 
 // ——— Parsers purs (testés sur des réponses réelles trimées) ————————————————
@@ -40,29 +51,32 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '')
  * présent et ≠ KR disqualifie ; absent → accepté (beaucoup d'artistes k-pop
  * n'ont pas le champ renseigné).
  */
-export function pickArtistMatch(
-  searchJson: unknown,
-  wantedName: string,
-): { id: string; name: string; type: string } | null {
+export function pickArtistMatch(searchJson: unknown, wantedName: string): MbArtist | null {
+  const isKorean = ({ country }: MbArtist) => !country || country === 'KR'
+  return artistsNamed(searchJson, wantedName).find(isKorean) ?? null
+}
+
+export interface MbArtist {
+  id: string
+  name: string
+  type: string
+  country: string
+}
+
+/** Tous ceux qui portent ce nom : il y a deux QWER, et bien des NOMAD. */
+export function artistsNamed(searchJson: unknown, wantedName: string): MbArtist[] {
   const artists = (obj(searchJson).artists as unknown[] | undefined) ?? []
   const wanted = normalize(wantedName)
-  for (const raw of artists) {
+  return artists.flatMap((raw) => {
     const a = obj(raw)
     const score = typeof a.score === 'number' ? a.score : 0
-    if (score < 90) continue
-    const country = str(a.country)
-    if (country && country !== 'KR') continue
+    if (score < 90) return []
     const name = str(a.name)
     const aliases = ((a.aliases as unknown[] | undefined) ?? []).map((al) => str(obj(al).name))
-    if (
-      normalize(name) === wanted ||
-      normalize(str(a['sort-name'])) === wanted ||
-      aliases.some((al) => normalize(al) === wanted)
-    ) {
-      return { id: str(a.id), name, type: str(a.type) }
-    }
-  }
-  return null
+    const isNamed = [name, str(a['sort-name']), ...aliases].some((n) => normalize(n) === wanted)
+    if (!isNamed) return []
+    return [{ id: str(a.id), name, type: str(a.type), country: str(a.country) }]
+  })
 }
 
 /** Domaine → clé `groups.links` supportée par LinksBar. Ordre = priorité. */

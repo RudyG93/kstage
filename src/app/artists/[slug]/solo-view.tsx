@@ -8,6 +8,7 @@ import { QueueRow } from '@/components/events/queue-row'
 import { FollowButton } from '@/components/follow-button'
 import { ArtistHero } from '@/components/group/artist-hero'
 import { CollapsibleMvs } from '@/components/group/collapsible-mvs'
+import { Discography } from '@/components/group/discography'
 import { LinksBar } from '@/components/group/links-bar'
 import { StageCard } from '@/components/group/stage-card'
 import { MemberFacts } from '@/components/member/member-facts'
@@ -15,6 +16,7 @@ import { PhotoCredit } from '@/components/member/photo-credit'
 import { PerformanceVideos } from '@/components/mv/other-versions'
 import Link from '@/components/ui/link'
 import { Panel, PanelHeader } from '@/components/ui/panel'
+import { getDiscs } from '@/lib/discs/queries'
 import { getUpcomingAnniversaries } from '@/lib/events/anniversaries'
 import { getRatingsForEvents } from '@/lib/events/community'
 import { getUpcomingConcerts } from '@/lib/events/concerts'
@@ -103,7 +105,7 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
   // timeZone avant le reste : les anniversaires se calculent dans le jour civil
   // du viewer (comme getGroupPageData sur la page groupe).
   const timeZone = await getViewerTimeZone()
-  const [dbEvents, stagesRes, mvsRes, performances, career, anniversaries, concerts] =
+  const [dbEvents, stagesRes, mvsRes, performances, career, anniversaries, concerts, discs] =
     await Promise.all([
       getUpcomingEvents({ groupSlug: group.slug, limit: 20 }),
       getGroupStages(group.slug),
@@ -117,6 +119,7 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
       // son anniversaire.
       getUpcomingAnniversaries([group.id], 90, timeZone),
       getUpcomingConcerts({ groupId: group.id }),
+      getDiscs(group.id),
     ])
   const events = foldEvents(
     [...dbEvents, ...anniversaries].sort((a, b) => a.start_at.localeCompare(b.start_at)),
@@ -166,6 +169,8 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
       </Panel>
 
       <TourDates concerts={concerts} />
+
+      <Discography discs={discs} />
 
       {gridMvs.length > 0 && (
         <section className="space-y-3">

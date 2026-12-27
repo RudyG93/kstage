@@ -4,6 +4,28 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-27 — Les disques de chaque artiste, à écouter sur place
+
+**Branche** : `feat/sorties`. Migration `0097_discs.sql` (appliquée).
+
+**Pourquoi** : Rudy : « si on s'intéresse à un groupe et qu'on atterrit sur sa page, ça pourrait être sympa d'avoir un accès direct aux releases ».
+
+**Quoi** :
+
+- Section **Discographie** sur les pages de groupe et de soliste : les cinq derniers disques, puis tous. Au clic, le lecteur de Spotify s'ouvre sur place, avec la pochette et les morceaux. Boutons Spotify et Apple Music vers le disque lui-même.
+- **Comebacks** : le bouton Spotify ouvre le disque quand on le connaît, au lieu de lancer une recherche.
+- Robot « Discographies », deux fois par jour : MusicBrainz, une base libre. Une partie des artistes à chaque passage, ceux qui attendent depuis le plus longtemps d'abord. Il complète aussi les liens (Spotify, réseaux) des artistes qui n'en avaient pas.
+- Sept langues, page de confidentialité à jour (YouTube et Spotify ne sont contactés que si on ouvre leur lecteur).
+
+**Décisions** :
+
+- Pas de clé Spotify : elle demande un compte Premium, et son quota est court. Leur lecteur intégré n'en a pas besoin.
+- Un artiste se retrouve par son lien Spotify. À défaut, par son nom **et** un disque sorti dans les mêmes jours qu'un de nos clips : essayé sur UNIS, BESTie et KickFlip, qui ont tous des homonymes.
+- Remix, lives et bandes originales n'y sont pas. Un single du même nom que l'album non plus.
+- MusicBrainz invente parfois une date (« MY WORLD » au 1er janvier) : on prend celle de l'édition en ligne, et on n'affiche que l'année.
+
+**Garde-fous** : une panne chez eux n'efface rien ; aucun lecteur ne se charge avant un clic ; un lien choisi à la main n'est jamais remplacé.
+
 ## 2026-12-27 — Quatre langues de plus
 
 **Branche** : `feat/quatre-langues`. Migration `0096_four_locales.sql` (appliquée).

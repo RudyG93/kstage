@@ -1,8 +1,7 @@
-import type { ReactNode } from 'react'
 import type { Route } from 'next'
-import { SiApplemusic, SiSpotify } from '@icons-pack/react-simple-icons'
 import { Play } from 'lucide-react'
 import { GroupThumb } from '@/components/events/group-thumb'
+import { ListenLink } from '@/components/events/listen-link'
 import { SourceLink } from '@/components/events/source-link'
 import Link from '@/components/ui/link'
 import { Panel } from '@/components/ui/panel'
@@ -78,12 +77,8 @@ function ReleaseRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }
         )}
         {listen && (
           <>
-            <ListenLink href={listen.appleMusic} service="Apple Music" title={title}>
-              <SiApplemusic size={16} color="#FA2D48" aria-hidden />
-            </ListenLink>
-            <ListenLink href={listen.spotify} service="Spotify" title={title}>
-              <SiSpotify size={16} color="#1DB954" aria-hidden />
-            </ListenLink>
+            <ListenLink href={listen.appleMusic} service="Apple Music" title={title} />
+            <ListenLink href={listen.spotify} service="Spotify" title={title} />
           </>
         )}
       </span>
@@ -96,31 +91,5 @@ function ReleaseRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }
         </span>
       )}
     </li>
-  )
-}
-
-function ListenLink({
-  href,
-  service,
-  title,
-  children,
-}: {
-  href: string
-  service: string
-  title: string
-  children: ReactNode
-}) {
-  const t = useT()
-  return (
-    <a
-      href={href}
-      target="_blank"
-      rel="noopener noreferrer"
-      title={service}
-      aria-label={t('Listen to {title} on {service}', { title, service })}
-      className={cn(button, 'size-9')}
-    >
-      {children}
-    </a>
   )
 }

@@ -54,13 +54,19 @@ export function Text() {
           somewhere. It only receives the first five characters of a scrambled fingerprint — never
           your password, email or username.
         </li>
+        <li>
+          <strong>YouTube</strong> and <strong>Spotify</strong> play the videos and releases. Their
+          player only loads when you open one. They then see your network address, and may set their
+          own cookies.
+        </li>
       </ul>
 
       <h2>Cookies</h2>
       <p>
         KStage only sets its own cookies: your sign-in session, your timezone, the groups you follow
         without an account, a few display choices such as your language, and a random ID used to
-        count visits. None of them are for advertising, and none come from third parties.
+        count visits. None of them are for advertising. YouTube and Spotify only add theirs if you
+        open their player.
       </p>
 
       <h2>Your choices</h2>

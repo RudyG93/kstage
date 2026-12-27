@@ -32,6 +32,7 @@ on:
           - recover-mvs
           - aired-shows
           - backup
+          - discography
 
 jobs:
   run:

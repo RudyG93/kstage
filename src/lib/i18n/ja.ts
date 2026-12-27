@@ -341,6 +341,13 @@ export const ja: Dictionary = {
   'All →': 'すべて見る →',
   'Photo: {author}': '写真：{author}',
   cropped: 'トリミング済み',
+  Discography: 'ディスコグラフィー',
+  Album: 'アルバム',
+  EP: 'EP',
+  Single: 'シングル',
+  'All releases ({n})': 'すべての作品（{n}）',
+  'Listed by {musicbrainz}. Without a Spotify account, the player gives previews.':
+    'リストの出典：{musicbrainz}。Spotifyのアカウントがない場合は試聴になります。',
   Career: '経歴',
   'Real name': '本名',
   Position: 'ポジション',

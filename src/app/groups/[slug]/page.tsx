@@ -10,6 +10,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { FollowButton } from '@/components/follow-button'
 import { getUpcomingConcerts } from '@/lib/events/concerts'
 import { TourDates } from '@/components/concerts/tour-dates'
+import { getDiscs } from '@/lib/discs/queries'
+import { Discography } from '@/components/group/discography'
 import { QueueRow } from '@/components/events/queue-row'
 import { ArtistHero } from '@/components/group/artist-hero'
 import { StatsStrip, type StatCell } from '@/components/group/stats-strip'
@@ -96,17 +98,27 @@ async function getOwnMvs(slug: string, groupId: string) {
 // comeback du hero, stats, listes) — cache() dédoublonne par args (Lot G).
 const getGroupPageData = cache(async (slug: string, groupId: string) => {
   const timeZone = await getViewerTimeZone()
-  const [dbEvents, stages, anniversaries, mvs, performances, members, followCounts, concerts] =
-    await Promise.all([
-      getUpcomingEvents({ groupSlug: slug, limit: 20 }),
-      getGroupStages(slug),
-      getUpcomingAnniversaries([groupId], 90, timeZone),
-      getOwnMvs(slug, groupId),
-      getVideosWithoutMv(groupId),
-      getMembersForGroup(groupId),
-      getGroupFollowCounts(),
-      getUpcomingConcerts({ groupId }),
-    ])
+  const [
+    dbEvents,
+    stages,
+    anniversaries,
+    mvs,
+    performances,
+    members,
+    followCounts,
+    concerts,
+    discs,
+  ] = await Promise.all([
+    getUpcomingEvents({ groupSlug: slug, limit: 20 }),
+    getGroupStages(slug),
+    getUpcomingAnniversaries([groupId], 90, timeZone),
+    getOwnMvs(slug, groupId),
+    getVideosWithoutMv(groupId),
+    getMembersForGroup(groupId),
+    getGroupFollowCounts(),
+    getUpcomingConcerts({ groupId }),
+    getDiscs(groupId),
+  ])
   // Anniversaires des membres fusionnés au flux : une page groupe sans event
   // programmé n'est pas un dead-end (contenu plancher P0.6).
   const events = foldEvents(
@@ -123,6 +135,7 @@ const getGroupPageData = cache(async (slug: string, groupId: string) => {
     members,
     followCounts,
     concerts,
+    discs,
   }
 })
 
@@ -212,7 +225,7 @@ async function GroupBody({ group }: { group: Group }) {
     getFamily(group.id),
   ])
   const { timeZone, events, stages, stageTotal, mvs, mvTotal, performances } = pageData
-  const { members, followCounts, concerts } = pageData
+  const { members, followCounts, concerts, discs } = pageData
   // Seule à attendre les clips : elle a besoin de leur liste.
   const ratings = await getRatingsForEvents(mvs.map((m) => m.id))
   // La sortie du moment, en tête : la prochaine si elle est annoncée, sinon la
@@ -364,6 +377,8 @@ async function GroupBody({ group }: { group: Group }) {
       )}
 
       <TourDates concerts={concerts} />
+
+      <Discography discs={discs} />
 
       {/* MVs : grille complète (fin du rail horizontal + « See more » —
           la place existe, autant tout montrer ; retour Rudy 2026-07-12). */}

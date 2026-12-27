@@ -340,6 +340,13 @@ export const ko: Dictionary = {
   'All →': '전체 보기 →',
   'Photo: {author}': '사진: {author}',
   cropped: '일부만 잘라 사용',
+  Discography: '디스코그래피',
+  Album: '앨범',
+  EP: 'EP',
+  Single: '싱글',
+  'All releases ({n})': '모든 앨범 ({n})',
+  'Listed by {musicbrainz}. Without a Spotify account, the player gives previews.':
+    '목록 출처: {musicbrainz}. Spotify 계정이 없으면 미리듣기로 재생돼요.',
   Career: '활동 이력',
   'Real name': '본명',
   Position: '포지션',

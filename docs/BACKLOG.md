@@ -21,11 +21,7 @@
 - ✅ **Billetterie** : 144 dates sur 198 reliées, cherchées à la main (2026-12-26). À refaire mi-janvier. Le lien suit la date quand elle bouge.
 - **Une deuxième source de concerts** : le wiki ignorait 18 artistes suivis, ajoutés à la main le 2026-12-26. Un concert à la main s'efface quand le wiki le connaît. Candidat : la liste des tournées de Soompi, à essayer depuis Vercel (`robots.txt` à lire d'abord).
 - ✅ **Sauvegarde de la base** : chaque jour, quatorze gardées, à télécharger dans Admin → Robots (2026-12-27). **Rudy, facultatif** : les deux clés Cloudinary dans Vercel, pour une copie hors de Supabase.
-- **Sorties sur les pages de groupe** (proposé le 2026-12-27, attend l'accord de Rudy) : discographie, morceaux, écoute sur place.
-  - Source : **MusicBrainz** (libre, 1 requête par seconde). Essayé sur 12 artistes : la plupart des disques y ont leur adresse Spotify, et souvent Apple Music, Deezer et Tidal, plus la liste des morceaux.
-  - Retrouver l'artiste par son lien Spotify (`/ws/2/url?resource=…&inc=artist-rels`), jamais par son nom : il y a deux QWER.
-  - Le serveur répond souvent 503 : réessayer, et tourner sur quelques groupes par jour.
-  - Écoute : lecteur intégré de Spotify (`open.spotify.com/embed/album/<id>`), sans clé, chargé seulement au clic. À ajouter à `frame-src` et à la page de confidentialité. Leurs conditions interdisent de le modifier ou de le recouvrir.
+- ✅ **Discographies** sur les pages d'artiste, écoute sur place avec le lecteur Spotify (2026-12-27). À surveiller : les artistes que MusicBrainz ne connaît pas (`unknown` dans le compte rendu du robot).
 - ✅ **Sept langues** : coréen, espagnol, portugais du Brésil et indonésien ajoutés (2026-12-27). À faire relire par des natifs. Une langue de plus : un fichier dans `src/lib/i18n/`, une page dans chaque `_texts/`, la contrainte `profiles_locale_known` ; TypeScript réclame le reste.
 - ✅ **Sous-unités de tripleS** : douze pages sur seize, celles qui ont un clip (2026-12-25).
 - ✅ **Liens d'écoute** : Apple Music et Spotify sur les sorties, robot chaque soir (2026-12-25).
@@ -33,7 +29,7 @@
 - ✅ **Kpop Wiki** : 310 pages lues le 2026-12-24, aucune erreur.
 - ✅ **Portraits** : fausses photos retirées, Wikimedia Commons, et choix à la main dans « Sans portrait » (2026-12-24).
 - ✅ **Photos gelées** : Fandom refuse ses images, on respecte. Les autres sources passent (2026-12-24).
-- **142 groupes sans lien Spotify** : leur photo carrée est posée à la création et jamais rafraîchie. À traiter une fois les téléchargements réparés.
+- **160 artistes sans lien Spotify** : le robot Discographies les complète quand MusicBrainz les connaît (2026-12-27). À recompter mi-janvier.
 - ✅ **Robots honnêtes** : tous se nomment `KStageBot`, contrat `robots.test.ts` (2026-12-24).
 - ✅ **Suivre des groupes sans compte** : cookie `kstage_follows`, versé dans le compte à l'inscription (2026-12-23).
 - **Mesurer** en janvier : clics « Pick your groups » (`landing_cta_clicked`), ouvertures du calendrier sans compte (`calendar_opened` avec `user_id` vide), abonnés push (0 au 2026-12-23).
