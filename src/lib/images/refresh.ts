@@ -1,18 +1,16 @@
-// Les images à jour, en trois phases. Appelé par le robot Images
-// (/api/cron/refresh-images).
+// Les bandeaux et les portraits à jour. Appelé par le robot Images
+// (/api/cron/refresh-images) ; l'image de chaque artiste, elle, vient de `group-image.ts`.
 //
-//   1. groups.image_url      ← Spotify PAR ID (jamais par nom) + garde de nom
-//   2. groups.banner_yt_url  ← bannière de la chaîne YouTube EXCLUSIVE au
+//   1. groups.banner_yt_url  ← bannière de la chaîne YouTube EXCLUSIVE au
 //                              groupe (brandingSettings, '=w2560' = 2560x1440)
-//   3. members.photo_url     ← kpop.fandom (MediaWiki API), photos d'ère
+//   2. members.photo_url     ← kpop.fandom (MediaWiki API), photos d'ère
 //                              courante, self-hostées, rotation par lots
 //
 // Sources vérifiées live le 2026-07-12 (cf. JOURNAL) : kprofiles est figé
 // (~2020), TheAudioDB sert des fanarts 2018-2021, le thumbnail MV hqdefault
 // est flou (480x360). Fandom expose un cache-buster `cb=` = clé de changement.
 
-import { parseSpotifyArtistId, spotifyArtistById, spotifyNameMatches } from '@/lib/spotify'
-import { mentionsArtist } from '@/lib/scrapers/group-match'
+import { isSameArtistName, mentionsArtist } from '@/lib/scrapers/group-match'
 import { optimizeImageBuffer } from '@/lib/images/optimize'
 import {
   isChosenByHand,
@@ -109,144 +107,7 @@ async function searchFandomPhoto(
 }
 
 // ---------------------------------------------------------------------------
-// Phase 1 — images carrées de groupes, Spotify par ID
-// ---------------------------------------------------------------------------
-
-export interface GroupImagesSummary {
-  total: number
-  updated: number
-  /** `slug (nom DB) ≠ nom Spotify` — lien probablement mal seedé, RIEN écrit.
-      C'est un ÉTAT de la donnée à corriger à la main, pas une panne du run :
-      il remonte par le check `spotify_link_mismatch` de /admin/robots. */
-  mismatches: string[]
-  noLink: number
-  /** id Spotify inconnu de l'API (artiste supprimé/fusionné) — par groupe. */
-  notFound: number
-  /** 5xx ou réponse illisible — transitoire, se rejoue au prochain run. */
-  apiErrors: number
-  /**
-   * Run INTERROMPU (quota épuisé ou token refusé) : les groupes restants n'ont
-   * même pas été tentés. Continuer la boucle ne ferait que brûler du quota —
-   * le 429 de Spotify porte un `Retry-After` de plusieurs HEURES.
-   */
-  aborted: { reason: 'rate_limited' | 'auth'; retryAfterSec: number | null; skipped: number } | null
-}
-
-/** Aucune demande faite. */
-export const NO_GROUP_IMAGES: GroupImagesSummary = {
-  total: 0,
-  updated: 0,
-  mismatches: [],
-  noLink: 0,
-  notFound: 0,
-  apiErrors: 0,
-  aborted: null,
-}
-
-/** Début du fichier d'une image choisie dans l'administration : les robots n'y touchent pas. */
-export const HAND_PICKED = 'admin-'
-const isHandPicked = (url: string | null) => url?.includes(`/group-photos/${HAND_PICKED}`) ?? false
-
-export async function refreshGroupImages(
-  supabase: ServiceClient,
-  token: string,
-  opts: { limit?: number } = {},
-): Promise<GroupImagesSummary> {
-  let query = supabase
-    // name_aliases : le garde de nom doit connaître le hangul officiel, sinon
-    // un artiste titré « 스텔라이브 » ne matchera jamais « StelLive ».
-    .from('groups')
-    .select('id, slug, name, name_aliases, links, image_url, image_checked_at')
-    // Seuls les groupes qui ONT un lien Spotify entrent dans la file. Sans ce
-    // filtre, les 95 groupes sans lien (sur 269) occupaient la tête du tri
-    // `nullsFirst` en permanence — ils ne sont jamais horodatés puisqu'on ne
-    // les interroge pas — et la fenêtre de 40 ne les franchissait jamais :
-    // 40 lignes lues pour 24 appels réels dès le premier run, puis de moins en
-    // moins. Même prédicat que l'index partiel de la migration 0073.
-    .not('links->>spotify', 'is', null)
-    // Les moins récemment vérifiés d'abord, jamais-vérifiés en tête. Trier par
-    // nom revenait à interroger Spotify sur les 268 mêmes groupes chaque jour
-    // pour 0 à 4 images changées — et l'API a coupé 12 h 40 le 2026-08-21.
-    .order('image_checked_at', { ascending: true, nullsFirst: true })
-  if (opts.limit) query = query.limit(opts.limit)
-  const { data: groups, error } = await query
-  if (error) throw new Error(`groups select: ${error.message}`)
-
-  const all = groups ?? []
-  const summary: GroupImagesSummary = {
-    total: all.length,
-    updated: 0,
-    mismatches: [],
-    noLink: 0,
-    notFound: 0,
-    apiErrors: 0,
-    aborted: null,
-  }
-
-  /**
-   * Horodate le groupe QUOI QU'IL ARRIVE — c'est l'horodatage qui fait avancer
-   * la file, pas le succès. Un groupe introuvable chez Spotify, en erreur API
-   * ou dont le nom ne matche pas est un groupe qu'on VIENT d'examiner : ne pas
-   * le marquer le renvoie en tête du tri `nullsFirst` au run suivant, où il
-   * reprend un créneau de la fenêtre. Avec 40 créneaux et un cas durable
-   * (mismatch de nom), la file se bloque sur les mêmes groupes indéfiniment.
-   * Seul le `break` fatal n'horodate rien : là, on n'a rien examiné.
-   */
-  const stamp = async (id: string, slug: string, patch: Record<string, unknown> = {}) => {
-    const { error: upErr } = await supabase
-      .from('groups')
-      .update({ ...patch, image_checked_at: new Date().toISOString() })
-      .eq('id', id)
-    if (upErr) console.error(`refresh-images update ${slug}: ${upErr.message}`)
-    return !upErr
-  }
-
-  for (const [index, g] of all.entries()) {
-    const links = g.links as Record<string, string> | null
-    const artistId = parseSpotifyArtistId(links?.spotify)
-    if (!artistId) {
-      // Le filtre du SELECT exclut déjà les groupes sans lien : arriver ici
-      // signifie un lien présent mais illisible. On l'horodate quand même,
-      // sinon il squatte la fenêtre à chaque run.
-      summary.noLink++
-      await stamp(g.id, g.slug)
-      continue
-    }
-    const res = await spotifyArtistById(artistId, token)
-    if (!res.ok) {
-      if (res.failure.fatal) {
-        summary.aborted = {
-          reason: res.failure.reason,
-          retryAfterSec: res.failure.reason === 'rate_limited' ? res.failure.retryAfterSec : null,
-          skipped: all.length - index,
-        }
-        break
-      }
-      if (res.failure.reason === 'not_found') summary.notFound++
-      else summary.apiErrors++
-      await stamp(g.id, g.slug)
-      await sleep(200)
-      continue
-    }
-    const artist = res.artist
-    if (!spotifyNameMatches(g.name, artist.name, g.name_aliases ?? [])) {
-      summary.mismatches.push(`${g.slug} (${g.name}) ≠ spotify:${artist.name}`)
-      await stamp(g.id, g.slug)
-      await sleep(200)
-      continue
-    }
-    const patch: { image_url?: string; spotify_followers?: number } = {}
-    if (artist.image && artist.image !== g.image_url && !isHandPicked(g.image_url))
-      patch.image_url = artist.image
-    if (artist.followers != null) patch.spotify_followers = artist.followers
-    if ((await stamp(g.id, g.slug, patch)) && patch.image_url) summary.updated++
-    await sleep(200)
-  }
-  return summary
-}
-
-// ---------------------------------------------------------------------------
-// Phase 2 — bannières larges, chaîne YouTube exclusive au groupe
+// Phase 1 — bannières larges, chaîne YouTube exclusive au groupe
 // ---------------------------------------------------------------------------
 
 export interface YtBannersSummary {
@@ -269,8 +130,8 @@ const YT_AVATAR_RE = /^https:\/\/yt3\.(?:ggpht|googleusercontent)\.com\//
 
 /**
  * Avatar de la chaîne comme image du groupe, faute de mieux : un groupe sans
- * image n'est pas publié (migration 0079). Remplacé dès que Spotify ou Fandom en
- * donne une vraie ; suivi ensuite, car l'avatar change à chaque comeback.
+ * image n'est pas publié (migration 0079). Remplacé dès son premier clip ; suivi
+ * d'ici là, car l'avatar change à chaque comeback.
  *
  * `null` = ne rien écrire. Le nom de la chaîne doit être celui du groupe : une
  * chaîne de label donnerait son logo (« 카론 유니버스 W » pour Cluez).
@@ -281,7 +142,7 @@ export function avatarForGroup(
 ): string | null {
   const url = channel?.thumbnails?.high?.url
   if (!url || (group.image_url && !YT_AVATAR_RE.test(group.image_url))) return null
-  if (!spotifyNameMatches(group.name, channel.title ?? '', group.name_aliases ?? [])) return null
+  if (!isSameArtistName(group.name, channel.title ?? '', group.name_aliases ?? [])) return null
   return url === group.image_url ? null : url
 }
 
@@ -371,7 +232,7 @@ export async function refreshYtBanners(
 }
 
 // ---------------------------------------------------------------------------
-// Phase 3 — photos membres, kpop.fandom (MediaWiki), rotation par lots
+// Phase 2 — photos membres, kpop.fandom (MediaWiki), rotation par lots
 // ---------------------------------------------------------------------------
 
 export interface MemberPhotosSummary {
@@ -579,19 +440,18 @@ export async function refreshMemberPhotos(
       .map((w) => (w ? w[0].toUpperCase() + w.slice(1).toLowerCase() : w))
       .join(' ')
 
-  // Parents des SOLISTES (leur row membre dans un groupe non-solo) : la page
-  // fandom d'un soliste est DÉSAMBIGUÏSÉE (« Jisoo (BLACKPINK) », « Taemin
-  // (SHINee) ») ; le nom nu tombe sur une désambiguïsation OU redirige vers un
-  // homonyme (Jisoo→Jisu, Soojin→Sujin — vérifié). On tape la page exacte.
+  // Les groupes d'un soliste : sa page Fandom porte souvent leur nom (« Jisoo (BLACKPINK) »), et
+  // le nom nu mène à une page d'homonymes. Par sa fiche, jamais par son nom : le Chen d'EXO a
+  // reçu la photo de « Chen (AM8IC) ».
   const soloParents = new Map<string, string[]>()
-  if ((members ?? []).some((m) => m.groups.is_solo)) {
+  const solos = members.flatMap((m) => (m.groups.is_solo ? [m.id] : []))
+  if (solos.length > 0) {
     const { data: memberships } = await supabase
       .from('members')
-      .select('stage_name, groups!inner(name, is_solo)')
-      .eq('groups.is_solo', false)
-    for (const mm of memberships ?? []) {
-      const k = norm(mm.stage_name)
-      soloParents.set(k, [...(soloParents.get(k) ?? []), mm.groups.name])
+      .select('canonical_id, groups!inner(name)')
+      .in('canonical_id', solos)
+    for (const { canonical_id, groups } of memberships ?? []) {
+      soloParents.set(canonical_id!, [...(soloParents.get(canonical_id!) ?? []), groups.name])
     }
   }
 
@@ -616,7 +476,7 @@ export async function refreshMemberPhotos(
               // aux homonymes) puis « (singer) », puis le nom nu en repli.
               [
                 ...[
-                  ...(soloParents.get(norm(m.stage_name)) ?? []),
+                  ...(soloParents.get(m.id) ?? []),
                   // Repli pour les solistes dont le groupe parent a quitté le
                   // roster (Taeyeon/SNSD retiré) → pas de row membre pour dériver
                   // le parent.

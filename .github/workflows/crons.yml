@@ -34,7 +34,6 @@ on:
           - backup
           - discography
           - apple-albums
-          - spotify-pages
 
 jobs:
   run:

@@ -15,7 +15,6 @@ export const TRIGGERABLE_CRONS = [
   'backup',
   'discography',
   'apple-albums',
-  'spotify-pages',
 ] as const
 export type TriggerableCron = (typeof TRIGGERABLE_CRONS)[number]
 
@@ -37,7 +36,6 @@ export const CRON_LOG_SOURCE: Record<TriggerableCron, string> = {
   backup: 'backup',
   discography: 'discography',
   'apple-albums': 'apple_albums',
-  'spotify-pages': 'spotify_pages',
 }
 
 /**
@@ -56,7 +54,7 @@ export const CRON_LOG_SOURCE: Record<TriggerableCron, string> = {
 export const REMEDY_COOLDOWN_MIN: Record<TriggerableCron, number> = {
   'discover-channels': 360, // 200 units/groupe — c'est lui qui a fait sauter le quota
   'scrape-youtube': 120, // ~1 370 units par passage
-  'refresh-images': 120, // Spotify coupe à ~500 appels / 24 h
+  'refresh-images': 120, // environ deux minutes de téléchargements
   'recover-mvs': 60,
   'scrape-comebacks': 30,
   'aired-shows': 30,
@@ -65,7 +63,6 @@ export const REMEDY_COOLDOWN_MIN: Record<TriggerableCron, number> = {
   backup: 30,
   discography: 60, // serveur tenu par des bénévoles
   'apple-albums': 60,
-  'spotify-pages': 60,
 }
 
 /**
@@ -127,13 +124,13 @@ export const REMEDIES: Record<string, Remedy> = {
   },
   wrong_disc_links: {
     kind: 'one_click',
-    note: 'Page Apple Music disparue : le robot Discographies prend la nouvelle. Lien Spotify : le robot Pages Spotify relit chaque artiste tous les trente jours.',
+    note: 'Le robot Discographies prend la nouvelle page.',
     cron: 'apple-albums',
   },
   discs_without_spotify: {
     kind: 'one_click',
-    note: 'Le robot demande les pages à Spotify, les artistes les plus suivis d’abord. Certains disques n’y sont pas.',
-    cron: 'spotify-pages',
+    note: 'MusicBrainz ne connaît pas leur page. L’ajouter là-bas (musicbrainz.org) la fait arriver ici, et profite à tout le monde.',
+    cron: 'discography',
   },
   artists_without_discs: {
     kind: 'one_click',
@@ -226,7 +223,7 @@ export const REMEDIES: Record<string, Remedy> = {
   },
   spotify_link_mismatch: {
     kind: 'code',
-    note: 'Corriger groups.links, ou ajouter le nom localisé à groups.name_aliases. Rien n’est écrit tant que les noms ne concordent pas.',
+    note: 'Sa fiche MusicBrainz n’est pas coréenne et n’a aucun de nos disques : vérifier l’artiste, puis corriger groups.links.',
   },
   links_to_another_site: {
     kind: 'code',

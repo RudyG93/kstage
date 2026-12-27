@@ -85,12 +85,6 @@ export const MONITORED_SOURCES: readonly SourceSpec[] = [
   { source: 'recover_mvs', label: 'Clips manquants (Fandom)', cadenceHours: 24, critical: true },
   { source: 'aired_shows', label: 'Épisodes diffusés', cadenceHours: 8, critical: true },
   {
-    source: 'spotify_pages',
-    label: 'Pages Spotify',
-    cadenceHours: 24,
-    critical: false,
-  },
-  {
     source: 'discography',
     label: 'Fiches MusicBrainz',
     cadenceHours: 24,

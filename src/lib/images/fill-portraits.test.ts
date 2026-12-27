@@ -52,7 +52,7 @@ const member = (stage_name: string, over: Partial<RosterMember> = {}): RosterMem
   photo_url: 'https://x/groupe.webp',
   photo_source_key: GROUP_SHOT,
   photo_credit: null,
-  groups: { slug: 'nct127', links: spotify(NCT) },
+  groups: { slug: 'nct127', name: 'NCT 127', links: spotify(NCT) },
   ...over,
 })
 
@@ -112,7 +112,10 @@ describe('planPortraits', () => {
     ])
     const { downloads } = await planPortraits([
       member('Doyoung'),
-      member('Junkyu', { group_id: 't', groups: { slug: 'treasure', links: spotify(other) } }),
+      member('Junkyu', {
+        group_id: 't',
+        groups: { slug: 'treasure', name: 'TREASURE', links: spotify(other) },
+      }),
     ])
     expect(downloads).toEqual([])
   })

@@ -44,7 +44,7 @@ import type { ArtistGroup, Member } from './types'
  * n'a qu'une page, et la grille de BLACKPINK y mène.
  */
 export async function SoloView({ member, group }: { member: Member; group: ArtistGroup }) {
-  // Sa photo dit mieux qui c'est que le carré Spotify, si la bannière manque.
+  // Sa photo dit mieux qui c'est que l’image de sa fiche, si la bannière manque.
   const banner = groupBannerSrc({ ...group, image_url: member.photo_url ?? group.image_url })
   return (
     <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6 md:px-0">
@@ -170,7 +170,7 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
 
       <TourDates concerts={concerts} />
 
-      <Discography discs={discs} />
+      <Discography discs={discs} artist={group} />
 
       {gridMvs.length > 0 && (
         <section className="space-y-3">

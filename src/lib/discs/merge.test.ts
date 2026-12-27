@@ -87,15 +87,6 @@ describe('la page Spotify', () => {
     expect(enemy.spotifyId).toBeNull()
   })
 
-  it('au Japon la page japonaise, ailleurs la mondiale, et l’autre à défaut', () => {
-    const drama = { ...album(1, 'Drama', '2023-11-10', ['jp', 'us']), spotify_id: 'japon' }
-    const page = (country: string, known: ListedDisc[]) =>
-      mergeDiscs([drama], known, country)[0].spotifyId
-    expect(page('JP', [listed('Drama', '2023-11-10')])).toBe('japon')
-    expect(page('FR', [listed('Drama', '2023-11-10')])).toBe('spotify-Drama')
-    expect(page('FR', [])).toBe('japon')
-  })
-
   // MusicBrainz range une réédition avec l'original : numéro Apple et jour de l'une,
   // page Spotify de l'autre. « THE POWER OF MUSIC » ouvrait « THE WAR ».
   it('entre l’original et sa réédition, le titre décide', () => {

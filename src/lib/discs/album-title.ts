@@ -7,7 +7,8 @@ import type { DiscKind } from './merge'
  * « GO LIVE », de Stray Kids, est un vrai album. */
 const DERIVED =
   /\b(?:remix+(?:es|ed)?|re:works|sped[ -]?up|slowed|instrum\w*|inst|voice memo|only audio|tv size|karaoke|acapella|(?<!\bgo )live|tour|concert|soundtrack|ost|apple music session|extended|holiday|commentary)\b/i
-const RECUT = /[([][^()[\]]*\b(?:edit|mix|side\s*[ab]|packages?)\b[^()[\]]*[)\]]|\((?:_|\+\d+db\))/i
+const RECUT =
+  /[([][^()[\]]*\b(?:edit|mix|video|side\s*[ab]|packages?)\b[^()[\]]*[)\]]|\((?:_|\+\d+db\))/i
 const FROM_A_SHOW = /[([](?:music )?from\b/i
 
 /** Une édition du même disque : autre langue, numéro spécial, anniversaire. */

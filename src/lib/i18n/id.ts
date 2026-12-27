@@ -223,6 +223,9 @@ export const id: Dictionary = {
     'Tanggal dari {wiki}, berlisensi {licence}, dan dari {soompi}.',
   'Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.':
     'Tanggal dari {wiki} dan {wikipedia}, berlisensi {licence}, dan dari Kpop Official.',
+  'Top songs': 'Lagu terpopuler',
+  'Straight from Spotify': 'Langsung di Spotify',
+  'Search {title} on Spotify': 'Cari {title} di Spotify',
   'Listen to {title} on {service}': 'Dengarkan {title} di {service}',
   'Tour dates ({n})': 'Tanggal tur ({n})',
   'All concerts': 'Semua konser',

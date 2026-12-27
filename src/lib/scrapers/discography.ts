@@ -12,15 +12,14 @@ import { displaySongTitle } from '@/lib/events/title'
 import { parseSpotifyArtistId } from '@/lib/spotify'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
-import { USER_AGENT } from '@/lib/user-agent'
 import type { Json } from '@/types/database'
 import { normalize } from './group-match'
 import { byInterest } from './interest'
 import { artistsNamed, extractLinks, mbFetch } from './musicbrainz'
 
-// Les disques d'un artiste chez MusicBrainz, une base libre tenue par ses lecteurs, pour
-// l'adresse de chacun chez Spotify. La discographie, elle, vient d'Apple Music
-// (`apple-albums.ts`) : ici, il manque de gros albums.
+// Les disques d'un artiste chez MusicBrainz, une base libre tenue par ses lecteurs : la seule
+// d'où l'on ait le droit de garder l'adresse de chacun chez Spotify. La discographie, elle, vient
+// d'Apple Music (`apple-albums.ts`) : ici, il manque de gros albums.
 
 /** Le cron s'arrête à 300 secondes ; la suite attend le passage suivant. */
 const TIME_BUDGET_MS = 230_000
@@ -47,7 +46,7 @@ const editionRank = (release: unknown) => {
 }
 
 /** « 2021-05 » se range au premier du mois ; sans année, le disque n'a pas de place. */
-export function fullDate(date: string): string | null {
+function fullDate(date: string): string | null {
   const [, year, month = '01', day = '01'] = /^(\d{4})(?:-(\d{2}))?(?:-(\d{2}))?$/.exec(date) ?? []
   return year ? `${year}-${month}-${day}` : null
 }
@@ -55,57 +54,97 @@ export function fullDate(date: string): string | null {
 /** Remix, live, bande originale : pas un disque de l'artiste. Une compilation, si. */
 const isOwnWork = (types: unknown[]) => types.every((type) => type === 'Compilation')
 
-/** Une ligne par disque : MusicBrainz en a une par édition, et par pays. */
+const SPOTIFY_ALBUM = /open\.spotify\.com\/album\/([A-Za-z0-9]{22})/
+const APPLE_ALBUM = /music\.apple\.com\/[a-z]{2}\/album\/(?:[^/?]+\/)?(\d+)/
+
+/**
+ * Le nom de cette édition, ou `null` si ce n'est qu'une déclinaison. MusicBrainz range une
+ * réédition avec l'original et le dit à côté du titre : « XOXO », « repackage ».
+ */
+function editionTitle(release: Fields): string | null {
+  const title = str(release.title)
+  const note = str(release.disambiguation).replace(/^korean version$/i, '')
+  if (isVariant(note ? `${title} (${note})` : title)) return null
+  const isRepackage = /\brepackaged?\b/i.test(note) && !/\brepackage\b/i.test(title)
+  return albumTitle(title) + (isRepackage ? ' (Repackage)' : '')
+}
+
+/**
+ * Une ligne par disque : MusicBrainz en a une par édition, et par pays. « EXODUS » et
+ * « LOVE ME RIGHT », sa réédition, ont chacun leur page : ce sont deux disques.
+ */
 export function parseDiscs(
   releases: readonly unknown[],
   today = new Date().toISOString().slice(0, 10),
 ): Disc[] {
-  const discs = new Map<string, Disc>()
-  /** Ceux dont on connaît le jour : une fiche sans jour est souvent un brouillon. */
-  const dated = new Set<string>()
-  for (const raw of releases.toSorted((a, b) => editionRank(a) - editionRank(b))) {
-    const release = obj(raw)
-    const work = obj(release['release-group'])
-    const kind = DISC_KINDS.find((k) => k === str(work['primary-type']).toLowerCase())
-    const released_on = fullDate(str(work['first-release-date']))
-    const onlineOn = /^\d{4}-\d{2}-\d{2}$/.exec(str(release.date))?.[0]
-    const mbid = str(work.id)
-    if (!mbid || !kind || !released_on || !isOwnWork(list(work['secondary-types']))) continue
+  const works = Map.groupBy(
+    releases.map(obj).toSorted((a, b) => editionRank(a) - editionRank(b)),
+    (release) => str(obj(release['release-group']).id),
+  )
+  const listed = [...works].flatMap(([id, editions]) => (id ? discsOf(id, editions) : []))
+  return withoutPromoSingles(listed.filter((disc) => disc.released_on <= today)).sort((a, b) =>
+    b.released_on.localeCompare(a.released_on),
+  )
+}
 
-    const disc: Disc = discs.get(mbid) ?? {
-      mbid,
-      title: str(work.title),
-      kind,
-      released_on,
-      spotify_id: null,
-      apple_music_id: null,
-    }
-    const isLinked = disc.spotify_id !== null || disc.apple_music_id !== null
-    for (const relation of list(release.relations).map(obj)) {
-      // « ended » : la page n'existe plus.
-      if (relation.ended === true) continue
-      const url = str(obj(relation.url).resource)
-      disc.spotify_id ??= /open\.spotify\.com\/album\/([A-Za-z0-9]{22})/.exec(url)?.[1] ?? null
-      const apple = /music\.apple\.com\/[a-z]{2}\/album\/(?:[^/?]+\/)?(\d+)/.exec(url)?.[1]
-      disc.apple_music_id ??= apple ? Number(apple) : null
-    }
-    if (/^\d{4}-\d{2}-\d{2}$/.test(str(work['first-release-date']))) dated.add(mbid)
-    // La première date connue est parfois inventée (« 2023-01-01 ») : celle de l'édition
-    // en ligne est la bonne.
-    if (!isLinked && onlineOn && (disc.spotify_id || disc.apple_music_id)) {
-      disc.released_on = onlineOn
-    }
-    discs.set(mbid, disc)
-  }
-  const listed = [...discs.values()].filter((disc) => {
-    const isReachable = disc.spotify_id !== null || disc.apple_music_id !== null
-    // Un album dont personne n'a noté l'adresse reste un album : sans lui, il manquait
-    // « NEVER SAY NEVER » à ZEROBASEONE. Un single sans adresse n'est souvent qu'une promo.
-    return (
-      disc.released_on <= today && (isReachable || (disc.kind !== 'single' && dated.has(disc.mbid)))
+const FULL_DAY = /^\d{4}-\d{2}-\d{2}$/
+
+function discsOf(id: string, editions: readonly Fields[]): Disc[] {
+  const work = obj(editions[0]['release-group'])
+  const kind = DISC_KINDS.find((k) => k === str(work['primary-type']).toLowerCase())
+  const firstDay = str(work['first-release-date'])
+  const released_on = fullDate(firstDay)
+  if (!kind || !released_on || !isOwnWork(list(work['secondary-types']))) return []
+
+  const online: Disc[] = []
+  for (const release of editions) {
+    // « ended » : la page n'existe plus.
+    const urls = list(release.relations)
+      .map(obj)
+      .filter(({ ended }) => ended !== true)
+      .map(({ url }) => str(obj(url).resource))
+    const spotify_id = urls.map((url) => SPOTIFY_ALBUM.exec(url)?.[1]).find(Boolean) ?? null
+    const apple = urls.map((url) => APPLE_ALBUM.exec(url)?.[1]).find(Boolean)
+    const title = editionTitle(release)
+    if (!title || (!spotify_id && !apple)) continue
+
+    const day = FULL_DAY.test(str(release.date)) ? str(release.date) : released_on
+    // Le même jour sous deux noms, c'est une traduction ; une réédition sort plus tard.
+    const known = online.find(
+      (disc) => sameTitle(disc, { title }) || daysApart(disc.released_on, day) <= 14,
     )
-  })
-  return withoutPromoSingles(listed).sort((a, b) => b.released_on.localeCompare(a.released_on))
+    if (known) {
+      known.spotify_id ??= spotify_id
+      known.apple_music_id ??= apple ? Number(apple) : null
+      continue
+    }
+    online.push({
+      mbid: online.length === 0 ? id : str(release.id),
+      title,
+      kind,
+      // La première date connue est parfois inventée (« 2023-01-01 ») : celle de l'édition en
+      // ligne est la bonne.
+      released_on: day,
+      spotify_id,
+      apple_music_id: apple ? Number(apple) : null,
+    })
+  }
+  if (online.length > 0) return online
+  // Un album dont personne n'a noté l'adresse reste un album : sans lui, il manquait « NEVER SAY
+  // NEVER » à ZEROBASEONE. Un single sans adresse n'est souvent qu'une promo, et une fiche sans
+  // jour un brouillon.
+  return kind !== 'single' && FULL_DAY.test(firstDay)
+    ? [
+        {
+          mbid: id,
+          title: str(work.title),
+          kind,
+          released_on,
+          spotify_id: null,
+          apple_music_id: null,
+        },
+      ]
+    : []
 }
 
 /** Un clip ou une sortie qu'on connaît déjà : son titre et son jour. */
@@ -126,42 +165,6 @@ export function isSameArtist(songs: readonly KnownSong[], releases: readonly unk
     if (normalize(name).length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false
     return songs.some((song) => sameTitle(song, { title: name }) && daysApart(song.day, day) <= 14)
   })
-}
-
-/** Ce que Spotify dit d'une page : son titre, `null` si elle n'existe plus, rien s'il se tait. */
-export type SpotifyTitle = (albumId: string) => Promise<string | null | undefined>
-const spotifyTitle: SpotifyTitle = async (albumId) => {
-  const page = encodeURIComponent(`https://open.spotify.com/album/${albumId}`)
-  try {
-    const res = await fetch(`https://open.spotify.com/oembed?url=${page}`, {
-      headers: { 'User-Agent': USER_AGENT },
-      signal: AbortSignal.timeout(10_000),
-    })
-    if (res.status === 400 || res.status === 404) return null
-    return res.ok ? str(obj(await res.json()).title) || undefined : undefined
-  } catch {
-    return undefined
-  }
-}
-
-const PAGES_AT_ONCE = 4
-
-/**
- * Chaque page Spotify, relue chez Spotify. MusicBrainz range une réédition avec
- * l'original : sa page « XOXO » est la Repackage. Le bon titre est celui de la page.
- */
-export async function confirmPages(discs: readonly Disc[], titleOf: SpotifyTitle): Promise<Disc[]> {
-  const confirmed: Disc[] = []
-  for (let i = 0; i < discs.length; i += PAGES_AT_ONCE) {
-    const some = discs.slice(i, i + PAGES_AT_ONCE).map(async (disc) => {
-      const name = disc.spotify_id ? await titleOf(disc.spotify_id) : undefined
-      if (name === undefined) return disc
-      if (name === null || isVariant(name)) return { ...disc, spotify_id: null }
-      return { ...disc, title: albumTitle(name) }
-    })
-    confirmed.push(...(await Promise.all(some)))
-  }
-  return confirmed
 }
 
 type Read = typeof mbFetch
@@ -305,11 +308,7 @@ export interface DiscographyResult {
 /** Relit les disques des artistes qui attendent depuis le plus longtemps. */
 export async function refreshDiscographies(
   supabase: ServiceClient,
-  {
-    read = mbFetch,
-    titleOf = spotifyTitle,
-    budgetMs = TIME_BUDGET_MS,
-  }: { read?: Read; titleOf?: SpotifyTitle; budgetMs?: number } = {},
+  { read = mbFetch, budgetMs = TIME_BUDGET_MS }: { read?: Read; budgetMs?: number } = {},
 ): Promise<DiscographyResult> {
   const groups = await groupsToRead(supabase)
   const result: DiscographyResult = {
@@ -331,7 +330,7 @@ export async function refreshDiscographies(
     if (Date.now() - startedAt > budgetMs) break
     try {
       const known = bySpotify.get(parseSpotifyArtistId(group.links.spotify) ?? '') ?? null
-      await refreshOne(supabase, group, known, { read, titleOf }, result)
+      await refreshOne(supabase, group, known, read, result)
       failures = 0
     } catch (e) {
       result.error = `${group.name} : ${e instanceof Error ? e.message : String(e)}`
@@ -345,7 +344,7 @@ async function refreshOne(
   supabase: ServiceClient,
   group: Group,
   bySpotify: Found | null,
-  { read, titleOf }: { read: Read; titleOf: SpotifyTitle },
+  read: Read,
   result: DiscographyResult,
 ): Promise<void> {
   let mbid = group.mbid ?? (bySpotify?.isKorean ? bySpotify.mbid : null)
@@ -376,7 +375,7 @@ async function refreshOne(
         result.linked.push(`${group.name} : ${missing.join(', ')}`)
       }
     }
-    const discs = await confirmPages(parseDiscs(await readReleases(mbid, read)), titleOf)
+    const discs = parseDiscs(await readReleases(mbid, read))
     await saveDiscs(supabase, group, discs, result)
     result.read += 1
   }

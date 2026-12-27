@@ -11,8 +11,6 @@ export interface AppleAlbum {
   kind: string
   released_on: string
   stores: string[]
-  /** Sa page, demandée à Spotify. */
-  spotify_id?: string | null
 }
 
 /** Un disque chez MusicBrainz : c'est lui qui connaît la page Spotify. */
@@ -65,11 +63,10 @@ export function withoutPromoSingles<T extends Titled>(discs: readonly T[]): T[] 
 }
 
 /** Un disque, et son numéro dans chaque boutique où il se vend. */
-export interface Shelf extends Titled {
+interface Shelf extends Titled {
   numbers: Numbers
   /** Tous ses numéros chez Apple, rééditions comprises. */
   albumIds: number[]
-  spotifyId: string | null
 }
 
 /** Le même disque revient sous un autre numéro : autre boutique, ou réédition. */
@@ -124,14 +121,13 @@ function foldTwins(
       ...main,
       numbers: { ...twin.numbers, ...main.numbers },
       albumIds: [...main.albumIds, ...twin.albumIds],
-      spotifyId: main.spotifyId ?? twin.spotifyId,
     }
   }
   return kept
 }
 
 /** Où ranger cette page Spotify. Son titre d'abord : un numéro Apple se trompe d'édition. */
-export function shelfOf(
+function shelfOf(
   disc: Titled & { apple_music_id: number | null },
   shelves: readonly Shelf[],
 ): Shelf | undefined {
@@ -154,7 +150,7 @@ export function shelfOf(
 }
 
 /** Les pages Spotify que MusicBrainz connaît, chacune sur son disque. */
-export function worldPages(
+function spotifyPages(
   shelves: readonly Shelf[],
   listed: readonly ListedDisc[],
 ): Map<Shelf, string> {
@@ -167,51 +163,44 @@ export function worldPages(
 }
 
 /** Les disques d'un artiste chez Apple Music, chacun une seule fois. */
-export function shelve(albums: readonly AppleAlbum[]): Shelf[] {
+function shelve(albums: readonly AppleAlbum[]): Shelf[] {
   const shelves: Shelf[] = []
   for (const album of albums.toSorted((a, b) => a.released_on.localeCompare(b.released_on))) {
     let shelf = shelves.find((other) => isSameDisc(other, album))
     if (!shelf) {
       const { title, kind, released_on } = album
-      shelf = { title, kind, released_on, numbers: {}, albumIds: [], spotifyId: null }
+      shelf = { title, kind, released_on, numbers: {}, albumIds: [] }
       shelves.push(shelf)
     }
     for (const store of album.stores as Store[]) shelf.numbers[store] ??= album.album_id
     shelf.albumIds.push(album.album_id)
-    shelf.spotifyId ??= album.spotify_id ?? null
   }
   return foldTwins(foldTwins(shelves, hasLongerName), isTranslated)
 }
 
 /**
- * La discographie telle qu'on la montre. Apple dit quels disques existent, et où ;
- * Spotify y ajoute sa page, MusicBrainz à défaut, et la liste si Apple n'a rien.
+ * La discographie telle qu'on la montre. Apple dit quels disques existent, et où ; MusicBrainz y
+ * ajoute la page Spotify, et donne la liste si Apple n'a rien.
  */
 export function mergeDiscs(
   albums: readonly AppleAlbum[],
   listed: readonly ListedDisc[],
   country: string | null,
 ): ShownDisc[] {
-  let shelves = shelve(albums)
-  if (albums.length === 0) {
-    shelves = listed.map(({ title, kind, released_on, spotify_id }) => ({
-      title,
-      kind,
-      released_on,
-      numbers: {},
-      albumIds: [],
-      spotifyId: spotify_id,
-    }))
-  } else {
-    const world = worldPages(shelves, listed)
-    // Spotify a répondu pour le Japon ; MusicBrainz donne l'édition mondiale.
-    for (const shelf of shelves) {
-      const pages = [shelf.spotifyId, world.get(shelf)]
-      shelf.spotifyId = (country === 'JP' ? pages : pages.toReversed()).find(Boolean) ?? null
-    }
-  }
+  const shelves = shelve(albums)
+  const pages = spotifyPages(shelves, listed)
+  const shown =
+    albums.length > 0
+      ? shelves.map((shelf) => ({ ...shelf, spotifyId: pages.get(shelf) ?? null }))
+      : listed.map(({ title, kind, released_on, spotify_id }) => ({
+          title,
+          kind,
+          released_on,
+          numbers: {},
+          spotifyId: spotify_id,
+        }))
 
-  return withoutPromoSingles(shelves)
+  return withoutPromoSingles(shown)
     .sort((a, b) => b.released_on.localeCompare(a.released_on) || a.title.localeCompare(b.title))
     .map(({ numbers, title, kind, released_on, spotifyId }) => ({
       key: String(Object.values(numbers)[0] ?? spotifyId ?? `${title}-${released_on}`),

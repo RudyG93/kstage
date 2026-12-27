@@ -4,6 +4,27 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-27 — Sans l'API de Spotify
+
+**Branche** : `feat/sans-api-spotify`. Migration 0103.
+
+**Pourquoi** : le 7 janvier 2027, Spotify interdit de garder ses données et de les relever par robot. Rudy : « si vraiment c'est interdit, on fait ce que tu as à faire », et « y a-t-il pas moyen d'utiliser un élément de Spotify sans le sauvegarder en base ? ».
+
+**Quoi**
+
+- **L'image d'un groupe suit son dernier clip.** 160 groupes, chacun regardé sur planche. Elle change toute seule à chaque sortie, ce que Rudy demandait à Spotify. Cloudinary compte les visages pour écarter décors et titres. Les 51 solistes prennent leur portrait.
+- **« Ses titres les plus écoutés »** : le lecteur d'artiste de Spotify, sur chaque fiche. Sa photo et ses titres du jour, sans rien chez nous.
+- **La page Spotify de chaque disque vient de MusicBrainz**, édition par édition. EXO y gagne « LOVE ME RIGHT », « LOTTO » et « THE POWER OF MUSIC » ; aespa, « LEMONADE » et « Better Things ». Page inconnue : une loupe ouvre la recherche.
+- Le robot Pages Spotify, ses 385 lignes et ses quatre colonnes disparaissent.
+
+| Erreur                                                                             | Cause                                                                                                       | Garde-fou                                                                                        |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| J'avais écrit le matin même que garder le numéro d'une page Spotify était conforme | Conditions lues en résumé, pas en entier                                                                    | Contrat `spotify-links-only`, et la base refuse une image de chez eux                            |
+| Chen, Doha et Kevin en solo, Nana et Yuki d'EL7Z UP avaient la photo d'un homonyme | Le robot cherchait « Chen (AM8IC) » pour le Chen d'EXO : il retrouvait les groupes d'un soliste par son nom | Par sa fiche. Et `showsNamesake` : « AM8IC_Chen » n'est pas à un autre Chen. Tests               |
+| Paul Kim et Natty montraient 14 clips d'autres chanteurs                           | Deux chaînes du même nom, attribuées en mai et en août, avant qu'on exige un signe coréen                   | Clips masqués, bonnes chaînes posées. Les 17 chaînes qui diffèrent de MusicBrainz ont été relues |
+
+**Vérification** : le vrai code essayé sur les vraies fiches d'EXO, aespa, ATEEZ, Red Velvet et ZEROBASEONE. Aucune page déjà connue n'y est perdue.
+
 ## 2026-12-27 — Les liens des homonymes
 
 **Branche** : `fix/liens-homonymes`.

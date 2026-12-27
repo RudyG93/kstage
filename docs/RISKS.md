@@ -10,12 +10,11 @@ Les programmes des émissions passent par `r.jina.ai`, un service gratuit qui re
 
 ## 2. Les offres gratuites
 
-| Service       | Limite                                                                                                 | Quand ça coincerait                    | Prix ensuite |
-| ------------- | ------------------------------------------------------------------------------------------------------ | -------------------------------------- | ------------ |
-| Vercel Hobby  | Usage non commercial, une tâche planifiée tourne une fois par jour                                     | Un pic de visites, ou un site payant   | 20 $ / mois  |
-| Supabase Free | 500 Mo de base, 5 Go sortis par mois, aucune sauvegarde                                                | Base au-delà de 400 Mo                 | 25 $ / mois  |
-| YouTube       | 10 000 unités par jour, 13 à 20 % utilisées                                                            | Relancer des robots à la chaîne        | —            |
-| Spotify       | Environ 140 demandes par jour, puis coupure de 24 h. Règles du 7 janvier 2027 : ne rien garder en base | Deux robots qui l'interrogent ensemble | MusicBrainz  |
+| Service       | Limite                                                             | Quand ça coincerait                  | Prix ensuite |
+| ------------- | ------------------------------------------------------------------ | ------------------------------------ | ------------ |
+| Vercel Hobby  | Usage non commercial, une tâche planifiée tourne une fois par jour | Un pic de visites, ou un site payant | 20 $ / mois  |
+| Supabase Free | 500 Mo de base, 5 Go sortis par mois, aucune sauvegarde            | Base au-delà de 400 Mo               | 25 $ / mois  |
+| YouTube       | 10 000 unités par jour, 13 à 20 % utilisées                        | Relancer des robots à la chaîne      | —            |
 
 La base est petite : **vingt pages ouvertes d'un coup suffisent à la figer** quelques secondes (27 décembre 2026). Tout ce qui l'interroge en masse, un contrôle, un test, une future API, va doucement et garde ses réponses en cache.
 

@@ -65,9 +65,9 @@ Ils tournent chaque jour, à l'heure de `vercel.json`. `/admin/robots` dit lesqu
 | ------------------------------------- | ------------------------------------------------------------------------- |
 | Clips, clips manquants, chaînes       | YouTube Data API                                                          |
 | Sorties et concerts, nouveaux groupes | kpopofficial.com, Kpop Wiki (CC BY-SA, crédit obligatoire), Wikipedia     |
-| Liens d'écoute, discographies         | Apple Music, Spotify, MusicBrainz                                         |
+| Liens d'écoute, discographies         | Apple Music, MusicBrainz                                                  |
 | Programmes et épisodes des émissions  | liveshowupdates (carrd), sites des diffuseurs, puis leurs chaînes YouTube |
-| Images                                | Spotify, YouTube, Kpop Wiki, Wikimedia Commons                            |
+| Images                                | YouTube, Kpop Wiki, Wikimedia Commons                                     |
 | Sauvegarde, notifications             | —                                                                         |
 
 Règles communes : une ou deux lectures par jour, `robots.txt` respecté, tout est vérifié avant d'entrer en base, et chaque passage laisse une ligne dans `scrape_log`. Les pièges déjà rencontrés sont dans `SCRAPING.md` : **à lire avant de toucher un robot**.
@@ -84,4 +84,4 @@ Règles communes : une ou deux lectures par jour, `robots.txt` respecté, tout e
 
 - **Une API publique en lecture**, dans son propre dépôt : [kstage-api](https://github.com/RudyG93/kstage-api). Le site n'en dépendra pas.
 - **La communauté** : noter et commenter chaque clip. Le code existe ; il attend des visiteurs, parce qu'une discussion vide fait fuir. Pas de forum avant une vraie audience.
-- **Un abonnement** : seulement si l'audience vient. Il faudrait d'abord revoir Vercel et Spotify, dont les offres actuelles interdisent l'usage commercial.
+- **Un abonnement** : seulement si l'audience vient. Il faudrait d'abord revoir Vercel, dont l'offre actuelle interdit l'usage commercial.

@@ -176,8 +176,8 @@ export function OnboardingGrid({
             >
               {g.image ? (
                 <Image
-                  // Mêmes tailles que les tuiles de /groups : l'image brute de
-                  // Spotify (640 px) pesait six fois trop pour 120 px affichés.
+                  // Mêmes tailles que les tuiles de /groups : brute, elle pesait six
+                  // fois trop pour 120 px affichés.
                   src={faceCrop(g.image, 600, 600)}
                   alt=""
                   fill

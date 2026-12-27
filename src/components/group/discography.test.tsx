@@ -20,12 +20,16 @@ const disc = (n: number, over: Partial<ShownDisc> = {}): ShownDisc => ({
   },
   ...over,
 })
+const EXO = {
+  name: 'EXO',
+  links: { spotify: 'https://open.spotify.com/artist/3cjEqqelV9zb4BYE3qDQ4O' },
+}
 const players = () => [...document.querySelectorAll('iframe')].map((f) => f.src)
 const click = (name: RegExp) => fireEvent.click(screen.getByRole('button', { name }))
 
 describe('la discographie', () => {
   it('ne demande rien à personne avant qu’on ouvre un disque, puis un seul à la fois', () => {
-    render(<Discography discs={[disc(1), disc(2)]} />)
+    render(<Discography artist={EXO} discs={[disc(1), disc(2)]} />)
     expect(players()).toEqual([])
     click(/Disque 1/)
     expect(players()).toEqual([`https://open.spotify.com/embed/album/${'1'.repeat(22)}`])
@@ -36,14 +40,17 @@ describe('la discographie', () => {
   })
 
   it('sans page Spotify, il s’écoute chez Apple Music', () => {
-    render(<Discography discs={[disc(1, { spotifyId: null })]} />)
+    render(<Discography artist={EXO} discs={[disc(1, { spotifyId: null })]} />)
     click(/Disque 1/)
     expect(players()).toEqual(['https://embed.music.apple.com/jp/album/1'])
   })
 
   it('chaque logo mène au disque : jamais une recherche', () => {
     render(
-      <Discography discs={[disc(1), disc(2, { spotifyId: null }), disc(3, { apple: null })]} />,
+      <Discography
+        artist={EXO}
+        discs={[disc(1), disc(2, { spotifyId: null }), disc(3, { apple: null })]}
+      />,
     )
     const links = screen.getAllByRole('link', { name: /Écouter/ })
     expect(links.map((a) => a.getAttribute('href'))).toEqual([
@@ -53,10 +60,26 @@ describe('la discographie', () => {
       `https://open.spotify.com/album/${'3'.repeat(22)}`,
     ])
     expect(document.body.textContent).toContain('EP · 2026')
+    // Celui dont personne ne connaît la page : une loupe, qui dit ce qu'elle fait.
+    const search = screen.getByRole('link', { name: 'Chercher Disque 2 sur Spotify' })
+    expect(search.getAttribute('href')).toBe(
+      'https://open.spotify.com/search/EXO%20Disque%202/albums',
+    )
+  })
+
+  it('ses titres du moment se jouent chez Spotify, si l’on connaît sa page', () => {
+    render(<Discography artist={EXO} discs={[disc(1)]} />)
+    click(/titres les plus écoutés/)
+    expect(players()).toEqual(['https://open.spotify.com/embed/artist/3cjEqqelV9zb4BYE3qDQ4O'])
+    click(/Disque 1/)
+    expect(players()).toHaveLength(1)
+    cleanup()
+    render(<Discography artist={{ name: 'Puzzle', links: null }} discs={[disc(1)]} />)
+    expect(screen.queryByRole('button', { name: /titres les plus écoutés/ })).toBeNull()
   })
 
   it('aucun disque : aucune section', () => {
-    const { container } = render(<Discography discs={[]} />)
+    const { container } = render(<Discography artist={EXO} discs={[]} />)
     expect(container.innerHTML).toBe('')
   })
 })

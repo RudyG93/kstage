@@ -45,7 +45,7 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
       ...some(count(record(d.banners).updated), 'bandeau', 'bandeaux'),
       ...some(count(photos.misses), 'photo introuvable', 'photos introuvables'),
       ...(count(photos.refused) > 0 ? ['Fandom refuse de donner ses photos'] : []),
-      ...some(count(images.mismatches), 'lien Spotify à revoir', 'liens Spotify à revoir'),
+      ...some(count(images.without), 'artiste sans image', 'artistes sans image'),
     ]
   },
   apple_music: (d) => [
@@ -98,13 +98,6 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(d.linked), 'artiste avec de nouveaux liens', 'artistes avec de nouveaux liens'),
     ...some(count(d.unknown), 'artiste introuvable', 'artistes introuvables'),
     ...some(count(d.doubtful), 'lien Spotify à revoir', 'liens Spotify à revoir'),
-  ],
-  spotify_pages: (d) => [
-    ...some(count(d.read), 'artiste relu', 'artistes relus'),
-    ...some(count(d.pages), 'disque relié à Spotify', 'disques reliés à Spotify'),
-    ...some(count(d.linked), 'page d’artiste trouvée', 'pages d’artiste trouvées'),
-    ...some(count(d.unknown), 'artiste introuvable', 'artistes introuvables'),
-    ...(d.quota ? ['quota Spotify atteint'] : []),
   ],
   apple_albums: (d) => [
     ...some(count(d.read), 'artiste relu', 'artistes relus'),

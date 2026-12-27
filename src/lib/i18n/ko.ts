@@ -223,6 +223,9 @@ export const ko: Dictionary = {
     '공연 날짜 출처: {wiki}({licence}), {soompi}.',
   'Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.':
     '날짜 출처: {wiki}, {wikipedia}({licence}), Kpop Official.',
+  'Top songs': '인기 곡',
+  'Straight from Spotify': 'Spotify에서 재생',
+  'Search {title} on Spotify': 'Spotify에서 {title} 검색',
   'Listen to {title} on {service}': '{service}에서 {title} 듣기',
   'Tour dates ({n})': '투어 일정 ({n})',
   'All concerts': '모든 콘서트',
