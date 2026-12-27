@@ -77,4 +77,39 @@ describe('les nouveaux artistes', () => {
       expect.stringContaining('Cluez'),
     ])
   })
+
+  // Vingt fiches ouvertes d'un coup figeaient la base pour tout le monde (2026-12-27).
+  it('leurs pages s’ouvrent deux par deux, pas toutes ensemble', async () => {
+    let [now, most, opened] = [0, 0, 0]
+    vi.stubGlobal('fetch', async (url: string) => {
+      if (url.includes('image')) return Response.json(null)
+      opened += 1
+      most = Math.max(most, ++now)
+      await new Promise((resolve) => setTimeout(resolve, 1))
+      now -= 1
+      return new Response('<h1>X</h1>')
+    })
+    groups.length = 0
+    for (let i = 0; i < 9; i++) {
+      groups.push({
+        id: `g${i}`,
+        name: `Groupe ${i}`,
+        slug: `g${i}`,
+        artist_slug: null,
+        name_aliases: null,
+        image_url: null,
+        debut_date: null,
+        created_at: '2026-12-25T10:00:00Z',
+        part_of: null,
+      })
+    }
+    await whatVisitorsFind({
+      groups,
+      mvRows: [],
+      now: new Date('2026-12-26T00:00:00Z'),
+      today: '2026-12-26',
+    } as unknown as HealthContext)
+    expect(opened).toBe(9)
+    expect(most).toBe(2)
+  })
 })
