@@ -221,8 +221,8 @@ export const ja: Dictionary = {
   'By country': '国別',
   Country: '国',
   'All countries': 'すべての国',
-  'Dates from {wiki}, under {licence}, and from {soompi}.':
-    '日程の出典：{wiki}（{licence}）、{soompi}。',
+  'Dates from {wiki}, under {licence}, from {soompi} and from {kopis}.':
+    '日程の出典：{wiki}（{licence}）、{soompi}、{kopis}。',
   'Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.':
     '日程の出典：{wiki}、{wikipedia}（{licence}）、Kpop Official',
   'Top songs': '人気の曲',

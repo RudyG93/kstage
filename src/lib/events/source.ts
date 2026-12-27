@@ -9,6 +9,7 @@ export interface EventSource {
 // sont crédités une fois, en bas de page.
 const LABELS: Record<string, string> = {
   'kpop.fandom.com': 'Kpop Wiki',
+  'www.kopis.or.kr': 'KOPIS',
   'www.youtube.com': 'YouTube',
   'youtube.com': 'YouTube',
   'youtu.be': 'YouTube',

@@ -46,21 +46,24 @@ it('un soir ajouté avant les autres : l’étape garde sa page de billets', asy
   expect(shown()[0].source_url).toContain('2027-02-10')
 })
 
-it('un concert ajouté à la main cède sa place au wiki, jamais de doublon', async () => {
+it('un concert ajouté à la main ou venu de KOPIS cède sa place au wiki, jamais de doublon', async () => {
   const { events, run, shown } = setup()
-  const byHand = (id: string, day: string) => ({
+  const fromOthers = (id: string, day: string, source_id: string | null) => ({
     id,
     group_id: 'bts',
     type: 'concert',
     title: `${id} — Arirang`,
     start_at: `${day}T15:00:00+00:00`,
     end_at: `${day}T15:00:00+00:00`,
-    source_id: null,
+    source_id,
     ticket_url: `https://billets.test/${id}`,
     hidden: false,
   })
   // 15 h UTC, c'est minuit le lendemain en Corée : le 10 février et le 27 mars.
-  events.push(byHand('Melbourne', '2027-02-09'), byHand('Hokkaido', '2027-03-26'))
+  events.push(
+    fromOthers('Melbourne', '2027-02-09', 'kopis'),
+    fromOthers('Hokkaido', '2027-03-26', null),
+  )
 
   wiki.text = page('February 10, 2027', 'February 12, 2027')
   await run()

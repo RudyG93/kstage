@@ -164,8 +164,8 @@ export async function scrapeWikiConcerts(
 /**
  * Aligne les concerts À VENIR de cette source sur le wiki : ajoute, met à jour
  * la salle ou le dernier soir, et masque ce qui a disparu (annulé ou déplacé).
- * Une étape déplacée garde sa page de billets, cherchée à la main. Un concert
- * ajouté à la main (sans source) cède sa place le jour où le wiki le connaît.
+ * Une étape déplacée garde sa page de billets. Un concert ajouté à la main, ou
+ * venu de KOPIS, cède sa place le jour où le wiki le connaît.
  * Rien n'est masqué si une lecture a échoué : page absente ≠ concert annulé.
  */
 async function syncConcerts(
@@ -190,17 +190,17 @@ async function syncConcerts(
     ),
   )
 
-  const { data: byHand, error: handError } = await supabase
+  const { data: fromOthers, error: othersError } = await supabase
     .from('events')
     .select('id, group_id, start_at, end_at, ticket_url')
     .eq('type', 'concert')
     .eq('hidden', false)
-    .is('source_id', null)
+    .or(`source_id.is.null,source_id.neq.${sourceId}`)
     .gte('start_at', nowIso)
-  if (handError) throw new Error(`concerts ajoutés à la main : ${handError.message}`)
+  if (othersError) throw new Error(`concerts des autres sources : ${othersError.message}`)
   // Un artiste n'est pas dans deux villes le même soir : les dates suffisent.
   const sameNights = (row: EventInsert) =>
-    (byHand ?? []).filter(
+    (fromOthers ?? []).filter(
       (e) =>
         e.group_id === row.group_id &&
         Date.parse(e.start_at) <= Date.parse(row.end_at ?? row.start_at) &&

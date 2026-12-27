@@ -31,6 +31,7 @@ export const ROBOTS: readonly Robot[] = [
       'wikipedia',
       'kpop_wiki',
       'kpop_wiki_concerts',
+      'kopis',
       'fandom_debuts',
       'roster_watch',
       'group_status',

@@ -4,6 +4,16 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-28 — Les concerts en Corée, par KOPIS
+
+**Branche** : `feat/kopis`. Migration 0104. Rudy a créé la clé et retiré celles de Spotify de Vercel.
+
+**Quoi** : le registre public des spectacles en Corée devient la deuxième source de concerts. Au premier relevé, 13 dates que le site n'avait pas (Mamamoo, AKMU, ONF, iKON, SF9, N.Flying, PENTAGON, Eunji…) et la page de billets de celles qu'il avait.
+
+**Vérification** : la reconnaissance a tourné sur les 363 concerts à venir de leur site, relus un par un. 24 trouvés, 23 pris, tous justes ; le dernier, « HIGHLIGHT Ⅴ » de Touched, est resté « à vérifier ». L'essai a aussi trouvé deux défauts avant la mise en ligne : un nom à tiret (« J-Hope ») arrêtait tout, et les liens Melon s'ouvraient sur une page vide hors de Corée.
+
+**Décision** : le wiki garde la priorité. KOPIS annonce NCT WISH les 15 et 16 janvier ; Melon et la presse, du 14 au 16, comme le site.
+
 ## 2026-12-27 — Sans l'API de Spotify
 
 **Branche** : `feat/sans-api-spotify`. Migration 0103.

@@ -219,8 +219,8 @@ export const id: Dictionary = {
   'By country': 'Per negara',
   Country: 'Negara',
   'All countries': 'Semua negara',
-  'Dates from {wiki}, under {licence}, and from {soompi}.':
-    'Tanggal dari {wiki}, berlisensi {licence}, dan dari {soompi}.',
+  'Dates from {wiki}, under {licence}, from {soompi} and from {kopis}.':
+    'Tanggal dari {wiki}, berlisensi {licence}, dari {soompi}, dan dari {kopis}.',
   'Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.':
     'Tanggal dari {wiki} dan {wikipedia}, berlisensi {licence}, dan dari Kpop Official.',
   'Top songs': 'Lagu terpopuler',

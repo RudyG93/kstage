@@ -219,8 +219,8 @@ export const es: Dictionary = {
   'By country': 'Por país',
   Country: 'País',
   'All countries': 'Todos los países',
-  'Dates from {wiki}, under {licence}, and from {soompi}.':
-    'Fechas de {wiki}, con licencia {licence}, y de {soompi}.',
+  'Dates from {wiki}, under {licence}, from {soompi} and from {kopis}.':
+    'Fechas de {wiki}, con licencia {licence}, de {soompi} y de {kopis}.',
   'Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.':
     'Fechas de {wiki} y {wikipedia}, con licencia {licence}, y de Kpop Official.',
   'Top songs': 'Sus canciones más escuchadas',

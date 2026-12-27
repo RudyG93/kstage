@@ -13,7 +13,7 @@ Table `sources` (cf. `supabase/migrations/0001_init.sql` + `0003_scraping.sql`) 
 | `id`              | uuid PK                                                                                                                                                                                                                         |
 | `name`            | label humain (ex. "aespa SMTOWN", "BABYMONSTER YouTube")                                                                                                                                                                        |
 | `url`             | URL canonique de la chaîne YT (`https://www.youtube.com/@handle` ou `/channel/UC...`)                                                                                                                                           |
-| `type`            | `youtube_api` \| `kpopofficial` \| `kpop_wiki` \| `kpop_wiki_concerts` \| `wikipedia` \| `music_shows` \| `community` (colonne `text`, pas un enum PG)                                                                          |
+| `type`            | `youtube_api` \| `kpopofficial` \| `kpop_wiki` \| `kpop_wiki_concerts` \| `kopis` \| `wikipedia` \| `music_shows` \| `community` (colonne `text`, pas un enum PG)                                                               |
 | `group_id`        | FK vers `groups.id` (null pour sources groupe-agnostiques comme kpopofficial)                                                                                                                                                   |
 | `last_scraped_at` | timestamptz du dernier run **ayant réellement récolté** (≥1 page/lineup fetchée — gaté depuis P0.3, 2026-06-12). Un run en échec total ne le rafraîchit plus : c'est le signal fiable pour détecter une source morte (query §5) |
 
@@ -824,6 +824,19 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 
 Kpop Wiki ne connaît pas toutes les tournées. Un concert ajouté à la main n'a **pas de `source_id`**, commence à minuit en Corée, et s'intitule « Ville — Tournée ». Le robot ne le touche pas, sauf si le wiki annonce le même artiste le même soir : il le masque et reprend son lien de billets.
 
+### Les concerts en Corée : KOPIS (2026-12-28)
+
+`scrapers/kopis/`, chaque jour dans le cron `scrape-comebacks`, après le wiki (`scrape_log.source = kopis`). Clé gratuite de Rudy, `KOPIS_API_KEY`, une par personne.
+
+- **Le registre public des spectacles**, rempli par les billetteries. La liste (`/pblprfr`, genre `CCCD`, 31 jours par demande), puis le détail des seuls concerts où un de nos noms apparaît : la salle, la distribution, les billetteries.
+- **Pas de champ « artiste »**, seulement un titre libre. Le nom doit être à la place de l'artiste (« ATEEZ WORLD TOUR: … », « LUCY & N.Flying »), ou la distribution doit le confirmer. « HIGHLIGHT Ⅴ » est un concert de Touched. Le reste sort en « nom à vérifier » et ne se publie jamais.
+- **La distribution donne les vrais noms en coréen** : `cast.ts` compare les consonnes du prénom (« 박민균 », « Park Minkyun »). Un soliste n'est accepté que confirmé ainsi.
+- **Le wiki garde la priorité** : KOPIS ne corrige pas une date (il ignorait le troisième soir de NCT WISH), il ajoute seulement la page de billets. Le jour où le wiki annonce un concert de KOPIS, la ligne de KOPIS cède sa place.
+- **Melon** : `ticket.melon.com` rend une page vide hors de Corée (HTTP 423). `tkglobal.melon.com` vend les mêmes concerts, sous le même numéro.
+- **Concerts vendus en Corée et joués au Japon** : région vide, laissés de côté.
+- **Mention obligatoire** en bas des pages de concerts, sous peine de couper la clé (`date-credit.tsx`).
+- **Une clé refusée répond 200** avec `<errmsg>`. La clé est dans l'adresse : ne jamais écrire une adresse dans un journal.
+
 ### La billetterie : cherchée à la main (2026-12-26)
 
 Aucun robot. `events.ticket_url` se remplit dans Admin → Contenu → « Concerts proches sans billets » (`setTicketUrl`), un lien par tournée et par pays.
@@ -850,7 +863,7 @@ Aucun robot. `events.ticket_url` se remplit dans Admin → Contenu → « Concer
 Deuxième tour le 2026-12-27 :
 
 - **Précommandes d'Apple Music** : trois disques à venir pour nos 325 artistes, les trois déjà annoncés sur le site. Rien à gagner.
-- **KOPIS** (Corée, réseau public des spectacles) : à brancher dès qu'on a une clé. Liste (`/pblprfr`, genre `CCCD`), puis une demande par concert pour les billetteries (`relates`). Moins de dix demandes par seconde.
+- **KOPIS** : branché le 2026-12-28, voir plus bas.
 - **Songkick** : plus de nouvelles clés, et rien pour les projets personnels. **Bandsintown** : une clé par artiste, réservée à son équipe. **JamBase** : 1 000 demandes par mois, mais une carte bancaire et un tarif au-delà.
 - **Photos de groupe de Wikimedia Commons** (`P18` sur Wikidata) : 127 des 196 artistes qui en cherchaient une, mais une sur trois date d'avant 2020, et certaines ne montrent qu'un membre. Les clips font mieux.
 - **Wikipedia, « 2027 in South Korean music »** : la page n'existe pas encore ; le robot la demande déjà.
