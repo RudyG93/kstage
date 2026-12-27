@@ -65,7 +65,7 @@ export async function discographies({
     fetchAllRows((from, to) =>
       supabase
         .from('apple_albums')
-        .select('group_id, album_id, title, kind, released_on, stores')
+        .select('group_id, album_id, title, kind, released_on, stores, spotify_id')
         .order('group_id')
         .order('album_id')
         .range(from, to),
@@ -88,6 +88,14 @@ export async function discographies({
       discs: mergeDiscs(apple.get(group.id) ?? [], brainz.get(group.id) ?? [], 'JP'),
     }))
 
+  const silent = shown
+    .map(({ name, discs }) => ({
+      name,
+      of: discs.length,
+      missing: discs.filter((disc) => !disc.spotifyId).length,
+    }))
+    .filter(({ missing }) => missing > 0)
+    .sort((a, b) => b.missing - a.missing)
   const empty = shown.filter(({ discs }) => discs.length === 0)
   const twice = shown.flatMap(({ name, discs }) =>
     discs
@@ -134,6 +142,15 @@ export async function discographies({
       severity: 'warn',
       count: twice.length,
       sample: twice.slice(0, SAMPLE_MAX),
+    },
+    {
+      id: 'discs_without_spotify',
+      label: 'Disques sans page Spotify',
+      severity: 'info',
+      count: silent.reduce((sum, { missing }) => sum + missing, 0),
+      sample: silent
+        .slice(0, SAMPLE_MAX)
+        .map(({ name, missing, of }) => `${name} : ${missing} sur ${of}`),
     },
     {
       id: 'artists_without_discs',

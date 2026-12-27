@@ -6,7 +6,7 @@ import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 import { isSameArtist, knownSongs } from './discography'
-import { normalize } from './group-match'
+import { bearsName, normalize } from './group-match'
 
 // Tous les disques de tous les artistes chez Apple Music, pays par pays. L'API est
 // ouverte, sans clé, à 20 demandes par minute, et répond pour 25 artistes à la fois :
@@ -235,11 +235,7 @@ async function findPages(
   }
 }
 
-/** « NOWZ (나우즈) » est NOWZ. */
-const hasHisName = (artist: Artist, name = '') => {
-  const names = [normalize(name), normalize(name.replace(/\(.*\)/, ''))]
-  return [artist.name, ...artist.aliases].some((own) => names.includes(normalize(own)))
-}
+const hasHisName = (artist: Artist, name = '') => bearsName([artist.name, ...artist.aliases], name)
 
 async function savePage(
   supabase: ServiceClient,

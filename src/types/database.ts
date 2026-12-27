@@ -24,6 +24,7 @@ export type Database = {
           title: string
           kind: string
           released_on: string
+          spotify_id: string | null
           stores: string[]
         }
         Insert: {
@@ -32,6 +33,7 @@ export type Database = {
           title: string
           kind: string
           released_on: string
+          spotify_id?: string | null
           stores: string[]
         }
         Update: {
@@ -40,6 +42,7 @@ export type Database = {
           title?: string
           kind?: string
           released_on?: string
+          spotify_id?: string | null
           stores?: string[]
         }
         Relationships: []
@@ -809,6 +812,7 @@ export type Database = {
           name: string
           name_aliases: string[]
           slug: string
+          spotify_checked_at: string | null
           spotify_followers: number | null
           on_hiatus: boolean
           part_of: string | null
@@ -839,6 +843,7 @@ export type Database = {
           name: string
           name_aliases?: string[]
           slug: string
+          spotify_checked_at?: string | null
           spotify_followers?: number | null
           on_hiatus?: boolean
           part_of?: string | null
@@ -869,6 +874,7 @@ export type Database = {
           name?: string
           name_aliases?: string[]
           slug?: string
+          spotify_checked_at?: string | null
           spotify_followers?: number | null
           on_hiatus?: boolean
           part_of?: string | null

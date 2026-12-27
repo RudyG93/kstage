@@ -55,7 +55,12 @@ describe('le contrôle quotidien des discographies', () => {
         apple_albums: [album('EXO', 1, 'EXIST', '2023-07-10')],
         discs: [page('EXO', 'EXIST', '2023-07-10', 'p')],
       }),
-    ).toEqual({ wrong_disc_links: [], discs_listed_twice: [], artists_without_discs: [] })
+    ).toEqual({
+      wrong_disc_links: [],
+      discs_listed_twice: [],
+      discs_without_spotify: [],
+      artists_without_discs: [],
+    })
   })
 
   // Les défauts que Rudy a trouvés à la main le 27/12/2026.
@@ -75,6 +80,7 @@ describe('le contrôle quotidien des discographies', () => {
         'IU : LILAC — page Spotify disparue',
       ]),
       discs_listed_twice: [],
+      discs_without_spotify: ['EXO : 1 sur 1'],
       artists_without_discs: ['KATSEYE'],
     })
   })

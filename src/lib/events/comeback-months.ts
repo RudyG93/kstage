@@ -150,8 +150,10 @@ export function buildComebackEntries(
       { title: e.title, groupName: e.groups!.name },
       numbersOf(e, albums),
       country,
-      sameDisc(e, listed, (disc) => disc.apple_music_id).find((disc) => disc.spotify_id)
-        ?.spotify_id,
+      [
+        ...sameDisc(e, albums, (album) => album.album_id),
+        ...sameDisc(e, listed, (disc) => disc.apple_music_id),
+      ].find((disc) => disc.spotify_id)?.spotify_id,
     )
   const toEntry = (e: UpcomingEvent): ComebackEntry => ({
     id: e.id,

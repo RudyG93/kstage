@@ -43,6 +43,12 @@ const FEATURING_RE = /[([]\s*(?:feat|ft|with|prod)\b[^)\]]*[)\]]/gi
 // k-pop : l'artiste interprète figure dans le titre éditorial, pas en hashtag.
 const HASHTAG_RE = /#[^\s#]+/g
 
+/** Porte-t-il l'un de ces noms, exactement ? « NOWZ (나우즈) » est NOWZ. */
+export function bearsName(names: readonly string[], found: string): boolean {
+  const forms = [normalize(found), normalize(found.replace(/\(.*\)/, ''))].filter(Boolean)
+  return names.some((name) => forms.includes(normalize(name)))
+}
+
 /** Retire les hashtags d'un titre (avant group-match). */
 export function stripHashtags(s: string): string {
   return s.replace(HASHTAG_RE, ' ')

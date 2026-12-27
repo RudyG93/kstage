@@ -29,7 +29,7 @@
 - ✅ **Kpop Wiki** : 310 pages lues le 2026-12-24, aucune erreur.
 - ✅ **Portraits** : fausses photos retirées, Wikimedia Commons, et choix à la main dans « Sans portrait » (2026-12-24).
 - ✅ **Photos gelées** : Fandom refuse ses images, on respecte. Les autres sources passent (2026-12-24).
-- **160 artistes sans lien Spotify** : le robot Pages Spotify les complète quand MusicBrainz les connaît (2026-12-27). À recompter mi-janvier.
+- **158 artistes sans lien Spotify** : le robot Pages Spotify cherche leur page par un de leurs disques (2026-12-27). À recompter mi-janvier.
 - ✅ **Robots honnêtes** : tous se nomment `KStageBot`, contrat `robots.test.ts` (2026-12-24).
 - ✅ **Suivre des groupes sans compte** : cookie `kstage_follows`, versé dans le compte à l'inscription (2026-12-23).
 - **Mesurer** en janvier : clics « Pick your groups » (`landing_cta_clicked`), ouvertures du calendrier sans compte (`calendar_opened` avec `user_id` vide), abonnés push (0 au 2026-12-23).

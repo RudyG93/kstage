@@ -90,6 +90,7 @@ describe('une sortie mène au disque', () => {
       kind: 'album',
       released_on: '2026-12-21',
       stores,
+      spotify_id: null,
       ...over,
     })
     const known = { ...SKZ, group_id: 'skz', apple_music_world_id: 2 }
