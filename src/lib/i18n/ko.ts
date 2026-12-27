@@ -211,8 +211,8 @@ export const ko: Dictionary = {
   '{n} upcoming dates': '예정된 공연 {n}개',
   '{n} artist': '아티스트 {n}팀',
   '{n} artists': '아티스트 {n}팀',
-  '{n} date': '{n}개 공연',
-  '{n} dates': '{n}개 공연',
+  '{n} date': '공연 {n}개',
+  '{n} dates': '공연 {n}개',
   'No concerts right now': '지금은 콘서트가 없어요',
   'New tour dates land here as soon as they are announced.':
     '새 투어 일정은 발표되는 대로 여기에 올라와요.',
