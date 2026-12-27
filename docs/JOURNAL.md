@@ -12,7 +12,7 @@
 
 **Quoi**
 
-- **L'image d'un groupe suit son dernier clip.** 160 groupes, chacun regardé sur planche. Elle change toute seule à chaque sortie, ce que Rudy demandait à Spotify. Cloudinary compte les visages pour écarter décors et titres. Les 51 solistes prennent leur portrait.
+- **L'image d'un groupe suit son dernier clip.** 160 groupes, chacun regardé sur planche. Elle change toute seule à chaque sortie, ce que Rudy demandait à Spotify. Cloudinary compte les visages pour écarter décors et titres, et retire les bandes noires. Les 51 solistes prennent leur portrait.
 - **« Ses titres les plus écoutés »** : le lecteur d'artiste de Spotify, sur chaque fiche. Sa photo et ses titres du jour, sans rien chez nous.
 - **La page Spotify de chaque disque vient de MusicBrainz**, édition par édition. EXO y gagne « LOVE ME RIGHT », « LOTTO » et « THE POWER OF MUSIC » ; aespa, « LEMONADE » et « Better Things ». Page inconnue : une loupe ouvre la recherche.
 - Le robot Pages Spotify, ses 385 lignes et ses quatre colonnes disparaissent.

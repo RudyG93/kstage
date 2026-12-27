@@ -1,5 +1,7 @@
-import { describe, it, expect, beforeAll } from 'vitest'
-import { isOwnStorageUrl } from './cloudinary'
+import { describe, it, expect, beforeAll, vi } from 'vitest'
+
+vi.hoisted(() => (process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME = 'nuage'))
+const { faceCrop, isOwnStorageUrl } = await import('./cloudinary')
 
 // `avatar_url` est écrit par l'utilisateur : la policy « profiles: update own »
 // contrôle la ligne, pas les colonnes, et la clé anon est dans le bundle.
@@ -39,4 +41,13 @@ describe('isOwnStorageUrl', () => {
     expect(isOwnStorageUrl('')).toBe(false)
     expect(isOwnStorageUrl('pas une url')).toBe(false)
   })
+})
+
+it('faceCrop : une vignette de clip perd ses bandes noires, un portrait reste entier', () => {
+  const clip = faceCrop('https://i.ytimg.com/vi/_gyultVTesk/hq720.jpg', 64, 64)
+  expect(clip).toContain('/fetch/e_trim:10/c_fill,g_auto,w_64,h_64,')
+  const portrait = faceCrop('https://projet.supabase.co/member-photos/rm.webp', 64, 64)
+  expect(portrait).toContain('/fetch/c_fill,g_auto,w_64,h_64,')
+  // Dans l'aperçu d'un envoi, l'image est encore dans le navigateur.
+  expect(faceCrop('blob:https://kstage.vercel.app/1', 64, 64)).toMatch(/^blob:/)
 })
