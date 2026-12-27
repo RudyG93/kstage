@@ -119,6 +119,12 @@ SUMMARIES.kpopofficial = releases
 SUMMARIES.wikipedia = releases
 SUMMARIES.kpop_wiki = releases
 SUMMARIES.kpop_wiki_concerts = (d) => some(count(d.inserted), 'concert')
+SUMMARIES.kopis = (d) => [
+  ...some(count(d.inserted), 'concert'),
+  ...some(count(d.tickets), 'page de billets', 'pages de billets'),
+  ...some(count(d.hidden), 'concert annulé', 'concerts annulés'),
+  ...some(count(d.doubtful), 'nom à vérifier', 'noms à vérifier'),
+]
 
 /** Un passage en une ligne : ce qu'il a rapporté, ou « rien de nouveau ». */
 export function summarizeRun(

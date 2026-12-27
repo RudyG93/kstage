@@ -19,9 +19,7 @@
 ## Réglages à faire (Rudy, sans urgence)
 
 - **Supabase** : mots de passe de 15 caractères (Authentication → Sign In / Providers → Email), comme sur le site.
-- **Spotify** : retirer `SPOTIFY_CLIENT_ID` et `SPOTIFY_CLIENT_SECRET` de Vercel, puis supprimer l'application sur developer.spotify.com. Plus rien ne s'en sert.
 - **Cloudinary** : deux clés dans Vercel, pour une copie de la sauvegarde hors de Supabase. Facultatif.
-- **KOPIS** : clé gratuite, depuis un ordinateur, sur kopis.or.kr. Les concerts en Corée, avec leurs billetteries ; genre `CCCD`. Source à citer, clé valable un an, retirée après trois mois sans usage.
 - **Ticketmaster** : clé gratuite pour les dates et les billets hors d'Asie. Pour le site seulement : leurs règles ne permettent pas de redonner leurs données par une API.
 - **Compte de test** : les tests en ligne utilisent un vrai compte. En créer un exprès.
 - **GitHub** arrête les tâches planifiées d'un dépôt public après 60 jours sans activité : pousser un commit au moins tous les deux mois.
@@ -29,7 +27,6 @@
 ## Idées gardées
 
 - **Relecture des langues** par des natifs. Et `/ja/…`, `/fr/…` dans les adresses, pour que Google propose une page par langue.
-- **Une deuxième source de concerts** : la liste des tournées de Soompi, après lecture de son `robots.txt`.
 - **Pauses des émissions** : seul Inkigayo est automatique, les autres se saisissent dans `show_preemptions`.
 - **Fiches des membres** : lieu de naissance, taille, nom coréen (Wikidata, licence libre).
 - **`cacheComponents`** de Next : des pages servies plus près du visiteur. Gros lot, une page à la fois, en vérifiant que les pages inexistantes répondent toujours 404.

@@ -46,6 +46,16 @@ export function fakeDb(
         (rows = rows.filter((r) => (r[column] ?? null) === value)),
         query
       ),
+      /** « colonne.is.null,colonne.neq.valeur » : les deux formes dont on se sert. */
+      or: (conditions: string) => {
+        const tests = conditions.split(',').map((c) => c.split('.'))
+        rows = rows.filter((r) =>
+          tests.some(([column, operator, value]) =>
+            operator === 'is' ? r[column] == null : r[column] != null && r[column] !== value,
+          ),
+        )
+        return query
+      },
       insert: (added: Row | Row[]) => {
         const all = (tables[table] ??= [])
         rows = [added].flat().map((row, i) => ({

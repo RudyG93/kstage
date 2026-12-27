@@ -61,14 +61,14 @@ La règle vit dans `src/lib/events/date.ts` (`isTimeTBA`, `eventDayKey`).
 
 Ils tournent chaque jour, à l'heure de `vercel.json`. `/admin/robots` dit lesquels vont bien et permet de les relancer.
 
-| Robot                                 | Source                                                                    |
-| ------------------------------------- | ------------------------------------------------------------------------- |
-| Clips, clips manquants, chaînes       | YouTube Data API                                                          |
-| Sorties et concerts, nouveaux groupes | kpopofficial.com, Kpop Wiki (CC BY-SA, crédit obligatoire), Wikipedia     |
-| Liens d'écoute, discographies         | Apple Music, MusicBrainz                                                  |
-| Programmes et épisodes des émissions  | liveshowupdates (carrd), sites des diffuseurs, puis leurs chaînes YouTube |
-| Images                                | YouTube, Kpop Wiki, Wikimedia Commons                                     |
-| Sauvegarde, notifications             | —                                                                         |
+| Robot                                 | Source                                                                                             |
+| ------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Clips, clips manquants, chaînes       | YouTube Data API                                                                                   |
+| Sorties et concerts, nouveaux groupes | kpopofficial.com, Kpop Wiki (CC BY-SA, crédit obligatoire), Wikipedia, KOPIS (mention obligatoire) |
+| Liens d'écoute, discographies         | Apple Music, MusicBrainz                                                                           |
+| Programmes et épisodes des émissions  | liveshowupdates (carrd), sites des diffuseurs, puis leurs chaînes YouTube                          |
+| Images                                | YouTube, Kpop Wiki, Wikimedia Commons                                                              |
+| Sauvegarde, notifications             | —                                                                                                  |
 
 Règles communes : une ou deux lectures par jour, `robots.txt` respecté, tout est vérifié avant d'entrer en base, et chaque passage laisse une ligne dans `scrape_log`. Les pièges déjà rencontrés sont dans `SCRAPING.md` : **à lire avant de toucher un robot**.
 

@@ -219,8 +219,8 @@ export const ko: Dictionary = {
   'By country': '국가별',
   Country: '국가',
   'All countries': '모든 국가',
-  'Dates from {wiki}, under {licence}, and from {soompi}.':
-    '공연 날짜 출처: {wiki}({licence}), {soompi}.',
+  'Dates from {wiki}, under {licence}, from {soompi} and from {kopis}.':
+    '공연 날짜 출처: {wiki}({licence}), {soompi}, {kopis}.',
   'Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.':
     '날짜 출처: {wiki}, {wikipedia}({licence}), Kpop Official.',
   'Top songs': '인기 곡',

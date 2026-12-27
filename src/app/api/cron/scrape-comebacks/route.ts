@@ -3,6 +3,7 @@ import { isAuthorizedCron } from '@/lib/cron/auth'
 import { refreshProminence } from '@/lib/groups/prominence'
 import { scrapeComebacks } from '@/lib/scrapers/kpopofficial'
 import type { GroupRef } from '@/lib/scrapers/comeback-ingest'
+import { scrapeKopis } from '@/lib/scrapers/kopis/concerts'
 import { scrapeWikiConcerts } from '@/lib/scrapers/kpop-wiki/concerts'
 import { refreshGroupStatus } from '@/lib/scrapers/kpop-wiki/group-status'
 import { scrapeWikiReleases } from '@/lib/scrapers/kpop-wiki/releases'
@@ -61,6 +62,27 @@ async function runBackupSource(
       errorMsg: String(err),
     })
     return { error: String(err) }
+  }
+}
+
+/** Les concerts en Corée. Après le wiki : ce qu'il connaît déjà n'est pas recopié. */
+async function readKopis(supabase: ServiceClient) {
+  const startedAt = new Date().toISOString()
+  const key = process.env.KOPIS_API_KEY
+  try {
+    if (!key) throw new Error('KOPIS_API_KEY manque dans Vercel')
+    const result = await scrapeKopis(supabase, key)
+    await logScrapeRun(supabase, {
+      source: 'kopis',
+      status: 'ok',
+      startedAt,
+      details: { ...result },
+    })
+    return result
+  } catch (e) {
+    const errorMsg = e instanceof Error ? e.message : String(e)
+    await logScrapeRun(supabase, { source: 'kopis', status: 'error', startedAt, errorMsg })
+    return { error: errorMsg }
   }
 }
 
@@ -132,6 +154,7 @@ export async function GET(req: Request) {
     // Avant Wikipedia : plus complet, et à jour des mois à l'avance.
     kpopWiki: await runBackupSource(supabase, groupList, 'kpop_wiki', scrapeWikiReleases),
     concerts: await runBackupSource(supabase, groupList, 'kpop_wiki_concerts', scrapeWikiConcerts),
+    kopis: await readKopis(supabase),
     wikipedia: await runBackupSource(supabase, groupList, 'wikipedia', scrapeWikipediaReleases),
   }
 

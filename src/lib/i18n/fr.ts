@@ -221,8 +221,8 @@ export const fr = {
   'By country': 'Par pays',
   Country: 'Pays',
   'All countries': 'Tous les pays',
-  'Dates from {wiki}, under {licence}, and from {soompi}.':
-    'Dates tirées de {wiki}, sous licence {licence}, et de {soompi}.',
+  'Dates from {wiki}, under {licence}, from {soompi} and from {kopis}.':
+    'Dates tirées de {wiki}, sous licence {licence}, de {soompi} et de {kopis}.',
   'Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.':
     'Dates tirées de {wiki} et de {wikipedia}, sous licence {licence}, et de Kpop Official.',
   'Top songs': 'Ses titres les plus écoutés',

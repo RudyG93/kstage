@@ -40,6 +40,7 @@ export const MONITORED_SOURCES: readonly SourceSpec[] = [
     cadenceHours: 24,
     critical: false,
   },
+  { source: 'kopis', label: 'Concerts en Corée (KOPIS)', cadenceHours: 24, critical: false },
   {
     source: 'fandom_debuts',
     label: 'Nouveaux groupes (Fandom)',

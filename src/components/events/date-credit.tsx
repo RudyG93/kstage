@@ -9,9 +9,15 @@ export function DateCredit({ of }: { of: 'concerts' | 'releases' }) {
   return (
     <p className="text-faint text-xs">
       {of === 'concerts'
-        ? t.rich('Dates from {wiki}, under {licence}, and from {soompi}.', {
+        ? t.rich('Dates from {wiki}, under {licence}, from {soompi} and from {kopis}.', {
             wiki,
             licence: wikiLicence,
+            // La mention exigée par KOPIS, sous peine de couper la clé.
+            kopis: (
+              <SourceAnchor href="https://www.kopis.or.kr">
+                (재)예술경영지원센터 공연예술통합전산망 (www.kopis.or.kr)
+              </SourceAnchor>
+            ),
             soompi: <SourceAnchor href="https://www.soompi.com">Soompi</SourceAnchor>,
           })
         : t.rich('Dates from {wiki} and {wikipedia}, under {licence}, and from Kpop Official.', {
