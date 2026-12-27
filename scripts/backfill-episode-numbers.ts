@@ -1,5 +1,5 @@
 // Backfill/correction des numéros d'épisodes depuis l'AUTORITÉ Wikipedia
-// (« List of {show} Chart winners (YYYY) ») — round 2026-07-18. Les numéros du
+// (« List of {show} Chart winners (YYYY) ») — 2026-07-18. Les numéros du
 // carrd se sont avérés décalés (« Music Bank 1295 » du 17/07 = épisode 1299) ;
 // on n'arithmétise JAMAIS un trou : seule l'autorité écrit.
 //

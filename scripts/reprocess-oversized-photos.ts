@@ -1,7 +1,7 @@
 // Re-traite les objets Storage SURDIMENSIONNÉS des buckets self-hostés
 // (member-photos, group-photos) : les pipelines stockaient l'original fandom
 // brut (max constaté : 17,2 Mo pour un avatar — Cloudinary fetch refuse >10 Mo
-// → image cassée à l'affichage, cas SuA round 2026-07-18).
+// → image cassée à l'affichage, cas SuA 2026-07-18).
 //
 // Pour chaque objet > --threshold (défaut 400 Ko) RÉFÉRENCÉ par une row :
 //   download → optimizeImageBuffer (≤800 px, webp q80) → upload `<base>.webp`
