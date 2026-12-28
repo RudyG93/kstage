@@ -13,7 +13,6 @@ const listed = (
   released_on: string,
   over: Partial<ListedDisc> = {},
 ): ListedDisc => ({
-  mbid: title,
   title,
   kind: 'album',
   released_on,
@@ -186,4 +185,56 @@ it('le single du même nom que l’album n’est pas un deuxième disque', () =>
     ['Renegade', 'single'],
     ['Looks Can Kill', 'ep'],
   ])
+})
+
+// Relevé en base le 2026-12-28 : « AD MARE » de NMIXX, sorti chez Apple en single et en EP, sa
+// page Spotify notée sur le single. Le single écarté, la page partait avec lui.
+describe('la page Spotify', () => {
+  const pages = (...args: Parameters<typeof mergeDiscs>) =>
+    mergeDiscs(...args).map(({ title, spotifyId }) => [title, spotifyId])
+
+  it('d’un single passe à l’EP du même nom, sorti le même jour', () => {
+    const albums = [
+      album(1, 'AD MARE', '2022-02-22', ['us'], 'ep'),
+      album(2, 'AD MARE', '2022-02-22', ['us'], 'single'),
+    ]
+    const mare = listed('AD MARE', '2022-02-22', { kind: 'single', spotify_id: 'mare' })
+    expect(pages(albums, [mare], null)).toEqual([['AD MARE', 'mare']])
+  })
+
+  it('d’un single d’annonce n’est pas celle de l’album, un mois plus tard', () => {
+    const albums = [
+      album(1, 'LEMONADE', '2026-05-29', ['us']),
+      album(2, 'LEMONADE', '2026-04-29', ['us'], 'single'),
+    ]
+    const single = listed('LEMONADE', '2026-04-29', { kind: 'single' })
+    expect(pages(albums, [single], null)).toEqual([['LEMONADE', null]])
+  })
+
+  it('vient de MusicBrainz, sinon de Kpop Wiki, et ne sert qu’une fois', () => {
+    const albums = [
+      album(1, 'IT’z ICY', '2019-07-29', ['us'], 'ep'),
+      album(2, 'THE MOOD', '2013-11-18', ['us'], 'ep'),
+      album(3, 'MEMORY', '2013-09-23', ['us'], 'ep'),
+    ]
+    const brainz = [listed('IT’z ICY', '2022-02-07', { kind: 'ep', spotify_id: 'now' })]
+    const wiki = [
+      listed('IT’z ICY', '2019-07-29', { kind: 'ep', spotify_id: 'before' }),
+      listed('The Mood', '2013-11-18', { kind: 'ep', spotify_id: 'mood' }),
+      listed('Memory', '2013-09-23', { kind: 'ep', spotify_id: 'mood' }),
+    ]
+    expect(pages(albums, brainz, null, wiki)).toEqual([
+      ['IT’z ICY', 'now'],
+      ['THE MOOD', 'mood'],
+      ['MEMORY', null],
+    ])
+  })
+
+  it('sans disque chez Apple ni MusicBrainz, le wiki fait la liste', () => {
+    const wiki = [
+      listed('Agust D', '2016-08-16', { spotify_id: 'agust' }),
+      listed('Agust D (Instrumental)', '2016-08-16', { spotify_id: 'inst' }),
+    ]
+    expect(pages([], [], null, wiki)).toEqual([['Agust D', 'agust']])
+  })
 })

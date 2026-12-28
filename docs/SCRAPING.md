@@ -488,6 +488,8 @@ Ses conditions du 7 janvier 2027 interdisent de garder ses données (images et n
 
 - **Ce qui reste permis** : un lien, une recherche, et le lecteur intégré (`open.spotify.com/embed/…`). Celui d'un artiste montre sa photo et ses titres du moment, à jour tout seul, sans rien chez nous.
 - **Une page manque ?** L'ajouter sur musicbrainz.org : le robot la prend dans la semaine. En attendant, une loupe ouvre la recherche.
+- **Kpop Wiki en note aussi** (`kpop-wiki/disc-pages.ts`, table `wiki_discs`, avec le robot Liens d'écoute) : 2 192 pages lues en une quarantaine de demandes, souvent avec le numéro Apple Music à côté. Il ne fait que boucher les trous : pour ITZY, il garde les pages d'avant un changement d'agence.
+- **Essayés et écartés le 2026-12-28** : Wikidata (27 pages de plus sur 1 500), ListenBrainz (un single sur trois, vers le morceau et non le disque), Odesli (son `robots.txt` refuse), et l'API de Spotify au moment du clic (compte Premium, et environ 140 demandes par jour).
 
 ### Enrichissement MusicBrainz du dossier (2026-07-17)
 

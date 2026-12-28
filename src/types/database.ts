@@ -1118,6 +1118,33 @@ export type Database = {
         }
         Relationships: []
       }
+      wiki_discs: {
+        Row: {
+          group_id: string
+          spotify_id: string
+          title: string
+          kind: string
+          released_on: string
+          apple_music_id: number | null
+        }
+        Insert: {
+          group_id: string
+          spotify_id: string
+          title: string
+          kind: string
+          released_on: string
+          apple_music_id?: number | null
+        }
+        Update: {
+          group_id?: string
+          spotify_id?: string
+          title?: string
+          kind?: string
+          released_on?: string
+          apple_music_id?: number | null
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

@@ -30,6 +30,7 @@ const REST_DAYS = 7
 const MAX_FAILURES = 3
 
 export interface Disc extends ListedDisc {
+  mbid: string
   kind: DiscKind
 }
 
@@ -51,8 +52,12 @@ function fullDate(date: string): string | null {
   return year ? `${year}-${month}-${day}` : null
 }
 
-/** Remix, live, bande originale : pas un disque de l'artiste. Une compilation, si. */
-const isOwnWork = (types: unknown[]) => types.every((type) => type === 'Compilation')
+/**
+ * Remix, live, bande originale : pas un disque de l'artiste. Une compilation, si, et une
+ * « mixtape » aussi : c'est ainsi que sont classés « HOP » et « DO IT » de Stray Kids.
+ */
+const OWN_WORKS = ['Compilation', 'Mixtape/Street']
+const isOwnWork = (types: unknown[]) => types.every((type) => OWN_WORKS.includes(str(type)))
 
 const SPOTIFY_ALBUM = /open\.spotify\.com\/album\/([A-Za-z0-9]{22})/
 const APPLE_ALBUM = /music\.apple\.com\/[a-z]{2}\/album\/(?:[^/?]+\/)?(\d+)/

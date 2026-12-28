@@ -129,7 +129,7 @@ export const REMEDIES: Record<string, Remedy> = {
   },
   discs_without_spotify: {
     kind: 'one_click',
-    note: 'MusicBrainz ne connaît pas leur page. L’ajouter là-bas (musicbrainz.org) la fait arriver ici, et profite à tout le monde.',
+    note: 'Ni MusicBrainz ni Kpop Wiki ne connaissent leur page. L’ajouter chez eux la fait arriver ici, et profite à tout le monde.',
     cron: 'discography',
   },
   artists_without_discs: {

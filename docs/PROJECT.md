@@ -41,7 +41,7 @@ _Relevé le 2026-12-23._
 | ------------- | ----------------------------------------------------------------------------------------------------------- |
 | Artistes      | `groups` (groupes **et** solistes, `is_solo`), `members`, `sources` (chaînes YouTube et pages lues)         |
 | Dates         | `events` : `mv`, `release`, `music_show`, `concert`                                                         |
-| Disques       | `discs` (MusicBrainz), `apple_albums` (Apple Music)                                                         |
+| Disques       | `discs` (MusicBrainz), `apple_albums` (Apple Music), `wiki_discs` (pages Spotify notées sur Kpop Wiki)      |
 | Émissions     | `show_episodes`, `show_preemptions` (épisodes annulés), `lineup_unmatched` (artistes à trier)               |
 | Visiteurs     | `profiles`, `user_follows`, `mv_like`, `push_subscriptions`, `user_notification_settings`, `calendar_feeds` |
 | Communauté    | `comments`, `comment_votes`, `event_ratings`… cachée pour l'instant (`src/lib/features.ts`)                 |
@@ -65,7 +65,7 @@ Ils tournent chaque jour, à l'heure de `vercel.json`. `/admin/robots` dit lesqu
 | ------------------------------------- | -------------------------------------------------------------------------------------------------- |
 | Clips, clips manquants, chaînes       | YouTube Data API                                                                                   |
 | Sorties et concerts, nouveaux groupes | kpopofficial.com, Kpop Wiki (CC BY-SA, crédit obligatoire), Wikipedia, KOPIS (mention obligatoire) |
-| Liens d'écoute, discographies         | Apple Music, MusicBrainz                                                                           |
+| Liens d'écoute, discographies         | Apple Music, MusicBrainz, Kpop Wiki                                                                |
 | Programmes et épisodes des émissions  | liveshowupdates (carrd), sites des diffuseurs, puis leurs chaînes YouTube                          |
 | Images                                | YouTube, Kpop Wiki, Wikimedia Commons                                                              |
 | Sauvegarde, notifications             | —                                                                                                  |
