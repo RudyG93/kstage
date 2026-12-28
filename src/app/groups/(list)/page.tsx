@@ -12,6 +12,7 @@ import {
   getNextEventForAllGroupsCached,
   getSpotlightReleases,
 } from '@/lib/events/queries'
+import { isDebut } from '@/lib/events/hero'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { ACTIVITY_RANK, activityLabel, activityOf } from '@/lib/groups/activity'
 import { pickSpotlight } from '@/lib/groups/spotlight'
@@ -82,7 +83,14 @@ export default async function GroupsPage({
           'memberSlug' in item && item.memberSlug
             ? (`/artists/${item.memberSlug}` as Route)
             : undefined,
-        nextEvent: next ? { type: next.type, status: next.status, start_at: next.start_at } : null,
+        nextEvent: next
+          ? {
+              type: next.type,
+              status: next.status,
+              start_at: next.start_at,
+              isDebut: isDebut(next.start_at, item.debut_date),
+            }
+          : null,
         activity: activityLabel(activityFor(item), t),
       }
     })

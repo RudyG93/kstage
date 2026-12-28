@@ -14,7 +14,7 @@ import { useT } from '#i18n'
 export type NextEventInfo = Pick<
   Database['public']['Tables']['events']['Row'],
   'type' | 'status' | 'start_at'
->
+> & { isDebut: boolean }
 
 /**
  * Sous-ensemble de GroupSummary réellement affiché par la tuile — les pages
@@ -62,7 +62,9 @@ export function GroupCard({
   const statusColor = nextEvent ? EVENT_TYPE_COLORS[nextEvent.type] : null
   const statusLabel = nextEvent
     ? nextEvent.type === 'mv' || nextEvent.type === 'release'
-      ? t('Comeback {dday}', { dday: eventDDay(nextEvent, timeZone, t) })
+      ? t(nextEvent.isDebut ? 'Debut {dday}' : 'Comeback {dday}', {
+          dday: eventDDay(nextEvent, timeZone, t),
+        })
       : `${t(EVENT_TYPE_LABELS[nextEvent.type])} ${eventDDay(nextEvent, timeZone, t)}`
     : null
 

@@ -5,6 +5,7 @@ import { LocalTime } from '@/components/local-time'
 import { Countdown } from '@/components/home/countdown'
 import Link from '@/components/ui/link'
 import { eventDDay, eventZone, isEventToday, isTimeTBA, kstTime24h } from '@/lib/events/date'
+import { isDebut } from '@/lib/events/hero'
 import { groupHref } from '@/lib/events/href'
 import { displayEventTitle } from '@/lib/events/title'
 import type { UpcomingEvent } from '@/lib/events/queries'
@@ -33,14 +34,12 @@ function comebackImage(
  */
 export function ComebackPoster({
   event,
-  label,
   latestMvUrl,
   timeZone,
   size,
   isFollowing,
 }: {
   event: UpcomingEvent
-  label: string
   /** Dernier clip du groupe, image de secours quand il n'y a pas de teaser. */
   latestMvUrl?: string | null
   timeZone: string
@@ -68,7 +67,7 @@ export function ComebackPoster({
       size={size}
     >
       <p className="text-sm font-semibold">
-        {label}
+        {t(isDebut(event.start_at, group?.debut_date) ? 'Debut' : 'Next comeback')}
         {size === 'hero' && group && (
           <>
             {' · '}

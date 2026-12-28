@@ -4,7 +4,7 @@ import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 import { TourDates } from '@/components/concerts/tour-dates'
 import { ClipPoster } from '@/components/events/clip-poster'
 import { ComebackPoster } from '@/components/events/comeback-poster'
-import { QueueRow } from '@/components/events/queue-row'
+import { UpcomingPanel } from '@/components/events/upcoming-panel'
 import { FollowButton } from '@/components/follow-button'
 import { ArtistHero } from '@/components/group/artist-hero'
 import { CollapsibleMvs } from '@/components/group/collapsible-mvs'
@@ -15,7 +15,6 @@ import { MemberFacts } from '@/components/member/member-facts'
 import { PhotoCredit } from '@/components/member/photo-credit'
 import { PerformanceVideos } from '@/components/mv/other-versions'
 import Link from '@/components/ui/link'
-import { Panel, PanelHeader } from '@/components/ui/panel'
 import { getDiscs } from '@/lib/discs/queries'
 import { getUpcomingAnniversaries } from '@/lib/events/anniversaries'
 import { getRatingsForEvents } from '@/lib/events/community'
@@ -128,18 +127,16 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
   const { rows: mvs, total: mvTotal } = mvsRes
   const ratings = await getRatingsForEvents(mvs.map((m) => m.id))
 
-  // Même tête de page que les groupes : la sortie du moment, jamais répétée dessous.
+  // Même tête de page que les groupes : la sortie du moment.
   const comeback = events.find(isComeback)
   const featuredMv = comeback ? null : mvs[0]
   const gridMvs = featuredMv ? mvs.slice(1) : mvs
-  const otherEvents = events.filter((e) => e !== comeback)
 
   return (
     <>
       {comeback ? (
         <ComebackPoster
           event={comeback}
-          label={t('Next comeback')}
           latestMvUrl={mvs[0]?.source_url}
           timeZone={timeZone}
           size="feature"
@@ -150,23 +147,12 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
         )
       )}
 
-      <Panel>
-        <PanelHeader
-          label={t('Upcoming')}
-          action={{ label: t('Calendar'), href: `/calendar?group=${group.slug}` }}
-        />
-        {otherEvents.length === 0 ? (
-          <p className="text-muted-foreground px-3 py-6 text-center text-sm">
-            {t('Nothing scheduled yet.')}
-          </p>
-        ) : (
-          <div className="divide-y">
-            {otherEvents.slice(0, 8).map((event) => (
-              <QueueRow key={event.id} event={event} timeZone={timeZone} />
-            ))}
-          </div>
-        )}
-      </Panel>
+      <UpcomingPanel
+        events={events}
+        hasConcerts={concerts.length > 0}
+        groupSlug={group.slug}
+        timeZone={timeZone}
+      />
 
       <TourDates concerts={concerts} />
 

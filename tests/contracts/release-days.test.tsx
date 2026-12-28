@@ -79,7 +79,7 @@ describe('une sortie sans heure', () => {
   })
   it('à l’affiche, la date seule', () => {
     const { container } = render(
-      <ComebackPoster event={LIT_POP} label="Next" timeZone="Asia/Tokyo" size="hero" />,
+      <ComebackPoster event={LIT_POP} timeZone="Asia/Tokyo" size="hero" />,
     )
     expect(container.textContent).toContain('Friday, December 25')
     expect(container.textContent).not.toMatch(/announced|KST/)

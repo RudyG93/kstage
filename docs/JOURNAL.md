@@ -4,6 +4,19 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-28 — « Rien de prévu » sous « J-14 »
+
+**Branche** : `fix/a-venir`. Signalé par Rudy sur la page d'oftheblue.
+
+| Erreur                                                                                                | Cause                                                                                                 | Garde-fou                                                                          |
+| ----------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| La page d'un artiste annonçait sa sortie en haut, et « Rien de prévu » dans « À venir » (9 artistes)  | La sortie à l'affiche était retirée de la liste, pour ne pas la répéter. Seule, elle la laissait vide | Contrat `upcoming-lists` : il lit l'écran avec les données d'oftheblue             |
+| « Rien de prévu » au-dessus de dates de tournée (13 artistes)                                         | Les concerts ont leur propre cadre, la liste ne les connaissait pas                                   | Le même : plus de cadre vide quand des concerts suivent                            |
+| Sur l'accueil, « Rien dans les sept prochains jours » pouvait s'écrire sous un comeback de la semaine | La même que la première                                                                               | Le même                                                                            |
+| « Prochain comeback » pour un groupe qui n'a pas débuté                                               | Le mot était écrit en dur                                                                             | Le même : le jour des débuts, l'affiche, l'étiquette et la tuile disent « Débuts » |
+
+Un seul cadre « À venir » sert maintenant aux groupes et aux solistes (`upcoming-panel.tsx`), au lieu de deux copies. Heure de la sortie d'oftheblue précisée : 18 h à Séoul.
+
 ## 2026-12-28 — Les concerts en Corée, par KOPIS
 
 **Branche** : `feat/kopis`. Migration 0104. Rudy a créé la clé et retiré celles de Spotify de Vercel.
