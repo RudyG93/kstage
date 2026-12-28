@@ -1,5 +1,6 @@
-import { describe, it, expect } from 'vitest'
-import { __testables } from './mv-recovery'
+import { afterEach, describe, it, expect, vi } from 'vitest'
+import { fakeDb } from '../../../tests/helpers/fake-db'
+import { __testables, recoverMvsFromFandom } from './mv-recovery'
 
 const { cleanAlias, isUsableAlias } = __testables
 const accepts = (raw: string) => {
@@ -44,5 +45,62 @@ describe('alias fandom', () => {
   it('refuse trop court ou trop long', () => {
     expect(accepts('A')).toBeNull()
     expect(accepts('x'.repeat(61))).toBeNull()
+  })
+})
+
+// Jimin n'avait aucun clip sur le site : le robot lisait la page « Jimin », qui ne
+// fait qu'orienter vers ses homonymes, et concluait qu'il n'y avait rien.
+describe('la page d’un soliste', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const WIKI: Record<string, string> = {
+    Jimin: '{{Disambig|artist}}\n* [[Jimin (15&)]]\n* [[Jimin (BTS)]]',
+    'Jimin (15&)': "==Discography==\n* [[Hopin']]",
+    'Jimin (BTS)': '==Discography==\n* [[Face (Jimin)]]',
+    'Face (Jimin)': '[https://www.youtube.com/watch?v=nM0xDI5R50E Like Crazy]',
+  }
+  const asked: string[] = []
+  const stubWiki = () => {
+    asked.length = 0
+    vi.stubGlobal('fetch', async (address: string) => {
+      const query = new URL(address).searchParams
+      const page = query.get('page')
+      if (page) asked.push(page)
+      if (page && WIKI[page]) return Response.json({ parse: { wikitext: { '*': WIKI[page] } } })
+      if (query.get('list') === 'prefixsearch')
+        return Response.json({
+          query: { prefixsearch: [{ title: 'Jimin (15&)' }, { title: 'Jimin (BTS)' }] },
+        })
+      return Response.json({})
+    })
+  }
+  const db = (group: Record<string, unknown>) =>
+    fakeDb({
+      groups: [
+        { id: 'solo', slug: 'jimin', name: 'Jimin', wiki_page: null, is_solo: true, ...group },
+      ],
+      members: [
+        { id: 'jimin-solo', group_id: 'solo', canonical_id: null },
+        { id: 'jimin-bts', group_id: 'bts', canonical_id: 'jimin-solo', groups: { name: 'BTS' } },
+      ],
+    })
+
+  it('est celle de son groupe, jamais celle d’un homonyme', async () => {
+    stubWiki()
+    const result = await recoverMvsFromFandom(db({}), 'solo', 'clé')
+    expect(result).toMatchObject({
+      page: 'Jimin (BTS)',
+      reason: 'vidéos indisponibles',
+      scanned: 1,
+    })
+    expect(asked).not.toContain('Jimin (15&)')
+  })
+
+  it('sans groupe connu, une page d’homonymes ne vaut rien, sauf adresse donnée', async () => {
+    stubWiki()
+    const alone = await recoverMvsFromFandom(db({ id: 'x' }), 'x', 'clé')
+    expect(alone.reason).toBe('page fandom introuvable')
+    const told = await recoverMvsFromFandom(db({ id: 'x', wiki_page: 'Jimin (BTS)' }), 'x', 'clé')
+    expect(told.page).toBe('Jimin (BTS)')
   })
 })

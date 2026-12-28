@@ -35,6 +35,17 @@ export async function searchPageIds(term: string, limit = 5): Promise<number[]> 
   return data?.query?.search?.map((s) => s.pageid) ?? []
 }
 
+/** Les pages dont le titre commence ainsi : « Jimin ( » → « Jimin (15&) », « Jimin (BTS) ». */
+export async function searchTitles(prefix: string): Promise<string[]> {
+  const { data } = await api<{ query?: { prefixsearch?: { title: string }[] } }>({
+    action: 'query',
+    list: 'prefixsearch',
+    pssearch: prefix,
+    pslimit: '50',
+  })
+  return data?.query?.prefixsearch?.map(({ title }) => title) ?? []
+}
+
 export interface CategoryMember {
   pageid: number
   title: string

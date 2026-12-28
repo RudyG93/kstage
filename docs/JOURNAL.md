@@ -4,6 +4,18 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-28 — Des solistes sans aucun clip
+
+**Branche** : `fix/clips-manquants`. Trouvé en vérifiant la page d'oftheblue.
+
+| Erreur                                                              | Cause                                                                                                                                   | Garde-fou                                                                                       |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Jimin, Jin, Kevin… sans aucun clip ; dix-neuf solistes jamais relus | Le robot qui rattrape les clips lisait la page « Jimin » du wiki, une page d'homonymes, et concluait qu'il n'y avait rien               | Test sur la vraie page : il doit lire « Jimin (BTS) », jamais celle d'un autre                  |
+| « Don't Forget Sweet », premier clip d'oftheblue, absent du site    | Un artiste ajouté par le robot n'a que sa chaîne ; le clip est sorti chez JYP. Connu depuis juillet, et corrigé à la main à chaque fois | Le robot relie seul un artiste à la chaîne de son agence (13 artistes concernés), avec son test |
+| Suga et Park Junhee sans clip                                       | Ils signent « Agust D » et « JUNHEE »                                                                                                   | Noms ajoutés en base                                                                            |
+
+**Vérification** : les pages de 35 solistes lues dans le navigateur, et les titres de leurs 1 411 vidéos passés par les contrôles du robot. Deux vidéos de trop (paroles en chinois, coulisses en thaï), désormais refusées.
+
 ## 2026-12-28 — « Rien de prévu » sous « J-14 »
 
 **Branche** : `fix/a-venir`. Signalé par Rudy sur la page d'oftheblue.
