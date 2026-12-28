@@ -113,11 +113,19 @@ describe('refreshGroupImages', () => {
   it('Lee Know en solo reprend sa photo et son vrai nom de Stray Kids', async () => {
     world()
     const groups = [group({ name: 'Lee Know', is_solo: true })]
-    const solo = { id: 's', group_id: 'g', position: 'Soloist', photo_url: null, real_name: null }
+    const solo = {
+      id: 's',
+      group_id: 'g',
+      position: 'Soloist',
+      photo_url: null,
+      real_name: null,
+      groups: { is_solo: true },
+    }
     const member = {
       id: 'm',
       group_id: 'skz',
       canonical_id: 's',
+      groups: { is_solo: false },
       photo_url: 'https://x/leeknow.webp',
       real_name: 'Lee Minho',
       birthday: '1998-10-25',
