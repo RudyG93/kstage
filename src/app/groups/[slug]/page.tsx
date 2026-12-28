@@ -4,15 +4,13 @@ import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 import Link from '@/components/ui/link'
 import { Trophy } from 'lucide-react'
 import { notFound, redirect } from 'next/navigation'
-import { EmptyState } from '@/components/ui/empty-state'
-import { Panel, PanelHeader } from '@/components/ui/panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { FollowButton } from '@/components/follow-button'
 import { getUpcomingConcerts } from '@/lib/events/concerts'
 import { TourDates } from '@/components/concerts/tour-dates'
 import { getDiscs } from '@/lib/discs/queries'
 import { Discography } from '@/components/group/discography'
-import { QueueRow } from '@/components/events/queue-row'
+import { UpcomingPanel } from '@/components/events/upcoming-panel'
 import { ArtistHero } from '@/components/group/artist-hero'
 import { StatsStrip, type StatCell } from '@/components/group/stats-strip'
 import { MvCard } from '@/components/group/mv-card'
@@ -20,7 +18,7 @@ import { PerformanceVideos } from '@/components/mv/other-versions'
 import { ClipPoster } from '@/components/events/clip-poster'
 import { ComebackPoster } from '@/components/events/comeback-poster'
 import { foldEvents } from '@/lib/events/grouping'
-import { isComeback } from '@/lib/events/hero'
+import { isComeback, isDebut } from '@/lib/events/hero'
 import { MembersGrid } from '@/components/member/members-grid'
 import { getGroupBySlug, getGroupFollowCounts } from '@/lib/groups/queries'
 import { getFamily } from '@/lib/groups/sub-units'
@@ -147,7 +145,9 @@ async function ComebackTag({ group }: { group: Group }) {
   if (!nextComeback) return null
   return (
     <span className="label-data-inline bg-page/75 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px]">
-      {t('Comeback {dday}', { dday: eventDDay(nextComeback, timeZone, t) })}
+      {t(isDebut(nextComeback.start_at, group.debut_date) ? 'Debut {dday}' : 'Comeback {dday}', {
+        dday: eventDDay(nextComeback, timeZone, t),
+      })}
     </span>
   )
 }
@@ -233,7 +233,6 @@ async function GroupBody({ group }: { group: Group }) {
   const comeback = events.find(isComeback)
   const featuredMv = comeback ? null : mvs[0]
   const gridMvs = featuredMv ? mvs.slice(1) : mvs
-  const otherEvents = events.filter((e) => e !== comeback)
 
   const slug = group.slug
   const activeMembers = members.filter((m) => m.status === 'active')
@@ -277,7 +276,6 @@ async function GroupBody({ group }: { group: Group }) {
       {comeback ? (
         <ComebackPoster
           event={comeback}
-          label={t('Next comeback')}
           latestMvUrl={mvs[0]?.source_url}
           timeZone={timeZone}
           size="feature"
@@ -346,34 +344,13 @@ async function GroupBody({ group }: { group: Group }) {
 
       <SubUnits units={units} />
 
-      {/* Events */}
-      {(otherEvents.length > 0 || !group.part_of) && (
-        <Panel>
-          {/* Contribute retiré : signaler une donnée manquante passe
-            par le widget Feedback du footer (catégorie Data). Lien
-            Calendar au niveau du header — plus de ligne footer. */}
-          <PanelHeader
-            label={t('Upcoming')}
-            action={{ label: t('Calendar'), href: `/calendar?group=${slug}` }}
-          />
-          {otherEvents.length === 0 ? (
-            <div className="p-3">
-              <EmptyState
-                title={t('No upcoming events')}
-                description={t(
-                  'Nothing scheduled yet. Browse this group’s MVs below, or check the calendar.',
-                )}
-                action={{ label: t('Open calendar'), href: `/calendar?group=${slug}` }}
-              />
-            </div>
-          ) : (
-            <div className="divide-y">
-              {otherEvents.slice(0, 8).map((event) => (
-                <QueueRow key={event.id} event={event} timeZone={timeZone} />
-              ))}
-            </div>
-          )}
-        </Panel>
+      {(events.length > 0 || !group.part_of) && (
+        <UpcomingPanel
+          events={events}
+          hasConcerts={concerts.length > 0}
+          groupSlug={slug}
+          timeZone={timeZone}
+        />
       )}
 
       <TourDates concerts={concerts} />

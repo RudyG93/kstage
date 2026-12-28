@@ -53,7 +53,7 @@ export async function searchContent(query: string): Promise<ContentResults> {
 
   const { data: groups } = await supabase
     .from('groups')
-    .select('id, slug, name, image_url, banner_url, discreet, discreet_locked')
+    .select('id, slug, name, image_url, banner_url, debut_date, discreet, discreet_locked')
     .ilike('name', like)
     .order('name')
     .limit(50)

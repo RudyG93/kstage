@@ -267,6 +267,7 @@ export const ko: Dictionary = {
   'In the spotlight': '주목할 아티스트',
   'New releases, from the most followed artists first.': '최근 발매작, 팔로워가 많은 순.',
   'Comeback {dday}': '컴백 {dday}',
+  'Debut {dday}': '데뷔 {dday}',
   'New on KStage': 'KStage에 새로 추가',
   'added {when}': '{when} 추가',
   'Debut class of {year}': '{year}년 데뷔',
@@ -305,10 +306,7 @@ export const ko: Dictionary = {
   '{n} yrs': '{n}세',
   Upcoming: '예정',
   'Upcoming for {name}': '{name}의 다가오는 일정',
-  'No upcoming events': '예정된 일정이 없어요',
   'Nothing scheduled yet.': '아직 예정된 일정이 없어요.',
-  'Nothing scheduled yet. Browse this group’s MVs below, or check the calendar.':
-    '아직 예정된 일정이 없어요. 아래에서 뮤비를 보거나 캘린더를 확인해 보세요.',
   'Open calendar': '캘린더 열기',
   'See all on calendar': '캘린더에서 모두 보기',
   'MVs ({n})': '뮤비 ({n})',

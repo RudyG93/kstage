@@ -268,6 +268,7 @@ export const id: Dictionary = {
   'New releases, from the most followed artists first.':
     'Rilisan terbaru, dari artis yang paling banyak diikuti.',
   'Comeback {dday}': 'Comeback {dday}',
+  'Debut {dday}': 'Debut {dday}',
   'New on KStage': 'Baru di KStage',
   'added {when}': 'ditambahkan {when}',
   'Debut class of {year}': 'Debut {year}',
@@ -306,10 +307,7 @@ export const id: Dictionary = {
   '{n} yrs': '{n} tahun',
   Upcoming: 'Mendatang',
   'Upcoming for {name}': 'Jadwal {name} mendatang',
-  'No upcoming events': 'Belum ada jadwal',
   'Nothing scheduled yet.': 'Belum ada jadwal saat ini.',
-  'Nothing scheduled yet. Browse this group’s MVs below, or check the calendar.':
-    'Belum ada jadwal saat ini. Tonton MV grup ini di bawah, atau cek kalender.',
   'Open calendar': 'Buka kalender',
   'See all on calendar': 'Lihat semua di kalender',
   'MVs ({n})': 'MV ({n})',

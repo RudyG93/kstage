@@ -269,6 +269,7 @@ export const ja: Dictionary = {
   'In the spotlight': '注目のアーティスト',
   'New releases, from the most followed artists first.': '最近のリリースを、フォロワーの多い順に。',
   'Comeback {dday}': 'カムバック {dday}',
+  'Debut {dday}': 'デビュー {dday}',
   'New on KStage': 'KStageに新登場',
   'added {when}': '{when}に追加',
   'Debut class of {year}': '{year}年デビュー組',
@@ -306,10 +307,7 @@ export const ja: Dictionary = {
   '{n} yrs': '{n}歳',
   Upcoming: '今後の予定',
   'Upcoming for {name}': '{name}の今後の予定',
-  'No upcoming events': '予定はありません',
   'Nothing scheduled yet.': 'まだ予定はありません。',
-  'Nothing scheduled yet. Browse this group’s MVs below, or check the calendar.':
-    'まだ予定はありません。下のMVを見るか、カレンダーをチェックしてください。',
   'Open calendar': 'カレンダーを開く',
   'See all on calendar': 'カレンダーですべて見る',
   'MVs ({n})': 'MV（{n}）',

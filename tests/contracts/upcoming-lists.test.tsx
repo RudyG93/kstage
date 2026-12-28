@@ -1,0 +1,105 @@
+// @vitest-environment jsdom
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { cleanup, render } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { ComebackPoster } from '@/components/events/comeback-poster'
+import { UpcomingPanel } from '@/components/events/upcoming-panel'
+import { GroupCard } from '@/components/groups/group-card'
+import { foldEvents } from '@/lib/events/grouping'
+import type { UpcomingEvent } from '@/lib/events/queries'
+
+vi.mock('@/lib/follows/actions', () => ({ toggleFollow: vi.fn() }))
+
+/**
+ * Une liste « À venir » dit tout ce qui vient. Le 28 décembre 2026, la page
+ * d'oftheblue annonçait « J-14 » en haut et « Rien de prévu » dessous : la sortie à
+ * l'affiche était retirée de la liste. Vingt-deux artistes étaient dans ce cas,
+ * concerts compris. Mêmes données, et on lit l'écran.
+ */
+const OUT_OF_THE_BLUE = {
+  id: 'out-of-the-blue',
+  group_id: 'oftheblue',
+  slug: null,
+  type: 'release',
+  title: 'Out of the Blue',
+  status: 'tentative',
+  start_at: '2027-01-10T15:00:00Z',
+  end_at: null,
+  groups: { slug: 'oftheblue', name: 'oftheblue', debut_date: '2027-01-11' },
+} as UpcomingEvent
+
+const panelText = (events: UpcomingEvent[], hasConcerts = false) =>
+  render(
+    <UpcomingPanel
+      events={foldEvents(events)}
+      hasConcerts={hasConcerts}
+      groupSlug="oftheblue"
+      timeZone="Asia/Tokyo"
+    />,
+  ).container.textContent
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.setSystemTime('2026-12-28T01:11:00Z')
+})
+afterEach(() => {
+  cleanup()
+  vi.useRealTimers()
+})
+
+describe('« À venir »', () => {
+  it('montre la sortie, même déjà à l’affiche', () => {
+    const text = panelText([OUT_OF_THE_BLUE])
+    expect(text).toContain('Out of the Blue')
+    expect(text).toContain('D-14')
+    expect(text).not.toContain('Nothing scheduled')
+  })
+
+  it('ne dit pas « rien de prévu » au-dessus de dates de tournée', () => {
+    expect(panelText([], true)).toBe('')
+    expect(panelText([])).toContain('Nothing scheduled yet.')
+  })
+
+  it('aucune page ne retire de ses listes la sortie à l’affiche', () => {
+    const app = join(process.cwd(), 'src/app')
+    const pages = readdirSync(app, { recursive: true, encoding: 'utf8' })
+      .filter((file) => file.endsWith('.tsx'))
+      .map((file) => ({ file, source: readFileSync(join(app, file), 'utf8') }))
+      .filter(({ source }) => source.includes('isComeback'))
+    expect(pages.length).toBeGreaterThanOrEqual(3)
+    for (const { file, source } of pages) {
+      expect(source, file).not.toMatch(/filter\(\(?(?:e|event)\)?\s*=>\s*[^)]*!==\s*\w+/)
+    }
+  })
+})
+
+describe('un groupe qui débute ne fait pas un « comeback »', () => {
+  it('sur l’affiche', () => {
+    const text = render(
+      <ComebackPoster event={OUT_OF_THE_BLUE} timeZone="Asia/Tokyo" size="feature" />,
+    ).container.textContent
+    expect(text).toContain('Debut')
+    expect(text).not.toMatch(/comeback/i)
+  })
+
+  it('sur sa tuile', () => {
+    const group = { id: 'g', slug: 'oftheblue', artist_slug: null, name: 'oftheblue' }
+    const next = {
+      type: 'release',
+      status: 'tentative',
+      start_at: OUT_OF_THE_BLUE.start_at,
+    } as const
+    const tile = (isDebut: boolean) =>
+      render(
+        <GroupCard
+          group={{ ...group, color_hex: null, image_url: null }}
+          isFollowing={false}
+          timeZone="Asia/Tokyo"
+          nextEvent={{ ...next, isDebut }}
+        />,
+      ).container.textContent
+    expect(tile(true)).toContain('Debut D-14')
+    expect(tile(false)).toContain('Comeback D-14')
+  })
+})

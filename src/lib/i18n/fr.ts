@@ -270,6 +270,7 @@ export const fr = {
   'New releases, from the most followed artists first.':
     'Les sorties du moment, les artistes les plus suivis d’abord.',
   'Comeback {dday}': 'Comeback {dday}',
+  'Debut {dday}': 'Débuts {dday}',
   'New on KStage': 'Nouveaux sur KStage',
   'added {when}': 'ajouté {when}',
   'Debut class of {year}': 'Débuts en {year}',
@@ -308,10 +309,7 @@ export const fr = {
   '{n} yrs': '{n} ans',
   Upcoming: 'À venir',
   'Upcoming for {name}': 'À venir pour {name}',
-  'No upcoming events': 'Rien de prévu',
   'Nothing scheduled yet.': 'Rien de prévu pour l’instant.',
-  'Nothing scheduled yet. Browse this group’s MVs below, or check the calendar.':
-    'Rien de prévu pour l’instant. Regarde les clips du groupe plus bas, ou le calendrier.',
   'Open calendar': 'Ouvrir le calendrier',
   'See all on calendar': 'Tout voir dans le calendrier',
   'MVs ({n})': 'Clips ({n})',

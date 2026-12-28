@@ -122,6 +122,7 @@ function birthdayEvent(
       image_url: g.image_url,
       image_landscape: g.image_landscape,
       banner_url: g.banner_url,
+      debut_date: null,
       discreet: g.discreet ?? false,
     },
   }

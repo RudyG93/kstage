@@ -86,10 +86,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
     .slice(0, FRESH_DROPS)
 
   const isGlobal = mine.length === 0
-  const agenda = buildAgenda(
-    (isGlobal ? foldEvents(allEvents) : mine).filter((e) => e.id !== posterId),
-    timeZone,
-  )
+  // Le comeback à l'affiche y reste : sans lui, « Rien dans les sept jours » mentirait.
+  const agenda = buildAgenda(isGlobal ? foldEvents(allEvents) : mine, timeZone)
   const busyIds = busyThisWeek([...myEvents, ...myBirthdays], timeZone)
 
   return (
@@ -113,7 +111,6 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
         {comeback ? (
           <ComebackPoster
             event={comeback}
-            label={t('Next comeback')}
             latestMvUrl={comebackMv?.source_url}
             timeZone={timeZone}
             size="hero"

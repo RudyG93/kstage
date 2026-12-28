@@ -268,6 +268,7 @@ export const es: Dictionary = {
   'New releases, from the most followed artists first.':
     'Los lanzamientos recientes, primero los artistas más seguidos.',
   'Comeback {dday}': 'Comeback {dday}',
+  'Debut {dday}': 'Debut {dday}',
   'New on KStage': 'Nuevos en KStage',
   'added {when}': 'añadido {when}',
   'Debut class of {year}': 'Debuts de {year}',
@@ -306,10 +307,7 @@ export const es: Dictionary = {
   '{n} yrs': '{n} años',
   Upcoming: 'Próximamente',
   'Upcoming for {name}': 'Próximas fechas de {name}',
-  'No upcoming events': 'Nada previsto',
   'Nothing scheduled yet.': 'Nada previsto por ahora.',
-  'Nothing scheduled yet. Browse this group’s MVs below, or check the calendar.':
-    'Nada previsto por ahora. Mira sus MVs más abajo o consulta el calendario.',
   'Open calendar': 'Abrir el calendario',
   'See all on calendar': 'Ver todo en el calendario',
   'MVs ({n})': 'MVs ({n})',

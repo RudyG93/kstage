@@ -1,4 +1,5 @@
 import type { Database } from '@/types/database'
+import { kstDayKey } from './date'
 
 type EventType = Database['public']['Enums']['event_type']
 
@@ -9,3 +10,7 @@ type EventType = Database['public']['Enums']['event_type']
 const COMEBACK_TYPES = new Set<EventType>(['mv', 'release'])
 
 export const isComeback = (event: { type: EventType }): boolean => COMEBACK_TYPES.has(event.type)
+
+/** Le jour de ses débuts, un groupe ne fait pas un « comeback ». */
+export const isDebut = (startAt: string, debutDate: string | null | undefined): boolean =>
+  !!debutDate && kstDayKey(startAt) === debutDate
