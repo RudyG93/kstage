@@ -1,5 +1,5 @@
-import { scanFandomDiscography } from './fandom-discography'
-import { searchPageIds, fetchInfobox } from './debuts/fandom'
+import { PAGE_NOT_FOUND, scanFandomDiscography, type DiscographyScan } from './fandom-discography'
+import { fetchInfobox, searchPageIds, searchTitles } from './debuts/fandom'
 import { normalizeDebutName } from './debuts/wikipedia-debuts'
 import { fetchVideosAsUploads, scrapeGroup } from './youtube'
 import type { ServiceClient } from '@/lib/supabase/service'
@@ -34,14 +34,60 @@ export interface MvRecoveryResult {
   reason: string | null
 }
 
-/** Titre de page fandom d'un groupe : son nom d'abord, sinon recherche. */
-async function resolveFandomPage(name: string): Promise<string | null> {
-  const direct = await scanFandomDiscography(name)
-  if (direct.reason !== 'page fandom introuvable') return name
-  for (const pageid of await searchPageIds(name, 5)) {
+interface Artist {
+  id: string
+  name: string
+  wiki_page: string | null
+  is_solo: boolean
+}
+
+/** Les groupes d'origine d'un soliste : leur fiche de membre mène à la sienne. */
+async function homeGroupsOf(supabase: ServiceClient, soloistId: string): Promise<string[]> {
+  const { data: own } = await supabase.from('members').select('id').eq('group_id', soloistId)
+  const { data } = await supabase
+    .from('members')
+    .select('groups!inner(name)')
+    .in(
+      'canonical_id',
+      (own ?? []).map(({ id }) => id),
+    )
+  return (data ?? []).map(({ groups }) => groups.name)
+}
+
+/**
+ * La page de l'artiste et les clips qu'elle cite. Un soliste a des homonymes : sa
+ * page s'appelle « Jimin (BTS) », et « Jimin » ne mène à rien. Dix-neuf solistes
+ * n'étaient jamais lus, Jimin et Jin compris.
+ */
+async function findDiscography(
+  artist: Artist,
+  homeGroups: readonly string[],
+): Promise<{ page: string; scan: DiscographyScan } | null> {
+  const titles = artist.wiki_page ? [artist.wiki_page] : []
+  if (homeGroups.length > 0) {
+    const homes = new Set(homeGroups.map(normalizeDebutName))
+    const found = await searchTitles(`${artist.name} (`)
+    titles.push(
+      ...found.filter((title) => {
+        const [, name, group] = /^(.*) \(([^)]*)\)$/.exec(title) ?? []
+        return (
+          name !== undefined &&
+          normalizeDebutName(name) === normalizeDebutName(artist.name) &&
+          homes.has(normalizeDebutName(group))
+        )
+      }),
+    )
+  }
+  for (const page of new Set([...titles, artist.name])) {
+    const scan = await scanFandomDiscography(page)
+    if (scan.reason !== PAGE_NOT_FOUND) return { page, scan }
+  }
+  for (const pageid of await searchPageIds(artist.name, 5)) {
     const { infobox } = await fetchInfobox(pageid)
-    if (infobox?.name && normalizeDebutName(infobox.name) === normalizeDebutName(name))
-      return infobox.name
+    if (!infobox?.name || normalizeDebutName(infobox.name) !== normalizeDebutName(artist.name))
+      continue
+    const scan = await scanFandomDiscography(infobox.name)
+    if (scan.reason !== PAGE_NOT_FOUND) return { page: infobox.name, scan }
   }
   return null
 }
@@ -148,7 +194,7 @@ export async function recoverMvsFromFandom(
 ): Promise<MvRecoveryResult> {
   const { data: group } = await supabase
     .from('groups')
-    .select('id, slug, name, name_aliases')
+    .select('id, slug, name, name_aliases, wiki_page, is_solo')
     .eq('id', groupId)
     .single()
   if (!group)
@@ -170,14 +216,18 @@ export async function recoverMvsFromFandom(
     units: 0,
   }
 
-  const page = await resolveFandomPage(group.name)
-  if (!page) return { ...base, page: null, reason: 'page fandom introuvable' }
+  const homeGroups = group.is_solo ? await homeGroupsOf(supabase, groupId) : []
+  const found = await findDiscography(group, homeGroups)
+  if (!found) return { ...base, page: null, reason: PAGE_NOT_FOUND }
+  const { page, scan } = found
 
   // Alias AVANT le scrape : c'est le gate `matchesGroup` qui décide, et il lit
-  // `name_aliases` fraîchement enrichis (hangul/hanja/roman).
-  await syncGroupAliases(supabase, groupId, page, group.name_aliases ?? [])
+  // `name_aliases` fraîchement enrichis (hangul/hanja/roman). Pas pour un soliste
+  // au nom partagé : « 지민 » désigne aussi bien Jimin d'AOA.
+  if (!group.is_solo || page === group.name) {
+    await syncGroupAliases(supabase, groupId, group.name, group.name_aliases ?? [])
+  }
 
-  const scan = await scanFandomDiscography(page)
   if (scan.videoIds.length === 0)
     return { ...base, page, reason: scan.reason ?? 'aucun lien MV dans la discographie' }
 

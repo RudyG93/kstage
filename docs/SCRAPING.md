@@ -423,6 +423,14 @@ Sans clé API, sans dépendance, marche pour toute candidate :
 
 Cette méthode a évité l'erreur du PR-B initial où on avait choisi `@theunitedcube` (umbrella CUBE Entertainment) au lieu de `@official_i_dle` (channel ID `UCritGVo7pLJLUS8wEu32vow`) pour les MVs i-dle. Cf. [[reference-yt-channel-discovery]] memory.
 
+### La chaîne de l'agence, reliée toute seule (2026-12-28)
+
+`src/lib/sources/label-channels.ts`, au début de chaque passage de `scrape-youtube`. Un artiste ajouté par le robot n'avait que sa propre chaîne ; ses clips sortent souvent chez son agence (oftheblue chez JYP). **Une chaîne partagée par trois groupes de la même agence est la sienne** : tout artiste de cette agence y est relié. Les solistes ne comptent pas, sinon la chaîne d'i-dle deviendrait celle de Cube.
+
+### La page d'un soliste sur Kpop Wiki (2026-12-28)
+
+`recover-mvs` lit la discographie de l'artiste sur Kpop Wiki. « Jimin » y est une page d'homonymes : le robot cherche « Jimin (BTS) », d'après le groupe où se trouve sa fiche de membre. Sans groupe d'origine en base (Mark, Paul Kim, Dayoung, Kyu), l'adresse se donne dans `groups.wiki_page`. Un nom de scène à part (« Agust D » pour Suga) se met dans `name_aliases`, sinon ses clips sont refusés.
+
 ### Stratégie de discovery proactive (robot `discover-channels`, le lundi)
 
 1. **Requête YouTube search globale** : `search.list?type=video&q="${artist} Official Music Video"&maxResults=20` (sans `channelId`).

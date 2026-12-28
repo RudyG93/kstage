@@ -24,11 +24,19 @@ import { USER_AGENT } from '@/lib/user-agent'
 
 const API = 'https://kpop.fandom.com/api.php'
 
+export const PAGE_NOT_FOUND = 'page fandom introuvable'
+
 /** Pages de discographie visitées par groupe — borne les requêtes fandom. */
 const MAX_RELEASE_PAGES = 18
 
 async function wikitext(params: Record<string, string>): Promise<string | null> {
-  const qs = new URLSearchParams({ ...params, action: 'parse', prop: 'wikitext', format: 'json' })
+  const qs = new URLSearchParams({
+    ...params,
+    action: 'parse',
+    prop: 'wikitext',
+    redirects: '1',
+    format: 'json',
+  })
   try {
     const res = await fetch(`${API}?${qs}`, {
       headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
@@ -91,7 +99,9 @@ export interface DiscographyScan {
  */
 export async function scanFandomDiscography(pageTitle: string): Promise<DiscographyScan> {
   const groupWt = await wikitext({ page: pageTitle })
-  if (!groupWt) return { videoIds: [], pages: [], reason: 'page fandom introuvable' }
+  // « Jimin » existe, mais ne fait qu'orienter vers ses homonymes.
+  if (!groupWt || /\{\{\s*disambig/i.test(groupWt))
+    return { videoIds: [], pages: [], reason: PAGE_NOT_FOUND }
 
   const releasePages = parseDiscographyPages(groupWt).slice(0, MAX_RELEASE_PAGES)
   if (releasePages.length === 0) {

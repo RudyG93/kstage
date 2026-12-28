@@ -6,6 +6,7 @@ import { reconcileRecentMvs } from '@/lib/scrapers/mv-reconcile'
 import { recordTeasers } from '@/lib/scrapers/teaser-ingest'
 import type { Teaser } from '@/lib/scrapers/teasers'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
+import { linkLabelChannels } from '@/lib/sources/label-channels'
 import { createServiceClient } from '@/lib/supabase/service'
 
 // La couverture est passée de 8 à ~90 sources. En séquentiel (~1-2 s/
@@ -31,6 +32,12 @@ export async function GET(req: Request) {
 
   const apiKey = process.env.YOUTUBE_API_KEY!
   if (!apiKey) return NextResponse.json({ error: 'YOUTUBE_API_KEY not set' }, { status: 500 })
+
+  // Avant la lecture : un artiste ajouté cette nuit a peut-être déjà un clip chez son agence.
+  const labelChannels = await linkLabelChannels(supabase).catch((e: unknown) => {
+    console.error(String(e))
+    return null
+  })
 
   const { data: sources, error } = await supabase
     .from('sources')
@@ -168,6 +175,7 @@ export async function GET(req: Request) {
       failedSources: failed,
       reconciled,
       teasers: announced,
+      labelChannels,
     },
   })
   if (status === 'error') {

@@ -19,10 +19,11 @@ const BLACKLIST: { term: string; re: RegExp }[] = [
   ['teaser', /\bteaser\b/i],
   ['trailer', /\btrailer\b/i],
   ['out now', /\bout now\b/i],
-  ['lyric', /\blyrics?\b/i],
+  ['lyric', /\blyrics?\b|歌詞/i],
   ['audio', /\baudio\b/i],
   ['performance', /\bperformance\b/i],
-  ['behind', /\bbehind\b/i],
+  // « เบื้องหลัง » : la même chose en thaï.
+  ['behind', /\bbehind\b|เบื้องหลัง/i],
   ['bloopers', /\bbloopers\b/i],
   ['fanchant', /fan ?chant|cheer guide|응원법/i],
   ['making', /\bmaking\b/i],
