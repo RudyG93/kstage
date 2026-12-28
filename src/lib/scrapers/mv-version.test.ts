@@ -53,6 +53,18 @@ describe('detectMvVersion', () => {
     })
   })
 
+  it('« HYOJUNG (OH MY GIRL) » : le groupe entre parenthèses, c’est encore un solo', () => {
+    const members = [
+      { id: 'hyojung', stage_name: 'Hyojung' },
+      { id: 'mimi', stage_name: 'Mimi' },
+    ]
+    const memberOf = (title: string) => detectMvVersion(title, members, 'Oh My Girl').memberId
+    expect(memberOf("HYOJUNG (OH MY GIRL) '미완성일지도' MV")).toBe('hyojung')
+    expect(memberOf("MIMI(미미) (OH MY GIRL) 'Bish Bash Bosh' Performance Video")).toBe('mimi')
+    expect(memberOf("오마이걸(OH MY GIRL) 'Oh My' MV")).toBeNull()
+    expect(memberOf("OH MY GIRL 'Mimi' MV")).toBeNull()
+  })
+
   it('MV de groupe reste main même avec groupName fourni', () => {
     expect(detectMvVersion("aespa 'Whiplash' Official MV", AESPA, 'aespa')).toEqual({
       kind: 'main',

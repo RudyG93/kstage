@@ -47,7 +47,8 @@ function leadArtist(title: string): string {
  *
  * - `(... ver.)` présent → Performance > Member (descripteur) > other_version.
  * - sinon → 'main', SAUF si l'artiste de tête est un **membre** (solo posté sur
- *   la chaîne du groupe, ex. « YUQI - 'FREAK' ») et pas le groupe → 'member'.
+ *   la chaîne du groupe, ex. « YUQI - 'FREAK' », « HYOJUNG (OH MY GIRL) ») et pas le
+ *   groupe → 'member'.
  *   `groupName` (optionnel) évite de prendre un MV de groupe pour un solo.
  */
 export function detectMvVersion(
@@ -68,7 +69,8 @@ export function detectMvVersion(
   }
 
   // Pas de « (… ver.) » → clip principal, sauf solo de membre en tête de titre.
-  const lead = normalize(leadArtist(title))
+  const credit = leadArtist(title)
+  const lead = normalize(credit)
   const grp = groupName ? normalize(groupName) : ''
   const isGroupLead = grp.length >= 2 && lead.includes(grp)
   if (!isGroupLead) {
@@ -76,6 +78,11 @@ export function detectMvVersion(
       const n = normalize(m.stage_name)
       if (n.length >= 3 && lead.includes(n)) return { kind: 'member', memberId: m.id }
     }
+  } else {
+    // « HYOJUNG (OH MY GIRL) » : entre parenthèses, le groupe dit seulement d'où elle vient.
+    const alone = normalize(credit.replace(/\([^()]*\)|\[[^[\]]*\]/g, ' '))
+    const soloist = members.find((m) => normalize(m.stage_name) === alone)
+    if (soloist && alone !== grp) return { kind: 'member', memberId: soloist.id }
   }
   return { kind: 'main', memberId: null }
 }
