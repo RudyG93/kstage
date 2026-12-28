@@ -20,6 +20,7 @@ const TIMEOUT_MS = 45_000
 const SPARQL = 'https://query-next.wikidata.org/sparql'
 /** Une des tailles que Wikimedia garde prêtes ; les autres sont refusées. */
 const WIDTH = 960
+const COMMONS = 'https://commons.wikimedia.org/w/api.php'
 
 export interface FreePortrait {
   /** Identifiant Spotify ou YouTube du groupe. */
@@ -37,8 +38,17 @@ export function groupKeys(links: unknown): string[] {
   return [parseSpotifyArtistId(spotify), channel].filter((id): id is string => !!id)
 }
 
-async function getJson<T>(url: string): Promise<T> {
-  const res = await fetch(url, { headers: HEADERS, signal: AbortSignal.timeout(TIMEOUT_MS) })
+/**
+ * La question part dans le corps de la demande : dans l'adresse, elle grandit avec le nombre
+ * d'artistes, et Wikidata refuse une adresse de plus de 5 000 caractères environ.
+ */
+async function ask<T>(url: string, question: Record<string, string>): Promise<T> {
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: HEADERS,
+    body: new URLSearchParams(question),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  })
   if (!res.ok) throw new Error(`${new URL(url).hostname} : HTTP ${res.status}`)
   return (await res.json()) as T
 }
@@ -65,9 +75,7 @@ export async function findFreePortraits(keys: readonly string[]): Promise<FreePo
       FILTER(LANG(?name) = "en")
       OPTIONAL { ?person wdt:P569 ?birthday }
     } GROUP BY ?key ?person ?birthday ?image`
-  return readPortraits(
-    await getJson<SparqlAnswer>(`${SPARQL}?format=json&query=${encodeURIComponent(query)}`),
-  )
+  return readPortraits(await ask<SparqlAnswer>(SPARQL, { format: 'json', query }))
 }
 
 function readPortraits(answer: SparqlAnswer): FreePortrait[] {
@@ -129,7 +137,7 @@ const sameTitle = (file: string) => file.replace(/_/g, ' ')
 export async function describeFiles(files: readonly string[]): Promise<Map<string, FreeFile>> {
   const found = new Map<string, FreeFile>()
   for (let i = 0; i < files.length; i += 50) {
-    const params = new URLSearchParams({
+    const answer = await ask<CommonsAnswer>(COMMONS, {
       action: 'query',
       format: 'json',
       formatversion: '2',
@@ -142,7 +150,6 @@ export async function describeFiles(files: readonly string[]): Promise<Map<strin
         .map((file) => `File:${file}`)
         .join('|'),
     })
-    const answer = await getJson<CommonsAnswer>(`https://commons.wikimedia.org/w/api.php?${params}`)
     for (const [file, free] of readFiles(answer)) found.set(file, free)
   }
   return found

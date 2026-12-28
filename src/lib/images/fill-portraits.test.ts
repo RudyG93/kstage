@@ -139,6 +139,29 @@ describe('planPortraits', () => {
     expect(copies.map((copy) => copy.from)).toEqual([solo])
   })
 
+  // Le 2026-12-28 : « HTTP 414 », adresse trop longue, et aucun portrait cherché.
+  it('l’adresse ne grandit pas avec le nombre d’artistes', async () => {
+    const keys = Array.from({ length: 300 }, (_, i) => String(i).padStart(22, 'x'))
+    const rows = keys.map((key, i): [string, string, string, string, string] => [
+      key,
+      `Q${i}`,
+      `Artiste ${i}`,
+      '2000-01-01',
+      `${'가'.repeat(40)} ${i}.jpg`,
+    ])
+    const fetched = serve(wikidata(rows), [])
+    await planPortraits(
+      keys.map((key, i) =>
+        member(`Artiste ${i}`, {
+          group_id: key,
+          groups: { slug: key, name: key, links: spotify(key) },
+        }),
+      ),
+    )
+    expect(fetched.mock.calls.length).toBe(7)
+    for (const [url] of fetched.mock.calls) expect(url.length).toBeLessThan(200)
+  })
+
   it('si Wikidata ne répond pas, rien n’est effacé', async () => {
     vi.stubGlobal('fetch', async () => new Response('', { status: 503 }))
     await expect(planPortraits([member('Mark')])).rejects.toThrow('HTTP 503')
