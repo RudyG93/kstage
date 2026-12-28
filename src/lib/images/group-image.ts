@@ -102,12 +102,21 @@ async function loadClips(supabase: ServiceClient): Promise<Clip[]> {
   ]
 }
 
-/** Une sous-unité sort ses clips sur la page de son groupe : « tripleS Aura ‘Dream Drip’ ». */
+/**
+ * Une sous-unité sort ses clips sur la page de son groupe : « tripleS Aura ‘Dream Drip’ ». La page
+ * d'un soliste, elle, ne montre que lui : Mimi seule a illustré OH MY GIRL.
+ */
 async function loadHomes(supabase: ServiceClient): Promise<Map<string, Set<string>>> {
   const members = await fetchAllRows((from, to) =>
-    supabase.from('members').select('id, group_id, canonical_id').order('id').range(from, to),
+    supabase
+      .from('members')
+      .select('id, group_id, canonical_id, groups!inner(is_solo)')
+      .order('id')
+      .range(from, to),
   )
-  const groupOf = new Map(members.map(({ id, group_id }) => [id, group_id]))
+  const groupOf = new Map(
+    members.filter(({ groups }) => !groups.is_solo).map(({ id, group_id }) => [id, group_id]),
+  )
   const homes = new Map<string, Set<string>>()
   for (const { group_id, canonical_id } of members) {
     const home = canonical_id && groupOf.get(canonical_id)

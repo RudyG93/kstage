@@ -113,11 +113,19 @@ describe('refreshGroupImages', () => {
   it('Lee Know en solo reprend sa photo et son vrai nom de Stray Kids', async () => {
     world()
     const groups = [group({ name: 'Lee Know', is_solo: true })]
-    const solo = { id: 's', group_id: 'g', position: 'Soloist', photo_url: null, real_name: null }
+    const solo = {
+      id: 's',
+      group_id: 'g',
+      position: 'Soloist',
+      photo_url: null,
+      real_name: null,
+      groups: { is_solo: true },
+    }
     const member = {
       id: 'm',
       group_id: 'skz',
       canonical_id: 's',
+      groups: { is_solo: false },
       photo_url: 'https://x/leeknow.webp',
       real_name: 'Lee Minho',
       birthday: '1998-10-25',
@@ -132,8 +140,8 @@ describe('refreshGroupImages', () => {
     world()
     const groups = [group({ id: 'aura', name: 'Aura' })]
     const members = [
-      { id: 'a1', group_id: 'aura', canonical_id: 't1' },
-      { id: 't1', group_id: 'triples', canonical_id: null },
+      { id: 'a1', group_id: 'aura', canonical_id: 't1', groups: { is_solo: false } },
+      { id: 't1', group_id: 'triples', canonical_id: null, groups: { is_solo: false } },
     ]
     const events = [
       clip("tripleS 'Baby Flower' MV", 'autreclip00', { group_id: 'triples' }),
@@ -143,5 +151,21 @@ describe('refreshGroupImages', () => {
     ]
     await refresh({ groups, members, events })
     expect(groups[0].image_url).toBe(thumb('eznv4iznl_w'))
+  })
+
+  // Le 2026-12-28, la vignette du clip solo de Mimi est devenue l'image d'OH MY GIRL.
+  it('un groupe ne prend rien sur la page d’une membre en solo', async () => {
+    world()
+    const groups = [group({ id: 'omg', name: 'Oh My Girl', image_url: thumb('ancienclip0') })]
+    const members = [
+      { id: 'm1', group_id: 'omg', canonical_id: 's1', groups: { is_solo: false } },
+      { id: 's1', group_id: 'mimi', canonical_id: null, groups: { is_solo: true } },
+    ]
+    const events = [
+      clip("MIMI(미미) (OH MY GIRL) 'Bish Bash Bosh' MV", 'soloclip000', { group_id: 'mimi' }),
+      clip("오마이걸(OH MY GIRL) 'Oh My' MV", 'iKSo8shldrI', { group_id: 'omg' }),
+    ]
+    await refresh({ groups, members, events })
+    expect(groups[0].image_url).toBe(thumb('iKSo8shldrI'))
   })
 })

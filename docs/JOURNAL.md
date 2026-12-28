@@ -4,6 +4,17 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-28 — Mimi seule pour illustrer OH MY GIRL
+
+**Branche** : `fix/clip-solo-image`. Trouvé en relisant les 31 images changées ce jour-là.
+
+| Erreur                                                                           | Cause                                                                                                                 | Garde-fou                                                |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| L'image d'OH MY GIRL montrait le clip solo de Mimi                               | Une sous-unité cherche ses clips sur la page de son groupe. Le même chemin menait un groupe à la page de ses solistes | Test : un groupe ne prend rien sur la page d'une soliste |
+| Cinq clips solo de Mimi, Hyojung, Margo et U.Ji rangés comme des clips de groupe | Le titre « HYOJUNG (OH MY GIRL) » cite le groupe, et le robot n'allait pas plus loin                                  | Test sur ces titres ; base corrigée                      |
+
+**Vérification** : la règle essayée sur les 3 202 clips des groupes, cinq changent, tous justes. Aucun autre groupe n'a pour image un clip pris chez une soliste. Les duos (« JEONGHAN X WONWOO ») restent des clips de groupe : ils n'ont pas une membre, mais deux.
+
 ## 2026-12-28 — Portraits libres : « HTTP 414 »
 
 **Branche** : `fix/portraits-414`. Trouvé en relisant le passage du robot Images.
