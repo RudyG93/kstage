@@ -110,14 +110,15 @@ describe('parseDiscs', () => {
     expect(discs.map((d) => d.mbid)).toEqual(['a', 'c'])
   })
 
-  it('écarte remix, lives et bandes originales, garde une compilation', () => {
+  it('écarte remix, lives et bandes originales, garde compilations et mixtapes', () => {
     const LINK = [spotify('46slN6OuQu3lRKvfUeIBOW')]
     const discs = parseDiscs([
       edition(['r', 'Remixes', 'Single', '2026-01-02', ['Remix']], 'XW', LINK),
       edition(['o', 'Keychain', 'Single', '2026-02-27', ['Soundtrack']], 'XW', LINK),
       edition(['k', 'SKZ-REPLAY 2026', 'Album', '2026-12-17', ['Compilation']], 'XW', LINK),
+      edition(['h', '合 (HOP)', 'Album', '2024-12-13', ['Mixtape/Street']], 'XW', LINK),
     ])
-    expect(discs.map((d) => d.mbid)).toEqual(['k'])
+    expect(discs.map((d) => d.mbid)).toEqual(['k', 'h'])
   })
 })
 

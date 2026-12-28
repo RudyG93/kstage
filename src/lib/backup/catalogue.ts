@@ -12,6 +12,7 @@ export const CATALOGUE = {
   groups: ['id'],
   discs: ['group_id', 'mbid'],
   apple_albums: ['group_id', 'album_id'],
+  wiki_discs: ['group_id', 'spotify_id'],
   sources: ['id'],
   members: ['id'],
   events: ['id'],

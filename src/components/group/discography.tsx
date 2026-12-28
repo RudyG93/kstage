@@ -77,11 +77,16 @@ export function Discography({
       )}
       <p className="text-muted-foreground border-t px-3 py-2 text-[11px]">
         {t.rich(
-          'Listed by Apple Music and {musicbrainz}. Without an account, the players give previews.',
+          'Listed by Apple Music, {musicbrainz} and {wiki}. Without an account, the players give previews.',
           {
             musicbrainz: (
               <a href="https://musicbrainz.org" className="underline underline-offset-2">
                 MusicBrainz
+              </a>
+            ),
+            wiki: (
+              <a href="https://kpop.fandom.com" className="underline underline-offset-2">
+                Kpop Wiki
               </a>
             ),
           },

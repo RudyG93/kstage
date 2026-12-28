@@ -40,10 +40,10 @@ export const ROBOTS: readonly Robot[] = [
   },
   {
     name: 'Liens d’écoute',
-    does: 'Relie chaque nouveau disque à sa page Apple Music.',
+    does: 'Relie chaque nouveau disque à sa page Apple Music, et relève les pages Spotify notées sur Kpop Wiki.',
     every: '1 fois par jour',
     cron: 'listen-links',
-    sources: ['apple_music'],
+    sources: ['apple_music', 'wiki_discs'],
   },
   {
     name: 'Discographies',

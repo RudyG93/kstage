@@ -47,7 +47,7 @@ export async function discographies({
   groups,
   now,
 }: HealthContext): Promise<HealthCheck[]> {
-  const [albums, listed] = await Promise.all([
+  const [albums, listed, fromWiki] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from('apple_albums')
@@ -59,19 +59,32 @@ export async function discographies({
     fetchAllRows((from, to) =>
       supabase
         .from('discs')
-        .select('group_id, mbid, title, kind, released_on, spotify_id, apple_music_id')
+        .select('group_id, title, kind, released_on, spotify_id, apple_music_id')
         .order('group_id')
         .order('mbid')
         .range(from, to),
     ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('wiki_discs')
+        .select('group_id, title, kind, released_on, spotify_id, apple_music_id')
+        .order('group_id')
+        .order('spotify_id')
+        .range(from, to),
+    ),
   ])
-  const [apple, brainz] = [byGroup(albums), byGroup(listed)]
+  const [apple, brainz, wiki] = [byGroup(albums), byGroup(listed), byGroup(fromWiki)]
   const today = now.toISOString().slice(0, 10)
   const shown = groups
     .filter((group) => !group.part_of && !(group.debut_date && group.debut_date > today))
     .map((group) => ({
       name: group.name,
-      discs: mergeDiscs(apple.get(group.id) ?? [], brainz.get(group.id) ?? [], 'JP'),
+      discs: mergeDiscs(
+        apple.get(group.id) ?? [],
+        brainz.get(group.id) ?? [],
+        'JP',
+        wiki.get(group.id),
+      ),
     }))
 
   const silent = shown

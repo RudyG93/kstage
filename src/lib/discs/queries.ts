@@ -3,12 +3,12 @@ import { createClient } from '@/lib/supabase/server'
 import { mergeDiscs, type ShownDisc } from './merge'
 
 const ALBUM = 'album_id, title, kind, released_on, stores'
-const LISTED = 'group_id, mbid, title, kind, released_on, spotify_id, apple_music_id'
+const LISTED = 'group_id, title, kind, released_on, spotify_id, apple_music_id'
 
 /** La discographie d'un artiste, avec les liens qui marchent dans le pays du visiteur. */
 export async function getDiscs(groupId: string): Promise<ShownDisc[]> {
   const supabase = await createClient()
-  const [albums, listed, visitor] = await Promise.all([
+  const [albums, listed, wiki, visitor] = await Promise.all([
     supabase
       .from('apple_albums')
       .select(ALBUM)
@@ -16,17 +16,24 @@ export async function getDiscs(groupId: string): Promise<ShownDisc[]> {
       .order('album_id')
       .limit(500),
     supabase.from('discs').select(LISTED).eq('group_id', groupId).order('mbid').limit(300),
+    supabase
+      .from('wiki_discs')
+      .select(LISTED)
+      .eq('group_id', groupId)
+      .order('spotify_id')
+      .limit(300),
     headers(),
   ])
   if (albums.error) throw albums.error
   if (listed.error) throw listed.error
-  return mergeDiscs(albums.data, listed.data, visitor.get('x-vercel-ip-country'))
+  if (wiki.error) throw wiki.error
+  return mergeDiscs(albums.data, listed.data, visitor.get('x-vercel-ip-country'), wiki.data)
 }
 
 /** Les disques sortis entre deux jours, bornes comprises, tous artistes confondus. */
 export async function getDiscsBetween(from: string, to: string) {
   const supabase = await createClient()
-  const [albums, listed] = await Promise.all([
+  const [albums, listed, wiki] = await Promise.all([
     supabase
       .from('apple_albums')
       .select(`group_id, ${ALBUM}`)
@@ -41,10 +48,18 @@ export async function getDiscsBetween(from: string, to: string) {
       .lte('released_on', to)
       .order('mbid')
       .limit(1000),
+    supabase
+      .from('wiki_discs')
+      .select(LISTED)
+      .gte('released_on', from)
+      .lte('released_on', to)
+      .order('spotify_id')
+      .limit(1000),
   ])
   if (albums.error) throw albums.error
   if (listed.error) throw listed.error
-  return { albums: albums.data, listed: listed.data }
+  if (wiki.error) throw wiki.error
+  return { albums: albums.data, listed: [...listed.data, ...wiki.data] }
 }
 
 export type MonthDiscs = Awaited<ReturnType<typeof getDiscsBetween>>

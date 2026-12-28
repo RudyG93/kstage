@@ -347,8 +347,8 @@ export const pt: Dictionary = {
   EP: 'EP',
   Single: 'Single',
   'All releases ({n})': 'Todos os lançamentos ({n})',
-  'Listed by Apple Music and {musicbrainz}. Without an account, the players give previews.':
-    'Lista da Apple Music e do {musicbrainz}. Sem conta, os players tocam trechos.',
+  'Listed by Apple Music, {musicbrainz} and {wiki}. Without an account, the players give previews.':
+    'Lista da Apple Music, do {musicbrainz} e da {wiki}. Sem conta, os players tocam trechos.',
   Career: 'Trajetória',
   'Real name': 'Nome verdadeiro',
   Position: 'Posição',

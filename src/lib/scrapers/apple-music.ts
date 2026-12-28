@@ -11,7 +11,7 @@ const DAY_MS = 86_400_000
 /** 20 demandes par minute, avec un peu de marge. */
 const PAUSE_MS = 3_200
 /** Le cron s'arrête à 300 secondes ; la suite attend demain. */
-const TIME_BUDGET_MS = 240_000
+const TIME_BUDGET_MS = 200_000
 /** Au-delà, un disque introuvable le restera. */
 const GIVE_UP_DAYS = 45
 /** Le Japon et la Corée ne datent pas toujours un disque du même jour. */

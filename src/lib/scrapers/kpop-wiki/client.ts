@@ -18,7 +18,7 @@ export interface WikiPage {
 }
 
 interface ApiResponse {
-  continue?: { gcmcontinue?: string }
+  continue?: Record<string, string>
   query?: {
     pages?: { title: string; revisions?: { slots?: { main?: { content?: string } } }[] }[]
   }
@@ -28,42 +28,70 @@ export function wikiPageUrl(title: string): string {
   return `https://kpop.fandom.com/wiki/${encodeURIComponent(title.replace(/ /g, '_'))}`
 }
 
-/** Pages d'une catégorie, les plus récemment classées d'abord. */
-export async function fetchCategoryPages(
-  category: string,
+/** Une liste de pages, avec leur contenu. `list` dit lesquelles. */
+async function fetchPages(
+  label: string,
+  list: Record<string, string>,
   maxPages: number,
 ): Promise<{ pages: WikiPage[]; error: string | null }> {
-  const pages: WikiPage[] = []
-  let cursor: string | undefined
-  do {
+  const found = new Map<string, string>()
+  let next: Record<string, string> | undefined = {}
+  while (next && found.size < maxPages) {
     const params = new URLSearchParams({
       action: 'query',
       format: 'json',
       formatversion: '2',
+      ...list,
+      prop: 'revisions',
+      rvprop: 'content',
+      rvslots: 'main',
+      ...next,
+    })
+    const res = await fetch(`${API}?${params}`, {
+      headers: HEADERS,
+      signal: AbortSignal.timeout(20_000),
+    })
+    if (!res.ok)
+      return { pages: toPages(found), error: `kpop.fandom « ${label} » → HTTP ${res.status}` }
+    const data = (await res.json()) as ApiResponse
+    // Une réponse trop lourde arrive en plusieurs fois : la même page, d'abord sans contenu.
+    for (const p of data.query?.pages ?? []) {
+      found.set(p.title, p.revisions?.[0]?.slots?.main?.content ?? found.get(p.title) ?? '')
+    }
+    next = data.continue
+  }
+  return { pages: toPages(found), error: null }
+}
+const toPages = (found: ReadonlyMap<string, string>): WikiPage[] =>
+  [...found].map(([title, wikitext]) => ({ title, wikitext }))
+
+/** Pages d'une catégorie, les plus récemment classées d'abord. */
+export const fetchCategoryPages = (category: string, maxPages: number) =>
+  fetchPages(
+    category,
+    {
       generator: 'categorymembers',
       gcmtitle: `Category:${category}`,
       gcmtype: 'page',
       gcmsort: 'timestamp',
       gcmdir: 'desc',
       gcmlimit: String(PAGE_SIZE),
-      prop: 'revisions',
-      rvprop: 'content',
-      rvslots: 'main',
-      ...(cursor ? { gcmcontinue: cursor } : {}),
-    })
-    const res = await fetch(`${API}?${params}`, {
-      headers: HEADERS,
-      signal: AbortSignal.timeout(20_000),
-    })
-    if (!res.ok) return { pages, error: `kpop.fandom « ${category} » → HTTP ${res.status}` }
-    const data = (await res.json()) as ApiResponse
-    for (const p of data.query?.pages ?? []) {
-      pages.push({ title: p.title, wikitext: p.revisions?.[0]?.slots?.main?.content ?? '' })
-    }
-    cursor = data.continue?.gcmcontinue
-  } while (cursor && pages.length < maxPages)
-  return { pages, error: null }
-}
+    },
+    maxPages,
+  )
+
+/** Les pages qui se servent d'un modèle : « Spotify » donne celles qui ont un lien Spotify. */
+export const fetchPagesUsing = (template: string, maxPages: number) =>
+  fetchPages(
+    `modèle ${template}`,
+    {
+      generator: 'embeddedin',
+      geititle: `Template:${template}`,
+      geinamespace: '0',
+      geilimit: String(PAGE_SIZE),
+    },
+    maxPages,
+  )
 
 /** L'en-tête d'une page (fiche et présentation) et ses catégories. */
 export interface WikiLead {

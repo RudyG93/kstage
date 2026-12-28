@@ -1,4 +1,5 @@
-import { normalize } from '@/lib/scrapers/group-match'
+import { normalize, withinOneEdit } from '@/lib/scrapers/group-match'
+import { isVariant } from './album-title'
 import { STORES, appleAlbumOf, type Numbers, type Store } from './stores'
 
 export const DISC_KINDS = ['album', 'ep', 'single'] as const
@@ -13,9 +14,8 @@ export interface AppleAlbum {
   stores: string[]
 }
 
-/** Un disque chez MusicBrainz : c'est lui qui connaît la page Spotify. */
+/** Un disque chez MusicBrainz ou sur Kpop Wiki : eux connaissent la page Spotify. */
 export interface ListedDisc {
-  mbid: string
   title: string
   kind: string
   released_on: string
@@ -87,9 +87,12 @@ function isLongerName(a: string, b: string): boolean {
 }
 /** « Ruby » et « Ruby - JENNIE Only », le même jour. */
 const hasLongerName = (a: Shelf, b: Shelf) => sameDay(a, b) && isLongerName(a.title, b.title)
+/** « Attacca », « Attaca ». */
+const isTypo = (a: string, b: string) =>
+  Math.min(nameKey(a).length, nameKey(b).length) >= 6 && withinOneEdit(nameKey(a), nameKey(b))
 /** Un nom peut être la traduction de l'autre, ou l'autre en plus long. */
 const couldBeSameName = (a: string, b: string) =>
-  ASIAN.test(a) !== ASIAN.test(b) || isLongerName(a, b)
+  ASIAN.test(a) !== ASIAN.test(b) || isLongerName(a, b) || isTypo(a, b)
 
 /** « Dingga » et « 딩가딩가 » : les deux seuls disques du jour, traduits ou chacun sa boutique. */
 function isTranslated(a: Shelf, b: Shelf, all: readonly Shelf[]): boolean {
@@ -126,18 +129,24 @@ function foldTwins(
   return kept
 }
 
-/** Où ranger cette page Spotify. Son titre d'abord : un numéro Apple se trompe d'édition. */
+const OTHER_SIZE = 10_000
+const GUESSED = 100_000
+
+/**
+ * Le disque que montre cette page Spotify, et à quel point c'est sûr : 0, le même nom, la même
+ * taille, le même jour. Son titre d'abord : un numéro Apple se trompe d'édition.
+ */
 function shelfOf(
-  disc: Titled & { apple_music_id: number | null },
+  disc: ListedDisc,
   shelves: readonly Shelf[],
-): Shelf | undefined {
+): { shelf: Shelf; distance: number } | undefined {
   // MusicBrainz date « THE WAR » du jour de sa réédition : le titre compte plus que le jour.
   const distance = (shelf: Shelf) =>
-    (sameSize(shelf, disc) ? 0 : 10_000) + daysApart(shelf.released_on, disc.released_on)
+    (sameSize(shelf, disc) ? 0 : OTHER_SIZE) + daysApart(shelf.released_on, disc.released_on)
   const [named] = shelves
     .filter((shelf) => sameTitle(shelf, disc))
     .sort((a, b) => distance(a) - distance(b))
-  if (named) return named
+  if (named) return { shelf: named, distance: distance(named) }
   const near = shelves.filter(
     (shelf) => sameSize(shelf, disc) && daysApart(shelf.released_on, disc.released_on) <= 1,
   )
@@ -146,18 +155,44 @@ function shelfOf(
     (near.length === 1 ? near[0] : undefined)
   // « 밤편지 » s'appelle « Through the Night » chez Apple. Mais « superstars » n'est pas
   // « ENEMY », le seul disque de TWICE ce jour-là.
-  return guess && couldBeSameName(guess.title, disc.title) ? guess : undefined
+  return guess && couldBeSameName(guess.title, disc.title)
+    ? { shelf: guess, distance: GUESSED }
+    : undefined
 }
 
-/** Les pages Spotify que MusicBrainz connaît, chacune sur son disque. */
+/**
+ * Les pages Spotify connues : une par disque, un disque par page, les plus sûres d'abord.
+ * Celles de MusicBrainz passent avant : le wiki garde parfois la page d'avant un changement
+ * d'agence.
+ */
 function spotifyPages(
-  shelves: readonly Shelf[],
-  listed: readonly ListedDisc[],
+  all: readonly Shelf[],
+  shown: readonly Shelf[],
+  sources: readonly (readonly ListedDisc[])[],
 ): Map<Shelf, string> {
+  // Le single « AD MARE » et l'EP « AD MARE », le même jour : une seule page. Le single
+  // « LEMONADE », un mois avant l'album « LEMONADE », a la sienne.
+  const onDisplay = (shelf: Shelf) =>
+    shown.includes(shelf)
+      ? shelf
+      : shown.find(
+          (disc) => sameTitle(disc, shelf) && daysApart(disc.released_on, shelf.released_on) <= 3,
+        )
   const pages = new Map<Shelf, string>()
-  for (const disc of listed) {
-    const shelf = disc.spotify_id ? shelfOf(disc, shelves) : undefined
-    if (shelf && !pages.has(shelf)) pages.set(shelf, disc.spotify_id!)
+  const taken = new Set<string>()
+  for (const listed of sources) {
+    const found = listed.flatMap((disc) => {
+      const at = disc.spotify_id ? shelfOf(disc, all) : undefined
+      const shelf = at && onDisplay(at.shelf)
+      if (!at || !shelf) return []
+      const distance = at.distance + (shelf === at.shelf ? 0 : OTHER_SIZE)
+      return [{ shelf, distance, id: disc.spotify_id! }]
+    })
+    for (const { shelf, id } of found.sort((a, b) => a.distance - b.distance)) {
+      if (pages.has(shelf) || taken.has(id)) continue
+      pages.set(shelf, id)
+      taken.add(id)
+    }
   }
   return pages
 }
@@ -179,28 +214,25 @@ function shelve(albums: readonly AppleAlbum[]): Shelf[] {
 }
 
 /**
- * La discographie telle qu'on la montre. Apple dit quels disques existent, et où ; MusicBrainz y
- * ajoute la page Spotify, et donne la liste si Apple n'a rien.
+ * La discographie telle qu'on la montre. Apple dit quels disques existent, et où ; MusicBrainz,
+ * puis Kpop Wiki, y ajoutent la page Spotify. Si Apple n'a rien, ce sont eux qui font la liste.
  */
 export function mergeDiscs(
   albums: readonly AppleAlbum[],
   listed: readonly ListedDisc[],
   country: string | null,
+  wiki: readonly ListedDisc[] = [],
 ): ShownDisc[] {
-  const shelves = shelve(albums)
-  const pages = spotifyPages(shelves, listed)
-  const shown =
+  const others = listed.length > 0 ? listed : wiki.filter(({ title }) => !isVariant(title))
+  const all =
     albums.length > 0
-      ? shelves.map((shelf) => ({ ...shelf, spotifyId: pages.get(shelf) ?? null }))
-      : listed.map(({ title, kind, released_on, spotify_id }) => ({
-          title,
-          kind,
-          released_on,
-          numbers: {},
-          spotifyId: spotify_id,
-        }))
+      ? shelve(albums)
+      : others.map((disc): Shelf => ({ ...disc, numbers: {}, albumIds: [] }))
+  const shelves = withoutPromoSingles(all)
+  const pages = spotifyPages(all, shelves, [listed, wiki])
 
-  return withoutPromoSingles(shown)
+  return shelves
+    .map((shelf) => ({ ...shelf, spotifyId: pages.get(shelf) ?? null }))
     .sort((a, b) => b.released_on.localeCompare(a.released_on) || a.title.localeCompare(b.title))
     .map(({ numbers, title, kind, released_on, spotifyId }) => ({
       key: String(Object.values(numbers)[0] ?? spotifyId ?? `${title}-${released_on}`),

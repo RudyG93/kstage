@@ -4,6 +4,21 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-28 — Plus de liens Spotify directs
+
+**Branche** : `feat/liens-spotify`. Migration 0105.
+
+**Pourquoi** : Rudy : la recherche Spotify trouve presque toujours le disque, alors pourquoi pas le lien direct ? Parce que seul Spotify connaît toutes ses adresses, et qu'il ne les donne plus. Le site met le lien dès qu'une source libre l'a noté. Mesuré sur 3 866 disques : 55 % avant, 61 % avec ce lot, et 142 artistes que MusicBrainz n'a pas encore relus.
+
+| Erreur                                                                                 | Cause                                                                                          | Garde-fou                                                                                          |
+| -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| « AD MARE » de NMIXX, « The Feels » de TWICE sans lien, alors que la page était connue | Le même titre existe en single et en EP. La page allait au single, que la liste écarte ensuite | Test : la page passe à l'EP s'il est sorti le même jour, jamais à un album sorti un mois plus tard |
+| « HOP » et « DO IT » de Stray Kids sans lien                                           | MusicBrainz les range en « mixtape », que le robot écartait comme un remix                     | Test sur ces types                                                                                 |
+
+**Quoi** : les pages Spotify notées sur Kpop Wiki, relevées une fois par jour. Suga, B THE HOOD et six autres, sans aucun disque, ont maintenant une liste.
+
+**Vérification** : le vrai code sur les 356 artistes et les 2 192 pages du wiki. 0 doublon, 0 page servie deux fois, chaque attribution relue. Trente nouveaux liens tirés au sort et ouverts : trente bons titres. Là où les deux sources donnent une page, 151 sont identiques et 30 sont une autre édition du même disque.
+
 ## 2026-12-28 — Des solistes sans aucun clip
 
 **Branche** : `fix/clips-manquants`. Trouvé en vérifiant la page d'oftheblue.
