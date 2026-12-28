@@ -4,6 +4,16 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-28 — Portraits libres : « HTTP 414 »
+
+**Branche** : `fix/portraits-414`. Trouvé en relisant le passage du robot Images.
+
+| Erreur                                         | Cause                                                                                                                                                                                                                        | Garde-fou                                                                                                        |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Le robot n'a cherché aucun portrait ce jour-là | La question à Wikidata partait dans l'adresse, avec un identifiant par groupe. Il y en a plus chaque jour (la relecture de MusicBrainz ajoute des liens), et l'adresse a dépassé la limite (entre 4 092 et 5 642 caractères) | La question part dans le corps de la demande, pour Commons aussi. Test avec 300 groupes : l'adresse reste courte |
+
+**Vérification** : le même appel dans le navigateur, avec 600 groupes : réponse complète. Aucun portrait n'a été effacé, le robot s'arrête quand Wikidata ne répond pas.
+
 ## 2026-12-28 — Plus de liens Spotify directs
 
 **Branche** : `feat/liens-spotify`. Migration 0105.
