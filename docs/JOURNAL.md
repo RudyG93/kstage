@@ -4,6 +4,20 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-30 — Solistes : leurs prochains clips, les duos, et ceux qui ne sont plus là
+
+**Branche** : `fix/solistes-suite`. Deuxième passage du robot à 5 h 11 : 43 pages de plus, 133 clips. Les 72 pages ouvertes, tous les titres relus.
+
+| Erreur                                                                                                                                       | Cause                                                                                                                         | Garde-fou                                                                                                        |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Les nouvelles pages n'auraient pas reçu leurs prochains clips                                                                                | Le robot reprenait les anciens clips, sans relier la page à une chaîne YouTube. Seules les grandes agences l'étaient d'office | `linkSoloChannels` : sa chaîne, et celles de son groupe s'ils ont la même agence. Tests                          |
+| Jonghyun (SHINee) allait avoir une page avec son âge et son prochain anniversaire. Sa fiche et celle de Moonbin (ASTRO) les affichaient déjà | La page d'un soliste était toujours créée « active », et la fiche ne regardait pas le statut                                  | Le statut suit la personne ; à la place, sa date de naissance. Test                                              |
+| Un passage de « 정한×조슈아 » (Jeonghan et Joshua) chez Joshua seul                                                                          | Un duo ne se reconnaissait qu'avec des espaces autour du « × » ou du « & »                                                    | `isHisClip` les voit collés. Test                                                                                |
+| Anthonny (TOZ) introuvable                                                                                                                   | Page créée sans portrait : elle n'est pas publiée, et sa fiche y menait                                                       | Pas de page tant qu'il n'a pas de portrait. Test                                                                 |
+| « JOOHONEY _ Ride Or Die », « Say » au lieu de « Say I Love You », « SPECIAL CLIP »                                                          | « OST Part.2 » pris pour une version de la chanson, le mot « I » pour une barre, l'étiquette pour le titre                    | Quatre règles, essayées sur les 4 819 titres du site : huit changent, tous en mieux. Tests avec les vrais titres |
+
+**Base** : trois duos « IRENE & SEULGI » rendus à Red Velvet, deux clips du groupe rendus à CATCH THE YOUNG.
+
 ## 2026-12-30 — Les trente premières pages de solistes, relues
 
 **Branche** : `fix/solistes-premieres-pages`. Premier passage du robot « Solistes » à 3 h 39 (Tokyo) : 30 pages, 235 clips, 34 sorties et passages rendus. Chaque page ouverte, chaque titre relu : aucun clip d'un autre.

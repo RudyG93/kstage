@@ -3,7 +3,7 @@ import { slugify } from '@/lib/events/slug'
 import { refreshGroupImages } from '@/lib/images/group-image'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
-import type { Json } from '@/types/database'
+import type { Database, Json } from '@/types/database'
 import { parseAgency } from './debuts/fandom'
 import { parseBirthdayFromWikitext } from './debuts/fandom-birthdays'
 import { moveEvents } from './debuts/member-events'
@@ -36,6 +36,7 @@ interface Seat {
   slug: string | null
   canonical_id: string | null
   links: Json | null
+  status: Database['public']['Enums']['member_status']
   photo_url: string | null
   photo_source_key: string | null
   photo_credit: Json | null
@@ -75,7 +76,7 @@ const loadSeats = (supabase: ServiceClient): Promise<Seat[]> =>
     supabase
       .from('members')
       .select(
-        'id, group_id, stage_name, real_name, birthday, slug, canonical_id, links, photo_url, photo_source_key, photo_credit, groups!inner(name, name_aliases, is_solo, discreet, confidence, wiki_page, part_of)',
+        'id, group_id, stage_name, real_name, birthday, slug, canonical_id, links, status, photo_url, photo_source_key, photo_credit, groups!inner(name, name_aliases, is_solo, discreet, confidence, wiki_page, part_of)',
       )
       .order('created_at')
       .order('id')
@@ -110,8 +111,12 @@ async function findSoloists(
     if (listed) people.set(listed.page, [...(people.get(listed.page) ?? []), seat])
   }
   const settled = new Map([...people].filter(([, own]) => own.some(hasPage)))
+  // Sans portrait, sa page ne serait pas publiée, et sa fiche y mènerait : introuvable, comme
+  // Anthonny de TOZ. Le robot des images lui en cherche un.
+  const hasPhoto = (seat: Seat) => seat.photo_url !== null
   for (const [page, own] of people)
-    if (settled.has(page) || own.every(({ groups }) => groups.discreet)) people.delete(page)
+    if (settled.has(page) || own.every(({ groups }) => groups.discreet) || !own.some(hasPhoto))
+      people.delete(page)
 
   const pages = await read([...people.keys()], { whole: true })
   const found = [...people].flatMap(([asked, own]): Soloist[] => {
@@ -153,7 +158,9 @@ export function isHisClip(
   homes: readonly string[],
 ): boolean {
   const credit = withoutSong(title)
-  if (/\s[x×&]\s/i.test(credit) || !namesSoloist(credit, names, homes)) return false
+  // « 정한×조슈아 », « JUN&THE8 », mais pas le « & » de &TEAM.
+  const others = homes.reduce((text, home) => text.replaceAll(home, ' '), credit)
+  if (/\sx\s|[×&]/i.test(others) || !namesSoloist(credit, names, homes)) return false
   const firstOf = (list: readonly string[]) =>
     Math.min(
       ...list.map((name) => {
@@ -300,6 +307,7 @@ async function createSoloist(
 ): Promise<{ id: string; moved: number }> {
   const { page, wikitext, seats } = soloist
   const [seat] = seats
+  const portrait = seats.find(({ photo_url }) => photo_url) ?? seat
   const names = [...new Set([...namesOf(page, wikitext), seat.stage_name])]
   const [name, ...others] = names
   // « Minhyuk » seul peut être celui de MONSTA X : il ne désigne pas Lee Minhyuk.
@@ -320,7 +328,7 @@ async function createSoloist(
       name_aliases: aliases,
       is_solo: true,
       agency: agency && !/unrevealed/i.test(agency) ? agency : null,
-      image_url: seat.photo_url,
+      image_url: portrait.photo_url,
       links: { ...(instagram ? { instagram } : {}), ...(seat.links as Record<string, string>) },
       wiki_page: page,
       confidence: 'monitored',
@@ -340,10 +348,11 @@ async function createSoloist(
       birthday:
         seats.find((s) => s.birthday)?.birthday ?? parseBirthdayFromWikitext(wikitext) ?? null,
       position: 'Soloist',
-      status: 'active',
-      photo_url: seat.photo_url,
-      photo_source_key: seat.photo_source_key,
-      photo_credit: seat.photo_credit,
+      // Jonghyun : ni âge, ni anniversaire annoncé.
+      status: seats.some(({ status }) => status === 'deceased') ? 'deceased' : 'active',
+      photo_url: portrait.photo_url,
+      photo_source_key: portrait.photo_source_key,
+      photo_credit: portrait.photo_credit,
     })
     .select('id')
     .single()

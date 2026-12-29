@@ -90,7 +90,9 @@ function segments(text: string, groupName?: string | null): string[] {
     t = t.replace(new RegExp(`\\s[lI]\\s+(?=${name}(?![A-Za-z0-9]))`, 'i'), ' | ')
   }
   // « GO! GO! I 김부장 (Agent Kim) OST Part.1 » : la chanson, puis la série.
-  t = t.replace(/\s[lI]\s(?=.*\bOST\b)/, ' | ')
+  // « Lovey Dovey :: 내 여자친구는 상남자 OST Part.2 » aussi.
+  // Pas « Say I Love You (The Matchmakers OST Part.3) », où la série est entre parenthèses.
+  t = t.replace(/\s(?:[lI]|::)\s(?=(?:[^()]|\([^()]*\))*\bOST\b)/, ' | ')
   return t.split('|').map((part) => part.trim())
 }
 
@@ -137,6 +139,10 @@ export function withoutLabel(text: string): string {
     .join('')
   // « The Purge (Official Video) - Jay Park, pH-1 » : après l'étiquette, les crédits.
   const start = tidy(unpacked) ? unpacked : text
+  // « SPECIAL CLIP [D-DAY] », « [꽃이 되어줄게] - Special Clip » : la chanson est entre crochets.
+  const boxed = parts.length === 2 && parts.find(({ text: raw }) => raw.startsWith('['))
+  if (boxed && parts.some(({ text: raw, inner }) => inner === null && LABEL_ALONE.test(tidy(raw))))
+    return boxed.inner ?? text
   const head = start.replace(LABEL_FIRST, '')
   const body = tidy(head) ? head : start
   const cut = body.replace(LABEL_AND_REST, '')
@@ -193,11 +199,14 @@ function withoutTranslation(text: string): string {
 
 /** « 유재필 (YJP) - 우리 흥 (We Heung) » : à gauche du tiret, l'artiste. */
 function afterArtist(text: string): string {
-  const cut = /^(.+?)(?:\s+[-–—─]\s+|\s*－\s*|\)\s*_\s*)(\S.*)$/.exec(text)
+  const cut = /^(.+?)(?:\s+[-–—─_]\s+|\s*－\s*|\)\s*_\s*)(\S.*)$/.exec(text)
   // « DNA Remix - 박재범, pH-1, Choo » : une liste d'invités, la chanson est à gauche.
   if (cut && dropParens(cut[2], () => true).split(',').length > 3) return cut[1]
-  return cut && LATIN_OR_ASIAN.test(cut[2]) && !VERSION.test(cut[2]) ? cut[2] : text
+  // « Ride Or Die (Run On OST Part.2) » : la série n'est pas une version de la chanson.
+  const isVersion = cut && VERSION.test(withoutSeries(cut[2]))
+  return cut && LATIN_OR_ASIAN.test(cut[2]) && !isVersion ? cut[2] : text
 }
+const withoutSeries = (text: string) => dropParens(text, (inner) => /\bost\b/i.test(inner))
 const LATIN_OR_ASIAN = /[A-Za-z]{2}|[가-힣\u3040-\u30ff\u4e00-\u9fff]/
 
 /**

@@ -51,6 +51,7 @@ export const pt: Dictionary = {
   'Music Show': 'Programa',
   Live: 'Live',
   Birthday: 'Aniversário',
+  Born: 'Nascimento',
   Concert: 'Show',
   Other: 'Outro',
 

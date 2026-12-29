@@ -52,6 +52,7 @@ export const ko: Dictionary = {
   'Music Show': '음악방송',
   Live: '라이브',
   Birthday: '생일',
+  Born: '출생',
   Concert: '콘서트',
   Other: '기타',
 

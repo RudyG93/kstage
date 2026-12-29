@@ -52,6 +52,7 @@ export const fr = {
   'Music Show': 'Émission',
   Live: 'Live',
   Birthday: 'Anniversaire',
+  Born: 'Naissance',
   Concert: 'Concert',
   Other: 'Autre',
 

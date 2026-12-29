@@ -52,6 +52,7 @@ export const ja: Dictionary = {
   'Music Show': '音楽番組',
   Live: 'ライブ',
   Birthday: '誕生日',
+  Born: '生年月日',
   Concert: 'コンサート',
   Other: 'その他',
 

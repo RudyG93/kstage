@@ -51,6 +51,7 @@ export const id: Dictionary = {
   'Music Show': 'Acara musik',
   Live: 'Live',
   Birthday: 'Ulang tahun',
+  Born: 'Lahir',
   Concert: 'Konser',
   Other: 'Lainnya',
 

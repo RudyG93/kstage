@@ -7,6 +7,7 @@ import { recordTeasers } from '@/lib/scrapers/teaser-ingest'
 import type { Teaser } from '@/lib/scrapers/teasers'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { linkLabelChannels } from '@/lib/sources/label-channels'
+import { linkSoloChannels } from '@/lib/sources/solo-channels'
 import { createServiceClient } from '@/lib/supabase/service'
 
 // La couverture est passée de 8 à ~90 sources. En séquentiel (~1-2 s/
@@ -35,6 +36,11 @@ export async function GET(req: Request) {
 
   // Avant la lecture : un artiste ajouté cette nuit a peut-être déjà un clip chez son agence.
   const labelChannels = await linkLabelChannels(supabase).catch((e: unknown) => {
+    console.error(String(e))
+    return null
+  })
+
+  const soloChannels = await linkSoloChannels(supabase).catch((e: unknown) => {
     console.error(String(e))
     return null
   })
@@ -176,6 +182,7 @@ export async function GET(req: Request) {
       reconciled,
       teasers: announced,
       labelChannels,
+      soloChannels,
     },
   })
   if (status === 'error') {
