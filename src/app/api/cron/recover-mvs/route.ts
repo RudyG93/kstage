@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
-import { syncDeadClips } from '@/lib/scrapers/dead-clips'
+import { syncDeadClips, unlinkDeadStages } from '@/lib/scrapers/dead-clips'
 import { recoverMvsFromFandom } from '@/lib/scrapers/mv-recovery'
 import { QuotaExceededError } from '@/lib/scrapers/youtube'
 import { logScrapeRun, type ScrapeStatus } from '@/lib/scrapers/scrape-log'
@@ -95,9 +95,11 @@ export async function GET(req: Request) {
   const batch = targets.slice(0, MAX_GROUPS_PER_RUN)
 
   // D'abord les clips retirés de YouTube : en masquer un peut révéler un trou.
-  let dead: Awaited<ReturnType<typeof syncDeadClips>> | { error: string }
+  let dead: (Awaited<ReturnType<typeof syncDeadClips>> & { stages: string[] }) | { error: string }
   try {
-    dead = await syncDeadClips(supabase, apiKey)
+    const clips = await syncDeadClips(supabase, apiKey)
+    const stages = await unlinkDeadStages(supabase, apiKey)
+    dead = { ...clips, stages: stages.gone, units: clips.units + stages.units }
   } catch (e) {
     dead = { error: String(e).slice(0, 200) }
   }

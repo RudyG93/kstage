@@ -4,6 +4,21 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-30 — Chaque passage sur la page du disque qui contient sa chanson
+
+**Branche** : `fix/passages-bon-disque`. Trouvé en cherchant, parmi les 1 386 vidéos de passage, celles qu'aucune page comeback ne montrait.
+
+| Erreur                                                                                                                                            | Cause                                                                                                                                    | Garde-fou                                                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Une cinquantaine de passages sur aucune page : « 15-LOVE » de Hearts2Hearts, « TEA » de HEART OF WOMAN, « Echo » de TUIDE, « 체포하겠어 » d'ILLIT | Les passages s'arrêtaient 35 jours après la sortie, ou à la sortie suivante. Une deuxième chanson de l'album se chante souvent plus tard | Un passage qui nomme sa chanson va au dernier disque qui la contient, jusqu'à 90 jours, comme une victoire. Test             |
+| Les cinq passages de « With » de RESCENE absents                                                                                                  | « with » était lu comme « (with Untel) », même hors des parenthèses                                                                      | Seul ce qui est entre parenthèses peut être une mention. Test                                                                |
+| « 하늘땅 별땅 » d'UNIS absent                                                                                                                     | Le wiki ne donne que le titre anglais                                                                                                    | L'autre nom s'apprend dans les vidéos qui écrivent les deux : « Sky Land, Star Land (하늘땅 별땅) ». Test                    |
+| « RUDE! » compté pour le single japonais qui en a une version                                                                                     | La mention « (Japanese Ver.) » était retirée avant de comparer                                                                           | La télé coréenne chante l'originale : une version étrangère ou un remix ne compte pas. Test                                  |
+| Les passages de Mimi, Yeonjun, Kihyun et Young K restés chez leur groupe, un autre compté deux fois                                               | Le robot « Solistes » ne déplace que ce qui est aux pages qu'il crée. Et « 미미 (오마이걸) » ne se reconnaît pas sans le nom coréen      | À chaque passage, il rend aussi ce qui est à ceux qui avaient déjà leur page, sans doublon, et retient leur nom coréen. Test |
+| Deux boutons de passage ouvraient une vidéo devenue privée (i-dle, PLAVE)                                                                         | Le contrôle quotidien des vidéos supprimées ne regardait que les clips                                                                   | Il regarde aussi les passages : le passage reste, sans sa vidéo. Test                                                        |
+
+**Vérification** : le nouveau tri rejoué sur toutes les vraies données avant la mise en ligne, puis les pages rouvertes.
+
 ## 2026-12-30 — Des vues pour l'API publique
 
 **Branche** : `feat/api-publique`. Migration 0108 (schéma `api`), avec l'accord de Rudy.

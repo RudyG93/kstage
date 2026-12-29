@@ -28,6 +28,11 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(d.inserted), 'clip retrouvé', 'clips retrouvés'),
     ...some(count(record(d.dead).gone), 'clip supprimé de YouTube', 'clips supprimés de YouTube'),
     ...some(count(record(d.dead).back), 'clip revenu', 'clips revenus'),
+    ...some(
+      count(record(d.dead).stages),
+      'vidéo de passage supprimée',
+      'vidéos de passages supprimées',
+    ),
     ...some(count(d.scanned), 'groupe relu', 'groupes relus'),
   ],
   refresh_images: (d) => {

@@ -75,3 +75,44 @@ export async function syncDeadClips(
   const named = (clip: ClipRow) => `${clip.groups?.name ?? '?'} — ${clip.title.slice(0, 80)}`
   return { checked: videos.length, gone: gone.map(named), back: back.map(named), units }
 }
+
+/**
+ * Un passage reste, sans sa vidéo : celles d'i-dle à Inkigayo et de PLAVE à M Countdown sont
+ * devenues privées (2026-12-30), et leur bouton ouvrait une page vide.
+ */
+export async function unlinkDeadStages(
+  supabase: ServiceClient,
+  apiKey: string,
+  ask = fetchLivingVideos,
+): Promise<{ gone: string[]; units: number }> {
+  const stages = await fetchAllRows((from, to) =>
+    supabase
+      .from('events')
+      .select('id, title, start_at, stage_url, groups(name)')
+      .eq('type', 'music_show')
+      .eq('hidden', false)
+      .not('stage_url', 'is', null)
+      .order('id')
+      .range(from, to),
+  )
+  const rows = stages.map((stage) => ({
+    ...stage,
+    title: `${stage.title} ${stage.start_at.slice(0, 10)}`,
+    source_url: stage.stage_url,
+    video_gone_at: null,
+  }))
+  const videos = rows.flatMap((row) => extractYouTubeId(row.source_url) ?? [])
+  const { living, units } = await ask([...new Set(videos)], apiKey)
+  const { gone } = clipChanges(rows, living)
+  if (gone.length > 0) {
+    const { error } = await supabase
+      .from('events')
+      .update({ stage_url: null, stage_title: null })
+      .in(
+        'id',
+        gone.map(({ id }) => id),
+      )
+    if (error) throw new Error(`vidéos de passages supprimées : ${error.message}`)
+  }
+  return { gone: gone.map(({ title, groups }) => `${groups?.name ?? '?'} — ${title}`), units }
+}

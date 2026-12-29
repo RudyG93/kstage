@@ -41,6 +41,7 @@ interface Seat {
   photo_credit: Json | null
   groups: {
     name: string
+    name_aliases: string[] | null
     is_solo: boolean
     discreet: boolean
     confidence: string
@@ -74,7 +75,7 @@ const loadSeats = (supabase: ServiceClient): Promise<Seat[]> =>
     supabase
       .from('members')
       .select(
-        'id, group_id, stage_name, real_name, birthday, slug, canonical_id, links, photo_url, photo_source_key, photo_credit, groups!inner(name, is_solo, discreet, confidence, wiki_page, part_of)',
+        'id, group_id, stage_name, real_name, birthday, slug, canonical_id, links, photo_url, photo_source_key, photo_credit, groups!inner(name, name_aliases, is_solo, discreet, confidence, wiki_page, part_of)',
       )
       .order('created_at')
       .order('id')
@@ -86,7 +87,7 @@ async function findSoloists(
   seats: readonly Seat[],
   year: number,
   read = fetchLeads,
-): Promise<{ read: number; found: Soloist[] }> {
+): Promise<{ read: number; found: Soloist[]; settled: Map<string, Seat[]> }> {
   const soloSeats = seats.filter(({ groups }) => groups.is_solo)
   const soloists = new Set(soloSeats.map(({ id }) => id))
   const taken = new Set(soloSeats.map(({ groups }) => groups.wiki_page))
@@ -108,8 +109,9 @@ async function findSoloists(
       lineup.find(({ names }) => isMember(seat, names))
     if (listed) people.set(listed.page, [...(people.get(listed.page) ?? []), seat])
   }
+  const settled = new Map([...people].filter(([, own]) => own.some(hasPage)))
   for (const [page, own] of people)
-    if (own.some(hasPage) || own.every(({ groups }) => groups.discreet)) people.delete(page)
+    if (settled.has(page) || own.every(({ groups }) => groups.discreet)) people.delete(page)
 
   const pages = await read([...people.keys()], { whole: true })
   const found = [...people].flatMap(([asked, own]): Soloist[] => {
@@ -135,6 +137,7 @@ async function findSoloists(
   // Un disque annoncé pour l'an prochain passe avant ceux de cette année, et ainsi de suite.
   const volume = ({ career }: Soloist) => career.discs * 3 + career.singles
   return {
+    settled,
     read: pages.size,
     found: found.toSorted((a, b) => b.career.lastYear - a.career.lastYear || volume(b) - volume(a)),
   }
@@ -161,35 +164,98 @@ export function isHisClip(
   return firstOf(names) <= firstOf(homes)
 }
 
-/** Ses sorties, ses clips et ses passages quittent la page du groupe. */
-async function takeWhatIsHis(
-  supabase: ServiceClient,
-  soloistId: string,
-  seats: readonly Seat[],
-  names: readonly string[],
-): Promise<number> {
-  const homeIds = seats.map(({ group_id }) => group_id)
-  const homes = seats.map(({ groups }) => groups.name)
-  const events = await fetchAllRows((from, to) =>
+const loadEvents = (supabase: ServiceClient, groupIds: readonly string[]) =>
+  fetchAllRows((from, to) =>
     supabase
       .from('events')
-      .select('id, title, type, start_at, stage_title, groups!inner(name)')
-      .in('group_id', homeIds)
+      .select('id, group_id, title, type, start_at, stage_title, groups!inner(name)')
+      .in('group_id', groupIds)
       .in('type', ['mv', 'release', 'music_show'])
       .eq('hidden', false)
       .order('id')
       .range(from, to),
   )
+type Event = Awaited<ReturnType<typeof loadEvents>>[number]
+
+/** Ses sorties, ses clips et ses passages quittent la page du groupe. */
+async function takeWhatIsHis(
+  supabase: ServiceClient,
+  soloistId: string,
+  names: readonly string[],
+  homes: readonly string[],
+  events: readonly Event[],
+): Promise<number> {
   const his = events.filter(({ title, type, stage_title, groups }) => {
     if (type === 'mv') return isHisClip(title, names, homes)
     if (type === 'music_show') return stage_title && isHisClip(stage_title, names, homes)
     const singer = singerOf(title, { name: groups.name, artist_slug: null })
     return singer !== null && singer.isMember && bearsName(names, singer.name)
   })
-  const failure = await moveEvents(supabase, soloistId, his)
-  if (failure) throw new Error(`ses sorties : ${failure}`)
+  if (his.length === 0) return 0
 
+  // « Music Core » du 22 août était à la fois chez Oh My Girl et chez Mimi.
+  const { data: stages, error } = await supabase
+    .from('events')
+    .select('start_at')
+    .eq('group_id', soloistId)
+    .eq('type', 'music_show')
+  if (error) throw new Error(`ses passages : ${error.message}`)
+  const known = new Set(stages.map(({ start_at }) => Date.parse(start_at)))
+  const isTwice = ({ type, start_at }: Event) =>
+    type === 'music_show' && known.has(Date.parse(start_at))
+  const twice = his.filter(isTwice).map(({ id }) => id)
+  if (twice.length > 0) {
+    const { error } = await supabase.from('events').update({ hidden: true }).in('id', twice)
+    if (error) throw new Error(`passages en double : ${error.message}`)
+  }
+  const failure = await moveEvents(
+    supabase,
+    soloistId,
+    his.filter((event) => !isTwice(event)),
+  )
+  if (failure) throw new Error(`ses sorties : ${failure}`)
   return his.length
+}
+
+/**
+ * Qui avait déjà sa page récupère ce qui est resté chez son groupe : « 미미 (오마이걸) - Bish Bash
+ * Bosh » était chez Oh My Girl, faute de connaître son nom en coréen.
+ */
+async function settle(
+  supabase: ServiceClient,
+  settled: ReadonlyMap<string, Seat[]>,
+  everyone: readonly Seat[],
+  read: typeof fetchLeads,
+): Promise<number> {
+  const pages = await read([...settled.keys()])
+  const homeIds = [...settled.values()].flatMap((own) => own.map(({ group_id }) => group_id))
+  const events = await loadEvents(supabase, [...new Set(homeIds)])
+  const seatOf = new Map(everyone.map((seat) => [seat.id, seat]))
+  let moved = 0
+  for (const [page, own] of settled) {
+    const solo = seatOf.get(own.find(({ canonical_id }) => canonical_id)?.canonical_id ?? '')
+    const lead = pages.get(page)
+    if (!solo?.groups.is_solo || !lead) continue
+    const aliases = solo.groups.name_aliases ?? []
+    const names = [solo.stage_name, ...aliases, ...namesOf(lead.title, lead.wikitext)]
+    const korean = names.find((name) => /^[가-힣 ]{2,}$/.test(name))
+    if (korean && !aliases.includes(korean) && !isShared(korean, own, everyone)) {
+      const { error } = await supabase
+        .from('groups')
+        .update({ name_aliases: [...aliases, korean] })
+        .eq('id', solo.group_id)
+      if (error) throw new Error(`nom coréen de ${solo.stage_name} : ${error.message}`)
+    }
+    const homes = new Set(own.map(({ group_id }) => group_id))
+    moved += await takeWhatIsHis(
+      supabase,
+      solo.group_id,
+      names,
+      own.map(({ groups }) => groups.name),
+      events.filter(({ group_id }) => homes.has(group_id)),
+    )
+  }
+  return moved
 }
 
 /** Un autre membre du site porte-t-il ce nom ? */
@@ -290,7 +356,12 @@ async function createSoloist(
       .in(column, ids)
     if (linkError) throw new Error(`lien avec son groupe : ${linkError.message}`)
   }
-  return { id: group.id, moved: await takeWhatIsHis(supabase, group.id, seats, names) }
+  const events = await loadEvents(
+    supabase,
+    seats.map(({ group_id }) => group_id),
+  )
+  const homes = seats.map(({ groups }) => groups.name)
+  return { id: group.id, moved: await takeWhatIsHis(supabase, group.id, names, homes, events) }
 }
 
 /** Ses clips, cités par le wiki sur les pages de ses disques, puis son portrait. */
@@ -317,7 +388,7 @@ export async function addSoloists(
   if (error) throw new Error(`adresses : ${error.message}`)
   const taken = new Set([...groups, ...seats].flatMap(({ slug }) => slug ?? []))
 
-  const { read: pages, found } = await findSoloists(seats, now.getUTCFullYear(), read)
+  const { read: pages, found, settled } = await findSoloists(seats, now.getUTCFullYear(), read)
   const result: SoloistsResult = {
     read: pages,
     created: [],
@@ -325,6 +396,11 @@ export async function addSoloists(
     clips: 0,
     moved: 0,
     errors: [],
+  }
+  try {
+    result.moved = await settle(supabase, settled, seats, read)
+  } catch (e) {
+    result.errors.push(e instanceof Error ? e.message : String(e))
   }
   for (const soloist of found) {
     const [{ stage_name, groups: home }] = soloist.seats
