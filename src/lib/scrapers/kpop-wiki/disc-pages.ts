@@ -82,7 +82,7 @@ export interface WikiArtist {
 }
 
 /** « Jimin (BTS) » est le nôtre, « Jimin (15&) » non. */
-function isNamed(credit: string, artist: WikiArtist): boolean {
+export function isNamed(credit: string, artist: WikiArtist): boolean {
   if (credit === artist.wikiPage) return true
   if (!bearsName(artist.names, credit)) return false
   const group = /\(([^)]*)\)$/.exec(credit)?.[1]
@@ -169,7 +169,7 @@ export async function refreshWikiDiscs(
   return result
 }
 
-async function ourArtists(supabase: ServiceClient): Promise<WikiArtist[]> {
+export async function ourArtists(supabase: ServiceClient): Promise<WikiArtist[]> {
   const [groups, members, albums] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase

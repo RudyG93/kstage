@@ -1118,6 +1118,36 @@ export type Database = {
         }
         Relationships: []
       }
+      release_pages: {
+        Row: {
+          event_id: string
+          wiki_page: string
+          kind: string
+          title_tracks: string[]
+          tracks: Json
+          videos: Json
+          updated_at: string
+        }
+        Insert: {
+          event_id: string
+          wiki_page: string
+          kind: string
+          title_tracks?: string[]
+          tracks?: Json
+          videos?: Json
+          updated_at?: string
+        }
+        Update: {
+          event_id?: string
+          wiki_page?: string
+          kind?: string
+          title_tracks?: string[]
+          tracks?: Json
+          videos?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       wiki_discs: {
         Row: {
           group_id: string

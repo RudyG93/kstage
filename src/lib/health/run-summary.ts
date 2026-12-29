@@ -57,6 +57,10 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(d.added), 'page Spotify trouvée', 'pages Spotify trouvées'),
     ...some(count(d.removed), 'page retirée', 'pages retirées'),
   ],
+  release_pages: (d) => [
+    ...some(count(d.added), 'page complétée', 'pages complétées'),
+    ...some(count(d.renamed), 'nom trouvé', 'noms trouvés'),
+  ],
   aired_shows: (d) => {
     const authority = record(d.authority)
     const numbers =
