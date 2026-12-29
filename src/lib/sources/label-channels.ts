@@ -22,7 +22,7 @@ interface MissingChannel {
 }
 
 /** « JYP Entertainment · SQU4D » → les deux noms. */
-const agenciesOf = ({ agency }: Artist) =>
+export const agenciesOf = ({ agency }: Pick<Artist, 'agency'>) =>
   (agency ?? '').split(' · ').flatMap((a) => a.trim() || [])
 
 /**

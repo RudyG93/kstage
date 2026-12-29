@@ -27,6 +27,24 @@ describe('un clip s’appelle par le nom de sa chanson, sans rien autour', () =>
       'AmbiO',
       'Boom Boom Bass',
     ],
+    // Relevés sur les premières pages de solistes, le 2026-12-30.
+    [
+      '[MV] Kei(러블리즈), JOOHONEY(주헌(몬스타엑스)) _ Ride Or Die (Run On(런 온) OST Part.2)',
+      'Kei',
+      'Ride Or Die',
+    ],
+    [
+      '[M/V] 윤산하(ASTRO), 아린(오마이걸) - Lovey Dovey :: 내 여자친구는 상남자(My Girlfriend is the Man) OST Part.2',
+      'Yoon San Ha',
+      'Lovey Dovey',
+    ],
+    [
+      '[MV] INSEONG(인성) (SF9) _ Say I Love You(사랑한다는 말) (The Matchmakers(혼례대첩) OST Part.3)',
+      'In Seong',
+      'Say I Love You',
+    ],
+    ['휘인 _ water color | Whee In | 스페셜클립 | Special Clip', 'Whee In', 'water color'],
+    ['휘인(Whee In) - SPECIAL CLIP [D-DAY]', 'Whee In', 'D-DAY'],
   ])('%s', (title, group, song) => {
     expect(displaySongTitle(title, group)).toBe(song)
   })

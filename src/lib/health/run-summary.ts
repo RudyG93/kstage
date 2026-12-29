@@ -20,6 +20,7 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
       ...some(inserted, 'nouveau clip', 'nouveaux clips'),
       ...some(count(record(d.teasers).inserted), 'sortie annoncée', 'sorties annoncées'),
       ...some(count(d.labelChannels), 'chaîne d’agence reliée', 'chaînes d’agence reliées'),
+      ...some(count(d.soloChannels), 'chaîne de soliste reliée', 'chaînes de solistes reliées'),
       ...some(count(d.failedSources), 'chaîne illisible', 'chaînes illisibles'),
       ...(d.quotaExhausted === true ? ['quota YouTube épuisé'] : []),
     ]

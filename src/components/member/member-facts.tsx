@@ -12,7 +12,8 @@ interface Fact {
 
 /**
  * L'essentiel sur une personne, en cases : seulement ce qu'on sait. L'âge et le
- * décompte suivent le jour du visiteur, comme le calendrier.
+ * décompte suivent le jour du visiteur, comme le calendrier. Pour qui n'est plus là
+ * (Jonghyun, Moonbin) : sa date de naissance, sans âge ni décompte.
  */
 export function MemberFacts({
   member,
@@ -20,7 +21,12 @@ export function MemberFacts({
   isMaknae = false,
   timeZone,
 }: {
-  member: { real_name: string | null; birthday: string | null; position: string | null }
+  member: {
+    real_name: string | null
+    birthday: string | null
+    position: string | null
+    status: string
+  }
   debutDate?: string | null
   isMaknae?: boolean
   timeZone: string
@@ -29,7 +35,13 @@ export function MemberFacts({
   const facts: Fact[] = []
 
   if (member.real_name) facts.push({ label: t('Real name'), value: member.real_name })
-  if (member.birthday) {
+  if (member.birthday && member.status === 'deceased') {
+    const born = new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
+      timeZone: 'UTC',
+      dateStyle: 'long',
+    }).format(new Date(member.birthday))
+    facts.push({ label: t('Born'), value: born })
+  } else if (member.birthday) {
     const today = localDayKey(new Date().toISOString(), timeZone)
     const age = ageFromBirthday(member.birthday, undefined, timeZone)
     if (age !== null)

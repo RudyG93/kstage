@@ -24,6 +24,7 @@ const member = (home: ReturnType<typeof group>, stage_name: string, over = {}) =
   birthday: null as string | null,
   canonical_id: null as string | null,
   links: null,
+  status: 'active',
   photo_url: 'https://exemple/portrait.webp',
   photo_source_key: null,
   photo_credit: null,
@@ -119,7 +120,7 @@ const setUp = () => {
         new Map(pages.filter((p) => titles.includes(p.title)).map((p) => [p.title, p])),
       fill: async () => 2,
     })
-  return { tables, run }
+  return { tables, run, pages, lineup }
 }
 
 describe('addSoloists', () => {
@@ -132,6 +133,27 @@ describe('addSoloists', () => {
     const added = tables.groups.slice(5)
     expect(added.map(({ slug }) => slug)).toEqual(['nayeon', 'jaehyun-nct-127'])
     expect(added[0]).toMatchObject({ name: 'Nayeon', is_solo: true, wiki_page: 'Nayeon (TWICE)' })
+  })
+
+  it('attend un portrait, et n’annonce pas l’anniversaire de qui n’est plus là', async () => {
+    const { tables, run, pages, lineup } = setUp()
+    const shinee = group('SHINee')
+    const toz = group('TOZ')
+    tables.groups.push(shinee, toz)
+    tables.members.push(
+      member(shinee, 'Jonghyun', { status: 'deceased', birthday: '1990-04-08' }),
+      member(toz, 'Anthonny', { photo_url: null }),
+    )
+    pages.push(
+      lineup('SHINee', '[[Jonghyun (SHINee)|Jonghyun]]'),
+      lineup('TOZ', '[[Anthonny]]'),
+      person('Jonghyun (SHINee)', '1990|4|8', DISC),
+      person('Anthonny', '2004|2|13', DISC),
+    )
+    const { created } = await run()
+    expect(created).toContain('Jonghyun (SHINee)')
+    expect(created).not.toContain('Anthonny (TOZ)')
+    expect(tables.members.find(({ slug }) => slug === 'jonghyun')!.status).toBe('deceased')
   })
 
   it('prend sur sa page la date de naissance que son groupe n’a pas', async () => {
@@ -193,6 +215,7 @@ describe('isHisClip : les vrais titres du 2026-12-30', () => {
     ['Bang Ye Dam', 'Treasure', "BANG YE DAM of TREASURE - '왜요 (WAYO)' M/V"],
     ['Kim Lip', 'ARTMS', 'Kim Lip ‘Can You Entertain?’ Official MV | ARTMS'],
     ['V', 'BTS', "V 'Slow Dancing' Official MV"],
+    ['K', '&TEAM', "K (&TEAM) 'Solo' MV"],
   ])('%s, de %s : « %s »', (name, home, title) => {
     expect(isHisClip(title, [name], [home])).toBe(true)
   })
@@ -201,6 +224,8 @@ describe('isHisClip : les vrais titres du 2026-12-30', () => {
     ['Winter', 'aespa', "aespa 에스파 'Winter Song' MV"],
     ['Hoshi', 'Seventeen', "HOSHI X WOOZI '동갑내기' Official MV"],
     ['V', 'BTS', 'BTS (방탄소년단) ‘Butter’ Official M/V'],
+    ['조슈아', 'Seventeen', "12 o'clock - 정한×조슈아 (SEVENTEEN) | SBS 261025 방송"],
+    ['The8', 'Seventeen', "[Special Video] SVT JUN&THE8 'MY I' CHN ver."],
   ])('%s, de %s, n’a pas « %s »', (name, home, title) => {
     expect(isHisClip(title, [name], [home])).toBe(false)
   })
