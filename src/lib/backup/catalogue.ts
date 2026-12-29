@@ -16,6 +16,7 @@ export const CATALOGUE = {
   sources: ['id'],
   members: ['id'],
   events: ['id'],
+  release_pages: ['event_id'],
   show_episodes: ['id'],
   show_preemptions: ['show_title', 'kst_day'],
   lineup_unmatched: ['name_norm'],

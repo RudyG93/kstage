@@ -4,6 +4,16 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-30 — Page comeback, première partie : les données
+
+**Branche** : `feat/page-comeback`. Migration 0106 (`release_pages`).
+
+**Pourquoi** : Rudy veut voir un comeback comme une période, pas comme une date : teasers, titres, clip, passages au même endroit. Il ne manquait que les titres et les teasers.
+
+**Quoi** : le robot « Pages comeback » lit les deux sur Kpop Wiki, à 14 h et à 2 h (Tokyo), et donne une adresse à chaque sortie depuis janvier 2026. L'écran suit.
+
+**Vérification** : le lecteur essayé sur les 1 823 vraies pages du wiki, et le rapprochement sur nos 316 sorties. 294 retrouvées et relues une par une, aucune fausse ; 228 ont leur liste de titres, 247 des vidéos.
+
 ## 2026-12-29 — Music Core : dix-huit passages qui n'existaient pas
 
 **Branche** : `fix/programme-recopie`. Trouvé une heure et demie plus tard, en relisant le passage de 22 h 14.

@@ -396,26 +396,50 @@ export async function fetchVideosAsUploads(
   return { items, units }
 }
 
-/** Celles qui existent encore : YouTube ne répond rien pour une vidéo supprimée ou privée. */
-export async function fetchLivingVideos(
+/** Demande des vidéos par numéro, cinquante à la fois : une unité par demande. */
+async function askVideos<T extends { id: string }>(
   videoIds: readonly string[],
+  part: 'id' | 'snippet',
   apiKey: string,
-): Promise<{ living: Set<string>; units: number }> {
+): Promise<{ items: T[]; units: number }> {
   const chunks: string[] = []
   for (let i = 0; i < videoIds.length; i += 50) chunks.push(videoIds.slice(i, i + 50).join(','))
-  const living = new Set<string>()
+  const items: T[] = []
   for (let i = 0; i < chunks.length; i += 8) {
     const pages = await Promise.all(
       chunks
         .slice(i, i + 8)
         .map((ids) =>
-          ytFetch(`https://www.googleapis.com/youtube/v3/videos?part=id&id=${ids}&key=${apiKey}`),
+          ytFetch(
+            `https://www.googleapis.com/youtube/v3/videos?part=${part}&id=${ids}&key=${apiKey}`,
+          ),
         ),
     )
-    for (const page of pages as { items?: { id: string }[] }[])
-      for (const { id } of page.items ?? []) living.add(id)
+    for (const page of pages as { items?: T[] }[]) items.push(...(page.items ?? []))
   }
-  return { living, units: chunks.length }
+  return { items, units: chunks.length }
+}
+
+/** Celles qui existent encore : YouTube ne répond rien pour une vidéo supprimée ou privée. */
+export async function fetchLivingVideos(
+  videoIds: readonly string[],
+  apiKey: string,
+): Promise<{ living: Set<string>; units: number }> {
+  const { items, units } = await askVideos(videoIds, 'id', apiKey)
+  return { living: new Set(items.map(({ id }) => id)), units }
+}
+
+/** Le jour de chaque vidéo encore en ligne. */
+export async function fetchVideoDates(
+  videoIds: readonly string[],
+  apiKey: string,
+): Promise<{ dates: Map<string, string>; units: number }> {
+  const { items, units } = await askVideos<{ id: string; snippet: { publishedAt: string } }>(
+    videoIds,
+    'snippet',
+    apiKey,
+  )
+  return { dates: new Map(items.map(({ id, snippet }) => [id, snippet.publishedAt])), units }
 }
 
 /**

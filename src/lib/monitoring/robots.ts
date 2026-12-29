@@ -39,6 +39,13 @@ export const ROBOTS: readonly Robot[] = [
     ],
   },
   {
+    name: 'Pages comeback',
+    does: 'Liste des titres et vidéos de chaque sortie, lues sur Kpop Wiki.',
+    every: '2 fois par jour',
+    cron: 'comeback-pages',
+    sources: ['release_pages'],
+  },
+  {
     name: 'Liens d’écoute',
     does: 'Relie chaque nouveau disque à sa page Apple Music, et relève les pages Spotify notées sur Kpop Wiki.',
     every: '1 fois par jour',

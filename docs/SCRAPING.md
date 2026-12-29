@@ -482,6 +482,16 @@ Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-aud
 - **Il manque de gros albums**, et ses numéros Apple Music viennent d'une boutique au hasard : ne s'en servir que pour reconnaître un disque, jamais pour un lien.
 - **La réédition est rangée avec l'original**, et chaque édition a son titre : « EXODUS » contient « LOVE ME RIGHT », « XOXO » porte la mention `repackage`. On lit donc les éditions, pas la fiche commune ; deux titres sortis le même jour sont une traduction.
 
+### Pages comeback : titres et teasers (2026-12-30)
+
+`lib/scrapers/release-pages.ts`, table `release_pages`, robot `comeback-pages` deux fois par jour. Il lit toutes les pages « {année} releases » de Kpop Wiki (1 823 pour 2026, une quarantaine de demandes) :
+
+- **Très régulières** : 483 albums sur 487 ont leur liste de titres, et la phrase « with "X" serving as the album's title track » donne le morceau principal. Une ligne sur mille a un guillemet oublié.
+- **Le rapprochement** (`release-match.ts`) : même adresse, sinon même artiste à trois jours près et même numéro Apple Music ou même nom, sinon la seule sortie de cet artiste ce jour-là. Mesuré sur les 316 sorties de 2026 : 294 avant la dernière règle, sans erreur.
+- **Le jour de chaque vidéo** vient de YouTube, 50 par demande : 38 unités pour tout. Une vidéo sans jour a été retirée, on ne la garde pas.
+- **« BEGRITZ debut »** prend le vrai nom de sa première sortie au passage.
+- **Licence** : CC BY-SA 3.0, avec un lien vers la page du wiki sur chaque page comeback.
+
 ### Spotify : des liens et son lecteur, rien d'autre (2026-12-27)
 
 Ses conditions du 7 janvier 2027 interdisent de garder ses données (images et numéros compris) et de les relever par robot. Le contrat `spotify-links-only` refuse son API et ses images dans le code.
