@@ -22,6 +22,14 @@ const SPOTIFY = /\{\{\s*Spotify\s*\|\s*([A-Za-z0-9]{22})\s*\}\}/i
 /** « {{Apple Music|1597024421}} », parfois avec le nom devant : « happy-single/1501652967 ». */
 const APPLE = /\{\{\s*Apple Music\s*\|(?:[^|{}]*\/)?(\d+)/i
 
+/**
+ * Des adresses notées sur le wiki, et que Spotify dit introuvables. À compléter à la main :
+ * ses conditions interdisent qu'un robot ouvre ses pages.
+ */
+const GONE: ReadonlySet<string> = new Set([
+  '1OfZxFJgP1iSUivDRJRzr7', // Gehlee, « Closer »
+])
+
 function kindOf(wikitext: string): DiscKind {
   if (!/\{\{\s*Infobox[ _]album/i.test(wikitext)) return 'single'
   return /\b(?:mini|ep)\b/i.test(infoboxField(wikitext, 'type') ?? '') ? 'ep' : 'album'
@@ -48,7 +56,7 @@ export function parseDiscPage(page: WikiPage): CreditedDisc[] {
   const discs: CreditedDisc[] = []
   for (const { label, text } of versions) {
     const spotify_id = SPOTIFY.exec(text)?.[1]
-    if (!spotify_id) continue
+    if (!spotify_id || GONE.has(spotify_id)) continue
     const apple = APPLE.exec(text)?.[1]
     const version = label.replace(/[:\s]+$/, '') || 'version'
     discs.push({

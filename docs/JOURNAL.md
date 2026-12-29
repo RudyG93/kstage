@@ -4,6 +4,16 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-29 — Une page Spotify morte
+
+**Branche** : `fix/page-spotify-morte`. Trouvé en ouvrant les 151 liens qui viennent du seul Kpop Wiki.
+
+| Erreur                                                                | Cause                                                              | Garde-fou                                                                                                                                                        |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| « Closer » de Gehlee ouvrait « Album introuvable » (relevé la veille) | L'adresse notée sur le wiki est fausse, et rien ne pouvait le voir | Elle est écartée (`GONE`, avec un test). Pas de contrôle automatique : Spotify interdit aux robots de relever ses pages. Les liens du wiki se rouvrent à la main |
+
+**Vérification** : les 150 autres s'ouvrent, avec le bon titre. Les liens notés aussi chez MusicBrainz ont été essayés par échantillon (74, tous bons), pas un par un.
+
 ## 2026-12-29 — Quarante-quatre artistes sans un seul lien Spotify
 
 **Branche** : `fix/fiches-introuvables`. Trouvé en faisant le bilan de la relecture de MusicBrainz.
