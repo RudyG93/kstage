@@ -19,6 +19,7 @@ import {
 } from '@/lib/events/date'
 import { isDebut } from '@/lib/events/hero'
 import { groupHref } from '@/lib/events/href'
+import { artistOf } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
@@ -68,7 +69,7 @@ export function ComebackHero({
     >
       <p className="text-sm font-semibold">
         <Link href={groupHref(group) as Route} className="underline-offset-4 hover:underline">
-          {group.name}
+          {artistOf(release)}
         </Link>
         {kinds.length > 0 && ` · ${kinds.join(' · ')}`}
       </p>
@@ -108,7 +109,7 @@ export function ComebackHero({
                       kst: kstTime24h(release.start_at),
                     })}
             </span>
-            <SourceLink url={release.source_url} />
+            <SourceLink url={release.source_url} className="tap-target" />
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">

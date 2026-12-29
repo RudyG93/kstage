@@ -13,6 +13,7 @@ import {
   kstTime24h,
 } from '@/lib/events/date'
 import { EVENT_TYPE_COLORS, EVENT_TYPE_LABELS, eventTypeTint } from '@/lib/events/labels'
+import { artistOf } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
 import { episodeHref, eventHref, isExternalHref } from '@/lib/events/href'
 import { lineupLabel, type GroupedUpcomingEvent } from '@/lib/events/grouping'
@@ -70,7 +71,7 @@ export function QueueRow({
   const groupName =
     event.type === 'anniversary' && group?.name && event.title.startsWith(group.name)
       ? undefined
-      : group?.name
+      : group && artistOf({ ...event, groups: group })
   const detail = names
     ? lineupDisplay === 'full'
       ? names.join(', ')

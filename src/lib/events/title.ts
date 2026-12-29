@@ -45,6 +45,8 @@ export function displayEventTitle(
     // kpopofficial utilise en-dash, YouTube/MV utilisent souvent em-dash ou hyphen.
     t = t.replace(new RegExp(`^${escaped}(?:\\s+\\w+)*\\s*[—–\\-:]\\s*`, 'i'), '')
   }
+  // « 13th Mini Album “GOLDEN HOUR: Part. 4” » : le nom est entre guillemets.
+  if (type === 'release') t = t.replace(/^[^“]*\b(?:album|single|ep|release)\s+“([^“”]+)”/i, '$1')
   t = t.replace(/\s*\(\d{4}\)\s*$/, '')
   t = t.replace(/\b(\w+)\.(\d+)\b/g, '$1 $2')
   t = t.trim()

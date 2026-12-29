@@ -395,6 +395,8 @@ Trois défauts distincts trouvés sur le SEUL épisode M Countdown EP.936 (09/07
 - **Chaîne** : `isChannelOf` n'accepte que le nom exact, plus « Official », « Music », « TV »… « Kevin Kade » n'est pas la chaîne de Kevin. **Le nom exact ne suffit pas toujours** : « Natty » et « PaulKimMusic » étaient deux autres chanteurs. Comparer `sources.channel_id` au lien YouTube de la fiche MusicBrainz les montre.
 - **Lettres détachées** : un titre envoyé depuis un Mac peut arriver en `NFD`. Il s'affiche pareil, mais aucune expression coréenne ne le reconnaît. `normalize('NFC')` avant toute lecture.
 
+Le nom d'un **soliste** demande plus : c'est souvent le prénom d'un autre (« JANG MINHO », « PARK WOO JIN », « Jeon Yu-jin »). Avant d'**écrire** un passage d'après un titre, passer par `namesSoloist` (2026-12-30).
+
 ### 3.28 — Nettoyer un titre sans abîmer la chanson (2026-12-24)
 
 `lib/events/song-title.ts`. Entre guillemets, YouTube cite la chanson : on n'enlève que les crédits et la traduction entre parenthèses (« 오늘만 I LOVE YOU » reste entier). Hors guillemets, tout ce qui entoure la chanson part. Ajouter une règle = ajouter le vrai titre dans `song-title.test.ts`.

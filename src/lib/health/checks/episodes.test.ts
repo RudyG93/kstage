@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findMissingEpisodes, findNumberingConflicts } from './episodes'
+import { findMissingEpisodes, findNumberingConflicts, isOfSomeoneElse } from './episodes'
 
 describe('findNumberingConflicts', () => {
   it('flagge le cas reel Music Bank #1294/#1295 (5 episodes entre)', () => {
@@ -118,4 +118,12 @@ describe('findNumberingConflicts (contradictions seules)', () => {
     ])
     expect(out).toHaveLength(1)
   })
+})
+
+it('isOfSomeoneElse : la vidéo du passage doit nommer l’artiste', () => {
+  const jin = { name: 'Jin', name_aliases: null, is_solo: true }
+  expect(isOfSomeoneElse('PARK WOO JIN (박우진) - STAMINA | Show! MusicCore', jin)).toBe(true)
+  expect(isOfSomeoneElse('JIN (진) - Running Wild | Show! MusicCore', jin)).toBe(false)
+  const btob = { name: 'BtoB', name_aliases: ['비투비'], is_solo: false }
+  expect(isOfSomeoneElse('너 없인 안 된다 (원곡: 비투비) – Play.List [THE SHOW]', btob)).toBe(true)
 })

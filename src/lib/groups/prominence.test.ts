@@ -68,7 +68,34 @@ describe('refreshProminence', () => {
       { id: 'e2', group_id: 'cache', type: 'music_show', hidden: false, start_at: recent },
     ]
     const summary = await refreshProminence(fakeDb({ groups, events, sources: [], members: [] }))
-    expect(summary).toEqual({ discreet: 2, raised: ['monte'], lowered: ['petit'] })
+    expect(summary).toMatchObject({ discreet: 2, raised: ['monte'], lowered: ['petit'] })
     expect(groups.map(({ discreet }) => discreet)).toEqual([true, false, false, true])
+  })
+  it('sort de quarantaine MISAMO, trois membres de TWICE, mais pas Bliss', async () => {
+    const group = (id: string, confidence: string) => ({
+      id,
+      name: id,
+      confidence,
+      discreet: false,
+      discreet_locked: false,
+    })
+    const groups = [
+      group('twice', 'verified'),
+      group('misamo', 'candidate'),
+      group('bliss', 'candidate'),
+    ]
+    const members = [
+      { id: 'momo', group_id: 'twice', canonical_id: null },
+      { id: 'misamo-momo', group_id: 'misamo', canonical_id: 'momo' },
+    ]
+    const { trusted } = await refreshProminence(
+      fakeDb({ groups, events: [], sources: [], members }),
+    )
+    expect(trusted).toEqual(['misamo'])
+    expect(groups.map(({ confidence }) => confidence)).toEqual([
+      'verified',
+      'monitored',
+      'candidate',
+    ])
   })
 })

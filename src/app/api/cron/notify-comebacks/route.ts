@@ -11,6 +11,7 @@ import {
 import { sendPush } from '@/lib/notifications/send'
 import { disabledTypesByUser } from '@/lib/notifications/prefs'
 import { eventHref } from '@/lib/events/href'
+import { artistOf } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { isValidTimeZone } from '@/lib/profiles/timezone'
@@ -91,7 +92,7 @@ export async function GET(req: Request) {
     .map((e) => ({
       id: e.id,
       groupId: e.group_id,
-      groupName: e.groups?.name ?? null,
+      groupName: artistOf(e),
       title: displayEventTitle(e.title, e.groups?.name, null, e.type),
       type: e.type,
       startAt: e.start_at,

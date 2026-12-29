@@ -1,10 +1,14 @@
 // Catalogue : MV manquants ou suspects, titres provisoires, agences.
 import { activityStatus } from '@/lib/groups/activity'
+import { kstDayKey } from '@/lib/events/date'
+import { creditOf, singerOf } from '@/lib/events/listen'
 import { isClumsySongName } from '@/lib/events/song-title'
 import { displaySongTitle } from '@/lib/events/title'
 import { isOfficialMvTitle } from '@/lib/scrapers/is-official-mv'
 import { isPlaceholderRelease } from '@/lib/scrapers/comeback-ingest'
+import { bearsName, normalize } from '@/lib/scrapers/group-match'
 import { LINK_KEYS, siteOf } from '@/lib/scrapers/musicbrainz'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
 
 // Catalogue MV « maigre » : sous ce seuil, une page groupe paraît vide.
@@ -229,6 +233,62 @@ export async function unfoundReleases({
         .map((e) => `${e.groups.name} : ${e.title} — ${e.start_at.slice(0, 10)}`),
     },
   ]
+}
+
+/**
+ * Le disque d'un membre qui a sa propre page, rangé chez son groupe : « Summer, I » d'Eunji
+ * était aussi chez Apink, et le calendrier le montrait deux fois (2026-12-30).
+ */
+export async function solosUnderGroup({ supabase, now }: HealthContext): Promise<HealthCheck[]> {
+  const since = new Date(now.getTime() - 365 * 86_400_000).toISOString()
+  const releases = await fetchAllRows((from, to) =>
+    supabase
+      .from('events')
+      .select('group_id, title, start_at, groups!inner(name, artist_slug)')
+      .eq('type', 'release')
+      .eq('hidden', false)
+      .gte('start_at', since)
+      .order('id')
+      .range(from, to),
+  )
+  const { data: artists, error } = await supabase.from('groups').select('id, name, name_aliases')
+  if (error) throw new Error(`artistes : ${error.message}`)
+  const misfiled = misfiledSolos(releases, artists)
+  return [
+    {
+      id: 'solos_under_group',
+      label: 'Disques en solo rangés chez le groupe',
+      severity: 'warn',
+      count: misfiled.length,
+      sample: misfiled.slice(0, SAMPLE_MAX),
+    },
+  ]
+}
+
+type Named = { name: string; name_aliases: string[] | null }
+type Filed = {
+  group_id: string
+  title: string
+  start_at: string
+  groups: { name: string; artist_slug: string | null }
+}
+
+export function misfiledSolos(releases: readonly Filed[], artists: readonly Named[]): string[] {
+  const albumOf = (r: Filed) =>
+    normalize(creditOf({ title: r.title, groupName: r.groups.name }).album)
+  return releases.flatMap((r) => {
+    const singer = singerOf(r.title, r.groups)
+    if (!singer?.isMember) return []
+    const hasPage = artists.some((a) => bearsName([a.name, ...(a.name_aliases ?? [])], singer.name))
+    const twin = releases.find(
+      (other) =>
+        other.group_id !== r.group_id &&
+        kstDayKey(other.start_at) === kstDayKey(r.start_at) &&
+        albumOf(other) === albumOf(r),
+    )
+    if (!hasPage && !twin) return []
+    return [`${r.groups.name} : ${r.title}${twin ? ` — aussi chez ${twin.groups.name}` : ''}`]
+  })
 }
 
 export async function agencyWikitext({ supabase }: HealthContext): Promise<HealthCheck[]> {

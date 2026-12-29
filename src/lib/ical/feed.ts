@@ -8,6 +8,7 @@
 // exact du feed in-app, assumé).
 
 import { isTimeTBA, kstDayKey } from '@/lib/events/date'
+import { artistOf } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
 import { eventHref } from '@/lib/events/href'
 import { foldEvents, lineupLabel } from '@/lib/events/grouping'
@@ -72,7 +73,7 @@ export function buildCalendarFeed(input: {
           lineup.map((l) => l.groups?.name ?? '?'),
           t,
         )}`
-      : `${e.groups?.name ?? 'K-pop'} — ${title}`
+      : `${e.groups ? artistOf({ ...e, groups: e.groups }) : 'K-pop'} — ${title}`
     const startMs = new Date(e.start_at).getTime()
     icsEvents.push({
       uid,

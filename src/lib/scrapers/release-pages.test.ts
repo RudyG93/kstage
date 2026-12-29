@@ -50,6 +50,12 @@ describe('refreshReleasePages', () => {
           type: 'mv',
           slug: 'iu-unknown-person',
         },
+        {
+          ...release('d', groups[0], 'Inkigayo', '2026-12-20'),
+          type: 'music_show',
+          stage_url: 'https://www.youtube.com/watch?v=ccccccccccc',
+          stage_title: null as string | null,
+        },
       ],
     }
     const result = await refreshReleasePages(fakeDb(tables), 'clé', new Date('2026-12-29'), {
@@ -60,8 +66,12 @@ describe('refreshReleasePages', () => {
         ],
         error: null,
       }),
-      askDates: async () => ({
-        dates: new Map([['aaaaaaaaaaa', '2026-12-20T00:00:00Z']]),
+      ask: async (ids) => ({
+        snippets: new Map(
+          ids
+            .filter((id) => id !== 'bbbbbbbbbbb')
+            .map((id) => [id, { title: `titre ${id}`, publishedAt: '2026-12-20T00:00:00Z' }]),
+        ),
         units: 1,
       }),
     })
@@ -79,9 +89,15 @@ describe('refreshReleasePages', () => {
     })
   })
 
+  it('retient le titre de la vidéo d’un passage', async () => {
+    const { tables, result } = await run()
+    expect(tables.events[3]).toMatchObject({ stage_title: 'titre ccccccccccc' })
+    expect([result.stages, result.units]).toEqual([1, 2])
+  })
+
   it('donne son vrai nom à un début, et une adresse libre à chacune', async () => {
     const { tables } = await run()
-    expect(tables.events.map(({ title, slug }) => [title, slug])).toEqual([
+    expect(tables.events.slice(0, 3).map(({ title, slug }) => [title, slug])).toEqual([
       ['Unknown Person', 'iu-unknown-person-2'],
       ['Back Do', 'begritz-back-do'],
       ['IU MV', 'iu-unknown-person'],
@@ -89,10 +105,9 @@ describe('refreshReleasePages', () => {
   })
 })
 
-it('une sortie sans lettres latines prend l’adresse du wiki', () => {
-  const title = '青春同盟'
-  const source_url = 'https://kpop.fandom.com/wiki/Seishun_Doumei'
-  expect(addressTitle({ title, source_url }, 'ALPHA DRIVE ONE')).toBe('Seishun Doumei')
-  expect(addressTitle({ title, source_url: null }, 'ALPHA DRIVE ONE')).toBe('')
-  expect(addressTitle({ title: 'IU – Blueming (2026)', source_url }, 'IU')).toBe('Blueming')
+it('une sortie sans lettres latines prend le nom de la page du wiki', () => {
+  const pentagon = 'PENTAGON 10th Anniversary Single – 겁쟁이 (2026)'
+  expect(addressTitle(pentagon, 'PENTAGON', 'Coward (PENTAGON)')).toBe('Coward')
+  expect(addressTitle(pentagon, 'PENTAGON')).toBe('')
+  expect(addressTitle('IU – Blueming (2026)', 'IU', 'Blueming (single)')).toBe('Blueming')
 })

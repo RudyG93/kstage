@@ -48,13 +48,24 @@ function section(wikitext: string, title: RegExp): string {
 
 const ASIAN = /[가-힣\u3040-\u30ff\u4e00-\u9fff]/
 
+/** Les parenthèses d'un titre, avec celles qu'elles contiennent : « (美완소년 (미완소년)) ». */
+function glosses(title: string): string[] {
+  const found: string[] = []
+  let depth = 0
+  let from = 0
+  for (let i = 0; i < title.length; i++) {
+    if (title[i] === '(' && depth++ === 0) from = i
+    if (title[i] === ')' && depth > 0 && --depth === 0) found.push(title.slice(from, i + 1))
+  }
+  return found
+}
+
 /** « Take Me (하루만 더) (Inst.) » → « Take Me (Inst.) » et « 하루만 더 ». */
 function splitNames(title: string): { title: string; original: string | null } {
-  const gloss = /\s*\(([^()]+)\)/g
-  for (const match of title.matchAll(gloss)) {
-    const outside = title.replace(match[0], '').trim()
-    if (ASIAN.test(match[1]) && /[A-Za-z]/.test(outside) && !ASIAN.test(outside))
-      return { title: outside, original: match[1].trim() }
+  for (const gloss of glosses(title)) {
+    const outside = title.replace(gloss, '').replace(/\s+/g, ' ').trim()
+    if (ASIAN.test(gloss) && /[A-Za-z]/.test(outside) && !ASIAN.test(outside))
+      return { title: outside, original: gloss.slice(1, -1).trim() }
   }
   return { title, original: null }
 }

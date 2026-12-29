@@ -45,6 +45,21 @@ const linksOf = (events: UpcomingEvent[], country: string | null = null, albums:
   return { container, hrefs: [...container.querySelectorAll('a')].map((a) => a.href) }
 }
 
+describe('une sortie dit qui, et d’où vient sa date', () => {
+  it('le solo d’un membre porte son nom, et la source son logo', () => {
+    const wendy = release(
+      'Red Velvet',
+      'WENDY 4th Mini Album – Gleam Hour (2026)',
+      'https://kpop.fandom.com/wiki/Gleam_Hour',
+    )
+    const { container } = linksOf([wendy])
+    expect(container.textContent).toContain('WENDY (Red Velvet)')
+    const source = screen.getByRole('link', { name: 'Source: Kpop Wiki' })
+    expect(source.title).toBe('Kpop Wiki')
+    expect(source.querySelector('svg')).not.toBeNull()
+  })
+})
+
 describe('une sortie mène au disque', () => {
   const SKZ = release(
     'Stray Kids',

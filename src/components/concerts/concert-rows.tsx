@@ -105,7 +105,7 @@ export function ConcertRows({
           {concert.ticket_url ? (
             <TicketLink url={concert.ticket_url} concert={concert} />
           ) : (
-            <SourceLink url={concert.source_url} compact />
+            <SourceLink url={concert.source_url} className="size-11" />
           )}
         </li>
       ))}

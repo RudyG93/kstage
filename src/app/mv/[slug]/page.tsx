@@ -189,7 +189,7 @@ async function MvBody({
         : Promise.resolve([]),
       getStagesAfterRelease(event.group_id, event.start_at),
       getMvsReleasedAround(event),
-      group ? getReleaseOfClip(event, group.name) : null,
+      group ? getReleaseOfClip(event, group) : null,
     ])
   const commentThreads = sortThreads(buildCommentThreads(flatComments), sort)
   // « More from {group} » : grille mobile (le rail droit couvre le desktop).

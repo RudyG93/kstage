@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
 import { displayEventTitle } from '@/lib/events/title'
 import { formatKst } from '@/lib/events/date'
+import { artistOf } from '@/lib/events/listen'
 
 export const alt = 'K-pop comeback on KStage'
 export const size = { width: 1200, height: 630 }
@@ -17,14 +18,16 @@ export default async function OpengraphImage({ params }: { params: Promise<{ slu
   )
   const { data: event } = await supabase
     .from('events')
-    .select('title, start_at, groups!inner(name)')
+    .select('title, type, start_at, groups!inner(name, artist_slug)')
     .eq('slug', slug)
     .eq('type', 'release')
     .eq('hidden', false)
     .maybeSingle()
 
-  const groupName = event?.groups?.name ?? null
-  const title = event ? displayEventTitle(event.title, groupName, null, 'release') : 'KStage'
+  const artist = event && artistOf(event)
+  const title = event
+    ? displayEventTitle(event.title, event.groups.name, null, 'release')
+    : 'KStage'
   const dropped = event
     ? formatKst(event.start_at, 'en', { month: 'short', day: 'numeric', year: 'numeric' })
     : ''
@@ -57,9 +60,9 @@ export default async function OpengraphImage({ params }: { params: Promise<{ slu
       >
         {title}
       </div>
-      {groupName && (
+      {artist && (
         <div style={{ display: 'flex', marginTop: 20, fontSize: 44, color: '#3fe0b8' }}>
-          {groupName}
+          {artist}
         </div>
       )}
       {dropped && (

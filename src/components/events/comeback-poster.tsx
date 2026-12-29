@@ -7,6 +7,7 @@ import Link from '@/components/ui/link'
 import { eventDDay, eventZone, isEventToday, isTimeTBA, kstTime24h } from '@/lib/events/date'
 import { isDebut } from '@/lib/events/hero'
 import { eventHref, groupHref } from '@/lib/events/href'
+import { artistOf } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
 import type { UpcomingEvent } from '@/lib/events/queries'
 import { cn } from '@/lib/utils'
@@ -79,7 +80,7 @@ export function ComebackPoster({
           <>
             {' · '}
             <Link href={groupHref(group) as Route} className="underline-offset-4 hover:underline">
-              {group.name}
+              {artistOf({ ...event, groups: group })}
             </Link>
           </>
         )}

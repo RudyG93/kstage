@@ -35,7 +35,8 @@ export function normalize(s: string): string {
 // invité ne désigne pas l'artiste interprète. Sans ça, le MV « LE SSERAFIM
 // (르세라핌) 'SPAGHETTI (feat. j-hope of BTS)' OFFICIAL MV » était attribué à BTS
 // (le « of BTS » du crédit contient « bts ») — faux positif réel.
-const FEATURING_RE = /[([]\s*(?:feat|ft|with|prod)\b[^)\]]*[)\]]/gi
+// « (원곡: 비투비) » : une reprise, et l'artiste d'origine n'est pas sur scène.
+const FEATURING_RE = /[([]\s*(?:(?:feat|ft|with|prod)\b|원곡)[^)\]]*[)\]]/gi
 
 // Hashtags de fin de titre : sur les chaînes de label partagées, ils citent la
 // COMPAGNIE ou d'autres artistes maison (« 유아유(UAU) 'GENE' MV … #Dreamcatcher_UAU »
@@ -156,14 +157,18 @@ export function matchesGroup(
  * Contrairement à `normalize`, les frontières de mots sont PRÉSERVÉES.
  */
 function normalizedTokens(text: string): string[] {
-  return text
+  return fold(text)
+    .split(/[^\p{L}\p{N}]+/u)
+    .filter(Boolean)
+}
+
+/** Sans accents ni majuscules, mais avec ses espaces et sa ponctuation. */
+const fold = (text: string) =>
+  text
     .normalize('NFKD')
     .toLowerCase()
     .replace(/\p{M}+/gu, '')
     .normalize('NFC')
-    .split(/[^\p{L}\p{N}]+/u)
-    .filter(Boolean)
-}
 
 /**
  * Index de matching d'un titre :
@@ -238,6 +243,33 @@ export function mentionsArtist(
   // Repli hashtag exact (« #ENHYPEN ») — même règle que matchesGroup.
   const tags = text.match(HASHTAG_RE) ?? []
   return tags.some((h) => needles.some((n) => normalize(h) === n))
+}
+
+/** « DAYOUNG X JAY PARK » : un mot devant le nom, mais pas le sien. */
+const JOINERS = new Set(['x', 'and', 'with'])
+
+/**
+ * Le nom d'un soliste, et pas la fin d'un autre. Un nom de scène est souvent le prénom de
+ * quelqu'un : « JANG MINHO » passait pour Minho, « PARK WOO JIN » et « Jeon Yu-jin » pour Jin,
+ * et « Blue Crush », une chanson, pour Crush.
+ */
+export function namesSoloist(title: string, names: readonly string[]): boolean {
+  const text = fold(stripHashtags(title).replace(FEATURING_RE, ' '))
+  const index = tokenIndex(title)
+  const words = [...text.matchAll(/[a-z0-9]+/g)]
+  return names.map(normalize).some((needle) => {
+    if (!needle || !needleInTitle(needle, index)) return false
+    if (!/^[a-z0-9]+$/.test(needle)) return true
+    return words.some((word, from) => {
+      let joined = ''
+      for (let i = from; i < words.length && joined.length < needle.length; i++)
+        joined += words[i][0]
+      const before = words[from - 1]
+      if (joined !== needle) return false
+      if (!before || JOINERS.has(before[0])) return true
+      return !/^[ -]$/.test(text.slice(before.index + before[0].length, word.index))
+    })
+  })
 }
 
 const MIN_SUBSTRING_LEN = 4

@@ -1,5 +1,6 @@
 import { buildEventSlug, generateUniqueSlug, slugify } from '@/lib/events/slug'
 import { displayEventTitle } from '@/lib/events/title'
+import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import type { Json } from '@/types/database'
@@ -8,7 +9,7 @@ import { fetchCategoryPages, type WikiPage } from './kpop-wiki/client'
 import { ourArtists } from './kpop-wiki/disc-pages'
 import { pageOf } from './kpop-wiki/release-match'
 import { parseReleasePage } from './kpop-wiki/release-page'
-import { fetchVideoDates } from './youtube'
+import { fetchSnippets } from './youtube'
 
 /** Les pages /comeback commencent là où nos sources de sorties sont sérieuses. */
 const FIRST_DAY = '2025-12-31T15:00:00Z' // 1er janvier 2026, à Séoul
@@ -26,6 +27,8 @@ export interface ReleasePagesResult {
   videos: number
   units: number
   slugs: number
+  /** Les passages dont on connaît maintenant la chanson. */
+  stages: number
   error: string | null
 }
 
@@ -54,7 +57,7 @@ export async function refreshReleasePages(
   supabase: ServiceClient,
   apiKey: string,
   now: Date = new Date(),
-  { read = readWiki, askDates = fetchVideoDates } = {},
+  { read = readWiki, ask = fetchSnippets } = {},
 ): Promise<ReleasePagesResult> {
   const [artists, releases, known, wiki] = await Promise.all([
     ourArtists(supabase),
@@ -73,7 +76,7 @@ export async function refreshReleasePages(
   })
 
   const videoIds = [...new Set(found.flatMap(({ page }) => page.videos.map(({ id }) => id)))]
-  const { dates, units } = await askDates(videoIds, apiKey)
+  const { snippets, units } = await ask(videoIds, apiKey)
 
   const seen = new Set(known.map(({ event_id }) => event_id))
   const result: ReleasePagesResult = {
@@ -84,12 +87,13 @@ export async function refreshReleasePages(
     videos: 0,
     units,
     slugs: 0,
+    stages: 0,
     error: wiki.error,
   }
   const rows = found.map(({ release, artist, page }) => {
     // Une vidéo sans jour a été retirée de YouTube.
     const videos = page.videos.flatMap(({ id, label }) => {
-      const published_at = dates.get(id)
+      const published_at = snippets.get(id)?.publishedAt
       return published_at ? [{ id, label, published_at }] : []
     })
     result.videos += videos.length
@@ -120,8 +124,45 @@ export async function refreshReleasePages(
     if (error) throw new Error(`nom de ${release.title} : ${error.message}`)
     result.renamed.push(`${release.title} → ${page.name}`)
   }
-  result.slugs = await giveAddresses(supabase)
+  const pageNames = new Map(found.map(({ release, page }) => [release.id, page.page]))
+  result.slugs = await giveAddresses(supabase, pageNames)
+  const named = await nameStages(supabase, (ids) => ask(ids, apiKey))
+  result.stages = named.count
+  result.units += named.units
   return result
+}
+
+/** Garde le titre de la vidéo d'un passage : lui seul dit qui chante, et quoi. */
+async function nameStages(
+  supabase: ServiceClient,
+  ask: (videoIds: string[]) => ReturnType<typeof fetchSnippets>,
+): Promise<{ count: number; units: number }> {
+  const stages = await fetchAllRows((from, to) =>
+    supabase
+      .from('events')
+      .select('id, stage_url')
+      .eq('type', 'music_show')
+      .is('stage_title', null)
+      .not('stage_url', 'is', null)
+      .order('id')
+      .range(from, to),
+  )
+  const idOf = (stage: { stage_url: string | null }) => extractYouTubeId(stage.stage_url) ?? ''
+  const { snippets, units } = await ask([...new Set(stages.map(idOf))].filter(Boolean))
+  const found = stages.flatMap((stage) => {
+    const title = snippets.get(idOf(stage))?.title
+    return title ? [{ id: stage.id, stage_title: title.slice(0, 300) }] : []
+  })
+  for (let i = 0; i < found.length; i += 20) {
+    const saved = await Promise.all(
+      found
+        .slice(i, i + 20)
+        .map(({ id, stage_title }) => supabase.from('events').update({ stage_title }).eq('id', id)),
+    )
+    const failed = saved.find(({ error }) => error)
+    if (failed?.error) throw new Error(`titres des passages : ${failed.error.message}`)
+  }
+  return { count: found.length, units }
 }
 
 const ourReleases = (supabase: ServiceClient) =>
@@ -137,11 +178,14 @@ const ourReleases = (supabase: ServiceClient) =>
   )
 
 /** « IU — Unknown Person » → `/comeback/iu-unknown-person`. Une adresse donnée ne change plus. */
-async function giveAddresses(supabase: ServiceClient): Promise<number> {
+async function giveAddresses(
+  supabase: ServiceClient,
+  pageNames: ReadonlyMap<string, string>,
+): Promise<number> {
   const releases = await fetchAllRows((from, to) =>
     supabase
       .from('events')
-      .select('id, title, source_url, groups!inner(slug, name)')
+      .select('id, title, groups!inner(slug, name)')
       .eq('type', 'release')
       .eq('hidden', false)
       .is('slug', null)
@@ -151,7 +195,11 @@ async function giveAddresses(supabase: ServiceClient): Promise<number> {
   )
   for (const release of releases) {
     const { slug: groupSlug, name } = release.groups
-    const base = buildEventSlug(groupSlug, addressTitle(release, name), name)
+    const base = buildEventSlug(
+      groupSlug,
+      addressTitle(release.title, name, pageNames.get(release.id)),
+      name,
+    )
     const slug = await generateUniqueSlug(base, async (candidate) => {
       const { data, error } = await supabase
         .from('events')
@@ -168,12 +216,7 @@ async function giveAddresses(supabase: ServiceClient): Promise<number> {
 }
 
 /** « 青春同盟 » ne s'écrit pas dans une adresse : le wiki l'appelle « Seishun Doumei ». */
-export function addressTitle(
-  { title, source_url }: { title: string; source_url: string | null },
-  groupName: string,
-): string {
+export function addressTitle(title: string, groupName: string, wikiPage = ''): string {
   const shown = displayEventTitle(title, groupName, null, 'release')
-  if (slugify(shown)) return shown
-  const wiki = /fandom\.com\/wiki\/([^?#]+)/.exec(source_url ?? '')?.[1]
-  return wiki ? decodeURIComponent(wiki).replace(/_/g, ' ') : ''
+  return slugify(shown) ? shown : wikiPage.replace(/\s*\([^)]*\)$/, '')
 }

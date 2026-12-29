@@ -1,4 +1,5 @@
 // Music shows : numérotation, trous, lineups et stages.
+import { matchesGroup, namesSoloist } from '@/lib/scrapers/group-match'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { kstDayKey } from '@/lib/events/date'
@@ -298,4 +299,43 @@ export async function missingStages({ supabase, now }: HealthContext): Promise<H
         .map(([k, v]) => `${k} — ${v.withStage}/${v.total} stages`),
     },
   ]
+}
+
+/**
+ * La vidéo d'un passage nomme quelqu'un d'autre. « JANG MINHO » passait pour Minho, « PARK WOO
+ * JIN » pour Jin, « Blue Crush » pour Crush : 26 passages inventés (2026-12-30).
+ */
+export async function stagesOfOthers({ supabase }: HealthContext): Promise<HealthCheck[]> {
+  const stages = await fetchAllRows((from, to) =>
+    supabase
+      .from('events')
+      .select('title, start_at, stage_title, groups!inner(name, name_aliases, is_solo)')
+      .eq('type', 'music_show')
+      .eq('hidden', false)
+      .not('stage_title', 'is', null)
+      .order('id')
+      .range(from, to),
+  )
+  const wrong = stages.filter(({ stage_title, groups }) => isOfSomeoneElse(stage_title!, groups))
+  return [
+    {
+      id: 'stages_of_others',
+      label: 'Passages dont la vidéo nomme quelqu’un d’autre',
+      severity: 'warn',
+      count: wrong.length,
+      sample: wrong
+        .slice(0, SAMPLE_MAX)
+        .map((e) => `${e.groups.name}, ${e.title} ${e.start_at.slice(0, 10)} : ${e.stage_title}`),
+    },
+  ]
+}
+
+export function isOfSomeoneElse(
+  stageTitle: string,
+  artist: { name: string; name_aliases: string[] | null; is_solo: boolean },
+): boolean {
+  const aliases = artist.name_aliases ?? []
+  return artist.is_solo
+    ? !namesSoloist(stageTitle, [artist.name, ...aliases])
+    : !matchesGroup(stageTitle, artist.name, aliases)
 }

@@ -20,6 +20,7 @@ import { getRelease, getStory, type ComebackStory, type Release } from '@/lib/co
 import { isWorthIndexing } from '@/lib/comebacks/story'
 import { coveredMonths, monthLabel, monthSlug } from '@/lib/events/comeback-months'
 import { dayMonthYear, eventZone, isOut, kstDayKey, shortDate } from '@/lib/events/date'
+import { artistOf, singerOf } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { useT } from '#i18n'
@@ -40,12 +41,13 @@ export async function generateMetadata({
   if (!release) return { title: t('Comeback not found') }
   const { groups: group } = release
   const name = titleOf(release, group.name)
-  const title = `${name} — ${group.name}`
+  const artist = artistOf(release)
+  const title = `${name} — ${artist}`
   const description = t(
     '{title} by {artist}, {date}: track list, teasers, MV, music show stages and wins.',
     {
       title: name,
-      artist: group.name,
+      artist,
       date: dayMonthYear(release.start_at, t.locale, eventZone(release, 'Asia/Seoul')),
     },
   )
@@ -234,7 +236,7 @@ function ComebackData({
   title: string
 }) {
   const t = useT()
-  const name = release.groups.name
+  const name = singerOf(release.title, release.groups)?.name ?? release.groups.name
   return (
     <>
       <Breadcrumbs

@@ -60,6 +60,7 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
   release_pages: (d) => [
     ...some(count(d.added), 'page complétée', 'pages complétées'),
     ...some(count(d.renamed), 'nom trouvé', 'noms trouvés'),
+    ...some(count(d.stages), 'passage identifié', 'passages identifiés'),
   ],
   aired_shows: (d) => {
     const authority = record(d.authority)
@@ -89,6 +90,7 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
   prominence: (d) => [
     ...some(count(d.raised), 'artiste au premier plan', 'artistes au premier plan'),
     ...some(count(d.lowered), 'artiste discret', 'artistes discrets'),
+    ...some(count(d.trusted), 'artiste confirmé', 'artistes confirmés'),
   ],
   group_status: (d) => [
     ...some(count(d.disbanded), 'séparation', 'séparations'),

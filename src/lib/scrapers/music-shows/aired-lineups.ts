@@ -21,7 +21,7 @@
  */
 
 import { fetchUploadsPage, fetchVideoDetails, resolveChannel, type UploadItem } from '../youtube'
-import { needleInTitle, normalize, tokenIndex } from '../group-match'
+import { namesSoloist, needleInTitle, normalize, tokenIndex } from '../group-match'
 import {
   MIN_STAGE_DURATION_SEC,
   STAGE_CHANNELS,
@@ -89,6 +89,7 @@ interface RosterIndex {
   byNeedle: Map<string, string | null>
   nameById: Map<string, string>
   aliasesById: Map<string, readonly string[]>
+  soloists: Set<string>
 }
 
 /** Charge une table en pages de 1 000 (plafond serveur PostgREST). */
@@ -112,10 +113,11 @@ async function buildRosterIndex(supabase: ServiceClient): Promise<RosterIndex> {
     name: string
     slug: string
     name_aliases: string[] | null
+    is_solo: boolean
   }>((from, to) =>
     supabase
       .from('groups')
-      .select('id, name, slug, name_aliases')
+      .select('id, name, slug, name_aliases, is_solo')
       .is('part_of', null)
       .range(from, to),
   )
@@ -151,7 +153,8 @@ async function buildRosterIndex(supabase: ServiceClient): Promise<RosterIndex> {
   //   « junmin » (xikers)         ← « WHIB 김준민(KIM JUNMIN) … »
   // Le nom du GROUPE figure de toute façon dans ces titres : l'index membres
   // n'apportait que de la redondance et ces quatre fabrications.
-  return { byNeedle, nameById, aliasesById }
+  const soloists = new Set(groups.filter((g) => g.is_solo).map(({ id }) => id))
+  return { byNeedle, nameById, aliasesById, soloists }
 }
 
 /** group_id des artistes cités par ce titre (mots entiers, sans ambiguïté). */
@@ -159,7 +162,9 @@ function groupsInTitle(title: string, roster: RosterIndex): string[] {
   const index = tokenIndex(title)
   const hits = new Set<string>()
   for (const [needle, id] of roster.byNeedle) {
-    if (id && needleInTitle(needle, index)) hits.add(id)
+    if (!id || !needleInTitle(needle, index)) continue
+    const names = [roster.nameById.get(id) ?? '', ...(roster.aliasesById.get(id) ?? [])]
+    if (!roster.soloists.has(id) || namesSoloist(title, names)) hits.add(id)
   }
   return [...hits]
 }

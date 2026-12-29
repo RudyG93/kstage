@@ -1,6 +1,7 @@
 import { appleAlbumOf, type Numbers } from '@/lib/discs/stores'
 import { normalize } from '@/lib/scrapers/group-match'
 import { spotifySearch } from '@/lib/spotify'
+import { kstDayKey } from './date'
 import { displayEventTitle } from './title'
 
 // Où écouter une sortie. Un lien qui mène au disque, pas au site qui a donné la date.
@@ -12,7 +13,7 @@ export interface Release {
 
 /** « HYOLYN 4th Mini Album » → « HYOLYN » : ce qui suit le nom décrit le format. */
 const FORMAT_RE =
-  /\s+(?:\d+(?:st|nd|rd|th)|\d+\.\d+|digital|single|mini|full|studio|solo|album|ep|pre-?release|japan(?:ese)?|korean|english|special|repackage|debut|project|winter|summer|christmas)\b.*$/i
+  /\s+(?:\d+(?:st|nd|rd|th)|\d+\.\d+|digital|single|mini|full|studio|solo|album|ep|pre-?release|japan(?:ese)?|china|chinese|korean|english|special|repackage|debut|project|winter|summer|christmas)\b.*$/i
 
 /** Qui chante, et le nom du disque. Une sortie en solo est rangée sous le groupe. */
 export function creditOf({ title, groupName }: Release): { artist: string; album: string } {
@@ -22,6 +23,64 @@ export function creditOf({ title, groupName }: Release): { artist: string; album
   const lead = parts.length > 1 ? parts[0].replace(/\s*\([^)]*\)/g, '') : ''
   const isGroup = !lead || normalize(lead).startsWith(normalize(groupName))
   return { artist: isGroup ? groupName : lead.replace(FORMAT_RE, '').trim() || groupName, album }
+}
+
+const COLLAB = /\s[x×&]\s/i
+
+/**
+ * Qui chante, quand ce n'est pas l'artiste chez qui la sortie est rangée : « WENDY » chez Red
+ * Velvet, « LE SSERAFIM x ILLIT x KATSEYE » chez ILLIT. `isMember` : le groupe n'y est pas.
+ */
+export function singerOf(
+  title: string,
+  group: { name: string; artist_slug: string | null },
+): { name: string; isMember: boolean } | null {
+  const { artist } = creditOf({ title, groupName: group.name })
+  if (artist === group.name) return null
+  const isCollab = COLLAB.test(artist)
+  // « JEONG EUNJI » est le nom entier d'Eunji.
+  if (group.artist_slug && !isCollab) return null
+  const isMember = !group.artist_slug && !normalize(artist).includes(normalize(group.name))
+  return { name: artist, isMember }
+}
+
+/** « WENDY (Red Velvet) » : ce qu'on écrit sous le titre d'une sortie, et le groupe partout ailleurs. */
+export function artistOf({
+  type,
+  title,
+  groups: group,
+}: {
+  type: string
+  title: string
+  groups: { name: string; artist_slug: string | null }
+}): string {
+  const singer = type === 'release' ? singerOf(title, group) : null
+  if (!singer) return group.name
+  return singer.isMember ? `${singer.name} (${group.name})` : singer.name
+}
+
+/** « WENDY 웬디 'Sunkiss' MV » nomme Wendy. « ALLDAY PROJECT - 'DO IT LIKE THIS' » ne nomme pas Bailey. */
+const namesSinger = (videoTitle: string, singer: string): boolean =>
+  singer.split(COLLAB).some((name) => {
+    const escaped = name.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    return new RegExp(`(?<![a-z0-9])${escaped}(?![a-z0-9])`, 'i').test(videoTitle)
+  })
+
+const DAY_MS = 86_400_000
+
+/**
+ * Un clip et une sortie du même groupe, à un jour près, sont le même rendez-vous. Sauf le solo
+ * d'un membre : « CAN'T KILL ME » de Bailey prenait le clip d'ALLDAY PROJECT, paru le lendemain.
+ */
+export function isSameRelease(
+  clip: { title: string; start_at: string },
+  release: { title: string; start_at: string },
+  group: { name: string; artist_slug: string | null },
+): boolean {
+  const apart = Date.parse(kstDayKey(clip.start_at)) - Date.parse(kstDayKey(release.start_at))
+  if (Math.abs(apart) > DAY_MS) return false
+  const singer = singerOf(release.title, group)
+  return !singer?.isMember || namesSinger(clip.title, singer.name)
 }
 
 export interface ListenLinks {
