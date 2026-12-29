@@ -6,7 +6,7 @@ import { Countdown } from '@/components/home/countdown'
 import Link from '@/components/ui/link'
 import { eventDDay, eventZone, isEventToday, isTimeTBA, kstTime24h } from '@/lib/events/date'
 import { isDebut } from '@/lib/events/hero'
-import { groupHref } from '@/lib/events/href'
+import { eventHref, groupHref } from '@/lib/events/href'
 import { displayEventTitle } from '@/lib/events/title'
 import type { UpcomingEvent } from '@/lib/events/queries'
 import { cn } from '@/lib/utils'
@@ -15,8 +15,13 @@ import { useT } from '#i18n'
 import { INTL_LOCALES } from '@/lib/i18n/config'
 
 /** Le teaser d'abord : c'est l'image de CETTE sortie. */
-function comebackImage(
-  event: UpcomingEvent,
+export function comebackImage(
+  event: Pick<UpcomingEvent, 'teaser_url' | 'source_url'> & {
+    groups: Pick<
+      NonNullable<UpcomingEvent['groups']>,
+      'banner_url' | 'image_landscape' | 'image_url'
+    > | null
+  },
   latestMvUrl: string | null | undefined,
 ): PosterImage | null {
   const video = videoPosterImage(event.teaser_url ?? event.source_url)
@@ -52,6 +57,8 @@ export function ComebackPoster({
   const timeUnknown = isTimeTBA(event)
   const isClock = isEventToday(event, timeZone) && !timeUnknown
   const teaser = event.teaser_url
+  const title = displayEventTitle(event.title, group?.name, null, event.type)
+  const page = event.slug ? (eventHref(event) as Route) : null
   // La date nomme le même jour que le D-day : cf. eventZone.
   const date = new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
     timeZone: eventZone(event, timeZone),
@@ -101,7 +108,13 @@ export function ComebackPoster({
               'leading-[1.05]',
             )}
           >
-            {displayEventTitle(event.title, group?.name, null, event.type)}
+            {page ? (
+              <Link href={page} className="underline-offset-4 hover:underline">
+                {title}
+              </Link>
+            ) : (
+              title
+            )}
           </h2>
           <p className="text-muted-foreground text-sm">
             {timeUnknown
@@ -124,6 +137,14 @@ export function ComebackPoster({
               <Play className="size-3 fill-current" aria-hidden />
               {t('Watch teaser')}
             </a>
+          )}
+          {page && (
+            <Link
+              href={page}
+              className="border-foreground/40 hover:border-foreground focus-visible:ring-ring/60 inline-flex min-h-9 items-center rounded-full border px-4 text-xs font-semibold outline-none focus-visible:ring-2"
+            >
+              {t('See everything')}
+            </Link>
           )}
           {isFollowing !== undefined && event.group_id && (
             <FollowButton groupId={event.group_id} initialFollowing={isFollowing} pill />

@@ -30,13 +30,15 @@ export async function getDiscs(groupId: string): Promise<ShownDisc[]> {
   return mergeDiscs(albums.data, listed.data, visitor.get('x-vercel-ip-country'), wiki.data)
 }
 
-/** Les disques sortis entre deux jours, bornes comprises, tous artistes confondus. */
-export async function getDiscsBetween(from: string, to: string) {
+/** Les disques sortis entre deux jours, bornes comprises : tous les artistes, ou un seul. */
+export async function getDiscsBetween(from: string, to: string, groupId?: string) {
   const supabase = await createClient()
+  const of = groupId ? { group_id: groupId } : {}
   const [albums, listed, wiki] = await Promise.all([
     supabase
       .from('apple_albums')
       .select(`group_id, ${ALBUM}`)
+      .match(of)
       .gte('released_on', from)
       .lte('released_on', to)
       .order('album_id')
@@ -44,6 +46,7 @@ export async function getDiscsBetween(from: string, to: string) {
     supabase
       .from('discs')
       .select(LISTED)
+      .match(of)
       .gte('released_on', from)
       .lte('released_on', to)
       .order('mbid')
@@ -51,6 +54,7 @@ export async function getDiscsBetween(from: string, to: string) {
     supabase
       .from('wiki_discs')
       .select(LISTED)
+      .match(of)
       .gte('released_on', from)
       .lte('released_on', to)
       .order('spotify_id')

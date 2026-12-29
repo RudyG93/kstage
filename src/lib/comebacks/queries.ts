@@ -1,0 +1,135 @@
+import { cache } from 'react'
+import { headers } from 'next/headers'
+import { getDiscsBetween } from '@/lib/discs/queries'
+import { listenLinksOf } from '@/lib/events/comeback-months'
+import { kstDayKey } from '@/lib/events/date'
+import { STAGE_SELECT, type MvEvent } from '@/lib/events/queries'
+import { createPublicClient } from '@/lib/supabase/public'
+import { buildStory, isClipOf, SONG_DAYS, STAGE_DAYS, WIN_DAYS, type ReleaseNotes } from './story'
+
+const RELEASE_SELECT =
+  'id, group_id, slug, title, type, start_at, status, source_url, teaser_url, apple_music_id, apple_music_world_id, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, confidence)'
+
+const around = (iso: string, days: number) =>
+  new Date(Date.parse(iso) + days * 86_400_000).toISOString()
+
+/** Une sortie par son adresse. Les métadonnées et la page la demandent toutes les deux. */
+export const getRelease = cache(async (slug: string) => {
+  const { data, error } = await createPublicClient()
+    .from('events')
+    .select(RELEASE_SELECT)
+    .eq('slug', slug)
+    .eq('type', 'release')
+    .eq('hidden', false)
+    .maybeSingle()
+  if (error) throw error
+  return data
+})
+export type Release = NonNullable<Awaited<ReturnType<typeof getRelease>>>
+
+async function getNotes(eventIds: readonly string[]): Promise<Map<string, ReleaseNotes>> {
+  const { data, error } = await createPublicClient()
+    .from('release_pages')
+    .select('event_id, wiki_page, kind, title_tracks, tracks, videos')
+    .in('event_id', eventIds)
+  if (error) throw error
+  // `tracks` et `videos` : du JSON écrit par notre seul robot, dans cette forme.
+  return new Map(data.map((row) => [row.event_id, row as unknown as ReleaseNotes]))
+}
+
+/** Tout ce qui entoure une sortie. */
+export const getStory = cache(async (release: Release) => {
+  const supabase = createPublicClient()
+  const { group_id, start_at } = release
+  const day = kstDayKey(start_at)
+  const dayKey = (days: number) => around(`${day}T00:00:00Z`, days).slice(0, 10)
+  const [notes, clips, stages, wins, siblings, discs, visitor] = await Promise.all([
+    getNotes([release.id]),
+    supabase
+      .from('events')
+      .select(
+        'id, slug, title, type, start_at, source_url, image_url, mv_kind, groups!inner(slug, artist_slug, name, color_hex, image_url)',
+      )
+      .eq('group_id', group_id)
+      .eq('type', 'mv')
+      .in('mv_kind', ['main', 'member'])
+      .eq('hidden', false)
+      .gte('start_at', around(start_at, -SONG_DAYS))
+      .lte('start_at', around(start_at, SONG_DAYS))
+      .order('start_at', { ascending: false }),
+    supabase
+      .from('events')
+      .select(STAGE_SELECT)
+      .eq('group_id', group_id)
+      .eq('type', 'music_show')
+      .eq('hidden', false)
+      .or('lineup_state.is.null,lineup_state.neq.unconfirmed')
+      .gte('start_at', around(start_at, -STAGE_DAYS.before))
+      .lte('start_at', around(start_at, STAGE_DAYS.after))
+      .order('start_at', { ascending: true }),
+    supabase
+      .from('show_episodes')
+      .select('show_title, kst_day, episode_number, winner_song, winner_nth')
+      .eq('winner_group_id', group_id)
+      .gte('kst_day', dayKey(-STAGE_DAYS.before))
+      .lte('kst_day', dayKey(WIN_DAYS))
+      .order('kst_day', { ascending: true }),
+    supabase
+      .from('events')
+      .select('id, slug, title, start_at')
+      .eq('group_id', group_id)
+      .eq('type', 'release')
+      .eq('hidden', false)
+      .not('slug', 'is', null)
+      .order('start_at', { ascending: true }),
+    getDiscsBetween(dayKey(-3), dayKey(3), group_id),
+    headers(),
+  ])
+  for (const { error } of [clips, stages, wins, siblings]) if (error) throw error
+
+  const others = siblings.data ?? []
+  const at = others.findIndex(({ id }) => id === release.id)
+  const next = at === -1 ? undefined : others[at + 1]
+  const own = notes.get(release.id) ?? null
+  return {
+    ...buildStory({
+      release,
+      groupName: release.groups.name,
+      notes: own,
+      clips: (clips.data ?? []) as MvEvent[],
+      stages: stages.data ?? [],
+      wins: wins.data ?? [],
+      nextReleaseAt: next?.start_at ?? null,
+    }),
+    notes: own,
+    listen: listenLinksOf(release, discs, visitor.get('x-vercel-ip-country')),
+    previous: others[at - 1] ?? null,
+    next: next ?? null,
+  }
+})
+export type ComebackStory = Awaited<ReturnType<typeof getStory>>
+
+/** La sortie dont ce clip fait partie : la plus proche, l'album plutôt que son extrait. */
+export async function getReleaseOfClip(
+  clip: Pick<MvEvent, 'title' | 'start_at' | 'source_url' | 'mv_kind'> & { group_id: string },
+  groupName: string,
+) {
+  const { data, error } = await createPublicClient()
+    .from('events')
+    .select('id, slug, title, start_at, status, teaser_url')
+    .eq('group_id', clip.group_id)
+    .eq('type', 'release')
+    .eq('hidden', false)
+    .not('slug', 'is', null)
+    .gte('start_at', around(clip.start_at, -SONG_DAYS))
+    .lte('start_at', around(clip.start_at, SONG_DAYS))
+  if (error) throw error
+  if (data.length === 0) return null
+  const notes = await getNotes(data.map(({ id }) => id))
+  const size = (id: string) => notes.get(id)?.tracks.length ?? 0
+  return (
+    data
+      .filter((release) => isClipOf(clip, release, groupName, notes.get(release.id) ?? null))
+      .toSorted((a, b) => size(b.id) - size(a.id))[0] ?? null
+  )
+}

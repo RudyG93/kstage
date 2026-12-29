@@ -3,6 +3,22 @@
 import { useState } from 'react'
 import { useT } from '#i18n'
 
+/** Le lecteur de YouTube, qui démarre tout seul : à monter après un clic. */
+export function YouTubePlayer({ videoId, title }: { videoId: string; title: string }) {
+  return (
+    <div className="bg-muted aspect-video w-full overflow-hidden rounded-xl">
+      <iframe
+        src={`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`}
+        title={title}
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+        allowFullScreen
+        loading="lazy"
+        className="h-full w-full"
+      />
+    </div>
+  )
+}
+
 /**
  * Embed YouTube léger : thumbnail statique qui ne charge l'iframe qu'au click.
  * Évite le coût initial (~600KB JS) de l'iframe YouTube par défaut.
@@ -12,20 +28,7 @@ export function YouTubeEmbed({ videoId, title }: { videoId: string; title: strin
   const [playing, setPlaying] = useState(false)
   const thumb = `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
 
-  if (playing) {
-    return (
-      <div className="bg-muted aspect-video w-full overflow-hidden rounded-xl">
-        <iframe
-          src={`https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`}
-          title={title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-          loading="lazy"
-          className="h-full w-full"
-        />
-      </div>
-    )
-  }
+  if (playing) return <YouTubePlayer videoId={videoId} title={title} />
 
   return (
     <button

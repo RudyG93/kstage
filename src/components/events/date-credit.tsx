@@ -1,3 +1,4 @@
+import { wikiPageUrl } from '@/lib/scrapers/kpop-wiki/client'
 import { useT } from '#i18n'
 
 /** D'où viennent les dates d'une page, une fois, en bas. */
@@ -29,6 +30,19 @@ export function DateCredit({ of }: { of: 'concerts' | 'releases' }) {
               </>
             ),
           })}
+    </p>
+  )
+}
+
+/** Page d'un comeback : ses titres et ses vidéos viennent de cette page du wiki. */
+export function WikiCredit({ page }: { page: string }) {
+  const t = useT()
+  return (
+    <p className="text-faint text-xs">
+      {t.rich('Track list and videos from {wiki}, under {licence}.', {
+        wiki: <SourceAnchor href={wikiPageUrl(page)}>Kpop Wiki</SourceAnchor>,
+        licence: <Licence version="3.0" />,
+      })}
     </p>
   )
 }

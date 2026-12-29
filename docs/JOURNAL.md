@@ -4,6 +4,19 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-30 — Page comeback, seconde partie : l'écran
+
+**Branche** : `feat/ecran-comeback`. Adresse `/comeback/[slug]`.
+
+**Quoi** : tout un comeback sur une page. L'affiche avec le compte à rebours ou le clip, une frise en quatre dates (premier teaser, sortie, premier passage, première victoire), la liste des titres avec le principal marqué, les teasers qui se jouent sur place, les clips, les passages et les victoires. On y arrive depuis `/comebacks`, le calendrier, l'affiche de l'accueil et des groupes, la page d'un clip, les notifications et l'agenda.
+
+**Décisions** :
+
+- **Un clip appartient à une sortie** si le wiki le cite, si sa chanson est sur le disque (à cent jours près, pour les extraits), ou s'il est paru le même jour. Règles dans `lib/comebacks/story.ts`, testées sur « Perfect Storm » de TXT.
+- **Les passages** s'arrêtent à la sortie suivante ; une victoire compte si elle nomme une chanson du disque.
+- **Une page vide n'est pas proposée à Google** : ni titres, ni vidéos, ni clip.
+- **Les vidéos restent chez YouTube** : on garde leur numéro et leur jour, elles se jouent dans son lecteur.
+
 ## 2026-12-30 — Page comeback, première partie : les données
 
 **Branche** : `feat/page-comeback`. Migration 0106 (`release_pages`).

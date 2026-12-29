@@ -42,6 +42,7 @@ _Relevé le 2026-12-23._
 | Artistes      | `groups` (groupes **et** solistes, `is_solo`), `members`, `sources` (chaînes YouTube et pages lues)         |
 | Dates         | `events` : `mv`, `release`, `music_show`, `concert`                                                         |
 | Disques       | `discs` (MusicBrainz), `apple_albums` (Apple Music), `wiki_discs` (pages Spotify notées sur Kpop Wiki)      |
+| Comebacks     | `release_pages` (titres, morceau principal et vidéos de chaque sortie, d'après Kpop Wiki)                   |
 | Émissions     | `show_episodes`, `show_preemptions` (épisodes annulés), `lineup_unmatched` (artistes à trier)               |
 | Visiteurs     | `profiles`, `user_follows`, `mv_like`, `push_subscriptions`, `user_notification_settings`, `calendar_feeds` |
 | Communauté    | `comments`, `comment_votes`, `event_ratings`… cachée pour l'instant (`src/lib/features.ts`)                 |
@@ -76,7 +77,7 @@ Règles communes : une ou deux lectures par jour, `robots.txt` respecté, tout e
 
 **Au 2026-12-27** : environ 370 artistes, 1 700 membres, 4 300 clips, 300 concerts à venir. Repris le 23 décembre après quatre mois de pause. Le site tourne seul ; la suite est dans `BACKLOG.md`.
 
-**Pages** : `/` (accueil), `/calendar`, `/comebacks/[mois]`, `/concerts`, `/mvs`, `/mv/[clip]`, `/shows`, `/show/[émission]/[jour]`, `/groups`, `/groups/[groupe]`, `/artists/[artiste]`, `/search`, `/account`, `/u/[pseudo]`, `/admin`.
+**Pages** : `/` (accueil), `/calendar`, `/comebacks/[mois]`, `/comeback/[sortie]`, `/concerts`, `/mvs`, `/mv/[clip]`, `/shows`, `/show/[émission]/[jour]`, `/groups`, `/groups/[groupe]`, `/artists/[artiste]`, `/search`, `/account`, `/u/[pseudo]`, `/admin`.
 
 **Pas encore** : un nom de domaine (décidé, pas pressé), la recherche de visiteurs (après le domaine).
 

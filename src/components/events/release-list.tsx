@@ -48,12 +48,21 @@ export function ReleaseList({
 
 function ReleaseRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }) {
   const t = useT()
-  const { group, title, time, isOut, mvSlug, listen, sourceUrl } = entry
+  const { group, title, href, time, isOut, mvSlug, listen, sourceUrl } = entry
   return (
     <li className="flex items-center gap-3 px-3 py-2.5">
       <GroupThumb name={group.name} imageUrl={group.image_url} href={groupHref(group)} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{title}</span>
+        {href ? (
+          <Link
+            href={href}
+            className="block truncate text-sm font-semibold underline-offset-4 hover:underline"
+          >
+            {title}
+          </Link>
+        ) : (
+          <span className="block truncate text-sm font-semibold">{title}</span>
+        )}
         <span className="text-muted-foreground block truncate text-xs">
           <Link
             href={groupHref(group) as Route}

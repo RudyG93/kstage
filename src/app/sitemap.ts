@@ -48,7 +48,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Même correction pour les pre-debut (noindexés depuis toujours mais
   // sitemappés — incohérence historique).
   const today = new Date().toISOString().slice(0, 10)
-  const [groupsRes, mvsRes, membersRes, showsRes, concerts] = await Promise.all([
+  const [groupsRes, mvsRes, membersRes, showsRes, concerts, comebacksRes] = await Promise.all([
     supabase
       .from('groups')
       .select('slug')
@@ -90,6 +90,24 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .gte('start_at', new Date().toISOString())
         .range(from, to),
     ),
+    // Celles dont on a les titres ou les vidéos : les autres ne disent qu'une date.
+    fetchAllRows((from, to) =>
+      supabase.from('release_pages').select('event_id').order('event_id').range(from, to),
+    ).then(async (pages) => {
+      const known = new Set(pages.map(({ event_id }) => event_id))
+      const releases = await fetchAllRows((from, to) =>
+        supabase
+          .from('events')
+          .select('id, slug, updated_at, groups!inner(confidence)')
+          .eq('type', 'release')
+          .eq('hidden', false)
+          .not('slug', 'is', null)
+          .neq('groups.confidence', 'candidate')
+          .order('id')
+          .range(from, to),
+      )
+      return releases.filter(({ id }) => known.has(id))
+    }),
   ])
   const countrySlugs = countriesOf(concerts).map((c) => c.slug)
 
@@ -126,5 +144,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   const episodes: MetadataRoute.Sitemap = [...episodeUrls].map((url) => ({ url }))
 
-  return [...statics, ...groups, ...mvs, ...artists, ...episodes]
+  const comebacks: MetadataRoute.Sitemap = comebacksRes.map((e) => ({
+    url: `${SITE_URL}/comeback/${e.slug}`,
+    ...(e.updated_at ? { lastModified: new Date(e.updated_at) } : {}),
+  }))
+
+  return [...statics, ...groups, ...mvs, ...artists, ...episodes, ...comebacks]
 }
