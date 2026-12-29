@@ -510,7 +510,7 @@ export async function scrapeGroup(
   // Membres du groupe (pour detectMvVersion). Charge une seule fois par scrape.
   const { data: membersData } = await supabase
     .from('members')
-    .select('id, stage_name')
+    .select('id, stage_name, canonical_id')
     .eq('group_id', source.group_id)
   const members: MemberRef[] = membersData ?? []
 

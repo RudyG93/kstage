@@ -115,6 +115,7 @@ describe('refreshGroupImages', () => {
     const groups = [group({ name: 'Lee Know', is_solo: true })]
     const solo = {
       id: 's',
+      stage_name: 'Lee Know',
       group_id: 'g',
       position: 'Soloist',
       photo_url: null,
@@ -123,6 +124,7 @@ describe('refreshGroupImages', () => {
     }
     const member = {
       id: 'm',
+      stage_name: 'Lee Know',
       group_id: 'skz',
       canonical_id: 's',
       groups: { is_solo: false },
@@ -140,8 +142,20 @@ describe('refreshGroupImages', () => {
     world()
     const groups = [group({ id: 'aura', name: 'Aura' })]
     const members = [
-      { id: 'a1', group_id: 'aura', canonical_id: 't1', groups: { is_solo: false } },
-      { id: 't1', group_id: 'triples', canonical_id: null, groups: { is_solo: false } },
+      {
+        id: 'a1',
+        stage_name: 'Seoyeon',
+        group_id: 'aura',
+        canonical_id: 't1',
+        groups: { is_solo: false },
+      },
+      {
+        id: 't1',
+        stage_name: 'Seoyeon',
+        group_id: 'triples',
+        canonical_id: null,
+        groups: { is_solo: false },
+      },
     ]
     const events = [
       clip("tripleS 'Baby Flower' MV", 'autreclip00', { group_id: 'triples' }),
@@ -158,8 +172,20 @@ describe('refreshGroupImages', () => {
     world()
     const groups = [group({ id: 'omg', name: 'Oh My Girl', image_url: thumb('ancienclip0') })]
     const members = [
-      { id: 'm1', group_id: 'omg', canonical_id: 's1', groups: { is_solo: false } },
-      { id: 's1', group_id: 'mimi', canonical_id: null, groups: { is_solo: true } },
+      {
+        id: 'm1',
+        stage_name: 'Mimi',
+        group_id: 'omg',
+        canonical_id: 's1',
+        groups: { is_solo: false },
+      },
+      {
+        id: 's1',
+        stage_name: 'Mimi',
+        group_id: 'mimi',
+        canonical_id: null,
+        groups: { is_solo: true },
+      },
     ]
     const events = [
       clip("MIMI(미미) (OH MY GIRL) 'Bish Bash Bosh' MV", 'soloclip000', { group_id: 'mimi' }),
@@ -167,5 +193,24 @@ describe('refreshGroupImages', () => {
     ]
     await refresh({ groups, members, events })
     expect(groups[0].image_url).toBe(thumb('iKSo8shldrI'))
+  })
+
+  it('un clip solo sorti sur la page du groupe ne l’illustre pas, sauf s’il n’a que ça', async () => {
+    world()
+    const members = [
+      {
+        id: 'm1',
+        stage_name: 'Margo',
+        group_id: 'g',
+        canonical_id: null,
+        groups: { is_solo: false },
+      },
+    ]
+    const solo = clip('MARGO [N-ID] ‘MY BLOOD’ Official Music Video', 'soloclip000')
+    const groups = [group({ name: 'N-ID', image_url: thumb('ancienclip0') })]
+    await refresh({ groups, members, events: [solo, clip('N-ID ‘Together’ MV', 'ensemble000')] })
+    expect(groups[0].image_url).toBe(thumb('ensemble000'))
+    await refresh({ groups, members, events: [solo] })
+    expect(groups[0].image_url).toBe(thumb('soloclip000'))
   })
 })

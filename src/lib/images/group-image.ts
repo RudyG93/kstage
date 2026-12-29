@@ -1,6 +1,7 @@
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { countFaces } from '@/lib/images/cloudinary'
 import { avatarForGroup } from '@/lib/images/refresh'
+import { isOwnClip } from '@/lib/members/own-clips'
 import { matchesGroup } from '@/lib/scrapers/group-match'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
@@ -102,18 +103,28 @@ async function loadClips(supabase: ServiceClient): Promise<Clip[]> {
   ]
 }
 
+interface Member {
+  id: string
+  group_id: string
+  stage_name: string
+  canonical_id: string | null
+  groups: { is_solo: boolean }
+}
+
+const loadMembers = (supabase: ServiceClient): Promise<Member[]> =>
+  fetchAllRows((from, to) =>
+    supabase
+      .from('members')
+      .select('id, group_id, stage_name, canonical_id, groups!inner(is_solo)')
+      .order('id')
+      .range(from, to),
+  )
+
 /**
  * Une sous-unité sort ses clips sur la page de son groupe : « tripleS Aura ‘Dream Drip’ ». La page
  * d'un soliste, elle, ne montre que lui : Mimi seule a illustré OH MY GIRL.
  */
-async function loadHomes(supabase: ServiceClient): Promise<Map<string, Set<string>>> {
-  const members = await fetchAllRows((from, to) =>
-    supabase
-      .from('members')
-      .select('id, group_id, canonical_id, groups!inner(is_solo)')
-      .order('id')
-      .range(from, to),
-  )
+function homesOf(members: readonly Member[]): Map<string, Set<string>> {
   const groupOf = new Map(
     members.filter(({ groups }) => !groups.is_solo).map(({ id, group_id }) => [id, group_id]),
   )
@@ -125,13 +136,23 @@ async function loadHomes(supabase: ServiceClient): Promise<Map<string, Set<strin
   return homes
 }
 
-function videosOf(artist: Artist, clips: readonly Clip[], homes: ReadonlySet<string>): string[] {
-  return clips.flatMap(({ group_id, title, source_url }) => {
-    const isTheirs =
+function videosOf(
+  artist: Artist,
+  clips: readonly Clip[],
+  homes: ReadonlySet<string>,
+  members: readonly string[],
+): string[] {
+  const theirs = clips.filter(
+    ({ group_id, title }) =>
       group_id === artist.id ||
-      (homes.has(group_id) && matchesGroup(title, artist.name, artist.name_aliases ?? []))
-    return (isTheirs && extractYouTubeId(source_url)) || []
-  })
+      (homes.has(group_id) && matchesGroup(title, artist.name, artist.name_aliases ?? [])),
+  )
+  // « MARGO [N-ID] ‘MY BLOOD’ » est un clip de N-ID, pas une image de N-ID. À moins de n'avoir
+  // que ça : « DK X SEUNGKWAN » porte le nom de ses deux membres.
+  const together = theirs.filter(({ title }) => !members.some((name) => isOwnClip(title, name)))
+  return (together.length > 0 ? together : theirs).flatMap(
+    ({ source_url }) => extractYouTubeId(source_url) || [],
+  )
 }
 
 export interface GroupImagesSummary {
@@ -147,14 +168,16 @@ export async function refreshGroupImages(
   supabase: ServiceClient,
   { youtubeKey, groupId }: { youtubeKey?: string; groupId?: string } = {},
 ): Promise<GroupImagesSummary> {
-  const [groups, clips, homes] = await Promise.all([
+  const [groups, clips, members] = await Promise.all([
     fetchAllRows((from, to) => {
       const query = supabase.from('groups').select('id, name, name_aliases, image_url, is_solo')
       return (groupId ? query.eq('id', groupId) : query).order('id').range(from, to)
     }),
     loadClips(supabase),
-    loadHomes(supabase),
+    loadMembers(supabase),
   ])
+  const homes = homesOf(members)
+  const membersOf = Map.groupBy(members, ({ group_id }) => group_id)
   const followed = groups.filter(({ image_url }) => isFollowed(image_url))
   const summary: GroupImagesSummary = {
     checked: followed.length,
@@ -164,7 +187,13 @@ export async function refreshGroupImages(
   }
 
   const refresh = async (artist: Artist) => {
-    const videos = videosOf(artist, clips, homes.get(artist.id) ?? new Set())
+    const names = (membersOf.get(artist.id) ?? []).map(({ stage_name }) => stage_name)
+    const videos = videosOf(
+      artist,
+      clips,
+      homes.get(artist.id) ?? new Set(),
+      artist.is_solo ? [] : names,
+    )
     const image =
       (artist.is_solo ? await portraitOf(supabase, artist.id) : null) ??
       (await pickThumbnail(videos, artist.is_solo ? 1 : 2)) ??

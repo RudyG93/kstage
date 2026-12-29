@@ -593,7 +593,7 @@ Système introduit par migration `0010_mv_versions.sql` (PR-B `feat/mv-versions-
 
 Implémenté dans `src/lib/scrapers/mv-version.ts:detectMvVersion(title, members)` :
 
-1. Cherche dans le titre la **dernière paire de parens flat (non-nested)** contenant `Ver.` ou `ver` (case-sensitive sur le `[Vv]`). Si rien → `main`.
+1. Cherche dans le titre la **dernière paire de parens flat (non-nested)** contenant `Ver.` ou `ver` (case-sensitive sur le `[Vv]`). Si rien → `main`, sauf le solo d'un membre **qui a sa propre page** (« HYOJUNG (OH MY GIRL) ») → `member` : il y est déjà. Sans page à lui, son clip reste `main`, sinon personne ne le verrait. L'image du groupe, elle, écarte tous les solos (`isOwnClip`).
 2. Strip `Ver.`/`ver` du contenu pour obtenir le **descripteur**. Vide → `other_version`.
 3. Si descripteur ∈ {`performance`, `dance`, `choreography`, `choreo`} (case-insensitive) → `performance`.
 4. Sinon, compare le descripteur normalisé (Unicode-aware, lowercase, strip non-alphanum) à chaque `stage_name` du groupe par **égalité stricte**. Match → `member` + `memberId`.
