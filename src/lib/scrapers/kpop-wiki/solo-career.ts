@@ -52,7 +52,8 @@ export function namesOf(title: string, wikitext: string): string[] {
     title.replace(/\s*\([^)]*\)$/, ''),
     stripMarkup(infoboxField(wikitext, 'name') ?? ''),
   ]
-  const [sentence] = /^'''.*$/m.exec(wikitext)?.[0].split(/\.\s|\bis an?\b/) ?? ['']
+  // « formerly known as Jessica » : ce nom est aujourd'hui celui de quelqu'un d'autre.
+  const [sentence] = /^'''.*$/m.exec(wikitext)?.[0].split(/\.\s|\bis an?\b|\bformerly\b/) ?? ['']
   const bold = [...sentence.matchAll(/'''([^']+)'''/g)].map(([, name]) => name.trim())
   const korean = /[가-힣][가-힣 ]*[가-힣]/.exec(sentence)?.[0]
   const names = [...own, ...bold, korean ?? ''].filter((name) => normalize(name))
