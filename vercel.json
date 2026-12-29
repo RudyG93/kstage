@@ -26,6 +26,12 @@
     { "path": "/api/cron/discography", "schedule": "0 16 * * *" },
     { "path": "/api/cron/discography", "schedule": "0 19 * * *" },
     { "path": "/api/cron/discography", "schedule": "0 22 * * *" },
-    { "path": "/api/cron/aired-shows", "schedule": "0 21 * * *" }
+    { "path": "/api/cron/aired-shows", "schedule": "0 21 * * *" },
+    { "path": "/api/cron/soloists", "schedule": "0 1 * * *" },
+    { "path": "/api/cron/soloists", "schedule": "0 7 * * *" },
+    { "path": "/api/cron/soloists", "schedule": "0 8 * * *" },
+    { "path": "/api/cron/soloists", "schedule": "0 14 * * *" },
+    { "path": "/api/cron/soloists", "schedule": "0 18 * * *" },
+    { "path": "/api/cron/soloists", "schedule": "0 20 * * *" }
   ]
 }

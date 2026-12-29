@@ -4,6 +4,24 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-30 — Chaque membre qui a sorti un disque seul a sa page
+
+**Branche** : `feat/pages-solistes`. Robot « Solistes », six passages par jour.
+
+**Pourquoi** : Rudy, sur « NA-sty » : « Nayeon n'a pas sa page. Alors que c'est elle la soliste du groupe qui a fait le plus de trucs. »
+
+| Erreur                                                                                                         | Cause                                                                                                                                                                                                                                                                                                                                                       | Garde-fou                                                                                                                                           |
+| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Nayeon, Jihyo, Jungkook, V, D.O., Kai, Key, Onew, Taeyong, Irene, Wendy… sans page. Plus de cent vingt membres | En août, 103 candidats trouvés et 25 créés, ceux dont les clips étaient déjà chez nous. Nayeon n'en avait aucun : « NAYEON “POP!” M/V » ne nomme pas TWICE. La suite n'a jamais été faite, et l'outil a été supprimé le 27/12 comme « terminé ». Jungkook et V, eux, n'étaient même pas candidats : le wiki ne les range pas dans sa catégorie « soloists » | Un robot, plus une liste à finir. Il part de la page de chaque groupe et lit la discographie de chaque membre. Tests sur la vraie page de Nayeon    |
+| « MJ (ASTRO) » compté pour ASTRO et pour MJ ; « HYUNJIN (Stray Kids) » serait allé chez Hyunjin de Loossemble  | Les robots cherchaient le nom, sans regarder le groupe entre parenthèses                                                                                                                                                                                                                                                                                    | `soloistNamed` pour les sorties et les programmes, `groupsInTitle` pour les passages : le membre s'il est bien de ce groupe, sinon le groupe. Tests |
+| « M/V » contient le V de BTS, « New Rules » le New de The Boyz (évité)                                         | Un nom de quatre lettres ou moins est souvent un mot                                                                                                                                                                                                                                                                                                        | `namesSoloist` regarde des deux côtés du nom, et trie les chaînes d'agence. Essayé sur les 834 clips de solistes déjà en base                       |
+
+**Règle** : un album, un mini-album ou un single album à soi, ou trois singles. Chez les groupes que le robot a trouvés seul, un disque de moins de trois ans. Les autres (« back to life » de Han) restent chez leur groupe, avec leur nom.
+
+**Ce que fait le robot** : la page part de la personne qu'on connaît déjà (naissance, portrait). Ses sorties et ses passages la suivent, ses clips viennent des pages de ses disques. L'adresse est `/artists/nayeon`, ou `/artists/jaehyun-nct-127` quand ils sont plusieurs.
+
+**Vérification** : le vrai code essayé sur les 1 227 pages de membres du wiki avant la mise en ligne. 129 retenus et relus un par un, noms, agences et dates compris ; une chanteuse pour enfants écartée.
+
 ## 2026-12-30 — Les clips que le wiki connaît et pas nous
 
 **Branche** : `fix/clips-du-wiki`. Trouvé en regardant la page de « NA-sty », sans bouton « Voir le clip ».

@@ -1,6 +1,7 @@
 import type { DiscKind } from '@/lib/discs/merge'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
+import { loadHomes } from '@/lib/members/homes'
 import { bearsName, normalize } from '../group-match'
 import { fetchPagesUsing, type WikiPage } from './client'
 import { infoboxField, linkTargets, parseWikiDate, stripMarkup } from './wikitext'
@@ -170,7 +171,7 @@ export async function refreshWikiDiscs(
 }
 
 export async function ourArtists(supabase: ServiceClient): Promise<WikiArtist[]> {
-  const [groups, members, albums] = await Promise.all([
+  const [groups, homes, albums] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from('groups')
@@ -179,13 +180,7 @@ export async function ourArtists(supabase: ServiceClient): Promise<WikiArtist[]>
         .order('id')
         .range(from, to),
     ),
-    fetchAllRows((from, to) =>
-      supabase
-        .from('members')
-        .select('id, group_id, canonical_id, groups!inner(name)')
-        .order('id')
-        .range(from, to),
-    ),
+    loadHomes(supabase),
     fetchAllRows((from, to) =>
       supabase
         .from('apple_albums')
@@ -195,18 +190,12 @@ export async function ourArtists(supabase: ServiceClient): Promise<WikiArtist[]>
         .range(from, to),
     ),
   ])
-  // La fiche d'un membre dans son groupe mène à sa fiche de soliste.
-  const soloistOf = new Map(members.map(({ id, group_id }) => [id, group_id]))
-  const homes = Map.groupBy(
-    members.filter(({ canonical_id }) => canonical_id),
-    ({ canonical_id }) => soloistOf.get(canonical_id!),
-  )
   const numbers = Map.groupBy(albums, ({ group_id }) => group_id)
   return groups.map(({ id, name, name_aliases, wiki_page }) => ({
     id,
     names: [name, ...(name_aliases ?? [])],
     wikiPage: wiki_page,
-    homes: (homes.get(id) ?? []).map(({ groups }) => groups.name),
+    homes: homes.get(id) ?? [],
     albumIds: new Set((numbers.get(id) ?? []).map(({ album_id }) => album_id)),
   }))
 }

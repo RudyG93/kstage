@@ -13,6 +13,7 @@ export const TRIGGERABLE_CRONS = [
   'scrape-music-shows',
   'listen-links',
   'comeback-pages',
+  'soloists',
   'backup',
   'discography',
   'apple-albums',
@@ -35,6 +36,7 @@ export const CRON_LOG_SOURCE: Record<TriggerableCron, string> = {
   'scrape-music-shows': 'music_shows',
   'listen-links': 'apple_music',
   'comeback-pages': 'release_pages',
+  soloists: 'soloists',
   backup: 'backup',
   discography: 'discography',
   'apple-albums': 'apple_albums',
@@ -63,6 +65,7 @@ export const REMEDY_COOLDOWN_MIN: Record<TriggerableCron, number> = {
   'scrape-music-shows': 30,
   'listen-links': 30,
   'comeback-pages': 30,
+  soloists: 5, // chaque passage prend la suite du précédent
   backup: 30,
   discography: 60, // serveur tenu par des bénévoles
   'apple-albums': 60,

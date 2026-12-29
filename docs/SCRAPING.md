@@ -433,6 +433,10 @@ Cette méthode a évité l'erreur du PR-B initial où on avait choisi `@theunite
 
 `recover-mvs` lit la discographie de l'artiste sur Kpop Wiki. « Jimin » y est une page d'homonymes : le robot cherche « Jimin (BTS) », d'après le groupe où se trouve sa fiche de membre. Sans groupe d'origine en base (Mark, Paul Kim, Dayoung, Kyu), l'adresse se donne dans `groups.wiki_page`. Un nom de scène à part (« Agust D » pour Suga) se met dans `name_aliases`, sinon ses clips sont refusés.
 
+### La page d'un membre qui sort un disque seul (2026-12-30)
+
+`src/lib/scrapers/soloists.ts`, robot « Solistes ». La page du groupe sur Kpop Wiki mène à celle de chaque membre, sous son nom exact ; sa discographie dit s'il mérite sa page (`deservesPage`). **Ne pas partir de la catégorie « Male/Female soloists »** : Jung Kook, V et Irene n'y sont pas. Le nom est celui de la page du wiki (« Evan », et plus « Heeseung »), l'ancien devient un alias, sauf si un autre membre du site le porte.
+
 ### Stratégie de discovery proactive (robot `discover-channels`, le lundi)
 
 1. **Requête YouTube search globale** : `search.list?type=video&q="${artist} Official Music Video"&maxResults=20` (sans `channelId`).

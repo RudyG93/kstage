@@ -178,6 +178,20 @@ describe('matchGroups', () => {
     expect(matchGroups('HAN (Stray Kids)', G).map((g) => g.slug)).toEqual(['stray-kids'])
   })
 
+  it('un homonyme qui a sa page ne prend pas la sortie : Hyunjin de Loossemble', () => {
+    const artists = [
+      ...G,
+      { id: 'h', slug: 'hyunjin-loossemble', name: 'HyunJin', homes: ['Loossemble'] },
+      { id: 'j', slug: 'jaehyun-nct-127', name: 'Jaehyun', homes: ['NCT 127'] },
+      { id: 'e', slug: 'evan', name: 'Evan', aliases: ['Heeseung'], homes: ['ENHYPEN'] },
+    ]
+    const slugs = (credit: string) => matchGroups(credit, artists).map(({ slug }) => slug)
+    expect(slugs('HYUNJIN (Stray Kids)')).toEqual(['stray-kids'])
+    expect(slugs('HYUNJIN (Loossemble)')).toEqual(['hyunjin-loossemble'])
+    expect(slugs('JAEHYUN (NCT)')).toEqual(['jaehyun-nct-127'])
+    expect(slugs('HEESEUNG (ENHYPEN)')).toEqual(['evan'])
+  })
+
   it('un artiste inconnu ne rattache rien', () => {
     expect(matchGroups('Groupe Inexistant', G)).toEqual([])
   })

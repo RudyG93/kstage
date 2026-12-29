@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
+import { loadHomes } from '@/lib/members/homes'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import {
   aggregateLineups,
@@ -24,7 +25,7 @@ import {
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 // normalize partagé (Unicode-aware) : matche aussi les noms hangul des lineups —
 // la copie locale ASCII-only les ratait (DRY, audit 2026-07-03).
-import { normalize, withinOneEdit } from '@/lib/scrapers/group-match'
+import { soloistNamed, normalize, withinOneEdit } from '@/lib/scrapers/group-match'
 import { kstDayBounds, kstDayKey } from '@/lib/events/date'
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -41,6 +42,8 @@ interface GroupRef {
   name: string
   // groups.name_aliases (0061) : hangul officiel, rebrand, membre facturé.
   aliases: readonly string[]
+  /** Les groupes d'un soliste. */
+  homes: readonly string[]
 }
 
 function matchGroup(artistName: string, groups: readonly GroupRef[]): GroupRef | null {
@@ -126,11 +129,13 @@ export async function GET(req: Request) {
     .select('id, slug, name, name_aliases')
     .is('part_of', null)
   if (groupsError) return NextResponse.json({ error: groupsError.message }, { status: 500 })
+  const homes = await loadHomes(supabase)
   const groupRefs: GroupRef[] = (groups ?? []).map((g) => ({
     id: g.id,
     slug: g.slug,
     name: g.name,
     aliases: g.name_aliases ?? [],
+    homes: homes.get(g.id) ?? [],
   }))
   const groupById = new Map(groupRefs.map((g) => [g.id, g]))
 
@@ -159,10 +164,15 @@ export async function GET(req: Request) {
 
   function resolveGroup(canonical: string): GroupRef | null {
     const direct = matchGroup(canonical, groupRefs)
+    // Un prénom seul, porté par quelqu'un d'un autre groupe : on ne devine pas.
+    const namesake = direct?.homes.length ? memberGroupByName.get(normalize(canonical)) : undefined
+    if (namesake === null) return null
     if (direct) return direct
-    // « MEMBRE (GROUPE) » : l'intérieur des parens porte le groupe.
-    const inner = /\(([^)]+)\)\s*$/.exec(canonical)?.[1]
+    // « MEMBRE (GROUPE) » : sa propre page s'il en a une, sinon celle de son groupe.
+    const [, name, inner] = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(canonical) ?? []
     const viaParens = inner ? matchGroup(inner, groupRefs) : null
+    const soloist = name ? soloistNamed(name, inner, viaParens, groupRefs) : null
+    if (soloist) return soloist
     if (viaParens) return viaParens
     // Solo d'un membre sans mention du groupe (YEONJUN → TXT).
     const bare = normalize(canonical.replace(/\s*\([^)]*\)\s*$/, ''))

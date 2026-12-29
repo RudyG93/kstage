@@ -247,6 +247,8 @@ describe('namesSoloist : le nom entier, pas la fin d’un autre (titres du 2026-
     ['Sung Han Bin', 'UNDEAD – SUNGHANBIN [THE SHOW] 261020 방송'],
     ['Baek A Yeon', 'Baek Ayeon (백아연) - LISTEN (들어봐) | Show! MusicCore'],
     ['Jay Park', 'FLIRTY - DAYOUNG X JAY PARK [뮤직뱅크/Music Bank]'],
+    ['Jisoo', "[안방1열 풀캠4K] 지수 'ADDICTED' (JISOO FullCam) @SBS Inkigayo"],
+    ['Jung Kook', "정국 (Jung Kook) 'Seven (feat. Latto)' Official MV"],
   ])('%s chante « %s »', (name, title) => {
     expect(namesSoloist(title, [name])).toBe(true)
   })
@@ -259,6 +261,9 @@ describe('namesSoloist : le nom entier, pas la fin d’un autre (titres du 2026-
     ['Jisoo', "[안방1열 풀캠4K] 이지수 'MISMATCH' (LEE JISOO FullCam) @SBS Inkigayo"],
     ['Kyu', 'PARK HYUN KYU (박현규) - Rainfall (소나기) | Show! MusicCore'],
     ['Crush', '[COMEBACK] 에스투잇 (S2IT) - Blue Crush l Show Champion l EP.611'],
+    ['V', "LE SSERAFIM (르세라핌) 'CRAZY' OFFICIAL M/V"],
+    ['Jay', 'JAY PARK (박재범) - Taxi Blurr | Show! MusicCore'],
+    ['New', 'TWS (투어스) - New Rules #엠카운트다운'],
   ])('%s ne chante pas « %s »', (name, title) => {
     expect(namesSoloist(title, [name])).toBe(false)
   })

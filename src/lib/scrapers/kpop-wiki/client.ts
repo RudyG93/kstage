@@ -116,9 +116,13 @@ interface LeadResponse {
 
 /**
  * Les pages demandées par leur titre, redirections suivies : « NWH:I » rend
- * « OF'CORE ». Clé = le titre DEMANDÉ. Une page absente n'est pas rendue.
+ * « OF'CORE ». Clé = le titre DEMANDÉ. Une page absente n'est pas rendue. L'en-tête
+ * seulement, sauf `whole`.
  */
-export async function fetchLeads(titles: readonly string[]): Promise<Map<string, WikiLead>> {
+export async function fetchLeads(
+  titles: readonly string[],
+  { whole = false }: { whole?: boolean } = {},
+): Promise<Map<string, WikiLead>> {
   const found = new Map<string, WikiLead>()
   for (let i = 0; i < titles.length; i += PAGE_SIZE) {
     const batch = titles.slice(i, i + PAGE_SIZE)
@@ -134,7 +138,7 @@ export async function fetchLeads(titles: readonly string[]): Promise<Map<string,
         prop: 'revisions|categories',
         rvprop: 'content',
         rvslots: 'main',
-        rvsection: '0',
+        ...(whole ? {} : { rvsection: '0' }),
         cllimit: '500',
         titles: batch.join('|'),
         ...next,
