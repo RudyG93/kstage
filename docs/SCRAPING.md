@@ -737,7 +737,9 @@ Phase 2 du cron `scrape-music-shows` : après l'upsert des lineups, `src/lib/scr
 
 ### M Countdown : le programme de la semaine passée (corrigé 2026-12-24)
 
-La page Mnet **n'a pas de date** et garde l'ancien programme jusqu'au mercredi. On le reportait sur le jeudi suivant ; quand l'épisode suivant était un spécial, rien ne venait jamais le corriger. `leftover.ts` : si 80 % des artistes lus étaient déjà dans l'épisode précédent, on n'écrit rien (`scrape_log.details.leftovers`). Toute nouvelle source sans date doit poser `undated: true`.
+La page Mnet **n'a pas de date** et garde l'ancien programme jusqu'au mercredi. On le reportait sur le jeudi suivant ; quand l'épisode suivant était un spécial, rien ne venait jamais le corriger. `leftover.ts` : si 80 % des artistes lus étaient déjà dans l'épisode précédent, on n'écrit rien (`scrape_log.details.leftovers`). Toute nouvelle source sans date doit poser `undated: true`. Une source datée dont la date ne se lit plus **échoue** : elle ne prend jamais « le prochain créneau » (Music Core du 2 janvier 2027). Et tout programme identique à l'épisode d'avant est écarté, daté ou non.
+
+**Jina protège les signes du Markdown** depuis le 29 décembre 2026 (« \\[975회\\] », « &lt;&lt; »). `fetchViaJina` remet le texte en clair ; rien d'autre n'appelle Jina.
 
 ### Best of et spéciaux
 

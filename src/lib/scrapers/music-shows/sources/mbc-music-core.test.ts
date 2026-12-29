@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { parseMbcMusicCore } from './mbc-music-core'
+import { fetchMbcMusicCore, parseMbcMusicCore } from './mbc-music-core'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const FIXTURE = readFileSync(
@@ -41,5 +41,36 @@ describe('parseMbcMusicCore (fixture 2026-05-29)', () => {
 describe('parseMbcMusicCore — input vide', () => {
   it('renvoie null sur markdown vide', () => {
     expect(parseMbcMusicCore('')).toBeNull()
+  })
+})
+
+describe('fetchMbcMusicCore pendant la pause de fin d’année', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const serve = (page: string) =>
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(page)),
+    )
+  // La page du 19 décembre 2026, encore en ligne dix jours plus tard.
+  const page = (date: string) =>
+    `${date}\n\n**_태민(TAEMIN) . EXO . BESTie(베스티) . NCT 127 . aespa . IVE . CORTIS ._**\n\n이번 주 <쇼! 음악중심>은\n\n'하이라이트 특집 방송'으로 진행됩니다!`
+
+  it('sans date, rien : surtout pas samedi prochain', async () => {
+    serve(page('조회수 0'))
+    await expect(fetchMbcMusicCore()).rejects.toThrow('sans date')
+  })
+
+  it('avec sa date, elle garde la sienne, et c’est un « best of »', async () => {
+    // Écrite ainsi par Jina depuis le 29 décembre 2026.
+    serve(page('\\[975회\\]2026-12-19 조회수 0'))
+    const [lineup] = await fetchMbcMusicCore()
+    expect(lineup.startAtIso).toBe('2026-12-19T06:15:00.000Z')
+    expect(lineup.isHighlight).toBe(true)
+  })
+
+  it('une semaine ordinaire n’est pas un « best of »', async () => {
+    serve(FIXTURE)
+    const [lineup] = await fetchMbcMusicCore()
+    expect(lineup.isHighlight).toBe(false)
   })
 })

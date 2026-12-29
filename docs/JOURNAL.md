@@ -4,6 +4,19 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-29 — Music Core : dix-huit passages qui n'existaient pas
+
+**Branche** : `fix/programme-recopie`. Trouvé une heure et demie plus tard, en relisant le passage de 22 h 14.
+
+| Erreur                                                                                             | Cause                                                                                                                                                                         | Garde-fou                                                                                                                                        |
+| -------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| aespa, EXO, IVE, BESTie… annoncés à Music Core le 2 janvier. C'était le « best of » du 19 décembre | Jina a changé son écriture dans la journée : « \\[975회\\] » au lieu de « [975회] ». La date n'était plus lue, et le code mettait alors « samedi prochain », depuis le 29 mai | Le texte de Jina est remis en clair, à un seul endroit (contrat `jina`). Sans date, la source échoue au lieu de deviner. Tests sur la vraie page |
+| Même devinette dans Inkigayo et Show Champion ; même écriture attendue chez Music Bank             | Même code recopié. Music Bank avait eu le même défaut, corrigé le 23/12 pour elle seule                                                                                       | Même correction, un test par source                                                                                                              |
+| Le garde-fou contre les programmes recopiés n'a rien dit                                           | Il ne regardait que M Countdown, la seule source déclarée sans date                                                                                                           | Il regarde toutes les émissions : un programme identique au précédent est écarté. Depuis juin, les neuf autres cas étaient tous faux             |
+| A2O LITE et BESTie affichées seules au « best of » du 19 décembre                                  | La page officielle le dit pourtant (« 하이라이트 특집 »), on ne le lisait pas                                                                                                 | Lu, et testé                                                                                                                                     |
+
+**Base** : les vingt passages faux sont masqués. Ceux du 2 janvier sont à remettre un par un si l'artiste y chante vraiment, quand le vrai programme sort. La fiche en double d'Arahashi Tabi (StelLive) est supprimée, avec l'accord de Rudy.
+
 ## 2026-12-29 — Une page Spotify morte
 
 **Branche** : `fix/page-spotify-morte`. Trouvé en ouvrant les 151 liens qui viennent du seul Kpop Wiki.

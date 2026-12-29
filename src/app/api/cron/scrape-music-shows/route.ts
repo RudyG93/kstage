@@ -210,12 +210,11 @@ export async function GET(req: Request) {
       const canonical = extractCanonicalName(raw)
       return canonical ? [{ canonical, group: resolveGroup(canonical) }] : []
     })
-    if (lineup.undated) {
-      const ids = artists.flatMap(({ group }) => (group ? [group.id] : []))
-      if (isLeftoverLineup(ids, await previousLineup(supabase, showLabel, lineup.startAtIso))) {
-        leftovers.push(lineup.show)
-        continue
-      }
+    const ids = artists.flatMap(({ group }) => (group ? [group.id] : []))
+    const before = await previousLineup(supabase, showLabel, lineup.startAtIso)
+    if (isLeftoverLineup(ids, before, lineup.undated)) {
+      leftovers.push(lineup.show)
+      continue
     }
 
     // Entité épisode : une row stable par (show, jour KST)
