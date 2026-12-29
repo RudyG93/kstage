@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest'
+import { isOfficialMvTitle } from './is-official-mv'
 import {
   detectEventType,
   normalizeMvTitle,
@@ -11,6 +12,10 @@ describe('detectEventType', () => {
   it('détecte mv', () => {
     expect(detectEventType("aespa 'Whiplash' MV", '')).toBe('mv')
     expect(detectEventType('LE SSERAFIM CRAZY Official Video', '')).toBe('mv')
+    // Un clip manqué en février, et deux autres de la même agence.
+    const bold = "𝐂𝐇𝐀𝐒𝐄𝐑 '𝐈𝐍𝐕𝐈𝐍𝐂𝐈𝐁𝐋𝐄' 𝐌𝐕"
+    expect(detectEventType(bold, '')).toBe('mv')
+    expect(isOfficialMvTitle(bold).official).toBe(true)
   })
 
   it('détecte release', () => {

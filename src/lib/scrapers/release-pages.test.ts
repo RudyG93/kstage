@@ -35,6 +35,7 @@ const release = (id: string, group: (typeof groups)[number], title: string, star
 })
 
 describe('refreshReleasePages', () => {
+  let citedClips: Record<string, readonly string[]> = {}
   const run = async () => {
     const tables = {
       groups,
@@ -74,6 +75,10 @@ describe('refreshReleasePages', () => {
         ),
         units: 1,
       }),
+      addClips: async (_db, _key, cited) => {
+        citedClips = Object.fromEntries(cited)
+        return { count: 1, units: 2 }
+      },
     })
     return { tables, result }
   }
@@ -92,7 +97,13 @@ describe('refreshReleasePages', () => {
   it('retient le titre de la vidéo d’un passage', async () => {
     const { tables, result } = await run()
     expect(tables.events[3]).toMatchObject({ stage_title: 'titre ccccccccccc' })
-    expect([result.stages, result.units]).toEqual([1, 2])
+    expect([result.stages, result.units]).toEqual([1, 4])
+  })
+
+  it('cherche les clips que cite le wiki, et rien que les clips', async () => {
+    const { result } = await run()
+    expect(citedClips).toEqual({ iu: ['aaaaaaaaaaa'], beg: ['aaaaaaaaaaa'] })
+    expect(result.clips).toBe(1)
   })
 
   it('donne son vrai nom à un début, et une adresse libre à chacune', async () => {

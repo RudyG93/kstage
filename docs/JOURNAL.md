@@ -4,6 +4,17 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-30 — Les clips que le wiki connaît et pas nous
+
+**Branche** : `fix/clips-du-wiki`. Trouvé en regardant la page de « NA-sty », sans bouton « Voir le clip ».
+
+| Erreur                                                                                                                  | Cause                                                                                                                                                     | Garde-fou                                                                                         |
+| ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Une vingtaine de clips de 2026 absents : « Next Chapter » de Hearts2Hearts, « Lucid Dream » d'IVE, « Float » de Taemin… | Parus sur une chaîne qu'on ne lit pas (Sony au Japon, celle de l'artiste). Le robot de rattrapage ne regarde que les artistes qui ont cinq clips ou moins | Le robot « Pages comeback » ajoute ceux que le wiki cite, avec les mêmes contrôles que les autres |
+| « 𝐂𝐇𝐀𝐒𝐄𝐑 '𝐈𝐍𝐕𝐈𝐍𝐂𝐈𝐁𝐋𝐄' 𝐌𝐕 » n'était pas reconnu comme un clip                                                            | Des lettres décorées. Le nom de l'artiste les lisait déjà, pas le mot « MV »                                                                              | Remises en lettres simples. Test sur ce titre                                                     |
+| Pas de clip sur la page du solo d'un membre                                                                             | Voulu : il ne nomme pas le groupe, donc il n'entre pas en base                                                                                            | La page ouvre celui que cite le wiki. Test                                                        |
+| Une douzaine de pages presque vides dans le plan du site, alors qu'elles demandent à Google de les ignorer              | Le plan regardait si le wiki a une page, pas ce qu'elle contient                                                                                          | Il demande des titres ou des vidéos, comme la page                                                |
+
 ## 2026-12-30 — Pages comeback contrôlées : le solo d'un membre, et 26 passages d'homonymes
 
 **Branche** : `fix/pages-comeback`. Migration 0107 (`events.stage_title`). Trouvé en ouvrant les 316 pages juste après le premier passage du robot, et en relisant le titre des 1 407 vidéos de passage.

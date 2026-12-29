@@ -98,6 +98,11 @@ describe('un comeback', () => {
     expect(videos.map((v) => v.label)).toEqual(['MV behind the scenes'])
   })
 
+  it('sans clip chez nous, prend celui que cite le wiki', () => {
+    expect(story().wikiClip).toBeNull()
+    expect(story({ clips: [] }).wikiClip?.id).toBe('mv000000001')
+  })
+
   it('ajoute le teaser que notre robot a trouvé seul, une fois', () => {
     const teaser_url = 'https://www.youtube.com/watch?v=nouveau0001'
     const only = (url: string) => story({ release: { ...release, teaser_url: url } }).teasers

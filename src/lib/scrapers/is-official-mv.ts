@@ -190,7 +190,7 @@ export const isSecondaryVideo = (title: string): boolean =>
  * Un Mac envoie le coréen en lettres détachées (« ㅂㅣ » au lieu de « 비 ») : à
  * l'œil, rien ne change, mais « 비하인드 » ne se reconnaît plus. On recolle.
  */
-const composed = (title: string) => title.normalize('NFC')
+const composed = (title: string) => title.normalize('NFKC')
 
 export interface OfficialMvCheck {
   official: boolean

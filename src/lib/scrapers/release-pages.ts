@@ -1,6 +1,7 @@
 import { buildEventSlug, generateUniqueSlug, slugify } from '@/lib/events/slug'
 import { displayEventTitle } from '@/lib/events/title'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
+import { MUSIC_VIDEO } from '@/lib/comebacks/story'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import type { Json } from '@/types/database'
@@ -9,7 +10,7 @@ import { fetchCategoryPages, type WikiPage } from './kpop-wiki/client'
 import { ourArtists } from './kpop-wiki/disc-pages'
 import { pageOf } from './kpop-wiki/release-match'
 import { parseReleasePage } from './kpop-wiki/release-page'
-import { fetchSnippets } from './youtube'
+import { fetchSnippets, fetchVideosAsUploads, scrapeGroup } from './youtube'
 
 /** Les pages /comeback commencent là où nos sources de sorties sont sérieuses. */
 const FIRST_DAY = '2025-12-31T15:00:00Z' // 1er janvier 2026, à Séoul
@@ -27,6 +28,8 @@ export interface ReleasePagesResult {
   videos: number
   units: number
   slugs: number
+  /** Les clips que nos chaînes n'avaient pas donnés. */
+  clips: number
   /** Les passages dont on connaît maintenant la chanson. */
   stages: number
   error: string | null
@@ -57,7 +60,7 @@ export async function refreshReleasePages(
   supabase: ServiceClient,
   apiKey: string,
   now: Date = new Date(),
-  { read = readWiki, ask = fetchSnippets } = {},
+  { read = readWiki, ask = fetchSnippets, addClips = addMissingClips } = {},
 ): Promise<ReleasePagesResult> {
   const [artists, releases, known, wiki] = await Promise.all([
     ourArtists(supabase),
@@ -87,6 +90,7 @@ export async function refreshReleasePages(
     videos: 0,
     units,
     slugs: 0,
+    clips: 0,
     stages: 0,
     error: wiki.error,
   }
@@ -126,10 +130,51 @@ export async function refreshReleasePages(
   }
   const pageNames = new Map(found.map(({ release, page }) => [release.id, page.page]))
   result.slugs = await giveAddresses(supabase, pageNames)
+  const cited = new Map<string, string[]>()
+  for (const { release, page } of found) {
+    const ids = page.videos.flatMap(({ id, label }) => (MUSIC_VIDEO.test(label) ? id : []))
+    cited.set(release.group_id, [...(cited.get(release.group_id) ?? []), ...ids])
+  }
+  const clips = await addClips(supabase, apiKey, cited)
+  result.clips = clips.count
+  result.units += clips.units
   const named = await nameStages(supabase, (ids) => ask(ids, apiKey))
   result.stages = named.count
   result.units += named.units
   return result
+}
+
+/**
+ * Un clip paru sur une chaîne qu'on ne lit pas : « Next Chapter » de Hearts2Hearts, « Lucid
+ * Dream » d'IVE chez Sony au Japon. Il passe par les mêmes contrôles que les autres.
+ */
+async function addMissingClips(
+  supabase: ServiceClient,
+  apiKey: string,
+  cited: ReadonlyMap<string, readonly string[]>,
+): Promise<{ count: number; units: number }> {
+  const urlOf = (id: string) => `https://www.youtube.com/watch?v=${id}`
+  const urls = [...cited.values()].flat().map(urlOf)
+  const known = new Set<string | null>()
+  for (let i = 0; i < urls.length; i += 100) {
+    const { data, error } = await supabase
+      .from('events')
+      .select('source_url')
+      .in('source_url', urls.slice(i, i + 100))
+    if (error) throw new Error(`clips connus : ${error.message}`)
+    for (const { source_url } of data) known.add(source_url)
+  }
+  let count = 0
+  let units = 0
+  for (const [group_id, ids] of cited) {
+    const missing = ids.filter((id) => !known.has(urlOf(id)))
+    if (missing.length === 0) continue
+    const { items: uploads, units: asked } = await fetchVideosAsUploads(missing, apiKey)
+    const added = await scrapeGroup({ id: '', url: '', group_id }, apiKey, supabase, { uploads })
+    count += added.inserted
+    units += asked + added.units
+  }
+  return { count, units }
 }
 
 /** Garde le titre de la vidéo d'un passage : lui seul dit qui chante, et quoi. */
