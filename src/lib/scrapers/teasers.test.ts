@@ -36,7 +36,9 @@ describe('teasedTitle', () => {
   })
 
   it('nomme le membre quand la sortie est la sienne', () => {
-    const omg = group('OH MY GIRL', { members: [{ id: '1', stage_name: 'Hyojung' }] })
+    const omg = group('OH MY GIRL', {
+      members: [{ id: '1', stage_name: 'Hyojung', canonical_id: null }],
+    })
     expect(teasedTitle('HYOJUNG (OH MY GIRL) [Lost&Found] Highlight Medley', omg)).toBe(
       'Hyojung – Lost&Found',
     )

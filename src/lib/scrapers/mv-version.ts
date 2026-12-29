@@ -8,6 +8,8 @@ export interface VersionResult {
 export interface MemberRef {
   id: string
   stage_name: string
+  /** Sa fiche de soliste, s'il en a une. */
+  canonical_id: string | null
 }
 
 // Marqueurs Performance-style : insensible à la casse, mot complet.
@@ -48,7 +50,7 @@ function leadArtist(title: string): string {
  * - `(... ver.)` présent → Performance > Member (descripteur) > other_version.
  * - sinon → 'main', SAUF si l'artiste de tête est un **membre** (solo posté sur
  *   la chaîne du groupe, ex. « YUQI - 'FREAK' », « HYOJUNG (OH MY GIRL) ») et pas le
- *   groupe → 'member'.
+ *   groupe → 'member', s'il a sa propre page.
  *   `groupName` (optionnel) évite de prendre un MV de groupe pour un solo.
  */
 export function detectMvVersion(
@@ -68,21 +70,19 @@ export function detectMvVersion(
     return { kind: 'other_version', memberId: null }
   }
 
-  // Pas de « (… ver.) » → clip principal, sauf solo de membre en tête de titre.
+  // Pas de « (… ver.) » → clip principal, sauf le solo d'un membre qui a sa propre page : il y
+  // est déjà. Les autres restent visibles : « member » n'apparaît ni aux Clips, ni sur le groupe.
   const credit = leadArtist(title)
   const lead = normalize(credit)
   const grp = groupName ? normalize(groupName) : ''
   const isGroupLead = grp.length >= 2 && lead.includes(grp)
-  if (!isGroupLead) {
-    for (const m of members) {
-      const n = normalize(m.stage_name)
-      if (n.length >= 3 && lead.includes(n)) return { kind: 'member', memberId: m.id }
-    }
-  } else {
-    // « HYOJUNG (OH MY GIRL) » : entre parenthèses, le groupe dit seulement d'où elle vient.
-    const alone = normalize(credit.replace(/\([^()]*\)|\[[^[\]]*\]/g, ' '))
-    const soloist = members.find((m) => normalize(m.stage_name) === alone)
-    if (soloist && alone !== grp) return { kind: 'member', memberId: soloist.id }
-  }
-  return { kind: 'main', memberId: null }
+  // « HYOJUNG (OH MY GIRL) » : entre parenthèses, le groupe dit seulement d'où elle vient.
+  const alone = normalize(credit.replace(/\([^()]*\)|\[[^[\]]*\]/g, ' '))
+  const soloist = members.find(({ stage_name }) => {
+    const name = normalize(stage_name)
+    return isGroupLead ? name === alone && alone !== grp : name.length >= 3 && lead.includes(name)
+  })
+  return soloist?.canonical_id
+    ? { kind: 'member', memberId: soloist.id }
+    : { kind: 'main', memberId: null }
 }

@@ -2,19 +2,19 @@ import { describe, it, expect } from 'vitest'
 import { extractVerContent, detectMvVersion, type MemberRef } from './mv-version'
 
 const ILLIT: MemberRef[] = [
-  { id: 'iroha-id', stage_name: 'Iroha' },
-  { id: 'minju-id', stage_name: 'Minju' },
-  { id: 'moka-id', stage_name: 'Moka' },
-  { id: 'wonhee-id', stage_name: 'Wonhee' },
-  { id: 'youngseo-id', stage_name: 'Youngseo' },
-  { id: 'yunah-id', stage_name: 'Yunah' },
+  { id: 'iroha-id', stage_name: 'Iroha', canonical_id: null },
+  { id: 'minju-id', stage_name: 'Minju', canonical_id: null },
+  { id: 'moka-id', stage_name: 'Moka', canonical_id: null },
+  { id: 'wonhee-id', stage_name: 'Wonhee', canonical_id: null },
+  { id: 'youngseo-id', stage_name: 'Youngseo', canonical_id: null },
+  { id: 'yunah-id', stage_name: 'Yunah', canonical_id: null },
 ]
 
 const AESPA: MemberRef[] = [
-  { id: 'karina-id', stage_name: 'Karina' },
-  { id: 'winter-id', stage_name: 'Winter' },
-  { id: 'giselle-id', stage_name: 'Giselle' },
-  { id: 'ningning-id', stage_name: 'Ningning' },
+  { id: 'karina-id', stage_name: 'Karina', canonical_id: 'karina-solo' },
+  { id: 'winter-id', stage_name: 'Winter', canonical_id: null },
+  { id: 'giselle-id', stage_name: 'Giselle', canonical_id: null },
+  { id: 'ningning-id', stage_name: 'Ningning', canonical_id: null },
 ]
 
 describe('extractVerContent', () => {
@@ -46,17 +46,28 @@ describe('detectMvVersion', () => {
     })
   })
 
-  it('solo de membre en tête de titre (chaîne du groupe) → member', () => {
+  it('solo de membre en tête de titre → member, si elle a sa propre page', () => {
     expect(detectMvVersion("KARINA (카리나) - 'Up' Official MV", AESPA, 'aespa')).toEqual({
       kind: 'member',
       memberId: 'karina-id',
     })
   })
 
+  // « member » n'est montré ni aux Clips, ni sur la page du groupe : le 2026-12-28, « MY BLOOD » de
+  // Margo et trois solos d'ARTMS n'étaient visibles nulle part ailleurs que sur leur fiche.
+  it('sans page à elle, son clip reste visible', () => {
+    expect(detectMvVersion("GISELLE - 'Dopamine' MV", AESPA, 'aespa').kind).toBe('main')
+    const margo = [{ id: 'margo', stage_name: 'Margo', canonical_id: null }]
+    expect(detectMvVersion('MARGO [N-ID] ‘MY BLOOD’ Official Music Video', margo, 'N-ID')).toEqual({
+      kind: 'main',
+      memberId: null,
+    })
+  })
+
   it('« HYOJUNG (OH MY GIRL) » : le groupe entre parenthèses, c’est encore un solo', () => {
     const members = [
-      { id: 'hyojung', stage_name: 'Hyojung' },
-      { id: 'mimi', stage_name: 'Mimi' },
+      { id: 'hyojung', stage_name: 'Hyojung', canonical_id: 'solo-1' },
+      { id: 'mimi', stage_name: 'Mimi', canonical_id: 'solo-2' },
     ]
     const memberOf = (title: string) => detectMvVersion(title, members, 'Oh My Girl').memberId
     expect(memberOf("HYOJUNG (OH MY GIRL) '미완성일지도' MV")).toBe('hyojung')

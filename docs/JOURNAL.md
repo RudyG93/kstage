@@ -4,6 +4,21 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-29 — Cinq clips solo devenus invisibles
+
+**Branche** : `fix/clips-solo-visibles`. Trouvé en contrôlant les clips arrivés dans la nuit.
+
+| Erreur                                                                                                      | Cause                                                                                                        | Garde-fou                                                                             |
+| ----------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------- |
+| « MY BLOOD » de Margo (N-ID) et « 너만 봐 » de U.Ji (BESTie) absents des Clips et de la page de leur groupe | La correction de la veille les a étiquetés « clip d'un membre », une étiquette que ces pages ne montrent pas | Un solo n'est mis de côté que si le membre a sa propre page. Test sur le cas de Margo |
+| Trois solos d'ARTMS (Choerry, JinSoul, Kim Lip) dans le même cas depuis juin                                | Même règle, écrite le 17/06                                                                                  | Le même                                                                               |
+
+**Quoi** : l'image d'un groupe écarte maintenant tout clip d'un ou deux de ses membres, visible ou non. La base est corrigée, et les vidéos solo de Mimi et de Hyojung sont passées sur leur page. Les sept solos d'ONEUS, annoncés « à corriger » la veille, étaient à leur place : leurs membres n'ont pas de page.
+
+**Vérification des clips de la nuit** : 63 clips arrivés aux Clips du soir, 52 au rattrapage. Tous relus : bon artiste, ni coulisses ni paroles. « J'LEA » est bien Lea d'I.MET.U (Kpop Wiki). Quatorze artistes reliés à la chaîne de leur agence, aucun à tort.
+
+**Liens Spotify, chiffre final du 28/12** : 2 682 disques sur 3 871, soit 69 %.
+
 ## 2026-12-28 — Mimi seule pour illustrer OH MY GIRL
 
 **Branche** : `fix/clip-solo-image`. Trouvé en relisant les 31 images changées ce jour-là.
