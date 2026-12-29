@@ -477,7 +477,7 @@ Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-aud
 `lib/scrapers/discography.ts`, table `discs`. La page Spotify de chaque disque, et les réseaux sociaux qui manquent :
 
 - **Leur serveur répond souvent 503** (« busy ») : `mbFetch` réessaie toutes les 1,1 seconde, huit fois au plus. Au bout de trois artistes sans réponse, le passage s'arrête.
-- **Les homonymes** : l'artiste se retrouve par son lien Spotify (`/url?resource=…&inc=artist-rels`), si la fiche est coréenne ou porte un de nos disques : le lien peut être celui d'un autre (« A.C.E » menait à « ACE »). À défaut, par son nom **et** un disque sorti à moins de quatorze jours d'un clip du même titre chez nous.
+- **Les homonymes** : l'artiste se retrouve par son lien Spotify (`/url?resource=…&inc=artist-rels`), si la fiche est coréenne ou porte un de nos disques : le lien peut être celui d'un autre (« A.C.E » menait à « ACE »). À défaut, sous tous ses noms connus (nom et alias), parmi cinquante résultats, **et** avec un disque du même titre qu'un clip ou qu'un disque Apple Music de chez nous, à moins de quatorze jours. WayV s'y appelle « 威神V », et Minnie passe après Memphis Minnie.
 - **`first-release-date` est parfois une date inventée** (le 1er janvier) : celle de l'édition en ligne est la bonne.
 - **Il manque de gros albums**, et ses numéros Apple Music viennent d'une boutique au hasard : ne s'en servir que pour reconnaître un disque, jamais pour un lien.
 - **La réédition est rangée avec l'original**, et chaque édition a son titre : « EXODUS » contient « LOVE ME RIGHT », « XOXO » porte la mention `repackage`. On lit donc les éditions, pas la fiche commune ; deux titres sortis le même jour sont une traduction.
@@ -488,7 +488,7 @@ Ses conditions du 7 janvier 2027 interdisent de garder ses données (images et n
 
 - **Ce qui reste permis** : un lien, une recherche, et le lecteur intégré (`open.spotify.com/embed/…`). Celui d'un artiste montre sa photo et ses titres du moment, à jour tout seul, sans rien chez nous.
 - **Une page manque ?** L'ajouter sur musicbrainz.org : le robot la prend dans la semaine. En attendant, une loupe ouvre la recherche.
-- **Kpop Wiki en note aussi** (`kpop-wiki/disc-pages.ts`, table `wiki_discs`, avec le robot Liens d'écoute) : 2 192 pages lues en une quarantaine de demandes, souvent avec le numéro Apple Music à côté. Il ne fait que boucher les trous : pour ITZY, il garde les pages d'avant un changement d'agence.
+- **Kpop Wiki en note aussi** (`kpop-wiki/disc-pages.ts`, table `wiki_discs`, avec le robot Liens d'écoute) : 2 192 pages lues en une quarantaine de demandes, souvent avec le numéro Apple Music à côté. Il ne fait que boucher les trous : pour ITZY, il garde les pages d'avant un changement d'agence. Une adresse morte s'ajoute à la main dans `GONE` : une sur 151 le 2026-12-29.
 - **Essayés et écartés le 2026-12-28** : Wikidata (27 pages de plus sur 1 500), ListenBrainz (un single sur trois, vers le morceau et non le disque), Odesli (son `robots.txt` refuse), et l'API de Spotify au moment du clic (compte Premium, et environ 140 demandes par jour).
 
 ### Enrichissement MusicBrainz du dossier (2026-07-17)

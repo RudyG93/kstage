@@ -39,6 +39,11 @@ const artist = (over: Partial<WikiArtist>): WikiArtist => ({
 })
 
 describe('une page de disque', () => {
+  it('laisse de côté une adresse que Spotify dit introuvable', () => {
+    expect(parseDiscPage(page('Closer', '[[Gehlee]]', '1OfZxFJgP1iSUivDRJRzr7'))).toEqual([])
+    expect(parseDiscPage(page('Closer', '[[Gehlee]]', id('a')))).toHaveLength(1)
+  })
+
   it('donne une adresse par version, avec son numéro Apple Music', () => {
     expect(parseDiscPage(DYNAMITE)).toEqual([
       {
