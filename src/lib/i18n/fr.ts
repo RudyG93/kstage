@@ -296,7 +296,7 @@ export const fr = {
   'Avg score': 'Note moyenne',
   Followers: 'Abonnés',
   '{nth} win': '{nth} victoire',
-  '{nth} win on {show}': '{nth} victoire, {show}',
+  '{nth} win on {show}': '{nth} victoire à {show}',
   'Members ({n})': 'Membres ({n})',
   'In memoriam': 'In memoriam',
   'Sub-units ({n})': 'Sous-unités ({n})',

@@ -67,7 +67,10 @@ describe('la carrière en solo d’un membre', () => {
         'Evan (born 2001)',
         page('Evan', "'''Evan''' (에반), formerly known as '''Heeseung''', is a singer."),
       ),
-    ).toEqual(['Evan', 'Heeseung', '에반'])
+    ).toEqual(['Evan', '에반'])
+    // Son ancien nom est celui d'une autre chanteuse.
+    const lu = "'''Lu Yuting''' (우정; also as '''Wujong'''), formerly known as '''Jessica''', is a"
+    expect(namesOf('Lu Yuting', page('Lu Yuting', lu))).toEqual(['Lu Yuting', 'Wujong', '우정'])
     expect(namesOf('V (BTS)', page('V', "'''V''' (뷔) is a singer."))).toEqual(['V'])
   })
 

@@ -4,6 +4,17 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-30 — Les trente premières pages de solistes, relues
+
+**Branche** : `fix/solistes-premieres-pages`. Premier passage du robot « Solistes » à 3 h 39 (Tokyo) : 30 pages, 235 clips, 34 sorties et passages rendus. Chaque page ouverte, chaque titre relu : aucun clip d'un autre.
+
+| Erreur                                                     | Cause                                                                              | Garde-fou                                                    |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| Lu Yuting répondait aussi au nom de « Jessica »            | Son ancien nom, écrit en gras dans la première phrase du wiki                      | Ce qui suit « formerly » n'est plus un de ses noms. Test     |
+| Pas d'anniversaire pour Ten, Wonho et Kang Hye Yeon        | On recopiait celui de leur fiche dans le groupe, vide                              | À défaut, celui de la page du wiki où mène leur groupe. Test |
+| « Nayeon — Actif » dans le parcours de Nayeon              | L'étape solo prend le nom de la page                                               | « Solo — Actif »                                             |
+| « 2e victoire, Music Core · With » : la deuxième de quoi ? | En français seulement, la phrase ne disait pas que le rang est celui de l'émission | « 2e victoire à Music Core »                                 |
+
 ## 2026-12-30 — Chaque passage sur la page du disque qui contient sa chanson
 
 **Branche** : `fix/passages-bon-disque`. Trouvé en cherchant, parmi les 1 386 vidéos de passage, celles qu'aucune page comeback ne montrait.

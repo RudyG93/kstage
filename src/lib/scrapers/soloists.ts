@@ -237,7 +237,11 @@ async function settle(
     const lead = pages.get(page)
     if (!solo?.groups.is_solo || !lead) continue
     const aliases = solo.groups.name_aliases ?? []
-    const names = [solo.stage_name, ...aliases, ...namesOf(lead.title, lead.wikitext)]
+    const names = [
+      ...[solo, ...own].map(({ stage_name }) => stage_name),
+      ...aliases,
+      ...namesOf(lead.title, lead.wikitext),
+    ]
     const korean = names.find((name) => /^[가-힣 ]{2,}$/.test(name))
     if (korean && !aliases.includes(korean) && !isShared(korean, own, everyone)) {
       const { error } = await supabase
@@ -284,8 +288,9 @@ function freeSlug(
 }
 
 /**
- * Sa page part de la personne qu'on connaît déjà : sa naissance et sa photo sont
- * recopiées, jamais recherchées. Un homonyme avait donné sa date de naissance à Jisoo.
+ * Sa page part de la personne qu'on connaît déjà : sa naissance et sa photo sont recopiées. À
+ * défaut, la date vient de la page où mène son groupe. Jamais d'une recherche par nom : un
+ * homonyme avait donné la sienne à Jisoo.
  */
 async function createSoloist(
   supabase: ServiceClient,
@@ -332,7 +337,8 @@ async function createSoloist(
       slug,
       stage_name: name,
       real_name: seats.find((s) => s.real_name)?.real_name ?? null,
-      birthday: seats.find((s) => s.birthday)?.birthday ?? null,
+      birthday:
+        seats.find((s) => s.birthday)?.birthday ?? parseBirthdayFromWikitext(wikitext) ?? null,
       position: 'Soloist',
       status: 'active',
       photo_url: seat.photo_url,

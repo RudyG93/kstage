@@ -64,7 +64,7 @@ const setUp = () => {
     members: [
       member(twice, 'Nayeon', { birthday: '1995-09-22', real_name: 'Im Nayeon' }),
       member(twice, 'Momo'),
-      member(nct, 'Jaehyun', { birthday: '1997-02-14' }),
+      member(nct, 'Jaehyun'),
       member(boynextdoor, 'Jaehyun', { birthday: '2003-12-04' }),
       member(bts, 'Jimin', { canonical_id: 'Jimin-Jimin' }),
       member(jimin, 'Jimin'),
@@ -132,6 +132,12 @@ describe('addSoloists', () => {
     const added = tables.groups.slice(5)
     expect(added.map(({ slug }) => slug)).toEqual(['nayeon', 'jaehyun-nct-127'])
     expect(added[0]).toMatchObject({ name: 'Nayeon', is_solo: true, wiki_page: 'Nayeon (TWICE)' })
+  })
+
+  it('prend sur sa page la date de naissance que son groupe n’a pas', async () => {
+    const { tables, run } = setUp()
+    await run()
+    expect(tables.members.find((m) => m.slug === 'jaehyun-nct-127')!.birthday).toBe('1997-02-14')
   })
 
   it('recopie ce qu’on sait d’elle, et relie sa fiche chez TWICE à sa page', async () => {

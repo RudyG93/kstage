@@ -15,7 +15,8 @@ type CareerStep = Awaited<ReturnType<typeof getCareerPath>>[number]
 
 // `currentSlug` : une étape de carrière qui désigne la page COURANTE ne doit
 // pas être un lien. C'est le cas de l'étape solo d'un soliste — /groups/<slug>
-// redirige vers /artists/<slug>, donc le lien pointait sur lui-même.
+// redirige vers /artists/<slug>, donc le lien pointait sur lui-même. Et « Nayeon — Actif »
+// n'y disait rien : c'est sa carrière en solo.
 export function CareerSection({
   career,
   currentSlug,
@@ -49,7 +50,7 @@ export function CareerSection({
                 aria-hidden
               />
               {isSelf ? (
-                <span className="font-medium">{stepGroup.name}</span>
+                <span className="font-medium">{t('Solo')}</span>
               ) : (
                 <Link href={target as Route} className="font-medium hover:underline">
                   {stepGroup.name}
