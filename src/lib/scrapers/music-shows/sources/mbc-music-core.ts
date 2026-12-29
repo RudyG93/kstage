@@ -12,7 +12,7 @@
  * matcher `[NNN회]YYYY-MM-DD` pour épisode + date.
  */
 
-import { kstDateTimeToIso, nextWeeklySlotIso } from '../slots'
+import { kstDateTimeToIso } from '../slots'
 import type { ParsedLineup, SourceScraper } from '../types'
 import { fetchViaJina } from '../jina-fetch'
 
@@ -23,6 +23,8 @@ export interface ParsedImbcMusicCore {
   artistsRaw: string[]
   episodeNumber: number | null
   broadcastDate: { year: number; month: number; day: number } | null
+  /** « 이번 주 … 하이라이트 특집 방송 » : une émission faite d'anciens passages. */
+  isHighlight: boolean
 }
 
 /** Pure : extrait le lineup courant depuis le markdown brut imbc. */
@@ -75,34 +77,26 @@ export function parseMbcMusicCore(markdown: string): ParsedImbcMusicCore | null 
     }
   }
 
-  return { artistsRaw, episodeNumber, broadcastDate }
+  const isHighlight = /이번 주[^]{0,80}하이라이트\s*특집/.test(markdown)
+  return { artistsRaw, episodeNumber, broadcastDate, isHighlight }
 }
 
-async function fetchMbcMusicCore(now: Date = new Date()): Promise<ParsedLineup[]> {
+export async function fetchMbcMusicCore(): Promise<ParsedLineup[]> {
   const markdown = await fetchViaJina(SOURCE_URL)
   const parsed = parseMbcMusicCore(markdown)
   if (!parsed) return []
 
-  let startAtIso: string | null = null
-  if (parsed.broadcastDate) {
-    startAtIso = kstDateTimeToIso(
-      parsed.broadcastDate.year,
-      parsed.broadcastDate.month,
-      parsed.broadcastDate.day,
-      15,
-      15,
-    )
-  }
-  if (!startAtIso) {
-    startAtIso = nextWeeklySlotIso('music-core', now)
-  }
+  const { year, month, day } = parsed.broadcastDate ?? {}
+  const startAtIso = year && month && day ? kstDateTimeToIso(year, month, day, 15, 15) : null
+  // Pendant une pause, la page garde l'ancien programme : sans sa date, on ne devine pas.
+  if (!startAtIso) throw new Error('programme sans date')
 
   return [
     {
       show: 'music-core',
       episodeNumber: parsed.episodeNumber,
       startAtIso,
-      isHighlight: false,
+      isHighlight: parsed.isHighlight,
       artistsRaw: parsed.artistsRaw,
       sourceLabel: SOURCE_LABEL,
     },

@@ -9,7 +9,7 @@
  * Heure : Sunday 15:25 KST (fixe, cf. types.ts).
  */
 
-import { kstDateTimeToIso, nextWeeklySlotIso } from '../slots'
+import { kstDateTimeToIso } from '../slots'
 import type { ParsedLineup, SourceScraper } from '../types'
 import { fetchSbsBoardLatestPost, resolveBroadcastYear } from './sbs-board'
 
@@ -48,20 +48,17 @@ export function parseInkigayoPostLineup(postMarkdown: string): string[] {
   return parts
 }
 
-async function fetchInkigayo(now: Date = new Date()): Promise<ParsedLineup[]> {
+export async function fetchInkigayo(): Promise<ParsedLineup[]> {
   const { meta, postMarkdown } = await fetchSbsBoardLatestPost(BOARD_URL)
 
   const artistsRaw = parseInkigayoPostLineup(postMarkdown)
   if (artistsRaw.length === 0) return []
 
-  let startAtIso: string | null = null
-  if (meta.monthDay) {
-    const year = resolveBroadcastYear(meta)
-    startAtIso = kstDateTimeToIso(year, meta.monthDay.month, meta.monthDay.day, 15, 25)
-  }
-  if (!startAtIso) {
-    startAtIso = nextWeeklySlotIso('inkigayo', now)
-  }
+  const { month, day } = meta.monthDay ?? {}
+  const startAtIso =
+    month && day ? kstDateTimeToIso(resolveBroadcastYear(meta), month, day, 15, 25) : null
+  // Pendant une pause, le dernier message est celui d'avant : sans sa date, on ne devine pas.
+  if (!startAtIso) throw new Error('programme sans date')
 
   return [
     {

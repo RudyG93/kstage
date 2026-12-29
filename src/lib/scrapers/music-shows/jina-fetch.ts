@@ -16,6 +16,19 @@ import { USER_AGENT } from '@/lib/user-agent'
 const DEFAULT_TIMEOUT_MS = 25_000
 const RETRY_BACKOFF_MS = 3_000
 
+const ENTITIES: Record<string, string> = { '&lt;': '<', '&gt;': '>', '&amp;': '&' }
+
+/**
+ * Le texte tel que la page l'affiche. Depuis le 29 décembre 2026, Jina protège les signes du
+ * Markdown : « [975회] » arrive en « \[975회\] », et « <<뮤직뱅크 » en « &lt;&lt;뮤직뱅크 ».
+ * Plus aucune date n'était reconnue chez MBC.
+ */
+export function unescapeMarkdown(text: string): string {
+  return text
+    .replace(/\\([\\`*_{}[\]()#+\-.!|<>~])/g, '$1')
+    .replace(/&(?:lt|gt|amp);/g, (entity) => ENTITIES[entity])
+}
+
 export async function fetchViaJina(
   url: string,
   opts: { timeoutMs?: number } = {},
@@ -37,7 +50,7 @@ export async function fetchViaJina(
         lastError = new Error(`jina: HTTP ${res.status} pour ${url}`)
         continue
       }
-      return await res.text()
+      return unescapeMarkdown(await res.text())
     } catch (err) {
       lastError = new Error(
         `jina: ${err instanceof Error && err.name === 'AbortError' ? `timeout ${opts.timeoutMs ?? DEFAULT_TIMEOUT_MS}ms` : String(err)} pour ${url}`,

@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { parseShowChampion } from './show-champion'
+import { fetchShowChampion, parseShowChampion } from './show-champion'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const FIXTURE = readFileSync(
@@ -87,5 +87,19 @@ describe('parseShowChampion — émission « best of »', () => {
       '하이라이트',
       '엔믹스',
     ])
+  })
+})
+
+describe('fetchShowChampion', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('sans date, rien : surtout pas mercredi prochain', async () => {
+    const page =
+      '*   [![Image 1: x](https://img) **616**회 Show Champion (쇼 챔피언) - NEXZ, Highlight](https://vod)'
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(page)),
+    )
+    await expect(fetchShowChampion()).rejects.toThrow('sans date')
   })
 })

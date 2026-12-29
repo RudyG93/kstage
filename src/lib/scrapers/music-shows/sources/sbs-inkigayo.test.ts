@@ -1,9 +1,9 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 import { parseBoardLatestPost } from './sbs-board'
-import { parseInkigayoPostLineup } from './sbs-inkigayo'
+import { fetchInkigayo, parseInkigayoPostLineup } from './sbs-inkigayo'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const BOARD = readFileSync(
@@ -71,5 +71,20 @@ describe('parseInkigayoPostLineup — mention légale en italique (décembre 202
 describe('parseInkigayoPostLineup — markdown sans marker', () => {
   it('renvoie []', () => {
     expect(parseInkigayoPostLineup('no marker here')).toEqual([])
+  })
+})
+
+describe('fetchInkigayo', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('sans date dans le titre, rien : surtout pas dimanche prochain', async () => {
+    const board =
+      '| 1340 | [인기가요 출연진](https://programs.sbs.co.kr/post) | 관리자 | 26-12-05 | 1 | 0 |'
+    const post = '# 1340 회 인기가요 출연자 #\n\nIVE, HEART OF WOMAN\n'
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => new Response(url.includes('/post') ? post : board)),
+    )
+    await expect(fetchInkigayo()).rejects.toThrow('sans date')
   })
 })
