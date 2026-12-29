@@ -92,7 +92,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ),
     // Celles dont on a les titres ou les vidéos : les autres ne disent qu'une date.
     fetchAllRows((from, to) =>
-      supabase.from('release_pages').select('event_id').order('event_id').range(from, to),
+      supabase
+        .from('release_pages')
+        .select('event_id')
+        .or('tracks.neq.[],videos.neq.[]')
+        .order('event_id')
+        .range(from, to),
     ).then(async (pages) => {
       const known = new Set(pages.map(({ event_id }) => event_id))
       const releases = await fetchAllRows((from, to) =>

@@ -107,7 +107,9 @@ export function normalizeMvTitle(title: string): string {
 /** Formats de clip officiels mais secondaires — cf. is-official-mv.ts. */
 const SECONDARY_VISUAL_RE = /\b(performance|special)\s+(video|clip)\b/i
 
-export function detectEventType(title: string, description: string): EventType {
+export function detectEventType(rawTitle: string, description: string): EventType {
+  // « 𝐂𝐇𝐀𝐒𝐄𝐑 '𝐈𝐍𝐕𝐈𝐍𝐂𝐈𝐁𝐋𝐄' 𝐌𝐕 » : des lettres décorées restent des lettres.
+  const title = rawTitle.normalize('NFKC')
   // Early-reject derivatives sur le TITRE SEUL (fix 2026-07-11) : la
   // convention k-pop met la nature du contenu dans le titre (« …MV Teaser »,
   // « …Dance Practice ») ; les DESCRIPTIONS, elles, sont pleines de bruit —

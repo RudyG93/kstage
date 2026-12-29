@@ -50,6 +50,8 @@ export interface Story<Mv, Stage, Win> {
   tracks: ShownTrack[]
   /** Le clip du morceau principal d'abord. */
   clips: Mv[]
+  /** Sans clip chez nous, celui que cite le wiki : le solo d'un membre n'entre pas en base. */
+  wikiClip: ShownVideo | null
   teasers: ShownVideo[]
   videos: ShownVideo[]
   stages: Stage[]
@@ -114,6 +116,8 @@ export function isClipOf(
   return clip.mv_kind === 'main' && isSameRelease(clip, release, group)
 }
 
+/** « "Baby Angel" music video », « Official video ». */
+export const MUSIC_VIDEO = /\b(?:music|official) video$/i
 /** Ni un teaser ni un clip : la même chanson sans image, ou filmée par une seule caméra. */
 const NOISE = /fancam|\bshorts?\b|\b(?:moving|fix) ver|\baudio\b|^track list$/i
 const TEASING = /teaser|trailer|preview|coming soon|medley|\bd-\d/i
@@ -214,9 +218,16 @@ export function buildStory<
     (a, b) => a.day.localeCompare(b.day) || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind),
   )
 
+  const cited = shown.filter(({ label }) => MUSIC_VIDEO.test(label))
   return {
     tracks,
     clips: own,
+    wikiClip:
+      own.length > 0
+        ? null
+        : (cited.find(({ label }) => names.some((name) => loose(label).includes(name))) ??
+          cited[0] ??
+          null),
     teasers,
     videos: shown.filter((video) => !isTeaser(video)),
     stages: ownStages,

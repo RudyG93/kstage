@@ -46,10 +46,11 @@ export function ComebackHero({
   const { groups: group } = release
   const title = displayEventTitle(release.title, group.name, null, 'release')
   const clip = story.clips[0]
+  const watchUrl = story.wikiClip && `https://www.youtube.com/watch?v=${story.wikiClip.id}`
   const teaser = story.teasers.at(-1)
   // Avant la sortie, son teaser : le clip, s'il y en a un, est celui d'un extrait déjà paru.
   const images = [
-    videoPosterImage(clip?.source_url),
+    videoPosterImage(clip?.source_url ?? watchUrl),
     teaser ? videoPosterImage(`https://www.youtube.com/watch?v=${teaser.id}`) : null,
   ]
   if (!isOut) images.reverse()
@@ -118,6 +119,12 @@ export function ComebackHero({
               <Play className="size-3 fill-current" aria-hidden />
               {t('Watch the MV')}
             </Link>
+          )}
+          {watchUrl && (
+            <a href={watchUrl} target="_blank" rel="noopener noreferrer" className={action}>
+              <Play className="size-3 fill-current" aria-hidden />
+              {t('Watch the MV')}
+            </a>
           )}
           {story.listen && (
             <>
