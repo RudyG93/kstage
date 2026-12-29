@@ -33,6 +33,7 @@
 - **`cacheComponents`** de Next : des pages servies plus près du visiteur. Gros lot, une page à la fois, en vérifiant que les pages inexistantes répondent toujours 404.
 - **Suivre une émission**, comme on suit un groupe.
 - **Plus de pages comeback** : seules les sorties annoncées par nos sources en ont une, 316 pour 2026. Kpop Wiki en connaît davantage pour nos artistes ; les ajouter remplirait aussi les mois passés de `/comebacks`.
+- **Clips en solo** : un clip de Wendy rangé chez Red Velvet n'affiche que « Red Velvet » dans `/mvs`. Les sorties, elles, nomment déjà le membre (`artistOf`).
 - **« Pas celle-ci »** : un bouton pour écarter une vignette de clip, au lieu de la liste `NOT_THEM` dans le code.
 - **Clés Supabase nouvelle génération** (`sb_publishable_…`, `sb_secret_…`) à la place des anciennes.
 

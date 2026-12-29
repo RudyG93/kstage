@@ -5,7 +5,15 @@ import { listenLinksOf } from '@/lib/events/comeback-months'
 import { kstDayKey } from '@/lib/events/date'
 import { STAGE_SELECT, type MvEvent } from '@/lib/events/queries'
 import { createPublicClient } from '@/lib/supabase/public'
-import { buildStory, isClipOf, SONG_DAYS, STAGE_DAYS, WIN_DAYS, type ReleaseNotes } from './story'
+import {
+  buildStory,
+  isClipOf,
+  SONG_DAYS,
+  STAGE_DAYS,
+  WIN_DAYS,
+  type Group,
+  type ReleaseNotes,
+} from './story'
 
 const RELEASE_SELECT =
   'id, group_id, slug, title, type, start_at, status, source_url, teaser_url, apple_music_id, apple_music_world_id, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, confidence)'
@@ -59,7 +67,7 @@ export const getStory = cache(async (release: Release) => {
       .order('start_at', { ascending: false }),
     supabase
       .from('events')
-      .select(STAGE_SELECT)
+      .select(`${STAGE_SELECT}, stage_title`)
       .eq('group_id', group_id)
       .eq('type', 'music_show')
       .eq('hidden', false)
@@ -94,7 +102,7 @@ export const getStory = cache(async (release: Release) => {
   return {
     ...buildStory({
       release,
-      groupName: release.groups.name,
+      group: release.groups,
       notes: own,
       clips: (clips.data ?? []) as MvEvent[],
       stages: stages.data ?? [],
@@ -112,7 +120,7 @@ export type ComebackStory = Awaited<ReturnType<typeof getStory>>
 /** La sortie dont ce clip fait partie : la plus proche, l'album plutôt que son extrait. */
 export async function getReleaseOfClip(
   clip: Pick<MvEvent, 'title' | 'start_at' | 'source_url' | 'mv_kind'> & { group_id: string },
-  groupName: string,
+  group: Group,
 ) {
   const { data, error } = await createPublicClient()
     .from('events')
@@ -129,7 +137,7 @@ export async function getReleaseOfClip(
   const size = (id: string) => notes.get(id)?.tracks.length ?? 0
   return (
     data
-      .filter((release) => isClipOf(clip, release, groupName, notes.get(release.id) ?? null))
+      .filter((release) => isClipOf(clip, release, group, notes.get(release.id) ?? null))
       .toSorted((a, b) => size(b.id) - size(a.id))[0] ?? null
   )
 }

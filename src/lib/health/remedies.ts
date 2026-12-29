@@ -208,6 +208,14 @@ export const REMEDIES: Record<string, Remedy> = {
     kind: 'code',
     note: 'Garder la fiche la plus complète, supprimer l’autre.',
   },
+  solos_under_group: {
+    kind: 'code',
+    note: 'Déplacer la sortie chez l’artiste (group_id), ou la masquer s’il l’a déjà.',
+  },
+  stages_of_others: {
+    kind: 'code',
+    note: 'Masquer le passage, et ajouter le titre au test de `namesSoloist`. Si c’est bien lui sous un autre nom : l’ajouter à name_aliases.',
+  },
   hidden_solo_clips: {
     kind: 'code',
     note: 'Passer mv_kind de member à main, ou masquer si ce n’est pas un clip.',

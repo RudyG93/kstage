@@ -56,6 +56,16 @@ describe('une page de sortie', () => {
     expect([page.kind, page.day]).toEqual(['ep', '2026-11-16'])
   })
 
+  it('sépare un nom coréen qui contient lui-même des parenthèses', () => {
+    const [track] = read(
+      PERFECT_STORM.replace('"Angel Bite" - 2:33', '"MiiWAN (美完소년 (미완소년))" - 2:33').replace(
+        /#"Storm Is.*\n/,
+        '',
+      ),
+    ).tracks
+    expect([track.title, track.original]).toEqual(['MiiWAN', '美完소년 (미완소년)'])
+  })
+
   it('nomme chaque vidéo comme le wiki', () => {
     expect(page.videos).toEqual([
       { id: 'M9G4guYg-i8', label: '"Angel Bite" music video' },

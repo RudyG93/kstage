@@ -63,6 +63,32 @@ export interface ProminenceSummary {
   raised: string[]
   /** Passés au second plan. */
   lowered: string[]
+  /** Sortis de quarantaine. */
+  trusted: string[]
+}
+
+/**
+ * Un artiste ajouté sans chaîne vérifiée attend en quarantaine : ni notifié, ni référencé. Vu à
+ * la télé, suivi, ou lié à quelqu'un de connu, il n'a plus à prouver qu'il existe. Seule la
+ * recherche de chaînes l'en sortait : WayV, RM et MISAMO, à qui on avait déjà trouvé la leur,
+ * y sont restés quatre mois.
+ */
+async function endQuarantine(
+  supabase: ServiceClient,
+  groups: readonly { id: string; name: string; confidence: string }[],
+  discreet: ReadonlySet<string>,
+): Promise<string[]> {
+  const proven = groups.filter((g) => g.confidence === 'candidate' && !discreet.has(g.id))
+  if (proven.length === 0) return []
+  const { error } = await supabase
+    .from('groups')
+    .update({ confidence: 'monitored' })
+    .in(
+      'id',
+      proven.map(({ id }) => id),
+    )
+  if (error) throw new Error(`quarantaine : ${error.message}`)
+  return proven.map(({ name }) => name)
 }
 
 export async function refreshProminence(supabase: ServiceClient): Promise<ProminenceSummary> {
@@ -127,7 +153,12 @@ export async function refreshProminence(supabase: ServiceClient): Promise<Promin
     people,
   )
 
-  const summary: ProminenceSummary = { discreet: discreet.size, raised: [], lowered: [] }
+  const summary: ProminenceSummary = {
+    discreet: discreet.size,
+    raised: [],
+    lowered: [],
+    trusted: await endQuarantine(supabase, groups, discreet),
+  }
   for (const [value, list] of [
     [true, summary.lowered],
     [false, summary.raised],

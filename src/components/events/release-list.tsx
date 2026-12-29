@@ -48,7 +48,7 @@ export function ReleaseList({
 
 function ReleaseRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }) {
   const t = useT()
-  const { group, title, href, time, isOut, mvSlug, listen, sourceUrl } = entry
+  const { group, artist, title, href, time, isOut, mvSlug, listen, sourceUrl } = entry
   return (
     <li className="flex items-center gap-3 px-3 py-2.5">
       <GroupThumb name={group.name} imageUrl={group.image_url} href={groupHref(group)} />
@@ -68,7 +68,7 @@ function ReleaseRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }
             href={groupHref(group) as Route}
             className="hover:text-foreground transition-colors"
           >
-            {group.name}
+            {artist}
           </Link>
           {!isPast && isOut && ` · ${t('Out')}`}
         </span>
@@ -92,11 +92,11 @@ function ReleaseRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }
         )}
       </span>
       {!listen && (
-        <span className="flex shrink-0 flex-col items-end gap-0.5 text-right empty:hidden">
+        <span className="flex shrink-0 items-center gap-2.5 empty:hidden">
           {!isOut && time && (
             <span className="tabular text-muted-foreground text-xs">{`${time} KST`}</span>
           )}
-          <SourceLink url={sourceUrl} />
+          <SourceLink url={sourceUrl} className={cn(button, 'min-w-9')} />
         </span>
       )}
     </li>

@@ -5,7 +5,7 @@ import type { MonthDiscs } from '@/lib/discs/queries'
 import type { Numbers, Store } from '@/lib/discs/stores'
 import { normalize } from '@/lib/scrapers/group-match'
 import { eventHref } from './href'
-import { creditOf, listenLinks, type ListenLinks } from './listen'
+import { artistOf, creditOf, isSameRelease, listenLinks, type ListenLinks } from './listen'
 import { displayEventTitle } from './title'
 import type { UpcomingEvent } from './queries'
 import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
@@ -98,6 +98,8 @@ export interface ComebackEntry {
   isOut: boolean
   title: string
   group: NonNullable<UpcomingEvent['groups']>
+  /** « WENDY (Red Velvet) » : le groupe, ou le membre qui sort ce disque seul. */
+  artist: string
   /** Sa page : celle du comeback, sinon celle du clip. */
   href: Route | null
   mvSlug: string | null
@@ -105,8 +107,6 @@ export interface ComebackEntry {
   listen: ListenLinks | null
   sourceUrl: string | null
 }
-
-const DAY_MS = 86_400_000
 
 type Sold = Pick<
   UpcomingEvent,
@@ -178,22 +178,31 @@ export function buildComebackEntries(
     isOut: Boolean(listenOf(e)) || isOut(e, 'Asia/Seoul', nowIso),
     title: displayEventTitle(e.title, e.groups?.name, null, e.type),
     group: e.groups!,
+    artist: artistOf({ ...e, groups: e.groups! }),
     href: e.slug ? (eventHref(e) as Route) : null,
     mvSlug: e.type === 'mv' ? e.slug : null,
     listen: listenOf(e),
     sourceUrl: e.source_url,
   })
 
-  for (const e of withGroup) if (e.type === 'release') entries.push(toEntry(e))
+  const releases = new Map<ComebackEntry, UpcomingEvent>()
+  for (const e of withGroup) {
+    if (e.type !== 'release') continue
+    const entry = toEntry(e)
+    entries.push(entry)
+    releases.set(entry, e)
+  }
   for (const e of withGroup) {
     if (e.type !== 'mv') continue
-    const day = kstDayKey(e.start_at)
-    const album = entries.find(
-      (r) =>
-        r.group.slug === e.groups!.slug &&
-        r.mvSlug === null &&
-        Math.abs(Date.parse(r.day) - Date.parse(day)) <= DAY_MS,
-    )
+    const album = entries.find((entry) => {
+      const release = releases.get(entry)
+      return (
+        release &&
+        entry.group.slug === e.groups!.slug &&
+        entry.mvSlug === null &&
+        isSameRelease(e, release, e.groups!)
+      )
+    })
     if (album) {
       album.mvSlug = e.slug
       // Le clip est en ligne : la sortie aussi, même si personne n'en a donné l'heure.

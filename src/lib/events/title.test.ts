@@ -145,6 +145,19 @@ describe('displaySongTitle — romanisation « hangul (LATIN) » (retour Rudy 20
 })
 
 describe('displayEventTitle — releases kpopofficial (fix 2026-07-12)', () => {
+  it.each([
+    ['ATEEZ – 13th Mini Album “GOLDEN HOUR: Part. 4”', 'ATEEZ', 'GOLDEN HOUR: Part. 4'],
+    ['DK X SEUNGKWAN (SEVENTEEN) – 1st Mini Album “Serenade”', 'Seventeen', 'Serenade'],
+    ['LNGSHOT – Debut EP “SHOT CALLERS” (2026)', 'LNGSHOT', 'SHOT CALLERS'],
+    ['ZEROBASEONE – Pre-Release “ROSES”', 'ZEROBASEONE', 'ROSES'],
+    [
+      'JENNIE Single – Someone to Hold (Netflix Film “Steps” OST) (2026)',
+      'Jennie',
+      'Someone to Hold (Netflix Film “Steps” OST)',
+    ],
+  ])('le nom entre guillemets : %s', (title, group, shown) => {
+    expect(displayEventTitle(title, group, null, 'release')).toBe(shown)
+  })
   it('prend le segment après le dernier en-dash (cas réel Crow)', () => {
     expect(
       displayEventTitle('i-dle Pre-release Single – Crow (2026)', 'i-dle', null, 'release'),

@@ -3,6 +3,7 @@ import {
   isSameArtistName,
   matchesGroup,
   mentionsArtist,
+  namesSoloist,
   normalize,
   withinOneEdit,
 } from './group-match'
@@ -234,5 +235,39 @@ describe('isSameArtistName', () => {
 
   it('ignore un alias vide sans tout faire matcher', () => {
     expect(isSameArtistName('WEi', '"Weird Al" Yankovic', ['', '   '])).toBe(false)
+  })
+})
+
+describe('namesSoloist : le nom entier, pas la fin d’un autre (titres du 2026-12-30)', () => {
+  it.each([
+    ['Minho', 'Make it hot - 민호 (MINHO) | SBS 260913 방송'],
+    ['Minho', "'COMEBACK' 민호(MINHO) - Make it hot #엠카운트다운 EP.945 | Mnet"],
+    ['Jisoo', 'JISOO (지수) - ADDICTED | Show! MusicCore | MBC261107방송'],
+    ['Mashiro', 'HOTLINE (Feat. BOBBY) – MASHIRO [THE SHOW] 260901 방송'],
+    ['Sung Han Bin', 'UNDEAD – SUNGHANBIN [THE SHOW] 261020 방송'],
+    ['Baek A Yeon', 'Baek Ayeon (백아연) - LISTEN (들어봐) | Show! MusicCore'],
+    ['Jay Park', 'FLIRTY - DAYOUNG X JAY PARK [뮤직뱅크/Music Bank]'],
+  ])('%s chante « %s »', (name, title) => {
+    expect(namesSoloist(title, [name])).toBe(true)
+  })
+  it.each([
+    ['Minho', 'JANG MINHO (장민호) - To Life, My Friend (인생이란 친구에게) | Show! MusicCore'],
+    ['Minho', "[안방1열 풀캠4K] 장민호 '산, 삶' (JANG MIN HO 'Mountain, Life' FullCam)"],
+    ['Jin', 'PARK WOO JIN (박우진) - STAMINA | Show! MusicCore | MBC261017방송'],
+    ['Jin', 'Jeon Yu-jin (전유진) - Adios (아디오스) | Show! MusicCore'],
+    ['Yeji', "[안방1열 풀캠4K] 이예지 'Critical Love' (Lee YeJi FullCam) @SBS Inkigayo"],
+    ['Jisoo', "[안방1열 풀캠4K] 이지수 'MISMATCH' (LEE JISOO FullCam) @SBS Inkigayo"],
+    ['Kyu', 'PARK HYUN KYU (박현규) - Rainfall (소나기) | Show! MusicCore'],
+    ['Crush', '[COMEBACK] 에스투잇 (S2IT) - Blue Crush l Show Champion l EP.611'],
+  ])('%s ne chante pas « %s »', (name, title) => {
+    expect(namesSoloist(title, [name])).toBe(false)
+  })
+  it('un nom coréen reste un mot entier : 민호 n’est pas 장민호', () => {
+    expect(namesSoloist('산, 삶 - 장민호 | SBS', ['Minho', '민호'])).toBe(false)
+    expect(namesSoloist('Forever July - 선미 | SBS', ['Sunmi', '선미'])).toBe(true)
+  })
+  it('l’auteur d’une chanson reprise n’est pas sur scène', () => {
+    const cover = '너 없인 안 된다 (원곡: BTOB) – Play.List [THE SHOW] 261006 방송'
+    expect(mentionsArtist(cover, 'BtoB')).toBe(false)
   })
 })

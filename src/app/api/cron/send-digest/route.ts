@@ -11,6 +11,7 @@ import {
 import { sendPush } from '@/lib/notifications/send'
 import { disabledTypesByUser } from '@/lib/notifications/prefs'
 import { isValidTimeZone } from '@/lib/profiles/timezone'
+import { artistOf } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
 import { fetchActiveMembersWithBirthday, generateAnniversaries } from '@/lib/events/anniversaries'
 import { localDayKey } from '@/lib/events/date'
@@ -63,7 +64,7 @@ export async function GET(req: Request) {
     supabase
       .from('events')
       .select(
-        'group_id, title, start_at, type, status, groups!inner(name, confidence), sources(type)',
+        'group_id, title, start_at, type, status, groups!inner(name, artist_slug, confidence), sources(type)',
       )
       .gte('start_at', now.toISOString())
       .lt('start_at', until.toISOString())
@@ -163,7 +164,7 @@ export async function GET(req: Request) {
           // (groupe dupliqué + année parasite, audit notifs 2026-07-17).
           title: displayEventTitle(e.title, e.groups?.name, null, e.type),
           startAt: e.start_at,
-          groupName: e.groups?.name,
+          groupName: artistOf(e),
           type: e.type,
           status: e.status,
           confidence: e.groups?.confidence ?? null,

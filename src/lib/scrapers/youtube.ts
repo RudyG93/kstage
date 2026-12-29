@@ -429,17 +429,22 @@ export async function fetchLivingVideos(
   return { living: new Set(items.map(({ id }) => id)), units }
 }
 
-/** Le jour de chaque vidéo encore en ligne. */
-export async function fetchVideoDates(
+export interface VideoSnippet {
+  title: string
+  publishedAt: string
+}
+
+/** Le titre et le jour de chaque vidéo encore en ligne. */
+export async function fetchSnippets(
   videoIds: readonly string[],
   apiKey: string,
-): Promise<{ dates: Map<string, string>; units: number }> {
-  const { items, units } = await askVideos<{ id: string; snippet: { publishedAt: string } }>(
+): Promise<{ snippets: Map<string, VideoSnippet>; units: number }> {
+  const { items, units } = await askVideos<{ id: string; snippet: VideoSnippet }>(
     videoIds,
     'snippet',
     apiKey,
   )
-  return { dates: new Map(items.map(({ id, snippet }) => [id, snippet.publishedAt])), units }
+  return { snippets: new Map(items.map(({ id, snippet }) => [id, snippet])), units }
 }
 
 /**

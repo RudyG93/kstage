@@ -5,7 +5,7 @@ import type { HealthContext } from './context'
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
 
-const { linksToAnotherSite, unfoundReleases } = await import('./catalogue')
+const { linksToAnotherSite, misfiledSolos, unfoundReleases } = await import('./catalogue')
 
 describe('unfoundReleases : une sortie qui n’a pas eu lieu', () => {
   const release = (group_id: string, title: string, day: string, more = {}) => ({
@@ -53,4 +53,35 @@ it('linksToAnotherSite : YUTA et son compte X qui ouvrait KKBOX', () => {
   expect(check.sample).toEqual([
     'YUTA : twitter → https://www.kkbox.com/jp/artist/1ZNtYbR7SG0cD6UAV1',
   ])
+})
+
+describe('misfiledSolos : un disque chez le groupe et chez le membre', () => {
+  const filed = (name: string, title: string, artist_slug: string | null = null) => ({
+    group_id: name,
+    title,
+    start_at: '2026-08-11T09:00:00Z',
+    groups: { name, artist_slug },
+  })
+  const summer = 'JEONG EUNJI (Apink) 5th Mini Album – Summer, I (2026)'
+  const uau = 'UAU 2nd Mini Album – Playlist #Your Youth (2026)'
+
+  it('signale le doublon, et le disque de quelqu’un qui a sa page', () => {
+    const releases = [
+      filed('Apink', summer),
+      filed('Eunji', summer, 'eunji'),
+      filed('Dreamcatcher', uau),
+    ]
+    const artists = [
+      { name: 'Eunji', name_aliases: ['정은지'] },
+      { name: 'UAU', name_aliases: null },
+    ]
+    expect(misfiledSolos(releases, artists)).toEqual([
+      `Apink : ${summer} — aussi chez Eunji`,
+      `Dreamcatcher : ${uau}`,
+    ])
+  })
+  it('laisse Wendy chez Red Velvet : elle n’a pas de page', () => {
+    const wendy = filed('Red Velvet', 'WENDY 4th Mini Album – Gleam Hour (2026)')
+    expect(misfiledSolos([wendy], [{ name: 'Red Velvet', name_aliases: null }])).toEqual([])
+  })
 })

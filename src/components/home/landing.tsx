@@ -8,6 +8,7 @@ import { isTimeTBA, shortDate } from '@/lib/events/date'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { QueueRow } from '@/components/events/queue-row'
 import { faceCrop } from '@/lib/images/cloudinary'
+import { artistOf } from '@/lib/events/listen'
 import { displayEventTitle, displaySongTitle } from '@/lib/events/title'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import type { GroupSummary } from '@/lib/groups/queries'
@@ -141,7 +142,9 @@ function LivePreview({
                 <p className="text-sm font-semibold">
                   {displayEventTitle(next.title, next.groups?.name, null, next.type)}
                 </p>
-                <p className="text-muted-foreground text-xs">{next.groups?.name}</p>
+                <p className="text-muted-foreground text-xs">
+                  {next.groups && artistOf({ ...next, groups: next.groups })}
+                </p>
               </div>
               <Countdown targetIso={next.start_at} variant="cells" />
             </div>

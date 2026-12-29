@@ -5,7 +5,7 @@ import {
   type UploadItem,
   type VideoDetails,
 } from '../youtube'
-import { matchesGroup, mentionsArtist } from '../group-match'
+import { matchesGroup, mentionsArtist, namesSoloist } from '../group-match'
 import { SHOW_DESCRIPTORS, type ShowId } from './types'
 import type { ServiceClient } from '@/lib/supabase/service'
 
@@ -172,7 +172,7 @@ export async function enrichStageLinks(
   const maxPages = opts.maxPages ?? 2
   const { data: pending } = await supabase
     .from('events')
-    .select('id, title, start_at, stage_url, groups!inner(name, name_aliases)')
+    .select('id, title, start_at, stage_url, groups!inner(name, name_aliases, is_solo)')
     .eq('type', 'music_show')
     .gte('start_at', since)
     .lte('start_at', now)
@@ -230,13 +230,17 @@ export async function enrichStageLinks(
       result.scanned++
       const groupName = event.groups?.name
       if (!groupName) continue
+      const aliases = event.groups?.name_aliases ?? []
+      const ours = event.groups?.is_solo
+        ? uploads.filter((u) => namesSoloist(u.title, [groupName, ...aliases]))
+        : uploads
       const ranked = rankStageCandidates(
-        uploads,
+        ours,
         groupName,
         showId,
         event.start_at,
         allGroupNames,
-        event.groups?.name_aliases ?? [],
+        aliases,
       ).slice(0, 3)
       if (ranked.length === 0) continue
       candidatesByEvent.set(event.id, ranked)

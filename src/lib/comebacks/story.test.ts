@@ -8,6 +8,7 @@ const release = {
   status: 'tentative',
   teaser_url: null as string | null,
 }
+const txt = { name: 'TXT', artist_slug: null }
 const track = (title: string) => ({ title, original: null, credit: null, seconds: 150 })
 const notes: ReleaseNotes = {
   wiki_page: 'Perfect Storm',
@@ -41,7 +42,11 @@ const clip = (
   source_url: `https://www.youtube.com/watch?v=${id}`,
   mv_kind,
 })
-const stage = (id: string, day: string) => ({ id, start_at: `${day}T06:15:00Z` })
+const stage = (id: string, day: string, stage_title: string | null = null) => ({
+  id,
+  start_at: `${day}T06:15:00Z`,
+  stage_title,
+})
 const win = (show_title: string, kst_day: string, winner_song: string) => ({
   show_title,
   kst_day,
@@ -50,7 +55,7 @@ const win = (show_title: string, kst_day: string, winner_song: string) => ({
 const story = (over: Partial<Parameters<typeof buildStory>[0]> = {}) =>
   buildStory({
     release,
-    groupName: 'TXT',
+    group: txt,
     notes,
     clips: [
       clip('other000001', "TXT 'Beautiful Strangers' Official MV", '2026-09-01T09:00:00Z'),
@@ -107,6 +112,32 @@ describe('un comeback', () => {
     expect(next.wins.map(({ kst_day }) => kst_day)).toEqual(['2026-11-27'])
   })
 
+  it('ne compte que les passages de ses chansons, quand la vidéo les nomme', () => {
+    const { stages } = story({
+      stages: [
+        stage('oui', '2026-11-20', 'Angel Bite - TOMORROW X TOGETHER | SBS 261120 방송'),
+        stage('l', '2026-11-21', "'COMEBACK' TXT - Angei Bite #엠카운트다운"),
+        stage('non', '2026-11-22', '연준 (YEONJUN) - Ice Cream | Show! MusicCore'),
+        stage('inconnu', '2026-11-23'),
+      ],
+    })
+    expect(stages).toMatchObject([{ id: 'oui' }, { id: 'l' }, { id: 'inconnu' }])
+  })
+
+  it('le solo d’un membre prend ses passages, et pas ceux d’un duo du groupe', () => {
+    const { stages } = story({
+      release: { ...release, title: 'CHAERYEONG (ITZY) Solo Debut Album – Lovesick (2026)' },
+      group: { name: 'ITZY', artist_slug: null },
+      notes: { ...notes, title_tracks: ['Lovesick'], tracks: [track('Lovesick')] },
+      stages: [
+        stage('oui', '2026-11-20', 'Lovesick - 채령 (ITZY) | SBS 261120 방송'),
+        stage('non', '2026-11-21', 'Tunnel Vision - ITZY | SBS 261121 방송'),
+        stage('inconnu', '2026-11-22'),
+      ],
+    })
+    expect(stages).toMatchObject([{ id: 'oui' }])
+  })
+
   it('résume en quatre dates', () => {
     expect(story().milestones).toEqual([
       { kind: 'teaser', day: '2026-10-31' },
@@ -117,6 +148,11 @@ describe('un comeback', () => {
     expect(story({ notes: null, clips: [], stages: [], wins: [] }).milestones).toEqual([])
   })
 
+  it('sans liste de titres, écarte la victoire d’une chanson plus ancienne', () => {
+    const { wins } = story({ notes: { ...notes, tracks: [], title_tracks: ['Angel Bite'] } })
+    expect(wins.map(({ winner_song }) => winner_song)).toEqual(['Angel Bite'])
+  })
+
   it('sans rien du wiki, prend le clip du même jour et les victoires de la période', () => {
     const alone = story({ notes: null })
     expect(alone.clips.map(({ slug }) => slug)).toEqual(['txt-mv000000001'])
@@ -124,7 +160,14 @@ describe('un comeback', () => {
   })
 })
 
+it('le solo d’un membre ne prend ni les clips ni les passages du groupe', () => {
+  // « CAN'T KILL ME » de Bailey affichait « DO IT LIKE THIS », paru le lendemain.
+  const solo = { ...release, title: 'YEONJUN (TXT) Single – CAN’T KILL ME (2026)' }
+  const { clips, stages, wins } = story({ release: solo, notes: null })
+  expect([clips, stages, wins]).toEqual([[], [], []])
+})
+
 it('le solo d’un membre, le même jour, n’est pas un clip du groupe', () => {
   const solo = clip('solo0000001', 'YEONJUN ‘GGUM’ MV', '2026-11-16T09:00:00Z', 'member')
-  expect(isClipOf(solo, release, 'TXT', notes)).toBe(false)
+  expect(isClipOf(solo, release, txt, notes)).toBe(false)
 })
