@@ -245,31 +245,87 @@ export function mentionsArtist(
   return tags.some((h) => needles.some((n) => normalize(h) === n))
 }
 
-/** « DAYOUNG X JAY PARK » : un mot devant le nom, mais pas le sien. */
-const JOINERS = new Set(['x', 'and', 'with'])
+/** Sans la chanson : « NAYEON “POP!” M/V » → « NAYEON   M/V ». L'apostrophe de « J'LEA » reste. */
+export const withoutSong = (title: string) =>
+  title.replace(/(?<![\p{L}\p{N}])['"‘“「][^'"’”」]*['"’”」]/gu, ' ')
+
+/** « DAYOUNG X JAY PARK », « (JISOO FullCam) » : un mot collé au nom, mais pas le sien. */
+const JOINERS = new Set(['x', 'and', 'with', 'of', 'fullcam', 'solo', 'official'])
+const LATIN = /^[a-z0-9]+$/
 
 /**
- * Le nom d'un soliste, et pas la fin d'un autre. Un nom de scène est souvent le prénom de
- * quelqu'un : « JANG MINHO » passait pour Minho, « PARK WOO JIN » et « Jeon Yu-jin » pour Jin,
- * et « Blue Crush », une chanson, pour Crush.
+ * Le nom d'un soliste, et pas un bout d'un autre. Un nom de scène est souvent le prénom de
+ * quelqu'un : « JANG MINHO » passait pour Minho, « PARK WOO JIN » et « Jeon Yu-jin » pour Jin.
+ * Ou un mot courant : « Blue Crush » pour Crush, et le V de « M/V » pour celui de BTS.
+ *
+ * `homes` : ses groupes, qu'on peut lire juste devant (« TWICE NAYEON »).
  */
-export function namesSoloist(title: string, names: readonly string[]): boolean {
-  const text = fold(stripHashtags(title).replace(FEATURING_RE, ' '))
-  const index = tokenIndex(title)
+export function namesSoloist(
+  title: string,
+  names: readonly string[],
+  homes: readonly string[] = [],
+): boolean {
+  const said = stripHashtags(title)
+    .replace(FEATURING_RE, ' ')
+    .replace(/\bm\s?\/\s?v\b/gi, ' ')
+  const text = fold(said)
+  const index = tokenIndex(said)
   const words = [...text.matchAll(/[a-z0-9]+/g)]
-  return names.map(normalize).some((needle) => {
-    if (!needle || !needleInTitle(needle, index)) return false
-    if (!/^[a-z0-9]+$/.test(needle)) return true
-    return words.some((word, from) => {
-      let joined = ''
-      for (let i = from; i < words.length && joined.length < needle.length; i++)
-        joined += words[i][0]
-      const before = words[from - 1]
-      if (joined !== needle) return false
-      if (!before || JOINERS.has(before[0])) return true
-      return !/^[ -]$/.test(text.slice(before.index + before[0].length, word.index))
-    })
-  })
+  const allowed = new Set([...JOINERS, ...homes.flatMap((home) => normalizedTokens(home))])
+  const needles = [...new Set(names.map(normalize))].filter(Boolean)
+  const korean = needles.filter((needle) => !LATIN.test(needle))
+  if (korean.some((needle) => needle.length > 1 && needleInTitle(needle, index))) return true
+
+  const isGlued = (a?: RegExpExecArray, b?: RegExpExecArray) =>
+    a !== undefined &&
+    b !== undefined &&
+    /^[ -]$/.test(text.slice(a.index + a[0].length, b.index)) &&
+    !allowed.has(a[0]) &&
+    !allowed.has(b[0])
+  return needles.some(
+    (needle) =>
+      LATIN.test(needle) &&
+      words.some((_, from) => {
+        let joined = ''
+        let to = from
+        for (; to < words.length && joined.length < needle.length; to++) joined += words[to][0]
+        if (joined !== needle) return false
+        return !isGlued(words[from - 1], words[from]) && !isGlued(words[to - 1], words[to])
+      }),
+  )
+}
+
+interface Known {
+  name: string
+  slug: string
+  aliases?: readonly string[]
+  /** Les groupes d'un soliste. */
+  homes?: readonly string[]
+}
+
+/**
+ * « NAYEON (TWICE) » : la page de ce membre, s'il en a une. `HYUNJIN (Stray Kids)` n'est pas
+ * Hyunjin de Loossemble, et « (NCT) » vaut pour NCT 127. `group` : ce groupe chez nous, s'il y
+ * est ; il peut s'y appeler autrement (« (G)I-DLE », « i-dle »).
+ */
+export function soloistNamed<T extends Known>(
+  name: string,
+  written: string,
+  group: { name: string } | null,
+  artists: readonly T[],
+): T | null {
+  const wanted = normalize(name)
+  const asked = normalize(group?.name ?? written)
+  return (
+    artists.find((artist) => {
+      const names = [artist.name, artist.slug, ...(artist.aliases ?? [])]
+      if (!names.some((n) => normalize(n) === wanted)) return false
+      const homes = (artist.homes ?? []).map(normalize)
+      return (
+        homes.length === 0 || homes.some((home) => home.startsWith(asked) || asked.startsWith(home))
+      )
+    }) ?? null
+  )
 }
 
 const MIN_SUBSTRING_LEN = 4

@@ -1,6 +1,7 @@
 import type { Database } from '@/types/database'
 import { buildEventSlug, generateUniqueSlug } from '@/lib/events/slug'
-import { matchesGroup } from './group-match'
+import { loadHomes } from '@/lib/members/homes'
+import { matchesGroup, namesSoloist, normalize, withoutSong } from './group-match'
 import { decodeHtmlEntities } from './html-entities'
 import { isOfficialMvTitle, isSecondaryVideo } from './is-official-mv'
 import { detectMvVersion, type MemberRef } from './mv-version'
@@ -531,7 +532,7 @@ export async function scrapeGroup(
   // eux, un MV titré sous l'alias ne s'attribue jamais (piège 2026-07-14).
   const { data: group } = await supabase
     .from('groups')
-    .select('slug, name, name_aliases')
+    .select('slug, name, name_aliases, is_solo')
     .eq('id', source.group_id)
     .maybeSingle()
   const groupSlug = group?.slug ?? null
@@ -594,6 +595,16 @@ export async function scrapeGroup(
       pageToken = res.nextPageToken
     }
     opts.pageCache?.set(channel!.uploadsPlaylistId, items)
+  }
+
+  // Jusqu'à quatre lettres, son nom est souvent un mot, ou le bout d'un autre : sur la chaîne
+  // d'une agence, « M/V » contient un V.
+  const isShort = (name: string) => /^[a-z0-9]{1,4}$/.test(normalize(name))
+  if (group?.is_solo && [group.name, ...groupAliases].some(isShort)) {
+    const homes = (await loadHomes(supabase)).get(source.group_id)
+    items = items.filter(({ title }) =>
+      namesSoloist(withoutSong(title), [group.name, ...groupAliases], homes),
+    )
   }
 
   const teasers = group

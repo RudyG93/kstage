@@ -46,6 +46,13 @@ export const ROBOTS: readonly Robot[] = [
     sources: ['release_pages'],
   },
   {
+    name: 'Solistes',
+    does: 'Donne sa page à chaque membre qui a sorti un disque seul, avec ses clips, ses passages et son portrait.',
+    every: '6 fois par jour',
+    cron: 'soloists',
+    sources: ['soloists'],
+  },
+  {
     name: 'Liens d’écoute',
     does: 'Relie chaque nouveau disque à sa page Apple Music, et relève les pages Spotify notées sur Kpop Wiki.',
     every: '1 fois par jour',

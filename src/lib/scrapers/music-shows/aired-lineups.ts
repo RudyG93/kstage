@@ -21,6 +21,7 @@
  */
 
 import { fetchUploadsPage, fetchVideoDetails, resolveChannel, type UploadItem } from '../youtube'
+import { loadHomes } from '@/lib/members/homes'
 import { namesSoloist, needleInTitle, normalize, tokenIndex } from '../group-match'
 import {
   MIN_STAGE_DURATION_SEC,
@@ -84,12 +85,13 @@ export interface AiredScanResult {
   errors: string[]
 }
 
-interface RosterIndex {
+export interface RosterIndex {
   /** Nom normalisé (groupe, alias, ou membre solo) → group_id, null si ambigu. */
   byNeedle: Map<string, string | null>
   nameById: Map<string, string>
   aliasesById: Map<string, readonly string[]>
-  soloists: Set<string>
+  /** Les groupes de chaque soliste. */
+  homes: Map<string, readonly string[]>
 }
 
 /** Charge une table en pages de 1 000 (plafond serveur PostgREST). */
@@ -153,20 +155,33 @@ async function buildRosterIndex(supabase: ServiceClient): Promise<RosterIndex> {
   //   « junmin » (xikers)         ← « WHIB 김준민(KIM JUNMIN) … »
   // Le nom du GROUPE figure de toute façon dans ces titres : l'index membres
   // n'apportait que de la redondance et ces quatre fabrications.
-  const soloists = new Set(groups.filter((g) => g.is_solo).map(({ id }) => id))
-  return { byNeedle, nameById, aliasesById, soloists }
+  const known = await loadHomes(supabase)
+  const homes = new Map(groups.filter((g) => g.is_solo).map(({ id }) => [id, known.get(id) ?? []]))
+  return { byNeedle, nameById, aliasesById, homes }
 }
 
-/** group_id des artistes cités par ce titre (mots entiers, sans ambiguïté). */
-function groupsInTitle(title: string, roster: RosterIndex): string[] {
+/**
+ * group_id des artistes cités par ce titre (mots entiers, sans ambiguïté). « NAYEON (나연(TWICE)) »
+ * est le passage de Nayeon, pas de TWICE ; « HYUNJIN (Stray Kids) » n'est pas celle de Loossemble.
+ */
+export function groupsInTitle(title: string, roster: RosterIndex): string[] {
   const index = tokenIndex(title)
-  const hits = new Set<string>()
+  const groups = new Set<string>()
+  const soloists = new Set<string>()
   for (const [needle, id] of roster.byNeedle) {
     if (!id || !needleInTitle(needle, index)) continue
+    const homes = roster.homes.get(id)
     const names = [roster.nameById.get(id) ?? '', ...(roster.aliasesById.get(id) ?? [])]
-    if (!roster.soloists.has(id) || namesSoloist(title, names)) hits.add(id)
+    if (!homes) groups.add(id)
+    else if (namesSoloist(title, names, homes)) soloists.add(id)
   }
-  return [...hits]
+  for (const id of soloists) {
+    const homes = roster.homes.get(id)!
+    const own = [...groups].filter((group) => homes.includes(roster.nameById.get(group) ?? ''))
+    if (own.length > 0) for (const group of own) groups.delete(group)
+    else if (homes.length > 0 && groups.size > 0) soloists.delete(id)
+  }
+  return [...groups, ...soloists]
 }
 
 const KST_DAY_MS = 86_400_000

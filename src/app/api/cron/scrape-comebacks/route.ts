@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { refreshProminence } from '@/lib/groups/prominence'
+import { loadHomes } from '@/lib/members/homes'
 import { scrapeComebacks } from '@/lib/scrapers/kpopofficial'
 import type { GroupRef } from '@/lib/scrapers/comeback-ingest'
 import { scrapeKopis } from '@/lib/scrapers/kopis/concerts'
@@ -103,10 +104,15 @@ export async function GET(req: Request) {
 
   const { data: groups, error: groupsError } = await supabase
     .from('groups')
-    .select('id, slug, name')
+    .select('id, slug, name, name_aliases')
     .is('part_of', null)
   if (groupsError) return NextResponse.json({ error: groupsError.message }, { status: 500 })
-  const groupList = groups ?? []
+  const homes = await loadHomes(supabase)
+  const groupList = (groups ?? []).map(({ name_aliases, ...g }) => ({
+    ...g,
+    aliases: name_aliases ?? [],
+    homes: homes.get(g.id),
+  }))
 
   // --- Source primaire : kpopofficial (porte la majorité du futur) ---
   const { data: kpopSource, error: kpopErr } = await supabase

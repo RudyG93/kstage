@@ -1,6 +1,4 @@
-import { mentionsArtist } from '@/lib/scrapers/group-match'
-
-const QUOTED = /(['"‘“「])[^'"’”」]*(['"’”」])/g
+import { mentionsArtist, withoutSong } from '@/lib/scrapers/group-match'
 
 /**
  * Ce clip du groupe est-il celui d'UN membre ? Son nom doit être dans le crédit,
@@ -8,7 +6,7 @@ const QUOTED = /(['"‘“「])[^'"’”」]*(['"’”」])/g
  * Winter. Exception : « 'Countdown (BELLE Solo)' », où le crédit est entre guillemets.
  */
 export function isOwnClip(title: string, stageName: string): boolean {
-  if (mentionsArtist(title.replace(QUOTED, ' '), stageName)) return true
+  if (mentionsArtist(withoutSong(title), stageName)) return true
   const solo = /\(([^()]*?)\s+(?:solo|ver\.?)\)/i.exec(title)
   return solo !== null && mentionsArtist(solo[1], stageName)
 }

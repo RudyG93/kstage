@@ -9,6 +9,7 @@
 - **Billets de concerts** : nouvelle recherche à la main vers le 12. Le lien suit la date quand elle bouge.
 - **Artistes sans page** : recompter ceux qui n'ont ni page Apple (31 au 27/12) ni lien Spotify, une fois tous relus chez MusicBrainz.
 - **Mesurer** : clics sur « Choisir ses groupes », calendriers ouverts sans compte, abonnés aux notifications (`/admin/stats`).
+- **Robot « Solistes »** : une fois la file vide, un passage par jour suffit au lieu de six (`vercel.json`).
 - **Lectures ratées** : `comeback-ingest.ts`, `youtube.ts` et `aired-lineups.ts` ignorent l'erreur quand la lecture de l'existant échoue, et continuent comme si la base était vide. La clé unique évite les doublons, mais le passage devrait s'arrêter.
 - **`cheerio`** : mettre à jour dès qu'une version corrige ses dépendances (`npm audit`). Risque faible, seul un robot s'en sert.
 - **`calendar-filters.tsx`** : dernier avertissement ESLint (`fetchMonth`), exercice n° 3 du guide.

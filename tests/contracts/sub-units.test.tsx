@@ -17,11 +17,12 @@ const { FollowButton } = await import('@/components/follow-button')
 // Lectures d'UN groupe, ou de ceux dont on connaît déjà le numéro : pas une recherche par nom.
 const BY_ID = /\.(?:eq|in|like|ilike)\('(?:id|slug)'/
 // Ceux-là doivent connaître les sous-unités : pour ne pas les ajouter deux fois, lire
-// leur propre fiche, ou soigner leur image.
+// leur propre fiche, soigner leur image, ou ne pas prendre leur adresse.
 const KNOWS_THEM = new Set([
   'src/lib/scrapers/debuts/ingest.ts',
   'src/lib/scrapers/debuts/roster-watch.ts',
   'src/lib/scrapers/kpop-wiki/group-status.ts',
+  'src/lib/scrapers/soloists.ts',
 ])
 
 describe('les robots ne cherchent rien au nom d’une sous-unité', () => {

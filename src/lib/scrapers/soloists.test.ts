@@ -1,0 +1,172 @@
+import { describe, expect, it } from 'vitest'
+import { fakeDb } from '../../../tests/helpers/fake-db'
+import { addSoloists, isHisClip } from './soloists'
+
+const group = (name: string, over = {}) => ({
+  id: name,
+  slug: name.toLowerCase(),
+  name,
+  is_solo: false,
+  discreet: false,
+  confidence: 'verified',
+  wiki_page: name,
+  part_of: null,
+  ...over,
+})
+const member = (home: ReturnType<typeof group>, stage_name: string, over = {}) => ({
+  id: `${home.name}-${stage_name}`,
+  group_id: home.id,
+  groups: home,
+  slug: `${home.slug}-${stage_name.toLowerCase()}`,
+  stage_name,
+  real_name: null as string | null,
+  birthday: null as string | null,
+  canonical_id: null as string | null,
+  links: null,
+  photo_url: 'https://exemple/portrait.webp',
+  photo_source_key: null,
+  photo_credit: null,
+  ...over,
+})
+const person = (title: string, birth: string, discography: string) => ({
+  title,
+  categories: [] as string[],
+  wikitext: `{{Infobox person
+| name       = ${title.replace(/ \(.*/, '')}
+| birth_date = {{Birth date and age|${birth}}}
+}}
+'''${title.replace(/ \(.*/, '')}''' is a singer.
+
+==Discography==
+${discography}`,
+})
+const DISC = '====Mini albums====\n* [[Na]] (2026)'
+
+const setUp = () => {
+  const twice = group('TWICE')
+  const boynextdoor = group('BOYNEXTDOOR')
+  const nct = group('NCT 127')
+  const bts = group('BTS')
+  const jimin = group('Jimin', { is_solo: true, wiki_page: null })
+  const release = (id: string, home: ReturnType<typeof group>, title: string, over = {}) => ({
+    id,
+    group_id: home.id,
+    groups: home,
+    title,
+    type: 'release',
+    hidden: false,
+    stage_title: null,
+    ...over,
+  })
+  const tables = {
+    groups: [twice, boynextdoor, nct, bts, jimin] as Record<string, unknown>[],
+    members: [
+      member(twice, 'Nayeon', { birthday: '1995-09-22', real_name: 'Im Nayeon' }),
+      member(twice, 'Momo'),
+      member(nct, 'Jaehyun', { birthday: '1997-02-14' }),
+      member(boynextdoor, 'Jaehyun', { birthday: '2003-12-04' }),
+      member(bts, 'Jimin', { canonical_id: 'Jimin-Jimin' }),
+      member(jimin, 'Jimin'),
+    ] as Record<string, unknown>[],
+    events: [
+      release('nasty', twice, 'NAYEON (TWICE) Single Album – NA-sty (2026)'),
+      release('lucky', twice, 'TWICE 9th Mini Album – LUCKY (2026)'),
+      release('stage', twice, 'Music Core', {
+        type: 'music_show',
+        stage_title: 'NAYEON (나연(TWICE)) - BABY ANGEL | Show! MusicCore',
+      }),
+      release('ours', twice, 'Music Core', {
+        type: 'music_show',
+        stage_title: 'TWICE (트와이스) - LUCKY | Show! MusicCore',
+      }),
+    ] as Record<string, unknown>[],
+  }
+  const lineup = (title: string, links: string) => ({
+    title,
+    categories: [] as string[],
+    wikitext: `{{Infobox\n| current = ${links}\n}}`,
+  })
+  const pages = [
+    lineup('TWICE', '[[Nayeon (TWICE)|Nayeon]]<br>[[Momo]]'),
+    lineup('NCT 127', '[[Jaehyun (NCT)|Jaehyun]]'),
+    lineup('BOYNEXTDOOR', '[[Jaehyun (BOYNEXTDOOR)|Jaehyun]]'),
+    lineup('BTS', '[[Jimin (BTS)|Jimin]]'),
+    person('Nayeon (TWICE)', '1995|9|22', DISC),
+    person('Momo', '1996|11|9', '====Features====\n* [[X]] (2026)'),
+    person('Jaehyun (NCT)', '1997|2|14', DISC),
+    person('Jaehyun (BOYNEXTDOOR)', '2003|12|4', ''),
+    person('Jimin (BTS)', '1995|10|13', DISC),
+  ]
+  const run = () =>
+    addSoloists(fakeDb(tables), 'clé', new Date('2026-12-30'), {
+      read: async (titles) =>
+        new Map(pages.filter((p) => titles.includes(p.title)).map((p) => [p.title, p])),
+      fill: async () => 2,
+    })
+  return { tables, run }
+}
+
+describe('addSoloists', () => {
+  it('donne sa page à qui a un disque, et à personne d’autre', async () => {
+    const { tables, run } = setUp()
+    const { created, errors, clips } = await run()
+    expect(created).toEqual(['Nayeon (TWICE)', 'Jaehyun (NCT 127)'])
+    expect([errors, clips]).toEqual([[], 4])
+    // Il y a deux Jaehyun : le sien dit d'où il vient.
+    const added = tables.groups.slice(5)
+    expect(added.map(({ slug }) => slug)).toEqual(['nayeon', 'jaehyun-nct-127'])
+    expect(added[0]).toMatchObject({ name: 'Nayeon', is_solo: true, wiki_page: 'Nayeon (TWICE)' })
+  })
+
+  it('recopie ce qu’on sait d’elle, et relie sa fiche chez TWICE à sa page', async () => {
+    const { tables, run } = setUp()
+    await run()
+    const own = tables.members.find((m) => m.slug === 'nayeon')!
+    expect(own).toMatchObject({
+      position: 'Soloist',
+      birthday: '1995-09-22',
+      real_name: 'Im Nayeon',
+      photo_url: 'https://exemple/portrait.webp',
+    })
+    expect(own.canonical_id ?? null).toBeNull()
+    expect(tables.members[0].canonical_id).toBe(own.id)
+  })
+
+  it('ses sorties et ses passages la suivent, ceux de TWICE restent', async () => {
+    const { tables, run } = setUp()
+    const { moved } = await run()
+    const page = tables.groups.find(({ slug }) => slug === 'nayeon')!.id
+    expect(tables.events.filter((e) => e.group_id === page).map(({ id }) => id)).toEqual([
+      'nasty',
+      'stage',
+    ])
+    expect(moved).toBe(2)
+  })
+
+  it('un second passage n’ajoute rien', async () => {
+    const { tables, run } = setUp()
+    await run()
+    for (const m of tables.members) m.groups ??= tables.groups.find(({ id }) => id === m.group_id)
+    expect((await run()).created).toEqual([])
+  })
+})
+
+describe('isHisClip : les vrais titres du 2026-12-30', () => {
+  it.each([
+    ['Nayeon', 'TWICE', 'NAYEON “POP!” M/V'],
+    ['Hyojung', 'Oh My Girl', "HYOJUNG (OH MY GIRL) '미완성일지도' MV"],
+    ['Bang Ye Dam', 'Treasure', "BANG YE DAM of TREASURE - '왜요 (WAYO)' M/V"],
+    ['Kim Lip', 'ARTMS', 'Kim Lip ‘Can You Entertain?’ Official MV | ARTMS'],
+    ['V', 'BTS', "V 'Slow Dancing' Official MV"],
+  ])('%s, de %s : « %s »', (name, home, title) => {
+    expect(isHisClip(title, [name], [home])).toBe(true)
+  })
+  it.each([
+    ['Hanni', 'NewJeans', "NewJeans (뉴진스) 'OMG' Performance Video (HANNI ver.)"],
+    ['Winter', 'aespa', "aespa 에스파 'Winter Song' MV"],
+    ['Hoshi', 'Seventeen', "HOSHI X WOOZI '동갑내기' Official MV"],
+    ['V', 'BTS', 'BTS (방탄소년단) ‘Butter’ Official M/V'],
+  ])('%s, de %s, n’a pas « %s »', (name, home, title) => {
+    expect(isHisClip(title, [name], [home])).toBe(false)
+  })
+})

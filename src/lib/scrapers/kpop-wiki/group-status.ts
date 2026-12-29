@@ -70,7 +70,7 @@ interface Listed {
   page: string
 }
 
-const membersIn = (wikitext: string, field: 'current' | 'inactive' | 'former'): Listed[] =>
+export const membersIn = (wikitext: string, field: 'current' | 'inactive' | 'former'): Listed[] =>
   [
     ...(infoboxField(wikitext, field) ?? '').matchAll(/\[\[([^\]|#]+)[^\]|]*(?:\|([^\]]+))?\]\]/g),
   ].map(([, page, label]) => {
@@ -136,7 +136,10 @@ const sameName = (a: string, b: string) =>
   [...nameKeys(b)].some((key) => bySound(key) === bySound(a))
 
 /** Dans un même groupe seulement, où deux noms si proches sont une seule personne. */
-const isMember = (member: KnownGroup['members'][number], names: readonly string[]) =>
+export const isMember = (
+  member: Pick<KnownGroup['members'][number], 'stage_name' | 'real_name'>,
+  names: readonly string[],
+) =>
   names.some(
     (name) =>
       normalize(member.stage_name) === normalize(name) ||

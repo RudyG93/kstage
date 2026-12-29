@@ -1,0 +1,346 @@
+import { singerOf } from '@/lib/events/listen'
+import { slugify } from '@/lib/events/slug'
+import { refreshGroupImages } from '@/lib/images/group-image'
+import { fetchAllRows } from '@/lib/supabase/paginate'
+import type { ServiceClient } from '@/lib/supabase/service'
+import type { Json } from '@/types/database'
+import { parseAgency } from './debuts/fandom'
+import { parseBirthdayFromWikitext } from './debuts/fandom-birthdays'
+import { moveEvents } from './debuts/member-events'
+import { bearsName, namesSoloist, normalize, withoutSong } from './group-match'
+import { fetchLeads } from './kpop-wiki/client'
+import { isMember, membersIn } from './kpop-wiki/group-status'
+import {
+  deservesPage,
+  instagramOf,
+  namesOf,
+  soloCareer,
+  type SoloCareer,
+} from './kpop-wiki/solo-career'
+import { infoboxField } from './kpop-wiki/wikitext'
+import { recoverMvsFromFandom } from './mv-recovery'
+
+/** Le cron s'arrête à 300 secondes, et une page en demande une quinzaine. */
+const TIME_BUDGET_MS = 225_000
+
+/** Des chansons pour enfants, à huit ans : sa discographie n'est pas celle d'une soliste. */
+const NOT_SOLOISTS = new Set(['Yujin (LATENCY)'])
+
+/** La place d'une personne dans un groupe. La même personne peut en avoir plusieurs. */
+interface Seat {
+  id: string
+  group_id: string
+  stage_name: string
+  real_name: string | null
+  birthday: string | null
+  slug: string | null
+  canonical_id: string | null
+  links: Json | null
+  photo_url: string | null
+  photo_source_key: string | null
+  photo_credit: Json | null
+  groups: {
+    name: string
+    is_solo: boolean
+    discreet: boolean
+    confidence: string
+    wiki_page: string | null
+    part_of: string | null
+  }
+}
+
+interface Soloist {
+  /** Sa page sur Kpop Wiki. */
+  page: string
+  wikitext: string
+  career: SoloCareer
+  /** La plus ancienne d'abord. */
+  seats: Seat[]
+}
+
+export interface SoloistsResult {
+  /** Membres dont la page a été lue. */
+  read: number
+  created: string[]
+  /** Ceux que le prochain passage prendra. */
+  waiting: string[]
+  clips: number
+  moved: number
+  errors: string[]
+}
+
+const loadSeats = (supabase: ServiceClient): Promise<Seat[]> =>
+  fetchAllRows((from, to) =>
+    supabase
+      .from('members')
+      .select(
+        'id, group_id, stage_name, real_name, birthday, slug, canonical_id, links, photo_url, photo_source_key, photo_credit, groups!inner(name, is_solo, discreet, confidence, wiki_page, part_of)',
+      )
+      .order('created_at')
+      .order('id')
+      .range(from, to),
+  )
+
+/** Les membres qui ont une carrière en solo, et pas encore leur page. */
+async function findSoloists(
+  seats: readonly Seat[],
+  year: number,
+  read = fetchLeads,
+): Promise<{ read: number; found: Soloist[] }> {
+  const soloSeats = seats.filter(({ groups }) => groups.is_solo)
+  const soloists = new Set(soloSeats.map(({ id }) => id))
+  const taken = new Set(soloSeats.map(({ groups }) => groups.wiki_page))
+  const hasPage = ({ id, canonical_id }: Seat) => soloists.has(canonical_id ?? id)
+  const inGroups = seats.filter(({ groups }) => !groups.is_solo && !groups.part_of)
+
+  // La page d'un groupe mène à celle de chaque membre, sous son nom exact : « Jung Kook ».
+  const groupTitle = ({ groups }: Seat) => groups.wiki_page ?? groups.name
+  const groupPages = await read([...new Set(inGroups.map(groupTitle))])
+  const people = new Map<string, Seat[]>()
+  for (const seat of inGroups) {
+    const wikitext = groupPages.get(groupTitle(seat))?.wikitext ?? ''
+    const lineup = (['current', 'inactive', 'former'] as const).flatMap((field) =>
+      membersIn(wikitext, field),
+    )
+    const isNamed = (name: string) => normalize(name) === normalize(seat.stage_name)
+    const listed =
+      lineup.find(({ names }) => names.some(isNamed)) ??
+      lineup.find(({ names }) => isMember(seat, names))
+    if (listed) people.set(listed.page, [...(people.get(listed.page) ?? []), seat])
+  }
+  for (const [page, own] of people)
+    if (own.some(hasPage) || own.every(({ groups }) => groups.discreet)) people.delete(page)
+
+  const pages = await read([...people.keys()], { whole: true })
+  const found = [...people].flatMap(([asked, own]): Soloist[] => {
+    const lead = pages.get(asked)
+    if (!lead || taken.has(lead.title) || NOT_SOLOISTS.has(lead.title)) return []
+    const birthday = parseBirthdayFromWikitext(lead.wikitext)
+    const ours = own.flatMap((seat) => seat.birthday ?? [])
+    // Une autre date de naissance : la page d'un homonyme.
+    if (birthday && ours.length > 0 && !ours.includes(birthday)) return []
+    // Déjà là sans qu'on sache que c'est lui : Gaho avait sa page avant KAVE.
+    const names = namesOf(lead.title, lead.wikitext).map(normalize)
+    const isHere = soloSeats.some(
+      (solo) =>
+        names.includes(normalize(solo.stage_name)) &&
+        (!solo.birthday || !birthday || solo.birthday === birthday),
+    )
+    if (isHere) return []
+    const career = soloCareer(lead.wikitext)
+    const isKnownGroup = own.some(({ groups }) => groups.confidence === 'verified')
+    if (!deservesPage(career, isKnownGroup, year)) return []
+    return [{ page: lead.title, wikitext: lead.wikitext, career, seats: own }]
+  })
+  // Un disque annoncé pour l'an prochain passe avant ceux de cette année, et ainsi de suite.
+  const volume = ({ career }: Soloist) => career.discs * 3 + career.singles
+  return {
+    read: pages.size,
+    found: found.toSorted((a, b) => b.career.lastYear - a.career.lastYear || volume(b) - volume(a)),
+  }
+}
+
+/**
+ * Est-ce son clip ? « NAYEON “POP!” M/V », « HYOJUNG (OH MY GIRL) '미완성' MV ». Pas celui du
+ * groupe qui le montre (« NewJeans 'OMG' (HANNI ver.) »), ni un duo, qui reste au groupe.
+ */
+export function isHisClip(
+  title: string,
+  names: readonly string[],
+  homes: readonly string[],
+): boolean {
+  const credit = withoutSong(title)
+  if (/\s[x×&]\s/i.test(credit) || !namesSoloist(credit, names, homes)) return false
+  const firstOf = (list: readonly string[]) =>
+    Math.min(
+      ...list.map((name) => {
+        const at = credit.toLowerCase().indexOf(name.toLowerCase())
+        return at < 0 ? Infinity : at
+      }),
+    )
+  return firstOf(names) <= firstOf(homes)
+}
+
+/** Ses sorties, ses clips et ses passages quittent la page du groupe. */
+async function takeWhatIsHis(
+  supabase: ServiceClient,
+  soloistId: string,
+  seats: readonly Seat[],
+  names: readonly string[],
+): Promise<number> {
+  const homeIds = seats.map(({ group_id }) => group_id)
+  const homes = seats.map(({ groups }) => groups.name)
+  const events = await fetchAllRows((from, to) =>
+    supabase
+      .from('events')
+      .select('id, title, type, start_at, stage_title, groups!inner(name)')
+      .in('group_id', homeIds)
+      .in('type', ['mv', 'release', 'music_show'])
+      .eq('hidden', false)
+      .order('id')
+      .range(from, to),
+  )
+  const his = events.filter(({ title, type, stage_title, groups }) => {
+    if (type === 'mv') return isHisClip(title, names, homes)
+    if (type === 'music_show') return stage_title && isHisClip(stage_title, names, homes)
+    const singer = singerOf(title, { name: groups.name, artist_slug: null })
+    return singer !== null && singer.isMember && bearsName(names, singer.name)
+  })
+  const failure = await moveEvents(supabase, soloistId, his)
+  if (failure) throw new Error(`ses sorties : ${failure}`)
+
+  return his.length
+}
+
+/** Un autre membre du site porte-t-il ce nom ? */
+const isShared = (name: string, own: readonly Seat[], everyone: readonly Seat[]) => {
+  const ids = new Set(own.flatMap(({ id, canonical_id }) => [id, canonical_id ?? id]))
+  return everyone.some(
+    ({ id, stage_name, canonical_id }) =>
+      normalize(stage_name) === normalize(name) && !ids.has(id) && !ids.has(canonical_id ?? id),
+  )
+}
+
+/** « nayeon », ou « jaehyun-nct-127 » quand ils sont plusieurs Jaehyun. */
+function freeSlug(
+  name: string,
+  { seats }: Soloist,
+  taken: ReadonlySet<string>,
+  everyone: readonly Seat[],
+): string {
+  const short = slugify(name)
+  const slug =
+    short && !taken.has(short) && !isShared(name, seats, everyone)
+      ? short
+      : slugify(`${name} ${seats[0].groups.name}`)
+  if (!slug || taken.has(slug)) throw new Error('pas d’adresse libre')
+  return slug
+}
+
+/**
+ * Sa page part de la personne qu'on connaît déjà : sa naissance et sa photo sont
+ * recopiées, jamais recherchées. Un homonyme avait donné sa date de naissance à Jisoo.
+ */
+async function createSoloist(
+  supabase: ServiceClient,
+  soloist: Soloist,
+  taken: Set<string>,
+  everyone: readonly Seat[],
+): Promise<{ id: string; moved: number }> {
+  const { page, wikitext, seats } = soloist
+  const [seat] = seats
+  const names = [...new Set([...namesOf(page, wikitext), seat.stage_name])]
+  const [name, ...others] = names
+  // « Minhyuk » seul peut être celui de MONSTA X : il ne désigne pas Lee Minhyuk.
+  const aliases = others.filter(
+    (other) => normalize(other) !== normalize(name) && !isShared(other, seats, everyone),
+  )
+  const slug = freeSlug(name, soloist, taken, everyone)
+  taken.add(slug)
+  const agency = parseAgency(infoboxField(wikitext, 'agency') ?? '')
+    ?.replace(/\s*\([^)]*\d{4}[^)]*\)/g, '')
+    .trim()
+  const instagram = instagramOf(wikitext)
+  const { data: group, error } = await supabase
+    .from('groups')
+    .insert({
+      slug,
+      name,
+      name_aliases: aliases,
+      is_solo: true,
+      agency: agency && !/unrevealed/i.test(agency) ? agency : null,
+      image_url: seat.photo_url,
+      links: { ...(instagram ? { instagram } : {}), ...(seat.links as Record<string, string>) },
+      wiki_page: page,
+      confidence: 'monitored',
+      discreet: false,
+    })
+    .select('id')
+    .single()
+  if (error) throw new Error(`sa page : ${error.message}`)
+
+  const { data: own, error: ownError } = await supabase
+    .from('members')
+    .insert({
+      group_id: group.id,
+      slug,
+      stage_name: name,
+      real_name: seats.find((s) => s.real_name)?.real_name ?? null,
+      birthday: seats.find((s) => s.birthday)?.birthday ?? null,
+      position: 'Soloist',
+      status: 'active',
+      photo_url: seat.photo_url,
+      photo_source_key: seat.photo_source_key,
+      photo_credit: seat.photo_credit,
+    })
+    .select('id')
+    .single()
+  if (ownError) {
+    // Un « groupe » sans personne dedans n'a pas de page : le prochain passage recommence.
+    await supabase.from('groups').delete().eq('id', group.id)
+    throw new Error(`sa fiche : ${ownError.message}`)
+  }
+
+  // Sa place dans chaque groupe mène à sa page, jamais l'inverse.
+  const ids = seats.map(({ id }) => id)
+  for (const column of ['id', 'canonical_id'] as const) {
+    const { error: linkError } = await supabase
+      .from('members')
+      .update({ canonical_id: own.id })
+      .in(column, ids)
+    if (linkError) throw new Error(`lien avec son groupe : ${linkError.message}`)
+  }
+  return { id: group.id, moved: await takeWhatIsHis(supabase, group.id, seats, names) }
+}
+
+/** Ses clips, cités par le wiki sur les pages de ses disques, puis son portrait. */
+async function fillPage(supabase: ServiceClient, id: string, apiKey: string): Promise<number> {
+  const { inserted } = await recoverMvsFromFandom(supabase, id, apiKey)
+  await refreshGroupImages(supabase, { groupId: id, youtubeKey: apiKey })
+  return inserted
+}
+
+/**
+ * Donne sa page à chaque membre qui a sorti un disque seul. En août, 25 l'avaient reçue sur 103,
+ * choisis parce que leurs clips étaient déjà là, et la suite n'avait jamais été faite : Nayeon,
+ * Jungkook et V n'en avaient pas (2026-12-30).
+ */
+export async function addSoloists(
+  supabase: ServiceClient,
+  apiKey: string,
+  now: Date = new Date(),
+  { read = fetchLeads, fill = fillPage } = {},
+): Promise<SoloistsResult> {
+  const deadline = Date.now() + TIME_BUDGET_MS
+  const seats = await loadSeats(supabase)
+  const { data: groups, error } = await supabase.from('groups').select('slug').limit(2000)
+  if (error) throw new Error(`adresses : ${error.message}`)
+  const taken = new Set([...groups, ...seats].flatMap(({ slug }) => slug ?? []))
+
+  const { read: pages, found } = await findSoloists(seats, now.getUTCFullYear(), read)
+  const result: SoloistsResult = {
+    read: pages,
+    created: [],
+    waiting: [],
+    clips: 0,
+    moved: 0,
+    errors: [],
+  }
+  for (const soloist of found) {
+    const [{ stage_name, groups: home }] = soloist.seats
+    const label = `${stage_name} (${home.name})`
+    if (Date.now() > deadline) {
+      result.waiting.push(label)
+      continue
+    }
+    try {
+      const { id, moved } = await createSoloist(supabase, soloist, taken, seats)
+      result.created.push(label)
+      result.moved += moved
+      result.clips += await fill(supabase, id, apiKey)
+    } catch (e) {
+      result.errors.push(`${label} : ${e instanceof Error ? e.message : String(e)}`)
+    }
+  }
+  return result
+}

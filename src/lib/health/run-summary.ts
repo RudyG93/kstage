@@ -63,6 +63,11 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(d.clips), 'clip'),
     ...some(count(d.stages), 'passage identifié', 'passages identifiés'),
   ],
+  soloists: (d) => [
+    ...some(count(d.created), 'page créée', 'pages créées'),
+    ...some(count(d.waiting), 'soliste en attente', 'solistes en attente'),
+    ...some(count(d.clips), 'clip'),
+  ],
   aired_shows: (d) => {
     const authority = record(d.authority)
     const numbers =

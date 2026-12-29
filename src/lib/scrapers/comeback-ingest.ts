@@ -4,6 +4,7 @@
 // dupliquer la logique ni risquer une dérive de taxonomie.
 import type { Database } from '@/types/database'
 import type { ServiceClient } from '@/lib/supabase/service'
+import { soloistNamed } from './group-match'
 
 type EventStatus = Database['public']['Enums']['event_status']
 
@@ -11,6 +12,9 @@ export interface GroupRef {
   id: string
   slug: string
   name: string
+  aliases?: readonly string[]
+  /** Les groupes d'un soliste. */
+  homes?: readonly string[]
 }
 
 export interface ParsedComeback {
@@ -82,12 +86,13 @@ export function matchGroups(artist: string, groups: readonly GroupRef[]): GroupR
   // Solo de membre : « NAME (GROUP) ». Le soliste D'ABORD — s'il a sa propre
   // fiche au roster, la sortie est la sienne : l'attribuer au groupe parent
   // la posait sur la mauvaise page ET la dupliquait au calendrier de qui suit
-  // les deux. Le parent ne sert que de repli, pour un membre sans fiche.
+  // les deux. Le parent ne sert que de repli, pour un membre sans fiche, ou dont un
+  // homonyme en a une : « HYUNJIN (Stray Kids) » n'est pas Hyunjin de Loossemble.
   const paren = artist.match(/^(.+?)\(([^)]+)\)\s*$/)
   if (paren) {
-    const soliste = matchGroup(paren[1], groups)
-    if (soliste) return [soliste]
     const parent = matchGroup(paren[2], groups)
+    const soliste = soloistNamed(paren[1], paren[2], parent, groups)
+    if (soliste) return [soliste]
     if (parent) return [parent]
   }
 

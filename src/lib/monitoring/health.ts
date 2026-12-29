@@ -78,6 +78,7 @@ export const MONITORED_SOURCES: readonly SourceSpec[] = [
     critical: false,
   },
   { source: 'release_pages', label: 'Pages comeback', cadenceHours: 24, critical: false },
+  { source: 'soloists', label: 'Solistes', cadenceHours: 24, critical: false },
   { source: 'refresh_images', label: 'Images', cadenceHours: 24, critical: false },
   { source: 'notify_comebacks', label: 'Alertes de sortie', cadenceHours: 24, critical: true },
   { source: 'send_digest', label: 'Résumé du jour', cadenceHours: 24, critical: true },
