@@ -4,6 +4,20 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-30 — Des vues pour l'API publique
+
+**Branche** : `feat/api-publique`. Migration 0108 (schéma `api`), avec l'accord de Rudy.
+
+**Quoi** : l'API publique ([kstage-api](https://github.com/RudyG93/kstage-api)) va lire cette base. La migration crée cinq vues, la liste des sources qu'on a le droit de redonner, et l'utilisateur `kstage_api`, qui ne lit que ces vues : cinq connexions au plus, trois secondes par demande. Aucune table ne change, et le site ne s'en sert pas.
+
+**Pourquoi des vues** : elles décident de ce qui est public. Une vue ignore les règles d'accès (RLS) des tables, donc « pas d'image, pas de publication » et `hidden` y sont réécrits, et testés dans `kstage-api`.
+
+**À retenir** : PostgreSQL refuse de supprimer une colonne lue par ces vues, et une nouvelle source de dates n'en sort pas toute seule. Les deux cas sont dans `PROJECT.md` § 3.
+
+**Règles en double** : l'API recopie `mergeDiscs`, `displayEventTitle` et `artistOf`. Elle compare chaque jour son code au nôtre, sur les titres de nos tests : une nouvelle règle doit donc arriver ici avec un vrai titre en test.
+
+**Retour en arrière** : `drop schema api cascade; drop role kstage_api;`
+
 ## 2026-12-30 — Chaque membre qui a sorti un disque seul a sa page
 
 **Branche** : `feat/pages-solistes`. Robot « Solistes », six passages par jour.

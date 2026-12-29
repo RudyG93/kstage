@@ -58,6 +58,11 @@ La règle vit dans `src/lib/events/date.ts` (`isTimeTBA`, `eventDayKey`).
 
 **Visibilité.** Un artiste sans image n'est pas publié, ni ses dates. `events.hidden` masque une erreur sans la supprimer. `groups.discreet` retire un artiste des listes, mais sa page reste trouvable.
 
+**L'API publique** ([kstage-api](https://github.com/RudyG93/kstage-api)) lit cette base, jamais les tables : le schéma `api` (migration 0108) contient ses vues, et l'utilisateur `kstage_api` ne voit qu'elles, en lecture seule. Deux conséquences ici :
+
+- **PostgreSQL refuse de supprimer ou de changer le type d'une colonne lue par une vue.** Changer d'abord `db/02-api.sql` dans `kstage-api`, puis le reporter ici dans une migration.
+- **Une nouvelle source de dates ne sort pas de l'API toute seule.** Il faut l'ajouter à la vue `api.sources`.
+
 ## 4. Les robots
 
 Ils tournent chaque jour, à l'heure de `vercel.json`. `/admin/robots` dit lesquels vont bien et permet de les relancer.
