@@ -18,6 +18,8 @@ export interface ReleaseNotes {
   videos: { id: string; label: string; published_at: string }[]
 }
 
+type SongList = Pick<ReleaseNotes, 'tracks' | 'title_tracks'>
+
 interface Release {
   title: string
   start_at: string
@@ -63,9 +65,13 @@ export interface Story<Mv, Stage, Win> {
 /** Un extrait sort jusqu'à trois mois avant l'album qui le reprend. */
 export const SONG_DAYS = 100
 /** Certains chantent le titre l'avant-veille de sa sortie, et rarement plus d'un mois après. */
-export const STAGE_DAYS = { before: 2, after: 35 }
-/** Une victoire, elle, nomme sa chanson : elle peut venir bien plus tard. */
-export const WIN_DAYS = 90
+const STAGE_DAYS = { before: 2, after: 35 }
+/**
+ * Un passage ou une victoire qui nomme sa chanson peut venir bien plus tard : « 15-LOVE » de
+ * Hearts2Hearts, chantée fin août, est sur l'album de juin.
+ */
+export const NAMED_DAYS = 90
+export const DAYS_BEFORE = STAGE_DAYS.before
 const DAY_MS = 86_400_000
 const daysAfter = (iso: string, days: number) =>
   new Date(Date.parse(iso) + days * DAY_MS).toISOString()
@@ -82,20 +88,42 @@ function songsOf(release: Release, group: Group, notes: ReleaseNotes | null): Se
 
 /** « (Inst.) », « (feat. Teezo Touchdown) », « (Korean Ver.) » ne nomment pas la chanson. */
 const VERSION = /^\s*(?:inst|feat|ft|with|prod)\b|\b(?:ver|version|remix|mix)\b/i
+/** « Rude! (Japanese Ver.) », sur un single japonais : la télé coréenne chante l'originale. */
+const OTHER_VERSION = /\((?:[^()]*\b)?(?:japanese|english|chinese|remix|inst)\b/i
 /** « If l Die Tomorrow » : le diffuseur a mis un L à la place du i. */
 const loose = (text: string) => normalize(text).replaceAll('l', 'i')
 
-/** Tout ce qu'un diffuseur peut écrire : « Birthday Wish », « 긴 소원 ». Vide sans liste de titres. */
-function songNamesOf(release: Release, group: Group, notes: ReleaseNotes | null): string[] {
-  if (!notes || (notes.tracks.length === 0 && notes.title_tracks.length === 0)) return []
+/** Tout ce qu'un diffuseur peut écrire : « Birthday Wish », « 긴 소원 ». */
+function songNamesOf(
+  release: Pick<Release, 'title'>,
+  group: Group,
+  notes: SongList | null,
+): string[] {
   const titles = [
-    ...notes.tracks.flatMap(({ title, original }) => [title, original ?? '']),
-    ...notes.title_tracks,
+    ...(notes?.tracks.flatMap(({ title, original }) => [title, original ?? '']) ?? []),
+    ...(notes?.title_tracks ?? []),
     creditOf({ title: release.title, groupName: group.name }).album,
   ]
-  // « Ridin' (Can You Hear That) » : le nom, ou ce qui le suit entre parenthèses.
-  const parts = titles.flatMap((title) => title.split(/[()]/).filter((part) => !VERSION.test(part)))
+  // « Ridin' (Can You Hear That) » : le nom, ou ce qui le suit entre parenthèses. Hors d'elles,
+  // « With » est une chanson de RESCENE.
+  const parts = titles
+    .filter((title) => !OTHER_VERSION.test(title))
+    .flatMap((title) => title.split(/[()]/).filter((part, i) => i % 2 === 0 || !VERSION.test(part)))
   return [...new Set(parts.map(loose))].filter((name) => name.length > 1)
+}
+
+const isNamed = (stageTitle: string, names: readonly string[]) =>
+  names.some((name) => loose(stageTitle).includes(name))
+
+/** « Sky Land, Star Land (하늘땅 별땅) » : la chanson a aussi ce nom, que d'autres écrivent seul. */
+function otherNames(stageTitles: readonly string[], names: readonly string[]): string[] {
+  return stageTitles
+    .flatMap((title) => title.split(/ [-–|] /))
+    .flatMap((part) => {
+      const [, song, other] = /^(.+?)\s*\(([^()]+)\)$/.exec(part.trim()) ?? []
+      return song && !VERSION.test(other) && names.includes(loose(song)) ? loose(other) : []
+    })
+    .filter((name) => name.length > 1)
 }
 
 /**
@@ -133,7 +161,7 @@ export function buildStory<
   clips,
   stages,
   wins,
-  nextReleaseAt,
+  neighbours,
 }: {
   release: Release
   group: Group
@@ -141,8 +169,8 @@ export function buildStory<
   clips: readonly Mv[]
   stages: readonly Stage[]
   wins: readonly Win[]
-  /** Dès la sortie suivante, les passages parlent d'elle. */
-  nextReleaseAt: string | null
+  /** Les sorties voisines : un passage va à la dernière qui contient sa chanson. */
+  neighbours: readonly { release: Pick<Release, 'title' | 'start_at'>; notes: SongList | null }[]
 }): Story<Mv, Stage, Win> {
   const songs = songsOf(release, group, notes)
   const titleKeys = new Set(notes?.title_tracks.map((title) => normalize(title)))
@@ -184,20 +212,38 @@ export function buildStory<
   if (latest && !clipIds.has(latest) && !teasers.some(({ id }) => id === latest))
     teasers.push({ id: latest, label: 'Teaser', day: null })
 
-  const stagesEnd = [daysAfter(release.start_at, STAGE_DAYS.after)]
-  if (nextReleaseAt) stagesEnd.push(daysAfter(nextReleaseAt, -STAGE_DAYS.before))
-  const until = stagesEnd.sort()[0]
   const from = daysAfter(release.start_at, -STAGE_DAYS.before)
-  // La vidéo nomme la chanson : EXO-KASE passait pour le solo de D.O., sorti le mois d'avant.
-  const names = songNamesOf(release, group, notes)
+  const others = neighbours.map((other) => ({
+    from: daysAfter(other.release.start_at, -STAGE_DAYS.before),
+    names: songNamesOf(other.release, group, other.notes),
+  }))
+  // Sans nom de chanson, les passages parlent de la sortie du moment.
+  const until = [
+    daysAfter(release.start_at, STAGE_DAYS.after),
+    ...others.filter((other) => other.from > from).map((other) => other.from),
+  ].sort()[0]
   const isMember = singerOf(release.title, group)?.isMember ?? false
-  const isSung = ({ stage_title }: Stage) => {
-    if (!stage_title || names.length === 0) return !isMember
-    return names.some((name) => loose(stage_title).includes(name))
-  }
-  const ownStages = stages.filter(
-    (stage) => stage.start_at >= from && stage.start_at < until && isSung(stage),
-  )
+  const hasList = Boolean(notes?.tracks.length || notes?.title_tracks.length)
+  const written = songNamesOf(release, group, notes)
+  const names = [
+    ...written,
+    ...otherNames(
+      stages.flatMap(({ stage_title }) => stage_title ?? []),
+      written,
+    ),
+  ]
+  // La vidéo nomme la chanson : EXO-KASE passait pour le solo de D.O., sorti le mois d'avant.
+  const ownStages = stages.filter(({ start_at, stage_title }) => {
+    if (start_at < from) return false
+    if (!stage_title) return start_at < until && !isMember
+    const homes = others.filter((other) => isNamed(stage_title, other.names))
+    if (isNamed(stage_title, names))
+      return (
+        start_at < daysAfter(release.start_at, NAMED_DAYS) &&
+        !homes.some((home) => home.from > from && home.from <= start_at)
+      )
+    return start_at < until && !isMember && !hasList && homes.length === 0
+  })
 
   const ownWins = wins.filter(({ kst_day, winner_song }) => {
     if (kst_day < kstDayKey(from)) return false

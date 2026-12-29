@@ -33,6 +33,8 @@ const EXEMPT = new Set([
   // Lecture filtrée sur `hidden` ; c'est l'UPDATE du lien qui tombe ici.
   'lib/scrapers/teaser-ingest.ts',
   'lib/scrapers/apple-music.ts',
+  // Lit les clips et les passages visibles ; c'est le retrait d'une vidéo morte qui tombe ici.
+  'lib/scrapers/dead-clips.ts',
   // Lit les sorties visibles ; ne regarde tout que pour savoir si une adresse est prise.
   'lib/scrapers/release-pages.ts',
   // Compare aux masqués, pour ne pas ramener un concert retiré à la main.

@@ -71,7 +71,7 @@ const story = (over: Partial<Parameters<typeof buildStory>[0]> = {}) =>
       win('Music Bank', '2026-11-27', 'Angel Bite'),
       win('Music Core', '2026-11-28', 'Another Song'),
     ],
-    nextReleaseAt: null,
+    neighbours: [],
     ...over,
   })
 
@@ -112,7 +112,11 @@ describe('un comeback', () => {
 
   it('compte les passages jusqu’à la sortie suivante, et les victoires de ses chansons', () => {
     expect(story().stages).toHaveLength(1)
-    const next = story({ nextReleaseAt: '2026-11-21T09:00:00Z' })
+    const next = story({
+      neighbours: [
+        { release: { title: 'TXT – Next', start_at: '2026-11-21T09:00:00Z' }, notes: null },
+      ],
+    })
     expect(next.stages).toHaveLength(0)
     expect(next.wins.map(({ kst_day }) => kst_day)).toEqual(['2026-11-27'])
   })
@@ -127,6 +131,59 @@ describe('un comeback', () => {
       ],
     })
     expect(stages).toMatchObject([{ id: 'oui' }, { id: 'l' }, { id: 'inconnu' }])
+  })
+
+  it('garde une chanson promue plus tard, jusqu’au disque suivant qui la contient', () => {
+    const stages = [
+      stage('tard', '2027-01-20', 'TXT - Higher Love | Show! MusicCore'),
+      stage('apres', '2027-01-29', 'TXT - Higher Love | Show! MusicCore'),
+    ]
+    const next = (title: string) => ({
+      release: { title: 'TXT – Next', start_at: '2027-01-25T09:00:00Z' },
+      notes: { title_tracks: [], tracks: [track(title)] },
+    })
+    const kept = (neighbours: ReturnType<typeof next>[]) => story({ stages, neighbours }).stages
+    expect(kept([])).toHaveLength(2)
+    expect(kept([next('Another')])).toHaveLength(2)
+    expect(kept([next('Higher Love')])).toMatchObject([{ id: 'tard' }])
+    // La télé coréenne chante l'originale, pas la version du single japonais.
+    expect(kept([next('Higher Love (Japanese Ver.)')])).toHaveLength(2)
+  })
+
+  it('sans liste de titres, laisse au disque d’avant ce qui est à lui', () => {
+    const { stages } = story({
+      release: { ...release, title: 'BABYMONSTER Digital Single – Sugar (2026)' },
+      notes: null,
+      stages: [
+        stage('sien', '2026-11-20', 'BABYMONSTER - SUGAR | Show! MusicCore'),
+        stage('autre', '2026-11-20', 'BABYMONSTER - I LIKE IT | Show! MusicCore'),
+      ],
+      neighbours: [
+        {
+          release: { title: 'CHOOM', start_at: '2026-10-01T09:00:00Z' },
+          notes: { title_tracks: [], tracks: [track('I Like It')] },
+        },
+      ],
+    })
+    expect(stages).toMatchObject([{ id: 'sien' }])
+  })
+
+  it('une chanson peut s’appeler « With », ou porter un second nom entre parenthèses', () => {
+    const named = (title: string, ...stages: string[]) =>
+      story({
+        notes: { ...notes, title_tracks: [title], tracks: [track(title)] },
+        stages: stages.map((text, i) => stage(`${i}`, '2026-11-20', text)),
+      }).stages
+    expect(named('With', 'With - RESCENE (리센느) | SBS 261108 방송')).toHaveLength(1)
+    expect(named('Pulse (With Friends)', 'Minami - RESCENE | With Friends')).toHaveLength(0)
+    expect(
+      named(
+        'Sky Land, Star Land',
+        'UNIS (유니스) - Sky Land, Star Land (하늘땅 별땅) | Show! MusicCore',
+        '하늘땅 별땅 - UNIS (유니스) | SBS 260913 방송',
+        'UNIS (유니스) - SWICY | SBS 260913 방송',
+      ),
+    ).toHaveLength(2)
   })
 
   it('le solo d’un membre prend ses passages, et pas ceux d’un duo du groupe', () => {

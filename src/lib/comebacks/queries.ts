@@ -7,10 +7,10 @@ import { STAGE_SELECT, type MvEvent } from '@/lib/events/queries'
 import { createPublicClient } from '@/lib/supabase/public'
 import {
   buildStory,
+  DAYS_BEFORE,
   isClipOf,
+  NAMED_DAYS,
   SONG_DAYS,
-  STAGE_DAYS,
-  WIN_DAYS,
   type Group,
   type ReleaseNotes,
 } from './story'
@@ -72,19 +72,19 @@ export const getStory = cache(async (release: Release) => {
       .eq('type', 'music_show')
       .eq('hidden', false)
       .or('lineup_state.is.null,lineup_state.neq.unconfirmed')
-      .gte('start_at', around(start_at, -STAGE_DAYS.before))
-      .lte('start_at', around(start_at, STAGE_DAYS.after))
+      .gte('start_at', around(start_at, -DAYS_BEFORE))
+      .lte('start_at', around(start_at, NAMED_DAYS))
       .order('start_at', { ascending: true }),
     supabase
       .from('show_episodes')
       .select('show_title, kst_day, episode_number, winner_song, winner_nth')
       .eq('winner_group_id', group_id)
-      .gte('kst_day', dayKey(-STAGE_DAYS.before))
-      .lte('kst_day', dayKey(WIN_DAYS))
+      .gte('kst_day', dayKey(-DAYS_BEFORE))
+      .lte('kst_day', dayKey(NAMED_DAYS))
       .order('kst_day', { ascending: true }),
     supabase
       .from('events')
-      .select('id, slug, title, start_at')
+      .select('id, slug, title, start_at, release_pages(title_tracks, tracks)')
       .eq('group_id', group_id)
       .eq('type', 'release')
       .eq('hidden', false)
@@ -107,7 +107,20 @@ export const getStory = cache(async (release: Release) => {
       clips: (clips.data ?? []) as MvEvent[],
       stages: stages.data ?? [],
       wins: wins.data ?? [],
-      nextReleaseAt: next?.start_at ?? null,
+      neighbours: others
+        .filter(
+          (other) =>
+            other.id !== release.id &&
+            other.start_at > around(start_at, -NAMED_DAYS) &&
+            other.start_at < around(start_at, NAMED_DAYS),
+        )
+        .map((other) => ({
+          release: other,
+          notes: other.release_pages as unknown as Pick<
+            ReleaseNotes,
+            'title_tracks' | 'tracks'
+          > | null,
+        })),
     }),
     notes: own,
     listen: listenLinksOf(release, discs, visitor.get('x-vercel-ip-country')),

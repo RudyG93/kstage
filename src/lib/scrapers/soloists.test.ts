@@ -6,6 +6,7 @@ const group = (name: string, over = {}) => ({
   id: name,
   slug: name.toLowerCase(),
   name,
+  name_aliases: [] as string[],
   is_solo: false,
   discreet: false,
   confidence: 'verified',
@@ -28,14 +29,14 @@ const member = (home: ReturnType<typeof group>, stage_name: string, over = {}) =
   photo_credit: null,
   ...over,
 })
-const person = (title: string, birth: string, discography: string) => ({
+const person = (title: string, birth: string, discography: string, korean = '') => ({
   title,
   categories: [] as string[],
   wikitext: `{{Infobox person
 | name       = ${title.replace(/ \(.*/, '')}
 | birth_date = {{Birth date and age|${birth}}}
 }}
-'''${title.replace(/ \(.*/, '')}''' is a singer.
+'''${title.replace(/ \(.*/, '')}''' (Korean: ${korean}) is a singer.
 
 ==Discography==
 ${discography}`,
@@ -75,6 +76,21 @@ const setUp = () => {
         type: 'music_show',
         stage_title: 'NAYEON (나연(TWICE)) - BABY ANGEL | Show! MusicCore',
       }),
+      release('dehors', bts, 'Inkigayo', {
+        type: 'music_show',
+        start_at: '2026-08-23T06:25:00+00:00',
+        stage_title: '지민 (방탄소년단) - Who | SBS 260823 방송',
+      }),
+      release('double', bts, 'Music Core', {
+        type: 'music_show',
+        start_at: '2026-08-22T06:15:00+00:00',
+        stage_title: '지민 (방탄소년단) - Who | Show! MusicCore',
+      }),
+      release('deja', jimin, 'Music Core', {
+        type: 'music_show',
+        start_at: '2026-08-22T06:15:00Z',
+        stage_title: 'Jimin - Who | Show! MusicCore',
+      }),
       release('ours', twice, 'Music Core', {
         type: 'music_show',
         stage_title: 'TWICE (트와이스) - LUCKY | Show! MusicCore',
@@ -95,7 +111,7 @@ const setUp = () => {
     person('Momo', '1996|11|9', '====Features====\n* [[X]] (2026)'),
     person('Jaehyun (NCT)', '1997|2|14', DISC),
     person('Jaehyun (BOYNEXTDOOR)', '2003|12|4', ''),
-    person('Jimin (BTS)', '1995|10|13', DISC),
+    person('Jimin (BTS)', '1995|10|13', DISC, '지민'),
   ]
   const run = () =>
     addSoloists(fakeDb(tables), 'clé', new Date('2026-12-30'), {
@@ -140,7 +156,20 @@ describe('addSoloists', () => {
       'nasty',
       'stage',
     ])
-    expect(moved).toBe(2)
+    expect(moved).toBe(4)
+  })
+
+  it('qui avait déjà sa page récupère, sans doublon, ce qui le nomme en coréen', async () => {
+    const { tables, run } = setUp()
+    const { errors } = await run()
+    expect(errors).toEqual([])
+    const place = (id: string) => {
+      const event = tables.events.find((e) => e.id === id)!
+      return [event.group_id, event.hidden]
+    }
+    expect(place('dehors')).toEqual(['Jimin', false])
+    expect(place('double')).toEqual(['BTS', true])
+    expect(tables.groups.find(({ id }) => id === 'Jimin')!.name_aliases).toEqual(['지민'])
   })
 
   it('un second passage n’ajoute rien', async () => {
