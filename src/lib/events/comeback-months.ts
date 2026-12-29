@@ -4,6 +4,7 @@ import { daysApart } from '@/lib/discs/merge'
 import type { MonthDiscs } from '@/lib/discs/queries'
 import type { Numbers, Store } from '@/lib/discs/stores'
 import { normalize } from '@/lib/scrapers/group-match'
+import { eventHref } from './href'
 import { creditOf, listenLinks, type ListenLinks } from './listen'
 import { displayEventTitle } from './title'
 import type { UpcomingEvent } from './queries'
@@ -97,6 +98,8 @@ export interface ComebackEntry {
   isOut: boolean
   title: string
   group: NonNullable<UpcomingEvent['groups']>
+  /** Sa page : celle du comeback, sinon celle du clip. */
+  href: Route | null
   mvSlug: string | null
   /** Le disque lui-même, une fois en ligne. */
   listen: ListenLinks | null
@@ -105,9 +108,14 @@ export interface ComebackEntry {
 
 const DAY_MS = 86_400_000
 
+type Sold = Pick<
+  UpcomingEvent,
+  'group_id' | 'title' | 'start_at' | 'apple_music_id' | 'apple_music_world_id'
+> & { groups: { name: string } | null }
+
 /** Ce disque-là : même numéro chez Apple Music, ou même titre à trois jours près. */
 function sameDisc<T extends MonthDiscs[keyof MonthDiscs][number]>(
-  event: UpcomingEvent,
+  event: Sold,
   discs: readonly T[],
   numberOf: (disc: T) => number | null,
 ): T[] {
@@ -125,7 +133,7 @@ function sameDisc<T extends MonthDiscs[keyof MonthDiscs][number]>(
 }
 
 /** Son numéro dans chaque boutique : ceux trouvés à sa sortie, puis ceux de la discographie. */
-function numbersOf(event: UpcomingEvent, albums: MonthDiscs['albums']): Numbers {
+function numbersOf(event: Sold, albums: MonthDiscs['albums']): Numbers {
   const numbers: Numbers = { jp: event.apple_music_id, us: event.apple_music_world_id }
   for (const album of sameDisc(event, albums, (a) => a.album_id)) {
     for (const store of album.stores as Store[]) numbers[store] ??= album.album_id
@@ -133,8 +141,21 @@ function numbersOf(event: UpcomingEvent, albums: MonthDiscs['albums']): Numbers 
   return numbers
 }
 
-const spotifyIdOf = (event: UpcomingEvent, listed: MonthDiscs['listed']) =>
+const spotifyIdOf = (event: Sold, listed: MonthDiscs['listed']) =>
   sameDisc(event, listed, (disc) => disc.apple_music_id).find((disc) => disc.spotify_id)?.spotify_id
+
+/** Où écouter cette sortie, depuis ce pays. */
+export const listenLinksOf = (
+  event: Sold,
+  { albums, listed }: MonthDiscs,
+  country: string | null,
+): ListenLinks | null =>
+  listenLinks(
+    { title: event.title, groupName: event.groups!.name },
+    numbersOf(event, albums),
+    country,
+    spotifyIdOf(event, listed),
+  )
 
 /**
  * Une ligne par sortie : l'album et son clip, parus le même jour ou à un jour
@@ -144,17 +165,11 @@ export function buildComebackEntries(
   events: readonly UpcomingEvent[],
   nowIso: string = new Date().toISOString(),
   country: string | null = null,
-  { albums, listed }: MonthDiscs = { albums: [], listed: [] },
+  discs: MonthDiscs = { albums: [], listed: [] },
 ): ComebackEntry[] {
   const entries: ComebackEntry[] = []
   const withGroup = events.filter((e) => e.groups)
-  const listenOf = (e: UpcomingEvent) =>
-    listenLinks(
-      { title: e.title, groupName: e.groups!.name },
-      numbersOf(e, albums),
-      country,
-      spotifyIdOf(e, listed),
-    )
+  const listenOf = (e: UpcomingEvent) => listenLinksOf(e, discs, country)
   const toEntry = (e: UpcomingEvent): ComebackEntry => ({
     id: e.id,
     day: kstDayKey(e.start_at),
@@ -163,6 +178,7 @@ export function buildComebackEntries(
     isOut: Boolean(listenOf(e)) || isOut(e, 'Asia/Seoul', nowIso),
     title: displayEventTitle(e.title, e.groups?.name, null, e.type),
     group: e.groups!,
+    href: e.slug ? (eventHref(e) as Route) : null,
     mvSlug: e.type === 'mv' ? e.slug : null,
     listen: listenOf(e),
     sourceUrl: e.source_url,

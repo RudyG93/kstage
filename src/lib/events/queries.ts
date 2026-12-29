@@ -257,7 +257,8 @@ export async function getOtherVersions(mv: {
 
 // groups!inner requis : PostgREST ne filtre sur `groups.slug` que si la relation
 // est EMBARQUÉE dans le select (PGRST200 sinon).
-const STAGE_SELECT = 'id, title, start_at, episode_number, stage_url, image_url, groups!inner(slug)'
+export const STAGE_SELECT =
+  'id, title, start_at, episode_number, stage_url, image_url, groups!inner(slug)'
 
 /**
  * Passages music-show PASSÉS d'un groupe.

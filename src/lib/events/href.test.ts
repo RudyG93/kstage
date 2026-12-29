@@ -14,15 +14,12 @@ describe('eventHref', () => {
     )
   })
 
-  it('release → group page, even with a stage_url (only music_show routes external)', () => {
-    expect(
-      eventHref({
-        ...base,
-        type: 'release',
-        slug: 'x',
-        stage_url: 'https://www.youtube.com/watch?v=abc',
-      }),
-    ).toBe('/groups/aespa')
+  it('une sortie mène à sa page, et à celle du groupe tant qu’elle n’a pas d’adresse', () => {
+    const stage_url = 'https://www.youtube.com/watch?v=abc'
+    expect(eventHref({ ...base, type: 'release', slug: 'aespa-lemonade', stage_url })).toBe(
+      '/comeback/aespa-lemonade',
+    )
+    expect(eventHref({ ...base, type: 'release', stage_url })).toBe('/groups/aespa')
   })
 
   it('anniversary → group page', () => {
@@ -33,9 +30,7 @@ describe('eventHref', () => {
   // lien interne doit désigner la page finale, pas la redirection (0068).
   it('groupe solo → page ARTISTE directement, pas la redirection', () => {
     const solo = { slug: 'ph1', artist_slug: 'ph1-ph-1' }
-    expect(eventHref({ ...base, type: 'release', slug: 'x', groups: solo })).toBe(
-      '/artists/ph1-ph-1',
-    )
+    expect(eventHref({ ...base, type: 'release', groups: solo })).toBe('/artists/ph1-ph-1')
     expect(eventHref({ ...base, type: 'anniversary', groups: solo })).toBe('/artists/ph1-ph-1')
   })
 
@@ -44,7 +39,6 @@ describe('eventHref', () => {
       eventHref({
         ...base,
         type: 'release',
-        slug: 'x',
         groups: { slug: 'aespa', artist_slug: null },
       }),
     ).toBe('/groups/aespa')

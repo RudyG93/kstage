@@ -1,0 +1,132 @@
+import type { Route } from 'next'
+import { Play } from 'lucide-react'
+import { comebackImage } from '@/components/events/comeback-poster'
+import { ListenLink } from '@/components/events/listen-link'
+import { Poster, videoPosterImage } from '@/components/events/poster'
+import { SourceLink } from '@/components/events/source-link'
+import { FollowButton } from '@/components/follow-button'
+import { Countdown } from '@/components/home/countdown'
+import { LocalTime } from '@/components/local-time'
+import Link from '@/components/ui/link'
+import type { ComebackStory, Release } from '@/lib/comebacks/queries'
+import {
+  dayMonthYear,
+  eventDDay,
+  eventZone,
+  isEventToday,
+  isTimeTBA,
+  kstTime24h,
+} from '@/lib/events/date'
+import { isDebut } from '@/lib/events/hero'
+import { groupHref } from '@/lib/events/href'
+import { displayEventTitle } from '@/lib/events/title'
+import { cn } from '@/lib/utils'
+import { useT } from '#i18n'
+
+const KINDS = { album: 'Album', ep: 'EP', single: 'Single' } as const
+const action =
+  'bg-foreground text-page focus-visible:ring-ring/60 inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold outline-none hover:opacity-90 focus-visible:ring-2'
+
+/** En tête de la page : ce que c'est, quand, et la première chose à regarder. */
+export function ComebackHero({
+  release,
+  story,
+  isOut,
+  timeZone,
+  isFollowing,
+}: {
+  release: Release
+  story: ComebackStory
+  isOut: boolean
+  timeZone: string
+  isFollowing: boolean
+}) {
+  const t = useT()
+  const { groups: group } = release
+  const title = displayEventTitle(release.title, group.name, null, 'release')
+  const clip = story.clips[0]
+  const teaser = story.teasers.at(-1)
+  // Avant la sortie, son teaser : le clip, s'il y en a un, est celui d'un extrait déjà paru.
+  const images = [
+    videoPosterImage(clip?.source_url),
+    teaser ? videoPosterImage(`https://www.youtube.com/watch?v=${teaser.id}`) : null,
+  ]
+  if (!isOut) images.reverse()
+  const timeUnknown = isTimeTBA(release)
+  const isClock = !isOut && isEventToday(release, timeZone) && !timeUnknown
+  const date = dayMonthYear(release.start_at, t.locale, eventZone(release, timeZone))
+  const kinds = [
+    isDebut(release.start_at, group.debut_date) && t('Debut'),
+    story.notes && t(KINDS[story.notes.kind]),
+  ].filter(Boolean)
+
+  return (
+    <Poster
+      image={images.find(Boolean) ?? comebackImage(release, null)}
+      colorHex={group.color_hex}
+      size="feature"
+    >
+      <p className="text-sm font-semibold">
+        <Link href={groupHref(group) as Route} className="underline-offset-4 hover:underline">
+          {group.name}
+        </Link>
+        {kinds.length > 0 && ` · ${kinds.join(' · ')}`}
+      </p>
+      {!isOut && (
+        <p
+          className={cn(
+            'font-heading tabular leading-[0.8] font-extrabold tracking-[-0.06em]',
+            isClock ? 'text-[clamp(44px,14vw,96px)]' : 'text-[clamp(56px,18vw,104px)]',
+          )}
+        >
+          {isClock ? (
+            <Countdown targetIso={release.start_at} variant="clock" />
+          ) : (
+            eventDDay(release, timeZone, t)
+          )}
+        </p>
+      )}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 pt-1">
+        <div className="min-w-0 space-y-1.5">
+          <h1
+            className={cn(
+              'font-heading font-extrabold tracking-[-0.03em] text-balance',
+              isOut ? 'text-[clamp(32px,9vw,56px)] leading-[0.98]' : 'text-[28px] leading-[1.05]',
+            )}
+          >
+            {title}
+          </h1>
+          <p className="text-muted-foreground flex flex-wrap items-center gap-x-2 text-sm">
+            <span>
+              {isOut
+                ? t('Out {date}', { date })
+                : timeUnknown
+                  ? date
+                  : t.rich('{date}, {time} your time ({kst} KST)', {
+                      date,
+                      time: <LocalTime iso={release.start_at} withZone={false} fallback="—" />,
+                      kst: kstTime24h(release.start_at),
+                    })}
+            </span>
+            <SourceLink url={release.source_url} />
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {clip?.slug && (
+            <Link href={`/mv/${clip.slug}` as Route} className={action}>
+              <Play className="size-3 fill-current" aria-hidden />
+              {t('Watch the MV')}
+            </Link>
+          )}
+          {story.listen && (
+            <>
+              <ListenLink href={story.listen.appleMusic} service="Apple Music" title={title} />
+              <ListenLink href={story.listen.spotify} service="Spotify" title={title} />
+            </>
+          )}
+          <FollowButton groupId={release.group_id} initialFollowing={isFollowing} pill />
+        </div>
+      </div>
+    </Poster>
+  )
+}

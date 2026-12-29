@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation'
 import Image from 'next/image'
 import Link from '@/components/ui/link'
 import type { Metadata } from 'next'
+import { Disc3 } from 'lucide-react'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { getViewer } from '@/lib/supabase/viewer'
 import {
@@ -20,11 +21,12 @@ import {
   getOtherVersions,
   getStagesAfterRelease,
 } from '@/lib/events/queries'
+import { getReleaseOfClip } from '@/lib/comebacks/queries'
 import { COMMUNITY_OPEN } from '@/lib/features'
 import { OtherVersions } from '@/components/mv/other-versions'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { dayMonthYear } from '@/lib/events/date'
-import { displaySongTitle } from '@/lib/events/title'
+import { displayEventTitle, displaySongTitle } from '@/lib/events/title'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { JsonLd } from '@/components/seo/json-ld'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
@@ -165,7 +167,7 @@ async function MvBody({
   const viewerId = viewer?.id ?? null
   const isAuthed = viewer != null
 
-  const [rating, like, flatComments, timeZone, railData, versions, stages, around] =
+  const [rating, like, flatComments, timeZone, railData, versions, stages, around, release] =
     await Promise.all([
       getEventRatingSummary(event.id),
       getLikeSummary(event.id, viewerId),
@@ -187,6 +189,7 @@ async function MvBody({
         : Promise.resolve([]),
       getStagesAfterRelease(event.group_id, event.start_at),
       getMvsReleasedAround(event),
+      group ? getReleaseOfClip(event, group.name) : null,
     ])
   const commentThreads = sortThreads(buildCommentThreads(flatComments), sort)
   // « More from {group} » : grille mobile (le rail droit couvre le desktop).
@@ -255,6 +258,17 @@ async function MvBody({
             </Link>
             <span aria-hidden>·</span> {t('MV')} · {dateLabel}
           </p>
+          {release && (
+            <Link
+              href={`/comeback/${release.slug}` as Route}
+              className="hover:bg-hover mt-2 inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold transition-colors"
+            >
+              <Disc3 className="size-3.5" aria-hidden />
+              {t('The comeback: {title}', {
+                title: displayEventTitle(release.title, group?.name, null, 'release'),
+              })}
+            </Link>
+          )}
         </div>
         <LikeButton
           eventId={event.id}

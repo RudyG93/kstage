@@ -8,7 +8,9 @@
  *   puis page du groupe pour un show inconnu du descripteur.
  * - `concert` → bloc « Tour dates » de la page du groupe.
  * - `anniversary` → page du membre fêté.
- * - `release` / `live` / `other` → page du groupe.
+ * - `release` (+ slug) → sa page `/comeback/[slug]`. Une annonce du jour n'a pas encore
+ *   d'adresse : page du groupe.
+ * - `live` / `other` → page du groupe.
  */
 import { kstDayKey } from './date'
 import { SHOW_ID_BY_TITLE } from '@/lib/scrapers/music-shows/types'
@@ -36,6 +38,7 @@ export function eventHref(event: {
   if (event.type === 'mv' && event.slug) {
     return `/mv/${event.slug}`
   }
+  if (event.type === 'release' && event.slug) return `/comeback/${event.slug}`
   if (event.type === 'music_show') {
     const episode = episodeHref(event)
     if (episode) return episode

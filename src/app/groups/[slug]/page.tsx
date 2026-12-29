@@ -1,8 +1,7 @@
 import { cache, Suspense } from 'react'
-import type { Metadata, Route } from 'next'
+import type { Metadata } from 'next'
 import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 import Link from '@/components/ui/link'
-import { Trophy } from 'lucide-react'
 import { notFound, redirect } from 'next/navigation'
 import { Skeleton } from '@/components/ui/skeleton'
 import { FollowButton } from '@/components/follow-button'
@@ -23,6 +22,7 @@ import { MembersGrid } from '@/components/member/members-grid'
 import { getGroupBySlug, getGroupFollowCounts } from '@/lib/groups/queries'
 import { getFamily } from '@/lib/groups/sub-units'
 import { StageCard } from '@/components/group/stage-card'
+import { WinRow } from '@/components/show/win-row'
 import { SubUnits } from '@/components/group/sub-units'
 import {
   getUpcomingEvents,
@@ -42,7 +42,6 @@ import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { groupBannerSrc } from '@/lib/groups/banner'
 import { JsonLd } from '@/components/seo/json-ld'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
-import { SHOW_ID_BY_TITLE } from '@/lib/scrapers/music-shows/types'
 import { PageRails } from '@/components/layout/page-rails'
 import { RailStack } from '@/components/rails/rail-stack'
 import { DebutClassBlock, SpotlightBlock } from '@/components/rails/discovery-blocks'
@@ -50,7 +49,6 @@ import { getViewer } from '@/lib/supabase/viewer'
 import { SITE_URL } from '@/lib/site'
 import { compactNumber } from '@/lib/utils'
 import { getT } from '@/lib/i18n/server'
-import { ordinal } from '@/lib/i18n/ordinal'
 
 export async function generateMetadata({
   params,
@@ -202,12 +200,6 @@ function GroupBodySkeleton() {
   )
 }
 
-/** `/show/m-countdown/2026-08-20` depuis une row show_episodes. */
-function episodeHrefOf(win: { show_title: string; kst_day: string }): string {
-  return `/show/${SHOW_ID_BY_TITLE[win.show_title] ?? ''}/${win.kst_day}`
-}
-
-/** 1st, 2nd, 3rd, 4th… — 11/12/13 font exception. */
 /** En dessous, une moyenne n'est pas une information : c'est l'avis d'une
     personne présenté comme un score (2 notes en base au 2026-08-22). */
 const MIN_VOTES_FOR_AVG = 3
@@ -292,26 +284,10 @@ async function GroupBody({ group }: { group: Group }) {
           donnée de la page qui vienne d'une source tierce sourcée. Une ligne,
           pas un compteur cumulé : le rang est celui de Wikipedia. */}
       {latestWin?.winner_nth != null && (
-        <Link
-          href={episodeHrefOf(latestWin) as Route}
-          className="border-amber/25 bg-amber/[0.06] hover:border-amber/50 flex items-center gap-2.5 rounded-lg border px-3 py-2 transition-colors"
-        >
-          <Trophy className="text-amber size-4 shrink-0" strokeWidth={2} aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-xs">
-            <span className="font-semibold">
-              {t('{nth} win on {show}', {
-                nth: ordinal(latestWin.winner_nth, t.locale),
-                show: latestWin.show_title,
-              })}
-            </span>
-            {latestWin.winner_song && (
-              <span className="text-muted-foreground"> · {latestWin.winner_song}</span>
-            )}
-          </span>
-          <span className="tabular text-muted-foreground shrink-0 text-[11px]">
-            {monthYear(`${latestWin.kst_day}T00:00:00Z`, t.locale, 'UTC')}
-          </span>
-        </Link>
+        <WinRow
+          win={latestWin}
+          date={monthYear(`${latestWin.kst_day}T00:00:00Z`, t.locale, 'UTC')}
+        />
       )}
 
       {/* Ordre Members > Former > Upcoming > MVs (retours Rudy 2026-07-12

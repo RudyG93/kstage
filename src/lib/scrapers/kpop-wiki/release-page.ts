@@ -4,7 +4,7 @@ import { infoboxField, linkTargets, parseWikiDate, stripMarkup } from './wikitex
 
 // Ce qu'une page de Kpop Wiki dit d'une sortie : ses titres, le principal, ses vidéos. Pur.
 
-interface Track {
+export interface Track {
   title: string
   /** Le nom d'origine, quand le titre en porte deux : « 아찔해 » pour « Dizzy (아찔해) ». */
   original: string | null
