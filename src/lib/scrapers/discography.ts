@@ -193,6 +193,7 @@ async function readReleases(artist: string, read: Read): Promise<unknown[]> {
 interface Group {
   id: string
   name: string
+  name_aliases: string[] | null
   links: Links
   mbid: string | null
 }
@@ -236,7 +237,7 @@ async function groupsToRead(supabase: ServiceClient): Promise<Group[]> {
     fetchAllRows((from, to) =>
       supabase
         .from('groups')
-        .select('id, name, links, mbid, discs_checked_at')
+        .select('id, name, name_aliases, links, mbid, discs_checked_at')
         .not('image_url', 'is', null)
         // Une sous-unité de tripleS sort tout sous le nom de son groupe.
         .is('part_of', null)
@@ -255,19 +256,40 @@ async function groupsToRead(supabase: ServiceClient): Promise<Group[]> {
     .map((group) => ({ ...group, links: (group.links ?? {}) as Links }))
 }
 
-/** À défaut de lien, par son nom, avec un disque pour preuve. */
+/**
+ * À défaut de lien, par ses noms, avec un disque pour preuve. WayV s'y appelle « 威神V », et
+ * Minnie n'arrive que quatrième, derrière Memphis Minnie : le rang ne dit rien.
+ */
 async function artistByName(
   group: Group,
   songs: readonly KnownSong[],
   read: Read,
 ): Promise<string | null> {
   if (songs.length === 0) return null
-  const query = encodeURIComponent(`"${group.name}"`)
-  const found = await read(`/artist?query=artist:${query}&limit=5&fmt=json`)
-  for (const { id } of artistsNamed(found, group.name).slice(0, 3)) {
+  const names = [group.name, ...(group.name_aliases ?? [])].slice(0, 3)
+  const query = names
+    .map((name) => `"${name.replace(/["\\]/g, ' ')}"`)
+    .flatMap((name) => [`artist:${name}`, `alias:${name}`])
+    .join(' OR ')
+  const found = await read(`/artist?query=${encodeURIComponent(query)}&limit=50&fmt=json`)
+  const namesakes = artistsNamed(found, names, 0).toSorted(
+    (a, b) => Number(b.country === 'KR') - Number(a.country === 'KR'),
+  )
+  for (const { id } of namesakes.slice(0, 5)) {
     if (await sangOurs(id, songs, read)) return id
   }
   return null
+}
+
+/** Ses disques chez Apple Music : Young K en a neuf, et pas un clip chez nous. */
+async function appleDiscs(supabase: ServiceClient, groupId: string): Promise<KnownSong[]> {
+  const { data, error } = await supabase
+    .from('apple_albums')
+    .select('title, released_on')
+    .eq('group_id', groupId)
+    .limit(200)
+  if (error) throw error
+  return data.map(({ title, released_on }) => ({ title, day: released_on }))
 }
 
 async function sangOurs(mbid: string, songs: readonly KnownSong[], read: Read): Promise<boolean> {
@@ -356,7 +378,10 @@ async function refreshOne(
   if (!mbid) {
     // Notre lien peut être celui d'un homonyme : « Puzzle » menait à un Américain, « A.C.E »
     // à un duo japonais. Une fiche qui n'est pas coréenne doit porter l'un de nos disques.
-    const songs = await knownSongs(supabase, group)
+    const songs = [
+      ...(await knownSongs(supabase, group)),
+      ...(await appleDiscs(supabase, group.id)),
+    ]
     if (bySpotify) {
       if (await sangOurs(bySpotify.mbid, songs, read)) mbid = bySpotify.mbid
       else result.doubtful.push(group.name)

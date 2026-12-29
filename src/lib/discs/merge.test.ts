@@ -230,6 +230,16 @@ describe('la page Spotify', () => {
     ])
   })
 
+  it('d’un titre où elle est invitée n’est pas celle de son propre single, sorti la veille', () => {
+    const albums = [album(1, '我们都很棒', '2025-06-16', ['us'], 'single')]
+    const nowz = listed('Fly to the youth', '2025-06-17', { kind: 'single', spotify_id: 'nowz' })
+    expect(pages(albums, [nowz], null)).toEqual([['我们都很棒', null]])
+    // Le même jour, c'est la traduction : « 집돌이 » de Paul Kim, « quarantine » chez Apple.
+    const home = listed('집돌이', '2020-07-09', { kind: 'single', spotify_id: 'home' })
+    const quarantine = album(2, 'quarantine', '2020-07-09', ['us'], 'single')
+    expect(pages([quarantine], [home], null)).toEqual([['quarantine', 'home']])
+  })
+
   it('sans disque chez Apple ni MusicBrainz, le wiki fait la liste', () => {
     const wiki = [
       listed('Agust D', '2016-08-16', { spotify_id: 'agust' }),
