@@ -4,6 +4,17 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-29 — Quarante-quatre artistes sans un seul lien Spotify
+
+**Branche** : `fix/fiches-introuvables`. Trouvé en faisant le bilan de la relecture de MusicBrainz.
+
+| Erreur                                                                                                                 | Cause                                                                                                                                                                                                         | Garde-fou                                                                                                                                |
+| ---------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| WayV, Yves, Young K, Bobby, Minnie, YOUNITE… : des disques, et rien que des loupes. 89 artistes sans fiche MusicBrainz | Le robot cherchait un seul nom, parmi les cinq premiers résultats, et voulait un de nos clips pour preuve. WayV s'y appelle « 威神V », Minnie passe après Memphis Minnie, et Young K n'a aucun clip chez nous | Il cherche sous tous les noms connus, parmi cinquante résultats, et un disque d'Apple Music suffit comme preuve. Test sur WayV et Minnie |
+| « 我们都很棒 » de Yuqi menait à « Fly to the youth », de NOWZ                                                          | Deux titres en langues différentes, à un jour près : le site y voyait une traduction. Yuqi est seulement invitée sur le second                                                                                | Une traduction doit être sortie le même jour. Test sur ces deux titres                                                                   |
+
+**Vérification** : les 132 liens posés par déduction relus un par un. Un seul était faux, et la nouvelle règle ne change que lui. 0 doublon, 0 page servie deux fois chez un artiste, au Japon comme en France.
+
 ## 2026-12-29 — Cinq clips solo devenus invisibles
 
 **Branche** : `fix/clips-solo-visibles`. Trouvé en contrôlant les clips arrivés dans la nuit.

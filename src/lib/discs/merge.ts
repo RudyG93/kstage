@@ -90,9 +90,10 @@ const hasLongerName = (a: Shelf, b: Shelf) => sameDay(a, b) && isLongerName(a.ti
 /** « Attacca », « Attaca ». */
 const isTypo = (a: string, b: string) =>
   Math.min(nameKey(a).length, nameKey(b).length) >= 6 && withinOneEdit(nameKey(a), nameKey(b))
-/** Un nom peut être la traduction de l'autre, ou l'autre en plus long. */
-const couldBeSameName = (a: string, b: string) =>
-  ASIAN.test(a) !== ASIAN.test(b) || isLongerName(a, b) || isTypo(a, b)
+/** Un nom peut être l'autre en plus long, ou mal écrit. */
+const isNearName = (a: string, b: string) => isLongerName(a, b) || isTypo(a, b)
+/** Un nom peut être la traduction de l'autre. */
+const couldBeTranslated = (a: string, b: string) => ASIAN.test(a) !== ASIAN.test(b)
 
 /** « Dingga » et « 딩가딩가 » : les deux seuls disques du jour, traduits ou chacun sa boutique. */
 function isTranslated(a: Shelf, b: Shelf, all: readonly Shelf[]): boolean {
@@ -147,15 +148,19 @@ function shelfOf(
     .filter((shelf) => sameTitle(shelf, disc))
     .sort((a, b) => distance(a) - distance(b))
   if (named) return { shelf: named, distance: distance(named) }
+  const numbered = shelves.find(({ albumIds }) => albumIds.some((id) => id === disc.apple_music_id))
   const near = shelves.filter(
     (shelf) => sameSize(shelf, disc) && daysApart(shelf.released_on, disc.released_on) <= 1,
   )
-  const guess =
-    shelves.find(({ albumIds }) => albumIds.some((id) => id === disc.apple_music_id)) ??
-    (near.length === 1 ? near[0] : undefined)
+  const guess = numbered ?? (near.length === 1 ? near[0] : undefined)
+  if (!guess) return undefined
   // « 밤편지 » s'appelle « Through the Night » chez Apple. Mais « superstars » n'est pas
-  // « ENEMY », le seul disque de TWICE ce jour-là.
-  return guess && couldBeSameName(guess.title, disc.title)
+  // « ENEMY », le seul disque de TWICE ce jour-là, et « Fly to the youth », un titre de NOWZ,
+  // n'est pas le « 我们都很棒 » que son invitée Yuqi a sorti la veille.
+  const isTranslation =
+    couldBeTranslated(guess.title, disc.title) &&
+    (guess === numbered || guess.released_on === disc.released_on)
+  return isNearName(guess.title, disc.title) || isTranslation
     ? { shelf: guess, distance: GUESSED }
     : undefined
 }

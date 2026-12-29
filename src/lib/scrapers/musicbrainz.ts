@@ -57,7 +57,7 @@ const str = (v: unknown): string => (typeof v === 'string' ? v : '')
  */
 export function pickArtistMatch(searchJson: unknown, wantedName: string): MbArtist | null {
   const isKorean = ({ country }: MbArtist) => !country || country === 'KR'
-  return artistsNamed(searchJson, wantedName).find(isKorean) ?? null
+  return artistsNamed(searchJson, [wantedName]).find(isKorean) ?? null
 }
 
 export interface MbArtist {
@@ -67,17 +67,21 @@ export interface MbArtist {
   country: string
 }
 
-/** Tous ceux qui portent ce nom : il y a deux QWER, et bien des NOMAD. */
-export function artistsNamed(searchJson: unknown, wantedName: string): MbArtist[] {
+/** Tous ceux qui portent l'un de ces noms : il y a deux QWER, et bien des NOMAD. */
+export function artistsNamed(
+  searchJson: unknown,
+  wantedNames: readonly string[],
+  minScore = 90,
+): MbArtist[] {
   const artists = (obj(searchJson).artists as unknown[] | undefined) ?? []
-  const wanted = normalize(wantedName)
+  const wanted = new Set(wantedNames.map(normalize).filter(Boolean))
   return artists.flatMap((raw) => {
     const a = obj(raw)
     const score = typeof a.score === 'number' ? a.score : 0
-    if (score < 90) return []
+    if (score < minScore) return []
     const name = str(a.name)
     const aliases = ((a.aliases as unknown[] | undefined) ?? []).map((al) => str(obj(al).name))
-    const isNamed = [name, str(a['sort-name']), ...aliases].some((n) => normalize(n) === wanted)
+    const isNamed = [name, str(a['sort-name']), ...aliases].some((n) => wanted.has(normalize(n)))
     if (!isNamed) return []
     return [{ id: str(a.id), name, type: str(a.type), country: str(a.country) }]
   })

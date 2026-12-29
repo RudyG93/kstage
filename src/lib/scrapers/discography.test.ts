@@ -332,6 +332,50 @@ describe('refreshDiscographies', () => {
     expect(tables.discs.map((d) => d.title)).toEqual(['Hot Baby'])
   })
 
+  // Quarante-quatre artistes sans un seul lien Spotify, le 2026-12-29 : leur fiche porte un autre
+  // nom, arrive loin derrière un homonyme célèbre, ou n'avait aucun clip chez nous pour preuve.
+  it('WayV s’appelle « 威神V » chez eux, et Minnie passe après Memphis Minnie', async () => {
+    const find = async (over: Row, album: Row, artists: object[]) => {
+      const tables: Record<string, Row[]> = {
+        groups: [group({ links: {}, ...over })],
+        apple_albums: [{ group_id: 'g', ...album }],
+        events: [],
+        discs: [],
+      }
+      const read = answers({
+        '/artist?query': { artists },
+        '/release?artist=la-bonne': {
+          releases: [edition(['d', String(album.title), 'EP', String(album.released_on)], 'XW')],
+          'release-count': 1,
+        },
+        '/release?artist=': { releases: [{ title: 'Me and My Chauffeur Blues' }] },
+        '/artist/la-bonne': { relations: [] },
+      })
+      const { error } = await refreshDiscographies(fakeDb(tables), { read })
+      expect(error).toBeNull()
+      return { mbid: tables.groups[0].mbid, asked: decodeURIComponent(read.mock.calls[0][0]) }
+    }
+
+    const wayv = await find(
+      { name: 'WayV', name_aliases: ['웨이션브이'] },
+      { title: 'Give Me That', released_on: '2024-06-03' },
+      [{ id: 'la-bonne', name: '威神V', score: 60, country: 'CN', aliases: [{ name: 'WayV' }] }],
+    )
+    expect(wayv.mbid).toBe('la-bonne')
+    expect(wayv.asked).toContain('alias:"WayV" OR artist:"웨이션브이"')
+
+    const minnie = await find(
+      { name: 'Minnie', name_aliases: null },
+      { title: 'HER', released_on: '2025-01-21' },
+      [
+        { id: 'memphis', name: 'Memphis Minnie', score: 100, country: 'US' },
+        { id: 'inconnue', name: 'Minnie', score: 80 },
+        { id: 'la-bonne', name: 'MINNIE', score: 83, country: 'KR' },
+      ],
+    )
+    expect(minnie.mbid).toBe('la-bonne')
+  })
+
   // Vrai cas : le lien Spotify d'A.C.E menait à ACE, un duo japonais, sa pochette pour image.
   it('un lien Spotify vers un homonyme étranger ne donne pas ses disques', async () => {
     const tables: Record<string, Row[]> = {
