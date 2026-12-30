@@ -166,9 +166,13 @@ export function isSameArtist(songs: readonly KnownSong[], releases: readonly unk
   return releases.some((raw) => {
     const { title, date } = obj(raw)
     const day = str(date)
-    const name = str(title)
-    if (normalize(name).length < 2 || !/^\d{4}-\d{2}-\d{2}$/.test(day)) return false
-    return songs.some((song) => sameTitle(song, { title: name }) && daysApart(song.day, day) <= 14)
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return false
+    // « 범 (BEOM) » de B:DAWN est « BEOM » chez Apple.
+    const names = [str(title), ...str(title).split(/[()]/)].filter((n) => normalize(n).length >= 2)
+    return songs.some(
+      (song) =>
+        daysApart(song.day, day) <= 14 && names.some((name) => sameTitle(song, { title: name })),
+    )
   })
 }
 
@@ -207,22 +211,37 @@ interface Found {
   isKorean: boolean
 }
 
-/** Par leur lien Spotify, cinquante artistes à la fois. */
-async function artistsBySpotify(groups: readonly Group[], read: Read): Promise<Map<string, Found>> {
-  const ids = groups.flatMap((group) => parseSpotifyArtistId(group.links.spotify) ?? [])
+const spotifyPageOf = ({ links }: Group) => {
+  const id = parseSpotifyArtistId(links.spotify)
+  return id ? `https://open.spotify.com/artist/${id}` : null
+}
+
+/**
+ * Son compte Instagram, écrit comme MusicBrainz l'écrit. Pas sa chaîne YouTube : celle de KISEO
+ * est aussi celle d'IHOTEU, un autre groupe de la maison.
+ */
+function instagramOf({ links }: Group): string | null {
+  const user = /instagram\.com\/([\w.]+)/.exec(links.instagram ?? '')?.[1]
+  return user ? `https://www.instagram.com/${user.toLowerCase()}/` : null
+}
+
+/** À qui mène chaque adresse, cinquante à la fois. Celle de plusieurs artistes ne dit rien. */
+async function artistsByAddress(
+  addresses: readonly string[],
+  read: Read,
+): Promise<Map<string, Found>> {
   const found = new Map<string, Found>()
-  for (let i = 0; i < ids.length; i += URLS_PER_READ) {
-    const resources = ids
+  for (let i = 0; i < addresses.length; i += URLS_PER_READ) {
+    const resources = addresses
       .slice(i, i + URLS_PER_READ)
-      .map((id) => `resource=${encodeURIComponent(`https://open.spotify.com/artist/${id}`)}`)
+      .map((address) => `resource=${encodeURIComponent(address)}`)
     const page = obj(await read(`/url?${resources.join('&')}&inc=artist-rels&fmt=json`))
     // Une seule adresse : la réponse n'est pas une liste, c'est l'adresse elle-même.
     for (const url of page.resource ? [page] : list(page.urls).map(obj)) {
-      const [relation] = list(url.relations).map(obj)
-      const spotifyId = parseSpotifyArtistId(str(url.resource))
-      const { id, country } = obj(relation?.artist)
-      const mbid = str(id)
-      if (spotifyId && mbid) found.set(spotifyId, { mbid, isKorean: country === 'KR' })
+      const artists = list(url.relations).map((relation) => obj(obj(relation).artist))
+      const [{ id, country } = {}] = artists
+      if (!id || artists.some((artist) => artist.id !== id)) continue
+      found.set(str(url.resource), { mbid: str(id), isKorean: country === 'KR' })
     }
   }
   return found
@@ -348,16 +367,18 @@ export async function refreshDiscographies(
     error: null,
   }
   const startedAt = Date.now()
-  const bySpotify = await artistsBySpotify(
-    groups.filter((group) => !group.mbid),
+  const unread = groups.filter((group) => !group.mbid)
+  const byAddress = await artistsByAddress(
+    unread.flatMap((group) => [spotifyPageOf(group) ?? [], instagramOf(group) ?? []].flat()),
     read,
   )
   let failures = 0
   for (const group of groups) {
     if (Date.now() - startedAt > budgetMs) break
     try {
-      const known = bySpotify.get(parseSpotifyArtistId(group.links.spotify) ?? '') ?? null
-      await refreshOne(supabase, group, known, read, result)
+      const bySpotify = byAddress.get(spotifyPageOf(group) ?? '') ?? null
+      const byAccount = byAddress.get(instagramOf(group) ?? '') ?? null
+      await refreshOne(supabase, group, { bySpotify, byAccount }, read, result)
       failures = 0
     } catch (e) {
       result.error = `${group.name} : ${e instanceof Error ? e.message : String(e)}`
@@ -370,11 +391,15 @@ export async function refreshDiscographies(
 async function refreshOne(
   supabase: ServiceClient,
   group: Group,
-  bySpotify: Found | null,
+  { bySpotify, byAccount }: { bySpotify: Found | null; byAccount: Found | null },
   read: Read,
   result: DiscographyResult,
 ): Promise<void> {
-  let mbid = group.mbid ?? (bySpotify?.isKorean ? bySpotify.mbid : null)
+  // Son compte Instagram est sur la fiche : c'est lui. NAZE n'a sorti qu'un EP à son
+  // nom, dont aucun de nos clips ne porte le titre, et passait pour inconnu.
+  let mbid = group.mbid ?? byAccount?.mbid ?? (bySpotify?.isKorean ? bySpotify.mbid : null)
+  if (!group.mbid && byAccount && bySpotify && bySpotify.mbid !== byAccount.mbid)
+    result.doubtful.push(group.name)
   if (!mbid) {
     // Notre lien peut être celui d'un homonyme : « Puzzle » menait à un Américain, « A.C.E »
     // à un duo japonais. Une fiche qui n'est pas coréenne doit porter l'un de nos disques.

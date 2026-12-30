@@ -4,6 +4,19 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-30 — Bilan des fiches MusicBrainz, et Mark sans un seul clip
+
+**Branche** : `fix/clips-solistes-en-tete`.
+
+**Liens Spotify** : 2 911 disques sur 4 015, soit 72,5 % (69,3 % la veille). Encore 23 artistes avec des disques et aucun lien, contre 44. 0 page servie deux fois chez un artiste, au Japon comme en France. Sept liens posés par déduction, relus : tous bons. Des 89 artistes en attente, 77 sont relus : la moitié ont trouvé leur fiche, aucune n'est celle d'un homonyme. Les douze autres (Bobby, Minnie, Chaeyoung…) passent dans la journée : les solistes de la nuit ont pris leur tour.
+
+| Erreur                                                                         | Cause                                                                                                                                                                                               | Garde-fou                                                                                                                                                                                    |
+| ------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| NAZE, YUHZ, B THE HOOD, n Moi, W3WAY… ont une fiche que le robot ne voyait pas | Il voulait qu'un de leurs disques porte le titre d'un de nos clips. Le seul EP de NAZE s'appelle « NAZE »                                                                                           | Leur compte Instagram noté sur la fiche suffit. Essayé sur les 90 artistes sans fiche : 26 trouvées, toutes bonnes. Par la chaîne YouTube, KISEO devenait IHOTEU : elle ne compte pas. Tests |
+| B:DAWN aussi                                                                   | « 범 (BEOM) » chez eux, « BEOM » chez Apple                                                                                                                                                         | Le nom entre parenthèses se compare aussi. Test                                                                                                                                              |
+| Mark (ex-NCT) : une page depuis août, et aucun clip                            | Sa page du wiki n'est connue que depuis le 28/12, et il attendait son tour de rattrapage. 49 solistes créés dans la nuit venaient de lui passer devant, alors que leurs clips étaient déjà cherchés | Une page de soliste naît avec la date de cette recherche. Et le rattrapage lit 40 artistes par nuit au lieu de 20                                                                            |
+| Sa fiche chez NCT DREAM ne menait pas à sa page                                | Reliée à la main depuis NCT 127 seulement                                                                                                                                                           | Le robot « Solistes » relie chaque fiche de la même personne. Test                                                                                                                           |
+
 ## 2026-12-30 — Solistes : leurs prochains clips, les duos, et ceux qui ne sont plus là
 
 **Branche** : `fix/solistes-suite`. Deuxième passage du robot à 5 h 11 : 43 pages de plus, 133 clips. Les 72 pages ouvertes, tous les titres relus.

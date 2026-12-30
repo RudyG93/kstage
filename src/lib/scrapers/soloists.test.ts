@@ -200,6 +200,17 @@ describe('addSoloists', () => {
     expect(tables.groups.find(({ id }) => id === 'Jimin')!.name_aliases).toEqual(['지민'])
   })
 
+  it('relie à sa page chaque fiche de la même personne', async () => {
+    const { tables, run, pages, lineup } = setUp()
+    const unit = group('NCT DREAM')
+    tables.groups.push(unit)
+    tables.members.push(member(unit, 'Jimin'))
+    pages.push(lineup('NCT DREAM', '[[Jimin (BTS)|Jimin]]'))
+    await run()
+    const seat = tables.members.find(({ group_id }) => group_id === 'NCT DREAM')!
+    expect(seat.canonical_id).toBe('Jimin-Jimin')
+  })
+
   it('un second passage n’ajoute rien', async () => {
     const { tables, run } = setUp()
     await run()

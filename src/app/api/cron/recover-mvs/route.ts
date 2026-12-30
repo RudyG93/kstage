@@ -30,7 +30,8 @@ const THIN_CATALOG_MVS = 5
 // 300 s de `maxDuration`. Mesuré sur les runs planifiés du créneau 10:20 UTC :
 // **3 échecs sur 4** — et un run tué n'écrit aucun `scrape_log`, donc l'échec
 // était invisible jusqu'à ce qu'on compte les runs GitHub.
-const MAX_GROUPS_PER_RUN = 20
+// 2026-12-30 : 20 groupes prennent 54 s, et le pool est passé de 125 à 187 avec les solistes.
+const MAX_GROUPS_PER_RUN = 40
 // Butoir de TEMPS plutôt qu'un nombre magique : il s'ajuste tout seul quand la
 // latence fandom bouge ou que le pool grossit. Le run s'arrête proprement,
 // journalise ce qu'il a fait, et le reste part au run du lendemain — c'est un
