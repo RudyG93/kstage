@@ -299,6 +299,7 @@ describe('refreshDiscographies', () => {
       discs: [],
     }
     const read = answers({
+      '/url': null,
       '/artist?query': {
         artists: [
           { id: 'vancouver', name: 'BESTiE', score: 100 },
@@ -374,6 +375,45 @@ describe('refreshDiscographies', () => {
       ],
     )
     expect(minnie.mbid).toBe('la-bonne')
+  })
+
+  // Aucun de nos clips ne porte le titre de leur seul disque (2026-12-30).
+  it('NAZE et YUHZ se retrouvent par leur compte Instagram, pas par un compte partagé', async () => {
+    const at = (user: string) => `https://www.instagram.com/${user}`
+    const tables: Record<string, Row[]> = {
+      groups: [
+        group({ id: 'naze', name: 'NAZE', links: { instagram: at('naze_official') } }),
+        group({ id: 'duo', name: 'Duo', links: { instagram: at('label') } }),
+      ],
+      events: [],
+      apple_albums: [],
+      discs: [],
+    }
+    const read = answers({
+      '/url': {
+        urls: [
+          { resource: at('naze_official/'), relations: [{ artist: { id: 'mb-naze' } }] },
+          {
+            resource: at('label/'),
+            relations: [{ artist: { id: 'un' } }, { artist: { id: 'deux' } }],
+          },
+        ],
+      },
+      '/artist/mb-naze': { relations: [] },
+      '/release?artist=mb-naze': {
+        releases: [edition(['ep', 'NAZE', 'EP', '2026-05-04'], 'XW')],
+        'release-count': 1,
+      },
+    })
+    const result = await refreshDiscographies(fakeDb(tables), { read })
+    expect(result).toMatchObject({ added: ['NAZE : NAZE'], unknown: ['Duo'], error: null })
+    expect(tables.groups.map(({ mbid }) => mbid)).toEqual(['mb-naze', null])
+  })
+
+  it('« 범 (BEOM) » est le « BEOM » d’Apple Music', () => {
+    const songs = [{ title: 'BEOM', day: '2026-05-06' }]
+    expect(isSameArtist(songs, [{ title: '범 (BEOM)', date: '2026-05-06' }])).toBe(true)
+    expect(isSameArtist(songs, [{ title: '범 (TIGER)', date: '2026-05-06' }])).toBe(false)
   })
 
   // Vrai cas : le lien Spotify d'A.C.E menait à ACE, un duo japonais, sa pochette pour image.

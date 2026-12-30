@@ -225,7 +225,7 @@ async function takeWhatIsHis(
 }
 
 /**
- * Qui avait déjà sa page récupère ce qui est resté chez son groupe : « 미미 (오마이걸) - Bish Bash
+ * Qui avait déjà sa page récupère ses fiches et ce qui est resté chez son groupe : « 미미 (오마이걸) - Bish Bash
  * Bosh » était chez Oh My Girl, faute de connaître son nom en coréen.
  */
 async function settle(
@@ -243,6 +243,15 @@ async function settle(
     const solo = seatOf.get(own.find(({ canonical_id }) => canonical_id)?.canonical_id ?? '')
     const lead = pages.get(page)
     if (!solo?.groups.is_solo || !lead) continue
+    // Mark était relié à sa page depuis NCT 127, pas depuis NCT DREAM.
+    const apart = own.filter(({ canonical_id }) => !canonical_id).map(({ id }) => id)
+    if (apart.length > 0) {
+      const { error } = await supabase
+        .from('members')
+        .update({ canonical_id: solo.id })
+        .in('id', apart)
+      if (error) throw new Error(`fiches de ${solo.stage_name} : ${error.message}`)
+    }
     const aliases = solo.groups.name_aliases ?? []
     const names = [
       ...[solo, ...own].map(({ stage_name }) => stage_name),
@@ -333,6 +342,9 @@ async function createSoloist(
       wiki_page: page,
       confidence: 'monitored',
       discreet: false,
+      // Ses clips sont cherchés tout de suite : sans cette date, il passait devant ceux qui
+      // attendent leur tour de rattrapage.
+      mv_recovery_checked_at: new Date().toISOString(),
     })
     .select('id')
     .single()
