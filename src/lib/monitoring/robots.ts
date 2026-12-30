@@ -48,7 +48,7 @@ export const ROBOTS: readonly Robot[] = [
   {
     name: 'Solistes',
     does: 'Donne sa page à chaque membre qui a sorti un disque seul, avec ses clips, ses passages et son portrait.',
-    every: '6 fois par jour',
+    every: '1 fois par jour',
     cron: 'soloists',
     sources: ['soloists'],
   },
@@ -89,8 +89,8 @@ export const ROBOTS: readonly Robot[] = [
   },
   {
     name: 'Clips manquants',
-    does: 'Anciens MV absents du site, par lots de 20 groupes.',
-    every: '1 fois par jour',
+    does: 'Compare les clips de chaque artiste à ceux que cite Kpop Wiki, et ajoute ceux qui manquent. Tous y passent en quelques nuits.',
+    every: '3 fois par jour',
     cron: 'recover-mvs',
     sources: ['recover_mvs'],
   },

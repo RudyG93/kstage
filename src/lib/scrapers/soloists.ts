@@ -71,6 +71,8 @@ export interface SoloistsResult {
   errors: string[]
 }
 
+const namesOfHome = ({ groups }: Seat) => [groups.name, ...(groups.name_aliases ?? [])]
+
 const loadSeats = (supabase: ServiceClient): Promise<Seat[]> =>
   fetchAllRows((from, to) =>
     supabase
@@ -149,8 +151,10 @@ async function findSoloists(
 }
 
 /**
- * Est-ce son clip ? « NAYEON “POP!” M/V », « HYOJUNG (OH MY GIRL) '미완성' MV ». Pas celui du
- * groupe qui le montre (« NewJeans 'OMG' (HANNI ver.) »), ni un duo, qui reste au groupe.
+ * Est-ce son clip ? « NAYEON “POP!” M/V », « ITZY CHAERYEONG "Mine" M/V ». Pas celui du groupe
+ * qui le montre (« NewJeans 'OMG' (HANNI ver.) »), ni un duo, qui reste au groupe.
+ *
+ * `homes` : les noms de ses groupes, en coréen aussi.
  */
 export function isHisClip(
   title: string,
@@ -161,14 +165,21 @@ export function isHisClip(
   // « 정한×조슈아 », « JUN&THE8 », mais pas le « & » de &TEAM.
   const others = homes.reduce((text, home) => text.replaceAll(home, ' '), credit)
   if (/\sx\s|[×&]/i.test(others) || !namesSoloist(credit, names, homes)) return false
+  const text = title.toLowerCase()
+  const lower = (list: readonly string[]) => list.map((name) => name.toLowerCase())
   const firstOf = (list: readonly string[]) =>
-    Math.min(
-      ...list.map((name) => {
-        const at = credit.toLowerCase().indexOf(name.toLowerCase())
-        return at < 0 ? Infinity : at
-      }),
-    )
-  return firstOf(names) <= firstOf(homes)
+    Math.min(...list.map((name) => text.indexOf(name)).filter((at) => at >= 0))
+  const his = firstOf(lower(names))
+  const group = firstOf(lower(homes))
+  if (his <= group) return true
+  // « [FAN PICK CAM 4K] hrtz.wav - RIAAN » : le passage du groupe, filmé sur lui.
+  if (/cam\b|직캠/i.test(title)) return false
+  // Entre le groupe et lui, seulement l'autre écriture du groupe : « Dreamcatcher(드림캐쳐) 한동 ».
+  const between = lower(homes).reduce(
+    (rest, home) => rest.replaceAll(home, ' '),
+    text.slice(group, his),
+  )
+  return !/[\p{L}\p{N}]/u.test(between.replace(/\([^()]*\)/g, ' '))
 }
 
 const loadEvents = (supabase: ServiceClient, groupIds: readonly string[]) =>
@@ -271,7 +282,7 @@ async function settle(
       supabase,
       solo.group_id,
       names,
-      own.map(({ groups }) => groups.name),
+      own.flatMap(namesOfHome),
       events.filter(({ group_id }) => homes.has(group_id)),
     )
   }
@@ -387,7 +398,7 @@ async function createSoloist(
     supabase,
     seats.map(({ group_id }) => group_id),
   )
-  const homes = seats.map(({ groups }) => groups.name)
+  const homes = seats.flatMap(namesOfHome)
   return { id: group.id, moved: await takeWhatIsHis(supabase, group.id, names, homes, events) }
 }
 

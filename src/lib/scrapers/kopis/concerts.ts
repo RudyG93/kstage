@@ -3,7 +3,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
 import type { Database } from '@/types/database'
 import { fetchDetail, fetchShows, showPageUrl, type Show, type ShowDetail } from './client'
 import { bestTicketUrl, koreanCity, venueName } from './places'
-import { judge, mentions, showName, type Act } from './recognize'
+import { groupOfDuo, judge, mentions, showName, type Act } from './recognize'
 
 /** Six mois : au-delà, les billetteries coréennes n'annoncent presque rien. */
 const DAYS_AHEAD = 186
@@ -33,9 +33,15 @@ function dayToIso(day: string): string {
   return kstToUtcISO(y, m - 1, d)
 }
 
-function toListing(show: Show, detail: ShowDetail, act: Act, city: string): Listing {
+function toListing(
+  show: Show,
+  detail: ShowDetail,
+  act: Act,
+  city: string,
+  owner: Act = act,
+): Listing {
   return {
-    group_id: act.id,
+    group_id: owner.id,
     type: 'concert',
     status: 'confirmed',
     title: `${city} — ${showName(show.title, act)}`,
@@ -73,7 +79,8 @@ export async function scrapeKopis(
   // Il y a toujours un concert en Corée ce mois-ci : une liste vide est une panne.
   if (shows.length === 0) throw new Error('KOPIS : aucun concert dans la liste')
 
-  const listings: Listing[] = []
+  // Hoshi et Woozi ont chacun leur page : leur concert à deux compte une fois, chez Seventeen.
+  const listings = new Map<string, Listing>()
   const doubtful: string[] = []
   for (const show of shows) {
     const nights = (Date.parse(show.lastDay) - Date.parse(show.firstDay)) / DAY_MS + 1
@@ -84,16 +91,17 @@ export async function scrapeKopis(
     const detail = await fetchDetail(key, show.id)
     for (const act of named) {
       if (judge(show.title, act, detail) === 'yes') {
-        listings.push(toListing(show, detail, act, city))
+        const owner = act.is_solo ? (groupOfDuo(show.title, acts) ?? act) : act
+        listings.set(`${show.id}|${owner.id}`, toListing(show, detail, act, city, owner))
       } else {
         doubtful.push(`${act.name} ? ${show.title}`)
       }
     }
   }
 
-  const synced = await syncListings(supabase, source.id, listings, dayToIso(today))
+  const synced = await syncListings(supabase, source.id, [...listings.values()], dayToIso(today))
   await supabase.from('sources').update({ last_scraped_at: now.toISOString() }).eq('id', source.id)
-  return { shows: shows.length, matched: listings.length, doubtful, ...synced }
+  return { shows: shows.length, matched: listings.size, doubtful, ...synced }
 }
 
 /**

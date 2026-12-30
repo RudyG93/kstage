@@ -1,10 +1,13 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { isOfficialMvTitle } from './is-official-mv'
 import {
   detectEventType,
+  fetchUploadsPage,
+  isClipOf,
   normalizeMvTitle,
   pickStartAt,
   parseIsoDuration,
+  resolveChannel,
   MIN_MV_DURATION_SEC,
 } from './youtube'
 
@@ -270,5 +273,84 @@ describe('detectEventType — dérivés sur le titre seul (fix 2026-07-11)', () 
   it('écarte toujours les dérivés titrés comme tels', () => {
     expect(detectEventType("Hearts2Hearts 'Lemon Tang' MV Teaser", '')).toBe('other')
     expect(detectEventType("aespa 'Whiplash' Dance Practice", '')).toBe('other')
+  })
+})
+
+describe('isClipOf : vrais titres du 2026-12-30', () => {
+  const artist = (name: string, aliases: string[] = [], solo?: { realName: string }) => ({
+    name,
+    aliases,
+    isSolo: solo !== undefined,
+    realName: solo?.realName ?? null,
+    homes: [],
+  })
+  const item = (title: string, credit?: 'alone' | 'together') => ({
+    videoId: 'x',
+    title,
+    description: '',
+    publishedAt: '',
+    thumbnailUrl: null,
+    credit,
+  })
+
+  it.each([
+    ['le titre ne dit pas « MV »', 'Huh Yunjin', "HUH YUNJIN - 'I ≠ DOLL'"],
+    ['le titre ne le nomme pas', 'Handong', '【首专《AtsnstA 镜界》】主打［𝑮𝒓𝒂𝒚 𝒁𝒐𝒏𝒆］𝑴𝑽 正式上线'],
+    ['son ancien nom', 'Highlight', "BEAST - 'FICTION' (Official Music Video)"],
+    ['« Show » est dans la chanson', 'DAY6', 'DAY6(데이식스) "Welcome to the Show" M/V'],
+    ['« Live » aussi', 'aespa', "aespa 에스파 'Live My Life' MV"],
+    ['« Stage » est le nom d’une série', 'NAZE', 'NAZE「BABYBOO」Music Video | 『DREAM STAGE』'],
+  ])('nommé par le wiki, %s : %s', (_, name, title) => {
+    expect(isClipOf(item(title, 'alone'), artist(name))).toBe(true)
+    expect(isClipOf(item(title), artist(name))).toBe(false)
+  })
+
+  it.each([
+    ['un teaser', 'SHINee', 'SHINee – 8/1発売シングル「Sunny Side」ティザー'],
+    ['les coulisses', 'Handong', '【韩东】［𝑮𝒓𝒂𝒚 𝒁𝒐𝒏𝒆］🎬 𝑴𝑽 𝑻𝒆𝒂𝒔𝒆𝒓'],
+    ['un fan qui recopie', 'IU', 'MV IU 아이유 - FLU [1080p HD Eng Sub CC]'],
+  ])('le wiki ne suffit pas pour %s', (_, name, title) => {
+    expect(isClipOf(item(title, 'alone'), artist(name))).toBe(false)
+  })
+
+  it('sur un disque à plusieurs, il faut son nom', () => {
+    const cix = artist('CIX')
+    const other = '[싱포레스트2 (사랑)] 나나 (NANA) - 칵테일 사랑 (Cocktail Love) MV'
+    expect(isClipOf(item(other, 'together'), cix)).toBe(false)
+    expect(isClipOf(item("CIX (씨아이엑스) - 'TESSERACT'", 'together'), cix)).toBe(true)
+  })
+
+  it('jamais le clip d’un homonyme', () => {
+    const jinsoul = artist('JinSoul', ['진솔'], { realName: 'Jeong Jinsol' })
+    const april = '어서와 — 이진솔 (에이프릴) "I was wrong" Official VideoㅣMeow the secret boy'
+    const hers =
+      '어서와 — 진솔 (이달의 소녀) "시간은 한 바퀴 돌아" Official VideoㅣMeow the secret boy'
+    expect(isClipOf(item(april), jinsoul)).toBe(false)
+    expect(isClipOf(item(hers), jinsoul)).toBe(true)
+  })
+})
+
+describe('les chaînes', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('lit un nom écrit en chinois : « @韩东官方账号 »', async () => {
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (address: string) => {
+      asked.push(address)
+      const contentDetails = { relatedPlaylists: { uploads: 'UU1' } }
+      return Response.json({ items: [{ id: 'UC1', contentDetails }] })
+    })
+    const { channelId } = await resolveChannel('https://www.youtube.com/@韩东官方账号', 'clé')
+    expect(channelId).toBe('UC1')
+    expect(new URL(asked[0]).searchParams.get('forHandle')).toBe('@韩东官方账号')
+  })
+
+  it('une chaîne sans vidéo est vide, pas en panne', async () => {
+    const answer = (status: number, message: string) =>
+      vi.stubGlobal('fetch', async () => new Response(JSON.stringify({ message }), { status }))
+    answer(404, 'The playlist identified with the request’s playlistId parameter cannot be found.')
+    expect(await fetchUploadsPage('UU1', 'clé')).toEqual({ items: [], nextPageToken: null })
+    answer(500, 'Backend error')
+    await expect(fetchUploadsPage('UU1', 'clé')).rejects.toThrow('500')
   })
 })

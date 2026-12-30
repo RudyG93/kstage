@@ -120,7 +120,10 @@ const VIDEO_LINK =
 /** Les vidéos, dans l'ordre de la page. « #2 » reprend les mots du lien d'avant. */
 function parseVideos(wikitext: string): CitedVideo[] {
   const videos = new Map<string, string>()
-  for (const line of section(wikitext, /video links?|music video/i).split('\n')) {
+  // « == Music video == » raconte souvent le tournage, plus haut que les liens.
+  const links =
+    section(wikitext, /videos? links?/i) || section(wikitext, /official links|music video/i)
+  for (const line of links.split('\n')) {
     let previous = ''
     // « Concept films: [… Day] / [… Night] » : ce qui précède vaut pour toute la ligne.
     const prefix = stripMarkup(/^[*:;\s]*([^[\n]*?):\s*\[/.exec(line)?.[1] ?? '')

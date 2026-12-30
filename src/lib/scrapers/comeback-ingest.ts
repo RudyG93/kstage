@@ -15,6 +15,8 @@ export interface GroupRef {
   aliases?: readonly string[]
   /** Les groupes d'un soliste. */
   homes?: readonly string[]
+  /** Leurs noms de scène. */
+  members?: readonly string[]
 }
 
 export interface ParsedComeback {
@@ -75,6 +77,12 @@ export function matchGroups(artist: string, groups: readonly GroupRef[]): GroupR
   // Collab : « A x B », « A X B », « A × B ». ≥2 composants requis.
   const parts = artist.split(/\s+[x×]\s+/i)
   if (parts.length >= 2) {
+    // « Jeonghan X Joshua » : deux membres, donc leur groupe. Joshua seul aurait eu la tournée.
+    const names = parts.map(normalize)
+    const together = groups.find(({ members = [] }) =>
+      names.every((name) => name && members.some((member) => normalize(member) === name)),
+    )
+    if (together) return [together]
     const matched = parts
       .map((p) => matchGroup(p.replace(EDITION_SUFFIX_RE, ''), groups))
       .filter((g): g is GroupRef => g !== null)

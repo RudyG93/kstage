@@ -65,6 +65,8 @@ const CHECKS: readonly Check[] = [
   members.groupsWithoutMembers,
   members.peopleHiddenBySolo,
   catalogue.hiddenSoloClips,
+  catalogue.unreadDiscographies,
+  catalogue.clipsOfNamesakes,
   system.recentScrapeErrors,
   members.duplicatePersons,
   system.pushLoopDead,

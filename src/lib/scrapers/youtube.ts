@@ -1,9 +1,10 @@
 import type { Database } from '@/types/database'
 import { buildEventSlug, generateUniqueSlug } from '@/lib/events/slug'
 import { loadHomes } from '@/lib/members/homes'
-import { matchesGroup, namesSoloist, normalize, withoutSong } from './group-match'
+import type { Credit } from './fandom-discography'
+import { isNamesake, matchesGroup, namesSoloist, normalize, withoutSong } from './group-match'
 import { decodeHtmlEntities } from './html-entities'
-import { isOfficialMvTitle, isSecondaryVideo } from './is-official-mv'
+import { isOfficialMvTitle, isSecondaryVideo, NO_MARKER } from './is-official-mv'
 import { detectMvVersion, type MemberRef } from './mv-version'
 import { parseTeaser, type Teaser } from './teasers'
 import { isOlderThanDays } from '@/lib/events/date'
@@ -33,6 +34,8 @@ export interface UploadItem {
   description: string // décodé
   publishedAt: string
   thumbnailUrl: string | null
+  /** Le wiki le donne pour un clip de cet artiste, seul ou à plusieurs. */
+  credit?: Credit
 }
 
 export interface VideoDetails {
@@ -150,6 +153,55 @@ export function detectEventType(rawTitle: string, description: string): EventTyp
   return 'other'
 }
 
+/** Ce qu'il faut savoir d'un artiste pour reconnaître ses clips. */
+export interface ClipArtist {
+  name: string | null
+  aliases: readonly string[]
+  isSolo: boolean
+  /** D'un soliste seulement, comme `homes`, ses groupes. */
+  realName: string | null
+  homes: readonly string[]
+}
+
+/**
+ * Un homonyme, ou un bout d'un autre nom. Jusqu'à quatre lettres, un nom de scène est souvent
+ * un mot : sur la chaîne d'une agence, « M/V » contient un V.
+ */
+function isSomeoneElse({ title, credit }: UploadItem, artist: ClipArtist): boolean {
+  if (!artist.isSolo) return false
+  const names = [artist.name ?? '', ...artist.aliases]
+  if (artist.realName && isNamesake(title, names, artist.realName)) return true
+  const isShort = (name: string) => /^[a-z0-9]{1,4}$/.test(normalize(name))
+  return !credit && names.some(isShort) && !namesSoloist(withoutSong(title), names, artist.homes)
+}
+
+/**
+ * Teaser, coulisses, répétition ? Le nom de la chanson ne compte pas : « DAY6 "Welcome to the
+ * Show" M/V » et « 'Live My Life' » d'aespa passaient pour une émission et un concert.
+ */
+export function isBesideTheClip(title: string): boolean {
+  const around = withoutSong(title)
+  const { official, reason } = isOfficialMvTitle(around)
+  return (!official && reason !== NO_MARKER) || DERIVATIVE_RE.test(around.normalize('NFKC'))
+}
+
+/**
+ * Un clip officiel de cet artiste ? Le titre doit dire « MV », et le nommer : la description,
+ * elle, cite souvent toute l'agence. Sauf si le wiki le donne pour son clip : « HUH YUNJIN -
+ * 'I ≠ DOLL' » ne dit pas que c'en est un, et « 主打［Gray Zone］MV » ne nomme pas Handong.
+ */
+export function isClipOf(item: UploadItem, artist: ClipArtist): boolean {
+  if (isSomeoneElse(item, artist)) return false
+  const isNamed = !artist.name || matchesGroup(item.title, artist.name, artist.aliases)
+  if (item.credit && !isBesideTheClip(item.title) && (item.credit === 'alone' || isNamed))
+    return true
+  return (
+    isNamed &&
+    isOfficialMvTitle(item.title).official &&
+    detectEventType(item.title, item.description) === 'mv'
+  )
+}
+
 /**
  * start_at d'un candidat : une premiere programmée (`upcoming`/`live`) est
  * datée à son `scheduledStartTime` — c'est un event FUTUR. Une vidéo publiée
@@ -198,7 +250,7 @@ export interface ChannelMeta {
  */
 export async function resolveChannel(channelUrl: string, apiKey: string): Promise<ChannelMeta> {
   const direct = channelUrl.match(/\/channel\/(UC[\w-]+)/)?.[1]
-  const handle = channelUrl.match(/@[\w.-]+/)?.[0]
+  const handle = decodeURIComponent(channelUrl).match(/@[^/?#\s]+/)?.[0]
   if (!direct && !handle) throw new Error(`Cannot parse channel URL: ${channelUrl}`)
   const selector = direct ? `id=${direct}` : `forHandle=${encodeURIComponent(handle!)}`
 
@@ -289,7 +341,12 @@ export async function fetchUploadsPage(
   const data = (await ytFetch(
     `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet,contentDetails` +
       `&playlistId=${playlistId}&maxResults=50${pageToken ? `&pageToken=${pageToken}` : ''}&key=${apiKey}`,
-  )) as {
+  ).catch((error: unknown) => {
+    // Une chaîne sans aucune vidéo n'a pas de liste : c'est vide, pas en panne. La chaîne
+    // elle-même vient d'être trouvée par `resolveChannel`.
+    if (/playlist identified/.test(String(error))) return {}
+    throw error
+  })) as {
     items?: {
       snippet?: {
         title?: string
@@ -542,7 +599,7 @@ export async function scrapeGroup(
   // Membres du groupe (pour detectMvVersion). Charge une seule fois par scrape.
   const { data: membersData } = await supabase
     .from('members')
-    .select('id, stage_name, canonical_id')
+    .select('id, stage_name, real_name, canonical_id')
     .eq('group_id', source.group_id)
   const members: MemberRef[] = membersData ?? []
 
@@ -597,15 +654,15 @@ export async function scrapeGroup(
     opts.pageCache?.set(channel!.uploadsPlaylistId, items)
   }
 
-  // Jusqu'à quatre lettres, son nom est souvent un mot, ou le bout d'un autre : sur la chaîne
-  // d'une agence, « M/V » contient un V.
-  const isShort = (name: string) => /^[a-z0-9]{1,4}$/.test(normalize(name))
-  if (group?.is_solo && [group.name, ...groupAliases].some(isShort)) {
-    const homes = (await loadHomes(supabase)).get(source.group_id)
-    items = items.filter(({ title }) =>
-      namesSoloist(withoutSong(title), [group.name, ...groupAliases], homes),
-    )
+  const isSolo = group?.is_solo ?? false
+  const artist: ClipArtist = {
+    name: groupName,
+    aliases: groupAliases,
+    isSolo,
+    realName: membersData?.[0]?.real_name ?? null,
+    homes: isSolo ? ((await loadHomes(supabase)).get(source.group_id) ?? []) : [],
   }
+  items = items.filter((item) => !isSomeoneElse(item, artist))
 
   const teasers = group
     ? items
@@ -613,48 +670,9 @@ export async function scrapeGroup(
         .flatMap((item) => parseTeaser(item, { ...group, aliases: groupAliases, members }) ?? [])
     : []
 
-  let skipped = 0
-
-  // Gates titre (gratuits) AVANT le videos.list payant : on ne paie le détail
-  // premiere que pour les vrais candidats MV (typiquement 0-5 par run).
-  const candidates: UploadItem[] = []
-  for (const item of items) {
-    // YouTube n'ingère QUE les MV officiels. Un upload
-    // ne porte que sa date de publication — jamais la date d'un event réel
-    // (sauf premieres programmées, datées plus bas par pickStartAt). Les types
-    // 'release'/'concert' déduits d'uploads étaient du bruit promo. Désormais :
-    // release = kpopofficial (annonces datées), concert = suggestions manuelles,
-    // music_show = source dédiée.
-    if (detectEventType(item.title, item.description) !== 'mv') {
-      skipped++
-      continue
-    }
-
-    // §4.1 — gate strict « MV officiel uniquement ». detectEventType classe
-    // largement en 'mv' (tout titre avec un marqueur MV) ; ce filtre exige en
-    // plus l'absence de tout terme dérivé (teaser, performance, out now, etc.)
-    // pour ne garder que le clip principal. Les rejets sont loggués pour audit.
-    const check = isOfficialMvTitle(item.title)
-    if (!check.official) {
-      console.warn(`[yt] skip non-official MV (${check.reason}): ${item.title}`)
-      skipped++
-      continue
-    }
-
-    // Filtre nom de groupe : sur une chaîne d'agence (SMTOWN, YG, HYBE…),
-    // évite d'ingérer les MVs des autres groupes signés à la même agence.
-    // TITRE SEUL : les descriptions des chaînes umbrella listent tous
-    // leurs artistes en hashtags (#GIDLE #BTOB #VICTON…) — matcher la
-    // description attribuait des MV d'autres artistes au groupe (faux positif
-    // Lee Changsub→i-dle, 2026-06-13). Convention k-pop : le titre d'un MV
-    // officiel porte toujours l'artiste.
-    if (groupName && !matchesGroup(item.title, groupName, groupAliases)) {
-      skipped++
-      continue
-    }
-
-    candidates.push(item)
-  }
+  // Titres d'abord, c'est gratuit : on ne paie le détail que pour les vrais candidats.
+  const candidates = items.filter((item) => isClipOf(item, artist))
+  let skipped = items.length - candidates.length
 
   // Idempotence batchée AVANT l'appel payant : un seul SELECT pour tous les
   // candidats (vs un par item auparavant). L'ordre compte — `fetchVideoDetails`

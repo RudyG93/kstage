@@ -227,6 +227,8 @@ describe('isHisClip : les vrais titres du 2026-12-30', () => {
     ['Kim Lip', 'ARTMS', 'Kim Lip ‘Can You Entertain?’ Official MV | ARTMS'],
     ['V', 'BTS', "V 'Slow Dancing' Official MV"],
     ['K', '&TEAM', "K (&TEAM) 'Solo' MV"],
+    ['Chaeryeong', 'ITZY', 'ITZY CHAERYEONG "Mine" M/V @ITZY'],
+    ['한동', 'Dreamcatcher', "[Special Clip] Dreamcatcher(드림캐쳐) 한동 '한겨울 (寒冬)'"],
   ])('%s, de %s : « %s »', (name, home, title) => {
     expect(isHisClip(title, [name], [home])).toBe(true)
   })
@@ -237,6 +239,8 @@ describe('isHisClip : les vrais titres du 2026-12-30', () => {
     ['V', 'BTS', 'BTS (방탄소년단) ‘Butter’ Official M/V'],
     ['조슈아', 'Seventeen', "12 o'clock - 정한×조슈아 (SEVENTEEN) | SBS 261025 방송"],
     ['The8', 'Seventeen', "[Special Video] SVT JUN&THE8 'MY I' CHN ver."],
+    ['이승협', 'N.Flying', 'N.Flying (엔플라잉) – 봄이 부시게 이승협 Focused (M/V ver.)'],
+    ['Riaan', 'hrtz.wav', "[FAN PICK CAM 4K] hrtz.wav - RIAAN 'ALIVE’ [THE SHOW] 260915 방송"],
   ])('%s, de %s, n’a pas « %s »', (name, home, title) => {
     expect(isHisClip(title, [name], [home])).toBe(false)
   })

@@ -1,3 +1,5 @@
+import { isFamilyOf } from './kopis/cast'
+
 // Normalisation Unicode-aware : lowercase + PLIAGE D'ACCENTS (NFD puis retrait
 // des marques combinantes) + retire tout ce qui n'est ni lettre ni chiffre.
 // Garde les caractères non-ASCII (hangul, kana) — utile pour matcher des
@@ -247,7 +249,7 @@ export function mentionsArtist(
 
 /** Sans la chanson : « NAYEON “POP!” M/V » → « NAYEON   M/V ». L'apostrophe de « J'LEA » reste. */
 export const withoutSong = (title: string) =>
-  title.replace(/(?<![\p{L}\p{N}])['"‘“「][^'"’”」]*['"’”」]/gu, ' ')
+  title.replace(/(?<![\p{L}\p{N}])['"‘“「『][^'"’”」』]*['"’”」』]/gu, ' ')
 
 /** « DAYOUNG X JAY PARK », « (JISOO FullCam) » : un mot collé au nom, mais pas le sien. */
 const JOINERS = new Set(['x', 'and', 'with', 'of', 'fullcam', 'solo', 'official'])
@@ -292,6 +294,23 @@ export function namesSoloist(
         if (joined !== needle) return false
         return !isGlued(words[from - 1], words[from]) && !isGlued(words[to - 1], words[to])
       }),
+  )
+}
+
+/**
+ * « 이진솔 (에이프릴) » est Lee Jinsol d'April, pas JinSoul de LOONA, qui s'appelle Jeong Jinsol. En
+ * coréen, le nom de famille se colle au prénom : le nôtre se lit donc à l'intérieur.
+ */
+export function isNamesake(title: string, names: readonly string[], realName: string): boolean {
+  const needles = names.map(normalize).filter(Boolean)
+  if (needles.some((needle) => LATIN.test(needle) && mentions(title, needle))) return false
+  const korean = needles.filter((needle) => /^[가-힣]{2,}$/.test(needle))
+  const said = normalizedTokens(title).filter((word) => korean.some((name) => word.includes(name)))
+  return (
+    said.length > 0 &&
+    said.every((word) =>
+      korean.some((name) => word.slice(1) === name && !isFamilyOf(word[0], realName)),
+    )
   )
 }
 

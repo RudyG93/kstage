@@ -16,7 +16,7 @@ const WHITELIST_PHRASE = /(official music video|music video|official video)/i
 
 // Termes qui disqualifient (dérivés / non-MV). Ordre = priorité de la raison.
 const BLACKLIST: { term: string; re: RegExp }[] = [
-  ['teaser', /\bteaser\b/i],
+  ['teaser', /\bteaser\b|ティザー/i],
   ['trailer', /\btrailer\b/i],
   ['out now', /\bout now\b/i],
   ['lyric', /\blyrics?\b|歌詞/i],
@@ -148,6 +148,8 @@ const BLACKLIST: { term: string; re: RegExp }[] = [
   ['watching', /\breacts? to\b|\bwatching\b.*\bmusic videos?\b/i],
   // Annonces de fan meeting, vœux, déballages, anniversaires : aucune chanson.
   ['fan event', /\bfan\s?con\b|팬콘|\bD-\d{1,2}\b/i],
+  // « MV IU 아이유 - FLU [1080p HD Eng Sub CC] » : recopié par un fan.
+  ['fan upload', /\b(?:720|1080)p\b|\[[^\]]*\beng\s?sub\b[^\]]*\]/i],
   ['greeting', /인사\s*영상|\b(?:christmas|new year|anniversary|holiday|birthday)\s+message\b/i],
   ['unboxing', /언박싱|\bunboxing\b/i],
   // « 'Our Story' … | 500 Days with AHOF » cite une chanson : il reste.
@@ -191,6 +193,9 @@ export const isSecondaryVideo = (title: string): boolean =>
  * l'œil, rien ne change, mais « 비하인드 » ne se reconnaît plus. On recolle.
  */
 const composed = (title: string) => title.normalize('NFKC')
+
+/** Rien contre ce titre, mais il ne dit pas « MV ». */
+export const NO_MARKER = 'no-mv-marker'
 
 export interface OfficialMvCheck {
   official: boolean
@@ -244,7 +249,7 @@ export function isOfficialMvTitle(rawTitle: string): OfficialMvCheck {
   const hit = BLACKLIST.find((b) => b.re.test(title) || b.re.test(plain))
   if (hit) return { official: false, reason: `blacklist:${hit.term}` }
   if (!WHITELIST_WORD.test(title) && !WHITELIST_PHRASE.test(title)) {
-    return { official: false, reason: 'no-mv-marker' }
+    return { official: false, reason: NO_MARKER }
   }
   return { official: true, reason: 'ok' }
 }

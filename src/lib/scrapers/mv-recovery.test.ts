@@ -64,9 +64,18 @@ describe('la page d’un soliste', () => {
     asked.length = 0
     vi.stubGlobal('fetch', async (address: string) => {
       const query = new URL(address).searchParams
-      const page = query.get('page')
-      if (page) asked.push(page)
-      if (page && WIKI[page]) return Response.json({ parse: { wikitext: { '*': WIKI[page] } } })
+      const titles = query.get('titles')?.split('|') ?? []
+      asked.push(...titles)
+      if (titles.length > 0)
+        return Response.json({
+          query: {
+            pages: titles.map((title) =>
+              WIKI[title]
+                ? { title, revisions: [{ slots: { main: { content: WIKI[title] } } }] }
+                : { title, missing: true },
+            ),
+          },
+        })
       if (query.get('list') === 'prefixsearch')
         return Response.json({
           query: { prefixsearch: [{ title: 'Jimin (15&)' }, { title: 'Jimin (BTS)' }] },

@@ -119,18 +119,19 @@ export function StageCard({ stage }: { stage: GroupStage }) {
           target="_blank"
           rel="noopener noreferrer"
           draggable={false}
-          aria-label={t('{title} — watch the stage', { title })}
           className="focus-visible:ring-primary/40 block rounded-[7px] focus-visible:ring-2 focus-visible:outline-none"
         >
+          <span className="sr-only">{t('{title} — watch the stage', { title })}</span>
           {visual}
         </a>
       ) : episode ? (
         <Link
           href={episode as Route}
           draggable={false}
-          aria-label={t('{title} — episode page', { title })}
           className="focus-visible:ring-primary/40 block rounded-[7px] focus-visible:ring-2 focus-visible:outline-none"
         >
+          {/* Pas d'`aria-label` : il ferait taire « Pas de vidéo », écrit sur la vignette. */}
+          <span className="sr-only">{t('{title} — episode page', { title })}</span>
           {visual}
         </Link>
       ) : (

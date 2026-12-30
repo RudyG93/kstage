@@ -142,6 +142,12 @@ describe('promoteOrphanSongs', () => {
     expect(promoteOrphanSongs([main], [ver])).toEqual([])
   })
 
+  // « RETRY » de 13Found passait d'un rangement à l'autre à chaque passage.
+  it('ni à partir d’un visualizer', () => {
+    const only = mv('v', '[M/V] 13Found ‘RETRY’ Visualizer', '2024-11-13', '13Found')
+    expect(promoteOrphanSongs([], [only])).toEqual([])
+  })
+
   it('n’invente pas un clip à partir d’une danse', () => {
     const perf = mv(
       'p',

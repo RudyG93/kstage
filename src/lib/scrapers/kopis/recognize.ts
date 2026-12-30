@@ -83,6 +83,14 @@ export function judge(title: string, act: Act, detail: ShowDetail): Verdict | nu
   return AFTER_COLON.test(place.before) && isUnmistakable(act.name) ? 'yes' : 'doubt'
 }
 
+/** « JEONGHAN X JOSHUA » : à deux, c'est le concert de leur groupe, comme leurs clips. */
+export function groupOfDuo(title: string, acts: readonly Act[]): Act | null {
+  const text = fold(withoutBrackets(title))
+  if (!/\s[x×&]\s/u.test(text)) return null
+  const isNamed = ({ stage_name }: { stage_name: string }) => findName(text, stage_name) !== null
+  return acts.find((act) => !act.is_solo && act.members.filter(isNamed).length >= 2) ?? null
+}
+
 /** Faut-il demander le détail de ce concert ? */
 export function mentions(title: string, act: Act): boolean {
   const text = fold(withoutBrackets(title))

@@ -5,8 +5,9 @@ import { creditOf, singerOf } from '@/lib/events/listen'
 import { isClumsySongName } from '@/lib/events/song-title'
 import { displaySongTitle } from '@/lib/events/title'
 import { isOfficialMvTitle } from '@/lib/scrapers/is-official-mv'
+import { isBesideTheClip } from '@/lib/scrapers/youtube'
 import { isPlaceholderRelease } from '@/lib/scrapers/comeback-ingest'
-import { bearsName, normalize } from '@/lib/scrapers/group-match'
+import { bearsName, isNamesake, normalize } from '@/lib/scrapers/group-match'
 import { LINK_KEYS, siteOf } from '@/lib/scrapers/musicbrainz'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
@@ -131,7 +132,8 @@ export async function rejectedMvTitles({ supabase }: HealthContext): Promise<Hea
     scanned += page.length
     for (const e of page) {
       const check = isOfficialMvTitle(e.title)
-      if (check.official) {
+      // Sans « MV » dans le titre, il vient du wiki, qui l'appelle ainsi.
+      if (check.official || !isBesideTheClip(e.title)) {
         const name = displaySongTitle(e.title, e.groups.name)
         if (e.mv_kind === 'main' && isClumsySongName(name))
           clumsy.push(`${e.groups.name} — ${name.slice(0, 90)}`)
@@ -334,6 +336,64 @@ export function linksToAnotherSite({ groups }: HealthContext): HealthCheck[] {
 // personne ne le voit — la page d'un groupe culte affiche « debut 2013 » nu
 // pendant qu'un rookie inconnu affiche son agence.
 // `info` : c'est un backlog de complétude, pas un incident.
+const READ_WITHIN_DAYS = 14
+/** IU n'avait que neuf clips : le robot ne lisait que les artistes qui en avaient cinq ou moins. */
+export async function unreadDiscographies({
+  supabase,
+  now,
+}: HealthContext): Promise<HealthCheck[]> {
+  const since = new Date(now.getTime() - READ_WITHIN_DAYS * 86_400_000).toISOString()
+  const { data, error } = await supabase
+    .from('groups')
+    .select('name')
+    .is('part_of', null)
+    .lt('created_at', since)
+    .or(`mv_recovery_checked_at.is.null,mv_recovery_checked_at.lt.${since}`)
+    .order('name')
+    .limit(1000)
+  if (error) throw new Error(`discographies : ${error.message}`)
+  return [
+    {
+      id: 'unread_discographies',
+      label: `Artistes dont les clips n’ont pas été comparés au wiki depuis ${READ_WITHIN_DAYS} jours`,
+      severity: 'warn',
+      count: data.length,
+      sample: data.slice(0, SAMPLE_MAX).map(({ name }) => name),
+    },
+  ]
+}
+
+/** « 이진솔 (에이프릴) » était chez JinSoul de LOONA : même prénom, autre famille (2026-12-30). */
+export async function clipsOfNamesakes({ supabase }: HealthContext): Promise<HealthCheck[]> {
+  const soloists = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('name, name_aliases, members(real_name), events(title, type, hidden)')
+      .eq('is_solo', true)
+      .order('id')
+      .range(from, to),
+  )
+  const wrong = soloists.flatMap(({ name, name_aliases, members, events }) => {
+    const realName = members.find(({ real_name }) => real_name)?.real_name
+    if (!realName) return []
+    return events
+      .filter(
+        ({ title, type, hidden }) =>
+          type === 'mv' && !hidden && isNamesake(title, [name, ...(name_aliases ?? [])], realName),
+      )
+      .map(({ title }) => `${name} : ${title}`)
+  })
+  return [
+    {
+      id: 'clips_of_namesakes',
+      label: 'Clips d’un homonyme',
+      severity: 'warn',
+      count: wrong.length,
+      sample: wrong.slice(0, SAMPLE_MAX),
+    },
+  ]
+}
+
 /** Un clip « d'un membre » n'a pas de sens chez un soliste, et sa page ne le montre pas. */
 export async function hiddenSoloClips({ supabase }: HealthContext): Promise<HealthCheck[]> {
   const { data, error } = await supabase
