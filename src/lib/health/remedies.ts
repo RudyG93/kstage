@@ -65,7 +65,7 @@ export const REMEDY_COOLDOWN_MIN: Record<TriggerableCron, number> = {
   'scrape-music-shows': 30,
   'listen-links': 30,
   'comeback-pages': 30,
-  soloists: 5, // chaque passage prend la suite du précédent
+  soloists: 30,
   backup: 30,
   discography: 60, // serveur tenu par des bénévoles
   'apple-albums': 60,
@@ -143,6 +143,11 @@ export const REMEDIES: Record<string, Remedy> = {
     note: 'Le robot cherche leur page Apple Music, une vingtaine par jour. Il ne prend que celle dont un disque correspond à un clip connu.',
     cron: 'apple-albums',
   },
+  unread_discographies: {
+    kind: 'one_click',
+    note: 'Chaque passage prend la suite du précédent.',
+    cron: 'recover-mvs',
+  },
   stale_sources: {
     kind: 'one_click',
     note: 'Un passage du robot Clips dit si la chaîne est calme ou si elle a disparu.',
@@ -218,6 +223,10 @@ export const REMEDIES: Record<string, Remedy> = {
   stages_of_others: {
     kind: 'code',
     note: 'Masquer le passage, et ajouter le titre au test de `namesSoloist`. Si c’est bien lui sous un autre nom : l’ajouter à name_aliases.',
+  },
+  clips_of_namesakes: {
+    kind: 'code',
+    note: 'Supprimer le clip : il est d’une autre personne. Ajouter son titre au test de `isNamesake`.',
   },
   hidden_solo_clips: {
     kind: 'code',

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  isNamesake,
   isSameArtistName,
   matchesGroup,
   mentionsArtist,
@@ -274,5 +275,29 @@ describe('namesSoloist : le nom entier, pas la fin d’un autre (titres du 2026-
   it('l’auteur d’une chanson reprise n’est pas sur scène', () => {
     const cover = '너 없인 안 된다 (원곡: BTOB) – Play.List [THE SHOW] 261006 방송'
     expect(mentionsArtist(cover, 'BtoB')).toBe(false)
+  })
+})
+
+describe('isNamesake : même prénom, autre famille', () => {
+  it.each([
+    [
+      'JinSoul',
+      '진솔',
+      'Jeong Jinsol',
+      '어서와 — 이진솔 (에이프릴) "I was wrong" Official Video',
+      true,
+    ],
+    [
+      'JinSoul',
+      '진솔',
+      'Jeong Jinsol',
+      '어서와 — 진솔 (이달의 소녀) "시간은" Official Video',
+      false,
+    ],
+    ['Soyeon', '소연', 'Jeon Soyeon', "전소연 - 'Jelly' Official Music Video", false],
+    ['Hayoung', '하영', 'Oh Hayoung', '[MV] 제아, 오하영, 서은광 _ With A Song', false],
+    ['BM', '비엠', 'Matthew Kim', "BM - 'Freak' MV", false],
+  ])('%s (%s, %s) : « %s »', (name, korean, realName, title, expected) => {
+    expect(isNamesake(title, [name, korean], realName)).toBe(expected)
   })
 })

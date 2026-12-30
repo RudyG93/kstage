@@ -129,6 +129,16 @@ describe('matchGroups', () => {
     expect(matchGroups('ATEEZ (JP)', EXTENDED).map((g) => g.slug)).toEqual(['ateez'])
   })
 
+  it('« Jeonghan X Joshua » : deux membres, donc leur groupe, même si l’un a sa page', () => {
+    const groups = [
+      { id: 'j', slug: 'joshua', name: 'Joshua', homes: ['Seventeen'], members: ['Joshua'] },
+      { id: 's', slug: 'seventeen', name: 'Seventeen', members: ['Jeonghan', 'Joshua', 'Hoshi'] },
+    ]
+    const found = (artist: string) => matchGroups(artist, groups).map(({ slug }) => slug)
+    expect(found('Jeonghan X Joshua')).toEqual(['seventeen'])
+    expect(found('Joshua x Someone Else')).toEqual(['joshua'])
+  })
+
   it('collab « LE SSERAFIM x ILLIT x KATSEYE » → un event par groupe en DB', () => {
     expect(matchGroups('LE SSERAFIM x ILLIT x KATSEYE', EXTENDED).map((g) => g.slug)).toEqual([
       'lesserafim',

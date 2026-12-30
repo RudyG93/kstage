@@ -20,35 +20,12 @@
  * mv_kind. Coût YouTube : 1 unit par lot de 50 vidéos.
  */
 
-import { USER_AGENT } from '@/lib/user-agent'
-
-const API = 'https://kpop.fandom.com/api.php'
+import { MUSIC_VIDEO } from '@/lib/comebacks/story'
+import { normalize } from './group-match'
+import { fetchLeads } from './kpop-wiki/client'
+import { parseReleasePage } from './kpop-wiki/release-page'
 
 export const PAGE_NOT_FOUND = 'page fandom introuvable'
-
-/** Pages de discographie visitées par groupe — borne les requêtes fandom. */
-const MAX_RELEASE_PAGES = 18
-
-async function wikitext(params: Record<string, string>): Promise<string | null> {
-  const qs = new URLSearchParams({
-    ...params,
-    action: 'parse',
-    prop: 'wikitext',
-    redirects: '1',
-    format: 'json',
-  })
-  try {
-    const res = await fetch(`${API}?${qs}`, {
-      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
-      signal: AbortSignal.timeout(20_000),
-    })
-    if (!res.ok) return null
-    const data = (await res.json()) as { parse?: { wikitext?: { '*': string } } }
-    return data.parse?.wikitext?.['*'] ?? null
-  } catch {
-    return null
-  }
-}
 
 /**
  * Titres des pages de sorties (singles, albums, EP) listées dans la section
@@ -67,7 +44,7 @@ function parseDiscographyPages(wt: string): string[] {
   for (const m of section.matchAll(/\[\[([^\]|#]+)(?:\|[^\]]*)?\]\]/g)) {
     const title = m[1].trim()
     // Liens de catégorie/fichier/interwiki : jamais des pages de sortie.
-    if (!title || /^(category|file|image|w:|:)/i.test(title)) continue
+    if (!title || /^(?:category|file|image|w|wikipedia)?:/i.test(title)) continue
     if (!pages.includes(title)) pages.push(title)
   }
   return pages
@@ -84,50 +61,61 @@ function parseYouTubeIds(wt: string): string[] {
   return ids
 }
 
+/** Le disque est-il de lui seul, ou de plusieurs artistes, comme une bande originale ? */
+export type Credit = 'alone' | 'together'
+
 export interface DiscographyScan {
   /** videoIds trouvés sur les pages de sorties (ordre de découverte). */
   videoIds: string[]
-  /** Pages de sorties visitées (trace pour l'admin/scrape_log). */
-  pages: string[]
+  /** Parmi elles, les clips de ses propres disques, d'après le wiki. */
+  clips: ReadonlyMap<string, Credit>
   /** Page groupe introuvable ou sans section Discography. */
   reason: string | null
 }
 
+const nameOf = (page: string) => normalize(page.replace(/\s*\([^)]*\)$/, ''))
+/** « Vertical music video », « Original Seo Taiji music video » : à côté du clip. */
+const BESIDE = /\b(?:vertical|behind|performance|making|teaser|dance|special|original)\b/i
+
+/** Trois vidéos citées sur quatre : inutile de les demander à YouTube. */
+const NOT_A_CLIP =
+  /\b(?:teasers?|trailers?|behind|making|practice|sketch|jacket|concept|highlight|preview|sampler|spoiler|reaction|interview|episode|audio|lyrics?|live|stage|relay)\b/i
+
 /**
  * Scanne la discographie fandom d'un groupe et renvoie les videoIds cités.
  * `pageTitle` = titre exact de la page fandom (ex. « OURBIRTHDAY »).
+ *
+ * Toutes ses pages, cinquante par requête. Une par une, on s'arrêtait à la dix-huitième :
+ * « 3D » de Jung Kook était la dix-neuvième, et IU avait neuf clips sur cinquante (2026-12-30).
  */
-export async function scanFandomDiscography(pageTitle: string): Promise<DiscographyScan> {
-  const groupWt = await wikitext({ page: pageTitle })
+export async function scanFandomDiscography(
+  pageTitle: string,
+  read = fetchLeads,
+): Promise<DiscographyScan> {
+  const artist = (await read([pageTitle], { whole: true })).get(pageTitle)
   // « Jimin » existe, mais ne fait qu'orienter vers ses homonymes.
-  if (!groupWt || /\{\{\s*disambig/i.test(groupWt))
-    return { videoIds: [], pages: [], reason: PAGE_NOT_FOUND }
+  if (!artist || /\{\{\s*disambig/i.test(artist.wikitext))
+    return { videoIds: [], clips: new Map(), reason: PAGE_NOT_FOUND }
 
-  const releasePages = parseDiscographyPages(groupWt).slice(0, MAX_RELEASE_PAGES)
-  if (releasePages.length === 0) {
-    // Certaines pages (rookies) n'ont pas encore de section Discography mais
-    // citent déjà le MV dans le corps : on retombe sur la page groupe.
-    const inline = parseYouTubeIds(groupWt)
-    return {
-      videoIds: inline,
-      pages: [],
-      reason: inline.length === 0 ? 'aucune sortie listée ni lien YouTube' : null,
-    }
+  const pages = await read(parseDiscographyPages(artist.wikitext), { whole: true })
+  const videoIds = new Set<string>()
+  const clips = new Map<string, Credit>()
+  const own = new Set([pageTitle, artist.title].map(nameOf))
+  for (const page of pages.values()) {
+    const release = parseReleasePage(page)
+    const labels = new Map(release?.videos.map(({ id, label }) => [id, label]))
+    for (const id of parseYouTubeIds(page.wikitext))
+      if (!NOT_A_CLIP.test(labels.get(id) ?? '')) videoIds.add(id)
+    if (!release?.artists.some((name) => own.has(nameOf(name)))) continue
+    const credit = release.artists.length === 1 ? 'alone' : 'together'
+    for (const { id, label } of release.videos)
+      if (MUSIC_VIDEO.test(label) && !BESIDE.test(label)) clips.set(id, credit)
   }
-
-  const videoIds: string[] = []
-  const visited: string[] = []
-  for (const page of releasePages) {
-    const wt = await wikitext({ page })
-    if (!wt) continue
-    visited.push(page)
-    for (const id of parseYouTubeIds(wt)) {
-      if (!videoIds.includes(id)) videoIds.push(id)
-    }
+  // Un rookie n'a parfois pas encore de discographie, mais sa page cite déjà le clip.
+  for (const id of parseYouTubeIds(artist.wikitext)) videoIds.add(id)
+  return {
+    videoIds: [...videoIds],
+    clips,
+    reason: videoIds.size === 0 ? 'aucun lien MV' : null,
   }
-  // Liens cités directement sur la page groupe (MV mis en avant hors discographie).
-  for (const id of parseYouTubeIds(groupWt)) {
-    if (!videoIds.includes(id)) videoIds.push(id)
-  }
-  return { videoIds, pages: visited, reason: videoIds.length === 0 ? 'aucun lien MV' : null }
 }

@@ -435,6 +435,12 @@ Cette méthode a évité l'erreur du PR-B initial où on avait choisi `@theunite
 
 `recover-mvs` lit la discographie de l'artiste sur Kpop Wiki. « Jimin » y est une page d'homonymes : le robot cherche « Jimin (BTS) », d'après le groupe où se trouve sa fiche de membre. Sans groupe d'origine en base (Mark, Paul Kim, Dayoung, Kyu), l'adresse se donne dans `groups.wiki_page`. Un nom de scène à part (« Agust D » pour Suga) se met dans `name_aliases`, sinon ses clips sont refusés.
 
+### Tous les clips d'un artiste, d'après Kpop Wiki (2026-12-30)
+
+`scanFandomDiscography` lit **toutes** les pages de sorties de l'artiste, cinquante par requête. Sur ses propres disques, une vidéo que le wiki appelle « Music video » est son clip, même si le titre ne dit pas « MV » (TRI.BE, Jay Park, Huh Yunjin) ou ne le nomme pas (Handong). Sur un disque à plusieurs, comme une bande originale, il faut son nom. Le titre garde un droit de refus : teaser, coulisses, répétition, sauf dans le nom de la chanson. Ce qui a été écarté est dans `scrape_log`, `recover_mvs`, `refused`.
+
+Pour contrôler à la main : le navigateur peut lire l'API de Kpop Wiki et `youtube.com/oembed`, le shell non.
+
 ### La page d'un membre qui sort un disque seul (2026-12-30)
 
 `src/lib/scrapers/soloists.ts`, robot « Solistes ». La page du groupe sur Kpop Wiki mène à celle de chaque membre, sous son nom exact ; sa discographie dit s'il mérite sa page (`deservesPage`). **Ne pas partir de la catégorie « Male/Female soloists »** : Jung Kook, V et Irene n'y sont pas. Le nom est celui de la page du wiki (« Evan », et plus « Heeseung »), l'ancien devient un alias, sauf si un autre membre du site le porte.

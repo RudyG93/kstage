@@ -31,6 +31,8 @@ export interface MvRecoveryResult {
   inserted: number
   skipped: number
   units: number
+  /** Clips de ses propres disques, d'après le wiki, qui ne sont toujours pas chez nous. */
+  refused: string[]
   reason: string | null
 }
 
@@ -205,6 +207,7 @@ export async function recoverMvsFromFandom(
       inserted: 0,
       skipped: 0,
       units: 0,
+      refused: [],
       reason: 'groupe introuvable',
     }
 
@@ -214,6 +217,7 @@ export async function recoverMvsFromFandom(
     inserted: 0,
     skipped: 0,
     units: 0,
+    refused: [],
   }
 
   const homeGroups = group.is_solo ? await homeGroupsOf(supabase, groupId) : []
@@ -224,8 +228,8 @@ export async function recoverMvsFromFandom(
   // Alias AVANT le scrape : c'est le gate `matchesGroup` qui décide, et il lit
   // `name_aliases` fraîchement enrichis (hangul/hanja/roman). Pas pour un soliste
   // au nom partagé : « 지민 » désigne aussi bien Jimin d'AOA.
-  if (!group.is_solo || page === group.name) {
-    await syncGroupAliases(supabase, groupId, group.name, group.name_aliases ?? [])
+  if (!group.name_aliases?.length && (!group.is_solo || page === group.name)) {
+    await syncGroupAliases(supabase, groupId, group.name, [])
   }
 
   if (scan.videoIds.length === 0)
@@ -249,12 +253,22 @@ export async function recoverMvsFromFandom(
     { id: src?.id ?? '', url: src?.url ?? '', group_id: groupId },
     apiKey,
     supabase,
-    { uploads: items },
+    { uploads: items.map((item) => ({ ...item, credit: scan.clips.get(item.videoId) })) },
   )
+
+  const urlOf = (id: string) => `https://www.youtube.com/watch?v=${id}`
+  const online = items.map(({ videoId }) => videoId).filter((id) => scan.clips.has(id))
+  const { data: known, error } = await supabase
+    .from('events')
+    .select('source_url')
+    .in('source_url', online.map(urlOf))
+  if (error) throw new Error(`clips de ${group.name} : ${error.message}`)
+  const ours = new Set(known.map(({ source_url }) => source_url))
 
   return {
     groupSlug: group.slug,
     page,
+    refused: online.filter((id) => !ours.has(urlOf(id))),
     scanned: scan.videoIds.length,
     inserted: res.inserted,
     skipped: res.skipped,

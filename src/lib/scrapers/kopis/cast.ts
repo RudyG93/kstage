@@ -46,6 +46,18 @@ function latinSkeleton(text: string): string {
 /** « ss », « kk » : une seule consonne à l'oreille, une ou deux à l'écrit. */
 const squeeze = (skeleton: string) => skeleton.replace(/(.)\1+/g, '$1')
 
+/**
+ * « 이 » n'est pas la famille de « Jeong Jinsol ». Les mots du nom sont tous essayés : « Matthew
+ * Kim » finit par la sienne. Un doute vaut oui : 이 s'écrit Lee, 임 Lim, 오 Oh, 박 Park.
+ */
+export function isFamilyOf(syllable: string, realName: string): boolean {
+  const heard = (skeleton: string) => skeleton.replace(/^[lnh]+|h$/g, '')
+  const family = heard(hangulSkeleton(syllable))
+  return realName
+    .split(/\s+/)
+    .some((word) => heard(latinSkeleton(word.replace(/rk$/i, 'k'))) === family)
+}
+
 /** Une consonne ne désigne personne : « 유토 » et « 대 » donneraient « t ». */
 const MIN_SOUNDS = 2
 
@@ -53,7 +65,8 @@ const MIN_SOUNDS = 2
 export function countKnown(cast: readonly string[], ours: readonly (string | null)[]): number {
   const known = new Set(
     ours.flatMap((name) => {
-      if (!name) return []
+      // « DK » est un sigle : dit comme un prénom, il rendait « 한대규 », le DK de December.
+      if (!name || !/[aeiouy]/i.test(name)) return []
       const [, ...given] = name.split(/\s+/)
       return [name, given.join('')].map(latinSkeleton)
     }),

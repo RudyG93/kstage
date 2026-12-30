@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { countKnown } from './cast'
 import { bestTicketUrl, koreanCity, venueName } from './places'
-import { judge, mentions, showName, type Act } from './recognize'
+import { groupOfDuo, judge, mentions, showName, type Act } from './recognize'
 
 // Titres et distributions relevés sur KOPIS le 2026-12-28, tels quels.
 const act = (
@@ -26,6 +26,10 @@ const cast = (text = '') => ({
 const ONF = act('ONF', ['Lee Seungjoon', 'Mizuguchi Yuto', 'Park Minkyun', 'Shim Jaeyoung'])
 const HIGHLIGHT = act('Highlight', ['Yoon Dujun', 'Yang Yoseob', 'Lee Gikwang'], ['하이라이트'])
 const EUNJI = act('Eunji', ['Jeong Eunji'], [], true)
+const DK: Act = {
+  ...act('DK', [], ['디케이'], true),
+  members: [{ stage_name: 'DK', real_name: 'Kim Donghyuk' }],
+}
 const NFLYING = act('N.Flying', ['Lee Seunghyub', 'Cha Hoon', 'Kim Jaehyun'], ['엔플라잉'])
 
 describe('judge : qui joue vraiment', () => {
@@ -51,6 +55,8 @@ describe('judge : qui joue vraiment', () => {
     ['le titre du concert d’un autre', '터치드 (TOUCHED) 단독 콘서트: HIGHLIGHT Ⅴ', HIGHLIGHT, ''],
     ['un mot dans une phrase', 'KWANGMIN Solo Concert: We on the moon', act('Moon'), '조광민 등'],
     ['un soliste que rien ne confirme', 'EUNJI CONCERT: HELLO', EUNJI, ''],
+    // Le DK de December s'appelle 한대규 : ses consonnes, « d k », passaient pour les nôtres.
+    ['un sigle n’est pas un prénom', '아모르 콘서트: DK (디셈버)', DK, '한대규'],
     ['un homonyme : aucun membre à nous', 'HIGHLIGHT LIVE', HIGHLIGHT, '김철수, 박영희'],
   ])('à vérifier, jamais publié : %s', (_, title, artist, people) => {
     expect(judge(title, artist, cast(people))).toBe('doubt')
@@ -119,4 +125,13 @@ it('bestTicketUrl : hors de Corée, Melon ne s’ouvre que sur son site mondial'
   )
   expect(bestTicketUrl([ticketlink])).toBe('https://www.ticketlink.co.kr/product/67399')
   expect(bestTicketUrl(['https://kream.co.kr/products/1', 'pas une adresse'])).toBeNull()
+})
+
+it('à deux, c’est le concert de leur groupe', () => {
+  const seventeen = act('Seventeen', ['Jeonghan', 'Joshua', 'Hoshi'])
+  const joshua = act('Joshua', ['Joshua'], [], true)
+  const acts = [joshua, seventeen, NFLYING]
+  expect(groupOfDuo('JEONGHAN X JOSHUA: DREAMING [부산]', acts)).toBe(seventeen)
+  expect(groupOfDuo('JOSHUA SOLO CONCERT [부산]', acts)).toBeNull()
+  expect(groupOfDuo('JOSHUA x ELLE [부산]', acts)).toBeNull()
 })

@@ -34,7 +34,8 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
       'vidéo de passage supprimée',
       'vidéos de passages supprimées',
     ),
-    ...some(count(d.scanned), 'groupe relu', 'groupes relus'),
+    ...some(count(d.scanned), 'artiste relu', 'artistes relus'),
+    ...some(count(d.refused), 'clip écarté', 'clips écartés'),
   ],
   refresh_images: (d) => {
     const photos = record(d.photos)

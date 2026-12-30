@@ -59,7 +59,10 @@ export function promoteOrphanSongs(mains: readonly MvRow[], versions: readonly M
   for (const [song, clips] of bySong(versions, withoutFeat)) {
     if (known.has(song)) continue
     const candidates = clips
-      .filter((c) => REAL_MV_RE.test(c.title) && !NOT_A_REAL_MV_RE.test(c.title))
+      .filter(
+        ({ title }) =>
+          REAL_MV_RE.test(title) && !NOT_A_REAL_MV_RE.test(title) && !isSecondaryVideo(title),
+      )
       .sort((a, b) => a.startAt.localeCompare(b.startAt))
     const pick = candidates.find((c) => REFERENCE_VERSION_RE.test(c.title)) ?? candidates[0]
     if (pick) fixes.push({ id: pick.id, patch: { mv_kind: 'main' } })
@@ -106,9 +109,11 @@ export function reconcileMainMvs(rows: readonly MvRow[]): MvFix[] {
   return fixes
 }
 
-/** Passe quotidienne, après la lecture des chaînes. Renvoie le nombre de corrections. */
-export async function reconcileRecentMvs(supabase: ServiceClient, days = 460): Promise<number> {
-  const since = new Date(Date.now() - days * DAY_MS).toISOString()
+/**
+ * Passe quotidienne, après la lecture des chaînes. Renvoie le nombre de corrections. Tous les
+ * clips, même anciens : une page de soliste créée hier reçoit d'un coup ceux de 2017.
+ */
+export async function reconcileMvs(supabase: ServiceClient): Promise<number> {
   const rows = await fetchAllRows<{
     id: string
     title: string
@@ -123,7 +128,6 @@ export async function reconcileRecentMvs(supabase: ServiceClient, days = 460): P
       .eq('type', 'mv')
       .in('mv_kind', ['main', 'performance', 'other_version'])
       .eq('hidden', false)
-      .gte('start_at', since)
       .order('id')
       .range(from, to),
   )

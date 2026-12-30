@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { scrapeGroup, resolveChannelsBatch, QuotaExceededError } from '@/lib/scrapers/youtube'
 import type { ChannelMeta } from '@/lib/scrapers/youtube'
-import { reconcileRecentMvs } from '@/lib/scrapers/mv-reconcile'
+import { reconcileMvs } from '@/lib/scrapers/mv-reconcile'
 import { recordTeasers } from '@/lib/scrapers/teaser-ingest'
 import type { Teaser } from '@/lib/scrapers/teasers'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
@@ -126,9 +126,9 @@ export async function GET(req: Request) {
     }
   }
 
-  // Clips en double ou mal rangés parmi les sorties récentes. Un échec ici ne
+  // Clips en double ou mal rangés. Un échec ici ne
   // doit pas faire échouer la lecture des chaînes, déjà faite.
-  const reconciled = await reconcileRecentMvs(supabase).catch((e: unknown) => {
+  const reconciled = await reconcileMvs(supabase).catch((e: unknown) => {
     console.error(String(e))
     return null
   })
