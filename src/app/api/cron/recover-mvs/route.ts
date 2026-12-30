@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { syncDeadClips, unlinkDeadStages } from '@/lib/scrapers/dead-clips'
+import { reconcileMvs } from '@/lib/scrapers/mv-reconcile'
 import { recoverMvsFromFandom } from '@/lib/scrapers/mv-recovery'
 import { QuotaExceededError } from '@/lib/scrapers/youtube'
 import { logScrapeRun, type ScrapeStatus } from '@/lib/scrapers/scrape-log'
@@ -118,6 +119,16 @@ export async function GET(req: Request) {
     if (error) console.error(`recover-mvs: horodatage échoué — ${error.message}`)
   }
 
+  // Le même clip chez l'artiste et chez son label, un remix : rangés tout de suite, et pas au
+  // passage YouTube de 19 h.
+  const reconciled =
+    inserted > 0
+      ? await reconcileMvs(supabase).catch((e: unknown) => {
+          console.error(String(e))
+          return null
+        })
+      : 0
+
   // Une troncature par le temps n'est PAS un échec : le pool est traité en
   // plusieurs jours. Seul le quota épuisé mérite `partial`.
   const deadError = 'error' in dead ? dead.error : null
@@ -133,6 +144,7 @@ export async function GET(req: Request) {
       truncatedByTime,
       remaining: targets.length - handled,
       inserted,
+      reconciled,
       units,
       groupsImproved: Object.keys(gains).length,
       gains,
