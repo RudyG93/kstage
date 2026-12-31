@@ -437,7 +437,9 @@ Cette méthode a évité l'erreur du PR-B initial où on avait choisi `@theunite
 
 ### Tous les clips d'un artiste, d'après Kpop Wiki (2026-12-30)
 
-`scanFandomDiscography` lit **toutes** les pages de sorties de l'artiste, cinquante par requête. Sur ses propres disques, une vidéo que le wiki appelle « Music video » est son clip, même si le titre ne dit pas « MV » (TRI.BE, Jay Park, Huh Yunjin) ou ne le nomme pas (Handong). Sur un disque à plusieurs, comme une bande originale, il faut son nom. Le titre garde un droit de refus : teaser, coulisses, répétition, sauf dans le nom de la chanson. Ce qui a été écarté est dans `scrape_log`, `recover_mvs`, `refused`.
+`scanFandomDiscography` lit **toutes** les pages de sorties de l'artiste, cinquante par requête. Sur ses propres disques, une vidéo que le wiki appelle « Music video » est son clip, même si le titre ne dit pas « MV » (TRI.BE, Jay Park, Huh Yunjin) ou ne le nomme pas (Handong). Sur un disque à plusieurs, comme une bande originale, il faut son nom. Le titre garde un droit de refus : teaser, coulisses, répétition, sauf dans le nom de la chanson. « Live », « Stage » ou « Performance » ne comptent plus quand le titre dit aussi « M/V », et 45 secondes suffisent au lieu de 75 (« Umm... Life » de BIBI). Ce qui a été écarté est dans `scrape_log`, `recover_mvs`, `refused`.
+
+Le même passage donne à un soliste son nom coréen et son nom de naissance, lus sur sa page, quand ils manquent (`completeSoloist`). Jamais un nom qu'un autre artiste porte déjà : « 비비 » est BIBI et ViVi.
 
 Pour contrôler à la main : le navigateur peut lire l'API de Kpop Wiki et `youtube.com/oembed`, le shell non.
 

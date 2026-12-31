@@ -31,7 +31,7 @@ export interface MvRecoveryResult {
   inserted: number
   skipped: number
   units: number
-  /** Clips de ses propres disques, d'après le wiki, qui ne sont toujours pas chez nous. */
+  /** Titres des clips de ses propres disques, d'après le wiki, que nos règles ont écartés. */
   refused: string[]
   reason: string | null
 }
@@ -189,6 +189,38 @@ async function syncGroupAliases(
   return [...current]
 }
 
+/**
+ * Le nom coréen et le nom de naissance d'un soliste, s'ils manquent. « 박재범, 기린 - 'CITY
+ * BREEZE' » n'était à personne, et KOPIS n'annonce IU que sous le nom de 이지은 (2026-12-31).
+ */
+async function completeSoloist(
+  supabase: ServiceClient,
+  groupId: string,
+  aliases: readonly string[],
+  { names, birthName }: DiscographyScan,
+): Promise<void> {
+  if (birthName)
+    await supabase
+      .from('members')
+      .update({ real_name: birthName })
+      .eq('group_id', groupId)
+      .is('real_name', null)
+
+  const korean = names.find((name) => /^[가-힣]{2,}$/.test(name))
+  if (!korean || aliases.some((alias) => /[가-힣]/.test(alias))) return
+  // « 비비 » est BIBI et ViVi : un nom partagé ne désigne personne.
+  const { data: others, error } = await supabase
+    .from('groups')
+    .select('id')
+    .is('part_of', null)
+    .contains('name_aliases', [korean])
+  if (error || others.length > 0) return
+  await supabase
+    .from('groups')
+    .update({ name_aliases: [...aliases, korean] })
+    .eq('id', groupId)
+}
+
 export async function recoverMvsFromFandom(
   supabase: ServiceClient,
   groupId: string,
@@ -228,7 +260,8 @@ export async function recoverMvsFromFandom(
   // Alias AVANT le scrape : c'est le gate `matchesGroup` qui décide, et il lit
   // `name_aliases` fraîchement enrichis (hangul/hanja/roman). Pas pour un soliste
   // au nom partagé : « 지민 » désigne aussi bien Jimin d'AOA.
-  if (!group.name_aliases?.length && (!group.is_solo || page === group.name)) {
+  if (group.is_solo) await completeSoloist(supabase, groupId, group.name_aliases ?? [], scan)
+  else if (!group.name_aliases?.length) {
     await syncGroupAliases(supabase, groupId, group.name, [])
   }
 
@@ -256,19 +289,10 @@ export async function recoverMvsFromFandom(
     { uploads: items.map((item) => ({ ...item, credit: scan.clips.get(item.videoId) })) },
   )
 
-  const urlOf = (id: string) => `https://www.youtube.com/watch?v=${id}`
-  const online = items.map(({ videoId }) => videoId).filter((id) => scan.clips.has(id))
-  const { data: known, error } = await supabase
-    .from('events')
-    .select('source_url')
-    .in('source_url', online.map(urlOf))
-  if (error) throw new Error(`clips de ${group.name} : ${error.message}`)
-  const ours = new Set(known.map(({ source_url }) => source_url))
-
   return {
     groupSlug: group.slug,
     page,
-    refused: online.filter((id) => !ours.has(urlOf(id))),
+    refused: res.refused,
     scanned: scan.videoIds.length,
     inserted: res.inserted,
     skipped: res.skipped,

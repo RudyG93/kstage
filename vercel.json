@@ -17,8 +17,6 @@
     { "path": "/api/cron/scrape-music-shows", "schedule": "0 13 * * *" },
     { "path": "/api/cron/discover-channels", "schedule": "0 14 * * 1" },
     { "path": "/api/cron/recover-mvs", "schedule": "0 15 * * *" },
-    { "path": "/api/cron/recover-mvs", "schedule": "0 17 * * *" },
-    { "path": "/api/cron/recover-mvs", "schedule": "0 21 * * *" },
     { "path": "/api/cron/aired-shows", "schedule": "0 16 * * *" },
     { "path": "/api/cron/comeback-pages", "schedule": "0 17 * * *" },
     { "path": "/api/cron/discography", "schedule": "0 0 * * *" },

@@ -9,8 +9,8 @@ const LATIN_WORD = /[A-Za-zÀ-ÿ]{2}/
 /** Ce que YouTube ajoute au nom de la chanson. */
 const LABEL =
   '(?:(?:the\\s+)?(?:un)?official\\s+(?:[\\w-]+\\s+){0,3}(?:video|mv|m\\/v|clip|film)' +
-  '|(?:self(?:ie|-?made|-?filmed|-?cam)?|diy|fan|shorts?)\\s*(?:mv|m\\/v)' +
-  '|(?:official\\s+)?(?:special\\s+)?(?:music|performance|dance(?:\\s+performance)?|lyric|special|visual|concept|animation|animated|live)\\s+(?:video|clip|film)' +
+  '|(?:self(?:ie|-?made|-?filmed|-?cam)?|diy|fan|full|shorts?)\\s*(?:mv|m\\/v)' +
+  '|(?:official\\s+)?(?:special\\s+)?(?:music|performance|dance(?:\\s+performance)?|lyric|track|self\\s+made|special|visual|concept|animation|animated|live)\\s+(?:video|clip|film)' +
   '|mv|m\\/v|visuali[sz]er|official(?=\\s*$))'
 const LABEL_ALONE = new RegExp(`^[\\s\\[(【《]*${LABEL}[\\s\\])】》!]*$`, 'i')
 const LABEL_FIRST = new RegExp(
@@ -134,7 +134,7 @@ export function withoutLabel(text: string): string {
     .map(({ text: raw, inner }) => {
       if (inner === null || !label.test(inner)) return raw
       const version = VERSION_IN_REST.exec(inner.replace(label, ''))?.[0]
-      return version ? ` (${version.trim()})` : ' '
+      return version ? ` (${tidy(version)})` : ' '
     })
     .join('')
   // « The Purge (Official Video) - Jay Park, pH-1 » : après l'étiquette, les crédits.
@@ -198,15 +198,24 @@ function withoutTranslation(text: string): string {
 }
 
 /** « 유재필 (YJP) - 우리 흥 (We Heung) » : à gauche du tiret, l'artiste. */
-function afterArtist(text: string): string {
-  const cut = /^(.+?)(?:\s+[-–—─_]\s+|\s*－\s*|\)\s*_\s*)(\S.*)$/.exec(text)
+function afterArtist(text: string, group: string | null): string {
+  const cut = /^(.+?)(?:\s+[-–—─_]\s+|\s*－\s*|(?<=\))\s*_\s*|(?<=[)\]])-\s+)(\S.*)$/.exec(text)
+  // « Every End of the Day(스무 살의 봄 - 하루 끝) » : ce tiret est dans la parenthèse.
+  if (cut && /[([][^)\]]*$/.test(cut[1])) return text
+  // « 목소리 - 비투비(BTOB) », « CARRY YOU - BamBam x MINNIE » : la chanson d'abord, puis l'artiste.
+  const right = cut?.[2].replace(CREDIT_AT_END, '') ?? ''
+  const signers = [
+    ...dropParens(right, () => true).split(/\s+[x×&]\s+/i),
+    /\S\(([^()]+)\)\s*$/.exec(right)?.[1] ?? '',
+  ].map(compactName)
+  if (cut && group && signers.includes(group)) return cut[1]
   // « DNA Remix - 박재범, pH-1, Choo » : une liste d'invités, la chanson est à gauche.
-  if (cut && dropParens(cut[2], () => true).split(',').length > 3) return cut[1]
-  // « Ride Or Die (Run On OST Part.2) » : la série n'est pas une version de la chanson.
-  const isVersion = cut && VERSION.test(withoutSeries(cut[2]))
+  const names = cut ? dropParens(cut[2], () => true).replace(CREDIT_AT_END, '') : ''
+  if (cut && names.split(',').length > 3) return cut[1]
+  // « Song - (Acoustic Ver.) », mais pas « 미연 - 기도 (Ver.Acoustic) », ni la série d'un OST.
+  const isVersion = VERSION.test(names) || (!names.trim() && VERSION.test(cut?.[2] ?? ''))
   return cut && LATIN_OR_ASIAN.test(cut[2]) && !isVersion ? cut[2] : text
 }
-const withoutSeries = (text: string) => dropParens(text, (inner) => /\bost\b/i.test(inner))
 const LATIN_OR_ASIAN = /[A-Za-z]{2}|[가-힣\u3040-\u30ff\u4e00-\u9fff]/
 
 /**
@@ -220,9 +229,12 @@ export function tidySongName(
   const group = groupName ? compactName(groupName) : null
   const isGroup = (inner: string) => !!group && compactName(inner) === group
   const isNoise = (inner: string) => CREDIT.test(inner) || SUBTITLES.test(inner) || isGroup(inner)
-  let t = name.replace(/【([^】]*)】/g, '($1)').replace(/\s#(?!\d)\S+/g, '')
+  let t = name.replace(/\s#(?!\d)\S+/g, '')
+  // « 두 글자 [스타트업 OST Part.11 (START-UP OST Part.11)] » : la série.
+  t = t.replace(/(?<=\S)\s*\[[^[\]]*\b(?:OST|Pt\.?\s*\d)[^[\]]*\]/gi, '')
+  t = t.replace(/(?<=\S)\s*\([^()]*\bOST\b[^()]*\)/gi, '')
+  if (!quoted) t = afterArtist(t, group)
   t = dropParens(t, isNoise)
-  if (!quoted) t = afterArtist(t)
   // « [우리 흥 (We Heung) Feat. 주호] » : la chanson est dans les crochets.
   // « 에이핑크 [고마워 (Thank you)] » aussi, derrière le nom coréen du groupe.
   const parts = pieces(t.trim())
@@ -235,17 +247,33 @@ export function tidySongName(
   t = t.trim().replace(FORMAT_AT_END, '')
   t = t.replace(BARE_VERSION, (_, dashed: string, bare: string) => ` (${dashed ?? bare})`)
   t = dropParens(oneLanguage(t), isNoise)
+  // « Surfin' (Surfin' (Lee Know, Changbin, Felix)) ».
+  const [head] = pieces(t)
+  if (head?.inner === null && head.text.trim().length > 2)
+    t = dropParens(t, (inner) => inner.startsWith(head.text.trim()) && !/\bver\b/i.test(inner))
   if (!quoted) t = withoutTranslation(t)
+  // « Bite Me [Japanese Ver.] » et « Bite Me (Japanese Ver.) » : une seule façon de l'écrire.
+  t = t.replace(/(?<=\S)\s*\[\s*([^[\]]*?)\s*\]/g, (raw, inner: string) =>
+    VERSION.test(inner) ? ` (${inner})` : raw,
+  )
   return tidy(t) || tidy(name) || name
 }
 
 /**
- * Un nom encore chargé après nettoyage : étiquette, ou trop long pour une vignette. Relevé chaque jour, pour qu'une nouvelle façon d'écrire se voie avant
+ * Un nom encore chargé après nettoyage : étiquette, parenthèse coupée, crochet oublié, ou trop
+ * long pour une vignette. Relevé chaque jour, pour qu'une nouvelle façon d'écrire se voie avant
  * d'arriver par une capture d'écran.
  */
 export function isClumsySongName(name: string): boolean {
-  return name.length > 45 || CLUMSY.test(name)
+  return (
+    name.length > 60 ||
+    CLUMSY.test(name) ||
+    LEFT_OVER.test(name) ||
+    name.split('(').length !== name.replace(/:\)$/, '').split(')').length
+  )
 }
 const CLUMSY = new RegExp(`(?<![\\w/])${LABEL}(?![\\w/])`, 'i')
+/** « (Japanese ver.) » seul, un crochet, un guillemet ou un séparateur resté au bord. */
+const LEFT_OVER = /^\([^()]*\)$|[【】❮❯《》「」『』〈〉[\]"“”]|\s_|_\s|^[-–—:/,.&]\s|\s[-–—:/,]$/
 
 const compactName = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')

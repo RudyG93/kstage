@@ -80,7 +80,7 @@ Règles communes : une ou deux lectures par jour, `robots.txt` respecté, tout e
 
 ## 5. État actuel
 
-**Au 2026-12-27** : environ 370 artistes, 1 700 membres, 4 300 clips, 300 concerts à venir. Repris le 23 décembre après quatre mois de pause. Le site tourne seul ; la suite est dans `BACKLOG.md`.
+**Au 2026-12-31** : environ 450 artistes, 1 850 membres, 6 400 clips, 320 concerts à venir. Repris le 23 décembre après quatre mois de pause. Le site tourne seul ; la suite est dans `BACKLOG.md`.
 
 **Pages** : `/` (accueil), `/calendar`, `/comebacks/[mois]`, `/comeback/[sortie]`, `/concerts`, `/mvs`, `/mv/[clip]`, `/shows`, `/show/[émission]/[jour]`, `/groups`, `/groups/[groupe]`, `/artists/[artiste]`, `/search`, `/account`, `/u/[pseudo]`, `/admin`.
 

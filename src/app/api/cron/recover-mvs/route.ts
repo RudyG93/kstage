@@ -94,7 +94,7 @@ export async function GET(req: Request) {
       const res = await recoverMvsFromFandom(supabase, t.id, apiKey)
       inserted += res.inserted
       units += res.units
-      refused.push(...res.refused.map((id) => `${t.slug} ${id}`))
+      refused.push(...res.refused.map((title) => `${t.slug} — ${title}`))
       if (res.inserted > 0) gains[t.slug] = res.inserted
       else if (res.reason) reasons[res.reason] = (reasons[res.reason] ?? 0) + 1
     } catch (e) {

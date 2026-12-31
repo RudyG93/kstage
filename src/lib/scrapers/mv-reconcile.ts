@@ -1,3 +1,4 @@
+import { displaySongTitle } from '@/lib/events/title'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { isSecondaryVideo } from './is-official-mv'
@@ -45,6 +46,35 @@ function bySong(rows: readonly MvRow[], keyOf = songTitleKey): Map<string, MvRow
   })
 }
 
+const gap = (a: MvRow, b: MvRow) => (Date.parse(a.startAt) - Date.parse(b.startAt)) / DAY_MS
+const letters = (text: string) => text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '')
+
+/**
+ * « 베스티(BESTie) - 두근두근 » et « [MV] BESTie _ Pitapat(두근두근) » : une chanson, postée par
+ * l'artiste et par son distributeur, l'un sans la traduction. On garde celle qui la donne.
+ */
+function translatedTwins(
+  rows: readonly MvRow[],
+  among: readonly MvRow[] = rows,
+): Map<string, MvRow> {
+  const byGroup = Map.groupBy(among, (r) => r.groupName)
+  const twins = new Map<string, MvRow>()
+  for (const row of rows) {
+    const name = letters(displaySongTitle(row.title, row.groupName))
+    if (!/^[가-힣]{2,}$/.test(name)) continue
+    const twin = byGroup
+      .get(row.groupName)
+      ?.find(
+        (other) =>
+          Math.abs(gap(other, row)) <= REPOST_WINDOW_DAYS &&
+          letters(other.title).includes(name) &&
+          /^[a-z0-9]+$/.test(letters(displaySongTitle(other.title, other.groupName))),
+      )
+    if (twin) twins.set(row.id, twin)
+  }
+  return twins
+}
+
 /**
  * Chansons sorties UNIQUEMENT en « Korean Ver. », « Cinema Ver. »… : toutes leurs
  * vidéos étaient rangées en versions secondaires, donc la chanson n'apparaissait
@@ -54,14 +84,19 @@ export function promoteOrphanSongs(mains: readonly MvRow[], versions: readonly M
   const withoutFeat = (title: string, group?: string | null) =>
     songTitleKey(title.replace(/\(\s*feat[^)]*\)/gi, ' '), group)
   const known = bySong(mains, withoutFeat)
+  // « 두근두근 » est déjà là sous « Pitapat(두근두근) » : promu ici, écarté le lendemain, sans fin.
+  const twins = translatedTwins(versions, mains)
 
   const fixes: MvFix[] = []
   for (const [song, clips] of bySong(versions, withoutFeat)) {
     if (known.has(song)) continue
     const candidates = clips
       .filter(
-        ({ title }) =>
-          REAL_MV_RE.test(title) && !NOT_A_REAL_MV_RE.test(title) && !isSecondaryVideo(title),
+        ({ id, title }) =>
+          !twins.has(id) &&
+          REAL_MV_RE.test(title) &&
+          !NOT_A_REAL_MV_RE.test(title) &&
+          !isSecondaryVideo(title),
       )
       .sort((a, b) => a.startAt.localeCompare(b.startAt))
     const pick = candidates.find((c) => REFERENCE_VERSION_RE.test(c.title)) ?? candidates[0]
@@ -72,16 +107,22 @@ export function promoteOrphanSongs(mains: readonly MvRow[], versions: readonly M
 
 /** « '宣告 (Love Shot)' » : le nom de la chanson en chinois. */
 const CHINESE = /['‘“「][^'’”」]*[\u4e00-\u9fff]/
-const gap = (a: MvRow, b: MvRow) => (Date.parse(a.startAt) - Date.parse(b.startAt)) / DAY_MS
 
 /** Corrections à apporter aux clips `main` d'UN ou plusieurs groupes. Pur. */
 export function reconcileMainMvs(rows: readonly MvRow[]): MvFix[] {
-  const songs = bySong(rows.filter((r) => !isSecondaryVideo(r.title)))
+  const clipsOnly = rows.filter((r) => !isSecondaryVideo(r.title))
+  const twins = translatedTwins(clipsOnly)
+  const songs = bySong(clipsOnly.filter((r) => !twins.has(r.id)))
 
   // Même seule vidéo de sa chanson, une performance n'est pas un clip.
   const fixes: MvFix[] = rows
     .filter((r) => isSecondaryVideo(r.title))
     .map((r) => ({ id: r.id, patch: { mv_kind: 'performance' } }))
+  for (const [id, twin] of twins) {
+    const clip = clipsOnly.find((r) => r.id === id)
+    if (clip?.sourceId === twin.sourceId) fixes.push({ id, patch: { mv_kind: 'other_version' } })
+    else fixes.push({ id, patch: { hidden: true } })
+  }
   for (const clips of songs.values()) {
     if (clips.length < 2) continue
     const sorted = [...clips].sort((a, b) => a.startAt.localeCompare(b.startAt))

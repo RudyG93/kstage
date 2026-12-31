@@ -13,6 +13,7 @@ import { isMember, membersIn } from './kpop-wiki/group-status'
 import {
   deservesPage,
   instagramOf,
+  birthNameOf,
   namesOf,
   soloCareer,
   type SoloCareer,
@@ -367,7 +368,7 @@ async function createSoloist(
       group_id: group.id,
       slug,
       stage_name: name,
-      real_name: seats.find((s) => s.real_name)?.real_name ?? null,
+      real_name: seats.find((s) => s.real_name)?.real_name ?? birthNameOf(wikitext),
       birthday:
         seats.find((s) => s.birthday)?.birthday ?? parseBirthdayFromWikitext(wikitext) ?? null,
       position: 'Soloist',

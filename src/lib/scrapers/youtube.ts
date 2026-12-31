@@ -50,6 +50,8 @@ export interface VideoDetails {
 // de durée connue). Les premieres à venir n'ont pas de durée → gate inapplicable
 // (rattrapées par le re-scan du catalogue une fois diffusées).
 export const MIN_MV_DURATION_SEC = 75
+/** « Umm... Life » de BIBI dure 53 secondes, et le wiki confirme que c'est son clip. */
+const MIN_CREDITED_SEC = 45
 
 /**
  * Parse une durée ISO-8601 YouTube (« PT3M12S », « PT45S », « P0D ») en
@@ -74,6 +76,8 @@ interface ScrapeResult {
   units: number
   /** Teasers récents vus au passage (cf. teaser-ingest.ts). */
   teasers: Teaser[]
+  /** Titres que le wiki donne pour ses clips, et que nos règles ont écartés. */
+  refused: string[]
 }
 
 /** Un teaser plus vieux parle d'une sortie déjà passée. */
@@ -91,7 +95,7 @@ const TEASER_MAX_AGE_DAYS = 45
 //   비하인드 = "behind"   메이킹 = "making"   티저 = "teaser"
 //   리액션 = "reaction"   현장 = "on-site/scene"   예고 = "preview"
 const DERIVATIVE_RE =
-  /\bbehind\b|\bteaser\b|\btrailer\b|\bmaking[- ]of\b|\brecording\b|\brehearsal\b|\bpractice\b|\bpreview\b|\breaction\b|highlight medley|highlight clip|schedule poster|\brecipe\b|cheering guide|performance video|dance practice|documentary|r\(ae\)cord|\breplay\b|compilation|\bepisode\b|\bep\.\s*\d+|\bvlog\b|#shorts|비하인드|메이킹|티저|리액션|현장|예고/i
+  /\bbehind\b|\bteaser\b|\btrailer\b|\bmaking[- ]of\b|\brecording\b|\brehearsal\b|\bpractice\b|\bpreview\b|\breaction\b|\(intro\)|highlight medley|highlight clip|schedule poster|\brecipe\b|cheering guide|performance video|dance practice|documentary|r\(ae\)cord|\breplay\b|compilation|\bepisode\b|\bep\.\s*\d+|\bvlog\b|#shorts|비하인드|메이킹|티저|리액션|현장|예고/i
 
 // Un même MV est souvent posté par la chaîne du
 // groupe ET celle du label (ex. ILLIT vs HYBE LABELS — titres identiques au
@@ -182,8 +186,14 @@ function isSomeoneElse({ title, credit }: UploadItem, artist: ClipArtist): boole
 export function isBesideTheClip(title: string): boolean {
   const around = withoutSong(title)
   const { official, reason } = isOfficialMvTitle(around)
-  return (!official && reason !== NO_MARKER) || DERIVATIVE_RE.test(around.normalize('NFKC'))
+  if (official || reason === NO_MARKER) return DERIVATIVE_RE.test(around.normalize('NFKC'))
+  return !(SAID_TO_BE_A_CLIP.test(title) && AMBIGUOUS.has(reason))
 }
+/** « How We Live M/V », « [M/V] SVT PERFORMANCE TEAM », « Music Video | 『DREAM STAGE』 ». */
+const AMBIGUOUS = new Set(
+  ['live', 'concert', 'stage', 'performance'].map((term) => `blacklist:${term}`),
+)
+const SAID_TO_BE_A_CLIP = /\bm\/?v\b|\bmusic video\b/i
 
 /**
  * Un clip officiel de cet artiste ? Le titre doit dire « MV », et le nommer : la description,
@@ -673,6 +683,9 @@ export async function scrapeGroup(
   // Titres d'abord, c'est gratuit : on ne paie le détail que pour les vrais candidats.
   const candidates = items.filter((item) => isClipOf(item, artist))
   let skipped = items.length - candidates.length
+  const refused = items
+    .filter((item) => item.credit === 'alone' && !isClipOf(item, artist))
+    .map(({ title }) => title)
 
   // Idempotence batchée AVANT l'appel payant : un seul SELECT pour tous les
   // candidats (vs un par item auparavant). L'ordre compte — `fetchVideoDetails`
@@ -724,9 +737,10 @@ export async function scrapeGroup(
       details &&
       details.liveBroadcastContent === 'none' &&
       details.durationSec !== null &&
-      details.durationSec < MIN_MV_DURATION_SEC
+      details.durationSec < (item.credit ? MIN_CREDITED_SEC : MIN_MV_DURATION_SEC)
     ) {
       console.warn(`[yt] skip too-short MV (${details.durationSec}s): ${item.title}`)
+      if (item.credit === 'alone') refused.push(`${item.title} (${details.durationSec} s)`)
       skipped++
       continue
     }
@@ -821,5 +835,5 @@ export async function scrapeGroup(
       .eq('id', source.id)
   }
 
-  return { inserted, skipped, premieres, units, teasers }
+  return { inserted, skipped, premieres, units, teasers, refused }
 }

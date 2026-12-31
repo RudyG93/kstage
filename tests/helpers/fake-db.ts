@@ -34,6 +34,10 @@ export function fakeDb(
         (rows = rows.filter((r) => values.includes(r[column]))),
         query
       ),
+      contains: (column: string, values: readonly unknown[]) => (
+        (rows = rows.filter((r) => values.every((v) => (r[column] as unknown[])?.includes(v)))),
+        query
+      ),
       lte: (column: string, value: string) => (
         (rows = rows.filter((r) => String(r[column]) <= value)),
         query
