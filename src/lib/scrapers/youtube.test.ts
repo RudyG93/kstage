@@ -299,7 +299,21 @@ describe('isClipOf : vrais titres du 2026-12-30', () => {
     ['son ancien nom', 'Highlight', "BEAST - 'FICTION' (Official Music Video)"],
     ['« Show » est dans la chanson', 'DAY6', 'DAY6(데이식스) "Welcome to the Show" M/V'],
     ['« Live » aussi', 'aespa', "aespa 에스파 'Live My Life' MV"],
-    ['« Stage » est le nom d’une série', 'NAZE', 'NAZE「BABYBOO」Music Video | 『DREAM STAGE』'],
+    [
+      '« Stage » est le nom d’une série, à droite',
+      'NAZE',
+      'NAZE「BABYBOO」Music Video | 金曜ドラマ『DREAM STAGE』【TBS】[ENG,KOR,CHS SUB]',
+    ],
+    [
+      'une chanson sans guillemets',
+      'KANG DANIEL',
+      '강다니엘(KANGDANIEL) - How We Live (Feat. sokodomo) M/V',
+    ],
+    [
+      'une unité du groupe',
+      'Seventeen',
+      "[M/V] SEVENTEEN(세븐틴) _ SVT PERFORMANCE TEAM - '13월의 춤'",
+    ],
   ])('nommé par le wiki, %s : %s', (_, name, title) => {
     expect(isClipOf(item(title, 'alone'), artist(name))).toBe(true)
     expect(isClipOf(item(title), artist(name))).toBe(false)
@@ -308,6 +322,8 @@ describe('isClipOf : vrais titres du 2026-12-30', () => {
   it.each([
     ['un teaser', 'SHINee', 'SHINee – 8/1発売シングル「Sunny Side」ティザー'],
     ['les coulisses', 'Handong', '【韩东】［𝑮𝒓𝒂𝒚 𝒁𝒐𝒏𝒆］🎬 𝑴𝑽 𝑻𝒆𝒂𝒔𝒆𝒓'],
+    ['une intro', 'NewJeans', "NewJeans (뉴진스) 'Hype Boy' Official MV (Intro)"],
+    ['une scène', 'CIX', "CIX (씨아이엑스) - 'Color' LIVE STAGE"],
     ['un fan qui recopie', 'IU', 'MV IU 아이유 - FLU [1080p HD Eng Sub CC]'],
   ])('le wiki ne suffit pas pour %s', (_, name, title) => {
     expect(isClipOf(item(title, 'alone'), artist(name))).toBe(false)

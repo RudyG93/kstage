@@ -4,6 +4,26 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2026-12-31 — Les clips de la nuit, relus un par un
+
+**Branche** : `fix/noms-de-chansons`.
+
+**Résultat du rattrapage** : 1 401 clips ajoutés chez 207 artistes, en trois passages. 6 425 clips visibles, contre 5 024 la veille. Les 496 artistes sont comparés au wiki. Tous les titres relus : aucun clip d'un autre artiste. Neuf clips rendus à des solistes, sans erreur. 137 doublons rangés, trois vidéos devenues privées retirées.
+
+| Erreur                                                                                                               | Cause                                                                                                                                  | Garde-fou                                                                                                                                                     |
+| -------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| « 1st MINI ALBUM [NEW TOMORROW] New Tomorrow », « [지리산 OST », « Special Clip » à la place d'une chanson           | Les titres des années 2010 s'écrivent autrement : tiret de version, crochets d'angle, série citée avant la chanson, artiste après elle | Huit règles, essayées sur les 6 425 clips : 96 noms changent, tous en mieux. Une cinquantaine de titres uniques corrigés en base. Tests avec les vrais titres |
+| Le contrôle quotidien `clumsy_song_names` n'en voyait que douze                                                      | Il ne cherchait qu'une étiquette ou un nom trop long, et chez les clips principaux seulement                                           | Il voit aussi une parenthèse coupée, un crochet ou un guillemet resté, une version seule, chez tous les clips. Test                                           |
+| Deux vignettes pour une chanson : « 두근두근 » et « Pitapat », « 호르몬전쟁 » et « War of Hormone »                  | L'artiste écrit en coréen, son distributeur en anglais : rien ne les rapprochait                                                       | L'autre titre contient le nom coréen, à trois jours près : une seule vignette. Trois passages simulés de suite, le deuxième ne change plus rien. Tests        |
+| « How We Live » de KANG DANIEL, « 13월의 춤 » de SEVENTEEN, « BABYBOO » de NAZE refusés, alors que le wiki les donne | « Live », « Performance » et « Stage » suffisaient à écarter un titre qui dit pourtant « M/V »                                         | Pour un clip donné par le wiki, ces mots ne comptent plus si le titre dit « M/V ». Tests                                                                      |
+| « Umm... Life » de BIBI refusé                                                                                       | 53 secondes, et le minimum est de 75                                                                                                   | 45 secondes quand le wiki confirme                                                                                                                            |
+| « CITY BREEZE » de Jay Park, « 썸타 » de Heize… à personne                                                           | 39 solistes, les plus anciens, n'avaient pas leur nom coréen : le robot ne le cherchait que pour les groupes                           | Le rattrapage le lit sur leur page du wiki, sauf s'il est partagé. Leur nom de naissance aussi (69 manquaient) : KOPIS n'annonce IU que sous le sien. Test    |
+| Le robot annonçait 68 clips « écartés », dont la plupart étaient déjà chez nous                                      | Il comptait tout ce qui n'était pas entré, doublons compris                                                                            | Il ne liste plus que ceux que nos règles refusent, avec leur titre                                                                                            |
+
+**Robot « Clips manquants »** : tout le monde est passé, un passage par jour au lieu de trois.
+
+**Base** : 52 titres corrigés, dix vidéos masquées (six doublons, une émission, un medley, des coulisses, un extrait), quatre rangées en autres versions.
+
 ## 2026-12-30 — Un millier de clips que le site n'avait pas
 
 **Branche** : `fix/clips-complets`.

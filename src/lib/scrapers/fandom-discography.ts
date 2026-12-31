@@ -24,6 +24,7 @@ import { MUSIC_VIDEO } from '@/lib/comebacks/story'
 import { normalize } from './group-match'
 import { fetchLeads } from './kpop-wiki/client'
 import { parseReleasePage } from './kpop-wiki/release-page'
+import { birthNameOf, namesOf } from './kpop-wiki/solo-career'
 
 export const PAGE_NOT_FOUND = 'page fandom introuvable'
 
@@ -69,6 +70,9 @@ export interface DiscographyScan {
   videoIds: string[]
   /** Parmi elles, les clips de ses propres disques, d'après le wiki. */
   clips: ReadonlyMap<string, Credit>
+  /** Ses noms et son nom de naissance, d'après sa page. */
+  names: readonly string[]
+  birthName: string | null
   /** Page groupe introuvable ou sans section Discography. */
   reason: string | null
 }
@@ -95,7 +99,7 @@ export async function scanFandomDiscography(
   const artist = (await read([pageTitle], { whole: true })).get(pageTitle)
   // « Jimin » existe, mais ne fait qu'orienter vers ses homonymes.
   if (!artist || /\{\{\s*disambig/i.test(artist.wikitext))
-    return { videoIds: [], clips: new Map(), reason: PAGE_NOT_FOUND }
+    return { videoIds: [], clips: new Map(), names: [], birthName: null, reason: PAGE_NOT_FOUND }
 
   const pages = await read(parseDiscographyPages(artist.wikitext), { whole: true })
   const videoIds = new Set<string>()
@@ -116,6 +120,8 @@ export async function scanFandomDiscography(
   return {
     videoIds: [...videoIds],
     clips,
+    names: namesOf(artist.title, artist.wikitext),
+    birthName: birthNameOf(artist.wikitext),
     reason: videoIds.size === 0 ? 'aucun lien MV' : null,
   }
 }

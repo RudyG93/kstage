@@ -124,7 +124,7 @@ export async function rejectedMvTitles({ supabase }: HealthContext): Promise<Hea
   for (let from = 0; ; from += 1000) {
     const { data: page } = await supabase
       .from('events')
-      .select('title, slug, mv_kind, groups!inner(name)')
+      .select('title, slug, groups!inner(name)')
       .eq('type', 'mv')
       .eq('hidden', false)
       .range(from, from + 999)
@@ -135,8 +135,7 @@ export async function rejectedMvTitles({ supabase }: HealthContext): Promise<Hea
       // Sans « MV » dans le titre, il vient du wiki, qui l'appelle ainsi.
       if (check.official || !isBesideTheClip(e.title)) {
         const name = displaySongTitle(e.title, e.groups.name)
-        if (e.mv_kind === 'main' && isClumsySongName(name))
-          clumsy.push(`${e.groups.name} — ${name.slice(0, 90)}`)
+        if (isClumsySongName(name)) clumsy.push(`${e.groups.name} — ${name.slice(0, 90)}`)
         continue
       }
       suspects.push(`${e.groups.name} — ${check.reason} — ${e.title.slice(0, 70)}`)
@@ -153,7 +152,7 @@ export async function rejectedMvTitles({ supabase }: HealthContext): Promise<Hea
     },
     {
       id: 'clumsy_song_names',
-      label: 'Clips au nom encore trop long',
+      label: 'Clips au nom encore mal découpé',
       severity: 'info',
       count: clumsy.length,
       sample: clumsy.slice(0, SAMPLE_MAX),

@@ -90,7 +90,7 @@ export const ROBOTS: readonly Robot[] = [
   {
     name: 'Clips manquants',
     does: 'Compare les clips de chaque artiste à ceux que cite Kpop Wiki, et ajoute ceux qui manquent. Tous y passent en quelques nuits.',
-    every: '3 fois par jour',
+    every: '1 fois par jour',
     cron: 'recover-mvs',
     sources: ['recover_mvs'],
   },

@@ -10,6 +10,31 @@ const mv = (id: string, title: string, day: string, groupName: string, sourceId 
   groupName,
 })
 
+describe('la même chanson, une fois en coréen et une fois traduite', () => {
+  const korean = mv('ko', '베스티(BESTie) - 두근두근 M/V', '2013-07-12', 'BESTie')
+  const translated = mv('en', '[MV] BESTie(베스티) _ Pitapat(두근두근)', '2013-07-12', 'BESTie')
+
+  it('n’a qu’une vignette, celle qui se lit partout', () => {
+    expect(reconcileMainMvs([korean, translated])).toEqual([
+      { id: 'ko', patch: { mv_kind: 'other_version' } },
+    ])
+    expect(reconcileMainMvs([{ ...korean, sourceId: 'label' }, translated])).toEqual([
+      { id: 'ko', patch: { hidden: true } },
+    ])
+  })
+
+  it('et ne redevient pas principale le lendemain', () => {
+    expect(promoteOrphanSongs([translated], [korean])).toEqual([])
+  })
+
+  it('mais pas deux chansons du même album, ni une reprise des années après', () => {
+    const other = mv('b', '[MV] BESTie(베스티) _ Love Options(연애의 조건)', '2013-07-12', 'BESTie')
+    expect(reconcileMainMvs([korean, other])).toEqual([])
+    const later = { ...translated, startAt: '2016-07-12T09:00:00+00:00' }
+    expect(reconcileMainMvs([korean, later])).toEqual([])
+  })
+})
+
 describe('reconcileMainMvs', () => {
   it('range la Performance Video sous le MV, même publiée avant lui', () => {
     expect(

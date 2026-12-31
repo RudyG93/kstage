@@ -358,13 +358,13 @@ describe('displaySongTitle — classes du balayage du 2026-08-23 (3 465 events p
         ),
       ).toBe('By Chance')
     })
-    it('OST refusé : la parenthèse nomme la série', () => {
+    it('OST : la parenthèse nomme la série, elle part', () => {
       expect(
         displaySongTitle(
           'ADYA (에이디야) - 눈부신 날 (이사장님은 9등급 OST) [Music Video]',
           'ADYA',
         ),
-      ).toBe('눈부신 날 (이사장님은 9등급 OST)')
+      ).toBe('눈부신 날')
     })
     it('label refusé : la parenthèse nomme le format, pas la chanson', () => {
       // La parenthèse survit (elle n'est pas un suffixe reconnu), mais elle ne

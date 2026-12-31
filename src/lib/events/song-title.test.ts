@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { isClumsySongName } from './song-title'
 import { displaySongTitle } from './title'
 
 // Vrais titres YouTube, relevés sur les 4 389 clips du site le 2026-12-24.
@@ -91,5 +92,40 @@ describe('un clip s’appelle par le nom de sa chanson, sans rien autour', () =>
     ['LISA - FUTW (Vixi Solo Version) (Official Music Video)', 'Lisa', 'FUTW (Vixi Solo Version)'],
   ])('garde la version, qui distingue deux clips : %s', (title, group, song) => {
     expect(displaySongTitle(title, group)).toBe(song)
+  })
+})
+
+// Relevés sur les 6 425 clips du site, le 2026-12-31.
+describe('les titres arrivés avec les clips des années 2010', () => {
+  it.each([
+    [
+      'ENHYPEN',
+      "ENHYPEN (엔하이픈) 'Bite Me [Japanese Ver.]' Official MV",
+      'Bite Me (Japanese Ver.)',
+    ],
+    ['SHINee', 'SHINee -- 「Everybody ［Japanese ver.］」Music Video', 'Everybody (Japanese ver.)'],
+    ['IVE', "IVE 'ELEVEN -Japanese ver.-'Music Video", 'ELEVEN (Japanese ver.)'],
+    ['SF9', 'SF9  Fanfare -Japanese ver.-【OFFICIAL MUSIC VIDEO 】', 'Fanfare (Japanese ver.)'],
+    ['N.Flying', "'엔플라잉 - LOVER' Special Clip", 'LOVER'],
+    ['BamBam', '[MV] CARRY YOU - BamBam x MINNIE', 'CARRY YOU'],
+    ['BTS', 'BTS (방탄소년단) ‘Heartbeat (BTS WORLD OST)’ MV', 'Heartbeat'],
+    ['Bang Ye Dam', '방예담 (BANG YEDAM) - 홀로 (스터디그룹 OST) [Music Video]', '홀로'],
+    ['Heize', '[MV] Heize(헤이즈) _ Midnight(이 밤)', 'Midnight'],
+  ])('%s : %s', (group, title, song) => {
+    expect(displaySongTitle(title, group)).toBe(song)
+  })
+
+  it('le contrôle quotidien voit ceux qui restent mal découpés', () => {
+    const wrong = [
+      '[지리산 OST',
+      'IMAGINE(Monthly magazine) OST Part 1)',
+      '2ND MINI ALBUM [Potential] Potential',
+      'Special Clip',
+      '(Japanese ver.)',
+      '#NCT127DAY Gift Song 〈Dreams Come True〉',
+    ]
+    expect(wrong.filter((name) => !isClumsySongName(name))).toEqual([])
+    const right = ['to the moon :)', '(UN)LUCKY BOY', 'DAY_AND', 'Happy &', 'Poet | Artist', '%%']
+    expect(right.filter(isClumsySongName)).toEqual([])
   })
 })

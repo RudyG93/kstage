@@ -43,7 +43,8 @@ export function displayEventTitle(
     const escaped = groupName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
     // Séparateurs supportés : em-dash (—), en-dash (–), hyphen (-), colon (:).
     // kpopofficial utilise en-dash, YouTube/MV utilisent souvent em-dash ou hyphen.
-    t = t.replace(new RegExp(`^${escaped}(?:\\s+\\w+)*\\s*[—–\\-:]\\s*`, 'i'), '')
+    // Pas le tiret d'une version : « SF9 Now or Never -Japanese ver.- » n'avait plus de nom.
+    t = t.replace(new RegExp(`^${escaped}(?:\\s+\\w+)*\\s*[—–\\-:](?!\\S+\\s+ver\\b)\\s*`, 'i'), '')
   }
   // « 13th Mini Album “GOLDEN HOUR: Part. 4” » : le nom est entre guillemets.
   if (type === 'release') t = t.replace(/^[^“]*\b(?:album|single|ep|release)\s+“([^“”]+)”/i, '$1')
@@ -68,7 +69,7 @@ const MV_LABEL =
   // Video », « Official Short Film MV », « Official Multiverse Music Video »…
   // Les énumérer un par un revenait à en découvrir un nouveau à chaque scrape.
   '(?:Official\\s+(?:\\w+\\s+){0,3}(?:Video|MV|M\\/V)' +
-  '|(?:Music|Performance|Dance\\s+Performance|Lyric)\\s+Video|MV|M\\/V)'
+  '|(?:Music|Performance|Dance\\s+Performance|Lyric)\\s+Video|(?:Full\\s+)?(?:MV|M\\/V))'
 // Le « Official » POSTPOSÉ est une convention Play M (« … Music Video Official »).
 const TRAILING_MV_RE = new RegExp(
   `\\s*[—–\\-:]?\\s*(?:\\(${MV_LABEL}\\)|\\[${MV_LABEL}\\]|${MV_LABEL})(?:\\s+Official)?\\s*$`,
@@ -90,6 +91,8 @@ const QUOTE_CHAR = /['"‘’“”]/
 const BEFORE_OPEN = /[\s([{_\-–—|｜ㅣ)\]}]/
 // Ferme : fin de chaîne, espace, ou une ponctuation fermante/séparatrice.
 const AFTER_CLOSE = /[\s)\]},._｜|(［]/
+// Ou l'étiquette, collée : « 'ELEVEN -Japanese ver.-'Music Video ».
+const LABEL_NEXT = /^(?:official|music\s+video|performance\s+video|m\/?v\b)/i
 // Les guillemets COURBES ne sont jamais des apostrophes : leur orientation
 // suffit, le contexte ne les concerne pas (« GENBLUE‘1000次也不夠的想念’ » n'a
 // aucun espace avant l'ouvrante). Ils restent éligibles dans l'autre rôle par
@@ -117,7 +120,10 @@ function quotedSong(title: string): string | null {
     (QUOTE_CHAR.test(title[i]) && (i === 0 || BEFORE_OPEN.test(title[i - 1])))
   const isClose = (i: number) =>
     ALWAYS_CLOSE.test(title[i]) ||
-    (QUOTE_CHAR.test(title[i]) && (i === title.length - 1 || AFTER_CLOSE.test(title[i + 1])))
+    (QUOTE_CHAR.test(title[i]) &&
+      (i === title.length - 1 ||
+        AFTER_CLOSE.test(title[i + 1]) ||
+        LABEL_NEXT.test(title.slice(i + 1))))
 
   let start = -1
   for (let i = 0; i < title.length; i++) {
@@ -139,6 +145,8 @@ function quotedSong(title: string): string | null {
   return null
 }
 
+const CJK_CLOSE: Record<string, string> = { '「': '」', '『': '』', '❮': '❯' }
+
 /**
  * Le contenu des premiers crochets d'angle japonais NON enfermés dans des
  * parenthèses. La restriction vise « iKON - #WYD M/V Japanese Short Ver. (from
@@ -151,8 +159,8 @@ function cjkBracket(title: string): string | null {
     const c = title[i]
     if (c === '(' || c === '（') depth++
     else if (c === ')' || c === '）') depth = Math.max(0, depth - 1)
-    else if ((c === '「' || c === '『') && depth === 0) {
-      const close = title.indexOf(c === '「' ? '」' : '』', i + 1)
+    else if (c in CJK_CLOSE && depth === 0) {
+      const close = title.indexOf(CJK_CLOSE[c], i + 1)
       if (close > i + 1) return title.slice(i + 1, close)
     }
   }
@@ -191,10 +199,30 @@ function reopensQuote(title: string, from: number, to: number): boolean {
  * cards, page article), continuer d'utiliser `displayEventTitle`.
  */
 export function displaySongTitle(title: string, groupName?: string | null): string {
-  title = title.normalize('NFC')
-  const quoted = quotedSong(title)?.trim()
+  title = plain(title)
+  const quoted = signedSong(quotedSong(title)?.trim(), title, groupName)
   const name = quoted || extractSong(title, groupName)
   return tidySongName(name, { quoted: !!quoted, groupName })
+}
+
+/**
+ * « 𝐘𝐨𝐮 » s'écrit You, et « ） » ferme comme « ) ». « 【MV】 » est une étiquette en tête, une
+ * parenthèse ailleurs. « "군주 OST Part.1" (…) - 남자라 울지 못했어 » cite la série, pas la chanson.
+ */
+function plain(title: string): string {
+  return title
+    .normalize('NFC')
+    .replace(/[\u{1D400}-\u{1D7FF}［］（）]/gu, (letter) => letter.normalize('NFKC'))
+    .replace(/^\s*【([^】]*)】/, '[$1]')
+    .replace(/【([^】]*)】/g, '($1)')
+    .replace(/["“][^"”]*\bOST\b[^"”]*["”]\s*(?:\([^()]*\))?\s*-\s+(?=\S)/, '- ')
+}
+
+/** « '엔플라잉 - LOVER' Special Clip » : l'artiste est dans la citation, et nulle part ailleurs. */
+function signedSong(quoted: string | undefined, title: string, groupName?: string | null) {
+  const cut = quoted ? /^.+\s-\s+(\S.*)$/.exec(quoted) : null
+  if (!quoted || !cut || !groupName) return quoted
+  return matchesGroup(title.replace(quoted, ' '), groupName) ? quoted : cut[1]
 }
 
 /** Sans guillemets, il faut retirer tout ce qui entoure la chanson. */

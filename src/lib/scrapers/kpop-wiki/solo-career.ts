@@ -60,6 +60,16 @@ export function namesOf(title: string, wikitext: string): string[] {
   return names.filter((name, i) => names.findIndex((n) => normalize(n) === normalize(name)) === i)
 }
 
+/**
+ * « Lee Ji-eun (이지은) » → « Lee Ji-eun ». KOPIS ne donne que ce nom-là : sans lui, un concert
+ * d'IU en Corée restait un doute.
+ */
+export function birthNameOf(wikitext: string): string | null {
+  const field = infoboxField(wikitext, 'birth_name')?.replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+  const [name] = stripMarkup(field ?? '').split(/\s*[(（/]/)
+  return /^\p{Script=Latin}[\p{Script=Latin}\s.'’"-]+$/u.test(name) ? name.trim() : null
+}
+
 /** « {{Instagram|nayeonyny}} » dans la fiche. */
 export function instagramOf(wikitext: string): string | null {
   const handle = /\{\{\s*Instagram\s*\|\s*([\w.]+)/i.exec(infoboxField(wikitext, 'sns') ?? '')?.[1]

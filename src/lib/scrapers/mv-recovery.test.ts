@@ -112,4 +112,35 @@ describe('la page d’un soliste', () => {
     const told = await recoverMvsFromFandom(db({ id: 'x', wiki_page: 'Jimin (BTS)' }), 'x', 'clé')
     expect(told.page).toBe('Jimin (BTS)')
   })
+
+  // « 박재범, 기린 - 'CITY BREEZE' » n'était à personne, et KOPIS dit « 이지은 » pour IU.
+  it('donne son nom coréen et son nom de naissance, s’ils manquent', async () => {
+    WIKI.IU =
+      "{{Infobox person\n| birth_name = Lee Ji-eun (이지은)\n}}\n'''IU''' (아이유) is a singer."
+    WIKI.BIBI =
+      "{{Infobox person\n| birth_name = Kim Hyeong-seo\n}}\n'''BIBI''' (비비) is a singer."
+    stubWiki()
+    const solo = (id: string) => ({ slug: id, name: id, wiki_page: null, is_solo: true, id })
+    const base = fakeDb({
+      groups: [
+        { ...solo('IU'), name_aliases: [] },
+        { ...solo('BIBI'), name_aliases: ['nakedbibi'] },
+        { ...solo('ViVi'), name_aliases: ['비비'] },
+      ],
+      members: [
+        { id: 'iu', group_id: 'IU', real_name: null, canonical_id: null },
+        { id: 'bibi', group_id: 'BIBI', real_name: 'Kim Hyungseo', canonical_id: null },
+      ],
+    })
+    await recoverMvsFromFandom(base, 'IU', 'clé')
+    await recoverMvsFromFandom(base, 'BIBI', 'clé')
+    const { data: groups } = await base.from('groups').select('id, name_aliases')
+    expect(groups?.map((group) => group.name_aliases)).toEqual([
+      ['아이유'],
+      ['nakedbibi'],
+      ['비비'],
+    ])
+    const { data: members } = await base.from('members').select('real_name')
+    expect(members?.map((member) => member.real_name)).toEqual(['Lee Ji-eun', 'Kim Hyungseo'])
+  })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { deservesPage, instagramOf, namesOf, soloCareer } from './solo-career'
+import { birthNameOf, deservesPage, instagramOf, namesOf, soloCareer } from './solo-career'
 
 // De vraies pages, relevées le 2026-12-30 et raccourcies.
 const NAYEON = `{{Infobox person
@@ -53,6 +53,17 @@ describe('la carrière en solo d’un membre', () => {
     expect(deservesPage(career(1, 0, 2018), false, 2026)).toBe(false)
     expect(deservesPage(career(0, 11), false, 2026)).toBe(false)
     expect(deservesPage(career(1, 0, 2024), false, 2026)).toBe(true)
+  })
+
+  // KOPIS ne donne que ce nom-là : « 이지은 » pour IU.
+  it.each([
+    ['Lee Ji-eun (이지은)', 'Lee Ji-eun'],
+    ['Jun So-mi (전소미) {{small|(Korean)}}', 'Jun So-mi'],
+    ['Lù Hán (鹿晗)', 'Lù Hán'],
+    ['<!--{{Birth date and age|?|?|?}}-->', null],
+    ['', null],
+  ])('son nom de naissance : « %s »', (field, name) => {
+    expect(birthNameOf(`{{Infobox person\n| name = X\n| birth_name = ${field}\n}}`)).toBe(name)
   })
 
   it('connaît tous ses noms, celui de sa page d’abord', () => {
