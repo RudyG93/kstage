@@ -48,7 +48,8 @@ export function ComebackHero({
   const title = displayEventTitle(release.title, group.name, null, 'release')
   const singers = [release, ...story.partners]
   const [soloist, ...otherSoloists] = story.soloists
-  const ownHref = soloist && otherSoloists.length === 0 ? `/artists/${soloist.slug}` : null
+  const isAlone = soloist !== undefined && otherSoloists.length === 0
+  const ownHref = isAlone ? `/artists/${soloist.slug}` : null
   const clip = story.clips[0]
   const watchUrl = story.wikiClip && `https://www.youtube.com/watch?v=${story.wikiClip.id}`
   const teaser = story.teasers.at(-1)
@@ -68,7 +69,12 @@ export function ComebackHero({
 
   return (
     <Poster
-      image={images.find(Boolean) ?? comebackImage(release, null)}
+      // Ni clip ni teaser : le membre qui sort ce disque seul, sinon l'artiste.
+      image={
+        images.find(Boolean) ??
+        (isAlone && soloist.photo_url ? { src: soloist.photo_url } : comebackImage(release, null))
+      }
+      priority
       colorHex={group.color_hex}
       size="feature"
     >
