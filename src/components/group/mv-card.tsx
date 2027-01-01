@@ -2,6 +2,7 @@ import Image from 'next/image'
 import Link from '@/components/ui/link'
 import { Play, Star } from 'lucide-react'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
+import { artistOf } from '@/lib/events/listen'
 import { displaySongTitle } from '@/lib/events/title'
 import { monthYear } from '@/lib/events/date'
 import type { MvEvent } from '@/lib/events/queries'
@@ -78,7 +79,7 @@ export function MvCard({
             de tronquer : un nom long (DAILY:DIRECTION) garde son nom entier
             ET sa date, jamais coupés. Mois-année sans jour ni apostrophe. */}
         <p className="label-data-inline text-muted-foreground mt-0.5 line-clamp-2 text-[11px]">
-          {group?.name} ·{' '}
+          {artistOf(mv)} ·{' '}
           <span className="whitespace-nowrap">{monthYear(mv.start_at, locale, timeZone)}</span>
         </p>
         <RatingLabel r={rating} />

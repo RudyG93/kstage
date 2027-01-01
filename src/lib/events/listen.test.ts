@@ -3,7 +3,7 @@ import { artistOf, isSameRelease, singerOf } from './listen'
 
 // Les sorties de 2026, telles que la base les nomme.
 const at = (name: string, title: string, artist_slug: string | null = null) =>
-  artistOf({ type: 'release', title, groups: { name, artist_slug } })
+  artistOf({ type: 'release', title, singers: null, groups: { name, artist_slug } })
 
 describe('qui chante', () => {
   it.each([

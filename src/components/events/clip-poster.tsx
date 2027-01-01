@@ -1,6 +1,7 @@
 import { Play } from 'lucide-react'
 import Link from '@/components/ui/link'
 import { dayMonthYear } from '@/lib/events/date'
+import { artistOf } from '@/lib/events/listen'
 import { displaySongTitle } from '@/lib/events/title'
 import type { MvEvent } from '@/lib/events/queries'
 import { cn } from '@/lib/utils'
@@ -32,7 +33,8 @@ export function ClipPoster({
     >
       <p className="text-sm font-semibold">
         {label}
-        {size === 'hero' && mv.groups && ` · ${mv.groups.name}`}
+        {/* Sur la page du groupe, seulement quand ce n'est pas lui qui chante. */}
+        {(size === 'hero' || mv.singers) && ` · ${artistOf(mv)}`}
       </p>
       <div className="flex items-end justify-between gap-4">
         <div className="min-w-0 space-y-2">

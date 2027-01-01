@@ -42,7 +42,7 @@ export async function GET(req: Request) {
 
   const now = new Date()
   const EVENT_FIELDS =
-    'id, group_id, slug, type, title, start_at, status, source_url, groups!inner(name, slug, artist_slug, confidence, image_url, image_landscape, banner_url), sources(type)'
+    'id, group_id, slug, type, title, singers, start_at, status, source_url, groups!inner(name, slug, artist_slug, confidence, image_url, image_landscape, banner_url), sources(type)'
 
   // Ce qui vient de sortir, et ce qui sort d'ici demain chez n'importe qui : la
   // fenêtre couvre tous les fuseaux (UTC-12 → UTC+14), le tri est au builder.

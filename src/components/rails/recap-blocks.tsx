@@ -3,6 +3,7 @@ import Image from 'next/image'
 import Link from '@/components/ui/link'
 import { Trophy } from 'lucide-react'
 import { getOnThisDayMvs, getRecentShowWins } from '@/lib/events/queries'
+import { artistOf } from '@/lib/events/listen'
 import { displaySongTitle } from '@/lib/events/title'
 import { monthYear } from '@/lib/events/date'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
@@ -171,7 +172,7 @@ export async function OnThisDayBlock() {
                     {displaySongTitle(mv.title, mv.groups?.name)}
                   </span>
                   <span className="text-muted-foreground block truncate text-[11px]">
-                    {mv.groups?.name} · {monthYear(mv.start_at, t.locale, timeZone)}
+                    {artistOf(mv)} · {monthYear(mv.start_at, t.locale, timeZone)}
                   </span>
                 </span>
                 <span className="tabular text-muted-foreground shrink-0 text-[11px]">

@@ -1,4 +1,5 @@
 import { displaySongTitle } from '@/lib/events/title'
+import { clipSingers, type Singer } from '@/lib/members/clip-singers'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { isSecondaryVideo } from './is-official-mv'
@@ -38,6 +39,7 @@ export interface MvRow {
 export type MvFix =
   | { id: string; patch: { mv_kind: 'main' | 'performance' | 'other_version' } }
   | { id: string; patch: { hidden: true } }
+  | { id: string; patch: { singers: string | null } }
 
 function bySong(rows: readonly MvRow[], keyOf = songTitleKey): Map<string, MvRow[]> {
   return Map.groupBy(rows, (r) => {
@@ -150,6 +152,18 @@ export function reconcileMainMvs(rows: readonly MvRow[]): MvFix[] {
   return fixes
 }
 
+/** « Love Riot » est à Giselle, pas à aespa : qui signe chaque clip, quand ce n'est plus à jour. */
+function signClips(
+  clips: readonly { id: string; title: string; group_id: string; singers: string | null }[],
+  members: readonly (Singer & { group_id: string })[],
+): MvFix[] {
+  const byGroup = Map.groupBy(members, ({ group_id }) => group_id)
+  return clips.flatMap(({ id, title, group_id, singers: before }) => {
+    const singers = clipSingers(title, byGroup.get(group_id) ?? [])
+    return singers === before ? [] : [{ id, patch: { singers } }]
+  })
+}
+
 /**
  * Passe quotidienne, après la lecture des chaînes. Renvoie le nombre de corrections. Tous les
  * clips, même anciens : une page de soliste créée hier reçoit d'un coup ceux de 2017.
@@ -157,7 +171,9 @@ export function reconcileMainMvs(rows: readonly MvRow[]): MvFix[] {
 export async function reconcileMvs(supabase: ServiceClient): Promise<number> {
   const rows = await fetchAllRows<{
     id: string
+    group_id: string
     title: string
+    singers: string | null
     start_at: string
     source_id: string | null
     mv_kind: string | null
@@ -165,10 +181,17 @@ export async function reconcileMvs(supabase: ServiceClient): Promise<number> {
   }>((from, to) =>
     supabase
       .from('events')
-      .select('id, title, start_at, source_id, mv_kind, groups!inner(name)')
+      .select('id, group_id, title, singers, start_at, source_id, mv_kind, groups!inner(name)')
       .eq('type', 'mv')
       .in('mv_kind', ['main', 'performance', 'other_version'])
       .eq('hidden', false)
+      .order('id')
+      .range(from, to),
+  )
+  const members = await fetchAllRows<Singer & { group_id: string }>((from, to) =>
+    supabase
+      .from('members')
+      .select('group_id, stage_name, other_names')
       .order('id')
       .range(from, to),
   )
@@ -190,6 +213,7 @@ export async function reconcileMvs(supabase: ServiceClient): Promise<number> {
       mains.filter((r) => !isSecondaryVideo(r.title)),
       pick(false),
     ),
+    ...signClips(rows, members),
   ]
   for (const { id, patch } of fixes) {
     const { error: upErr } = await supabase

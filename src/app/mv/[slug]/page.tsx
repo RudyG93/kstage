@@ -26,6 +26,7 @@ import { COMMUNITY_OPEN } from '@/lib/features'
 import { OtherVersions } from '@/components/mv/other-versions'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { dayMonthYear } from '@/lib/events/date'
+import { artistOf } from '@/lib/events/listen'
 import { displayEventTitle, displaySongTitle } from '@/lib/events/title'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { JsonLd } from '@/components/seo/json-ld'
@@ -65,18 +66,19 @@ export async function generateMetadata({
   const event = await loadMv(slug)
   if (!event) return { title: t('MV not found') }
   const group = event.groups
-  const title = displaySongTitle(event.title, group?.name)
+  const title = displaySongTitle(event.title, group.name)
+  const artist = artistOf(event)
   // Pas la description YouTube : elle est faite de liens et de hashtags, c'est
   // ce que Google affichait sous le résultat.
   const description = t(
     'Watch {title} by {artist}, released {date}. Live stages, other versions and more MVs on KStage.',
-    { title, artist: group?.name ?? '?', date: dayMonthYear(event.start_at, t.locale) },
+    { title, artist, date: dayMonthYear(event.start_at, t.locale) },
   )
   return {
-    title: `${title} — ${group?.name ?? 'KStage'}`,
+    title: `${title} — ${artist}`,
     description,
     alternates: { canonical: `/mv/${slug}` },
-    openGraph: { title: `${title} — ${group?.name ?? 'KStage'}`, description },
+    openGraph: { title: `${title} — ${artist}`, description },
     // Tier `candidate` : les MVs d'une identité encore ambiguë
     // ne s'indexent pas — cohérent avec la page groupe et le sitemap.
     ...(group?.confidence === 'candidate' ? { robots: { index: false, follow: true } } : {}),
@@ -215,7 +217,7 @@ async function MvBody({
             '@context': 'https://schema.org',
             '@type': 'VideoObject', // seul type vidéo éligible aux rich results
             name: title,
-            description: `${title} — music video${group?.name ? ` by ${group.name}` : ''}, with its live stages and other versions.`,
+            description: `${title} — music video by ${artistOf(event)}, with its live stages and other versions.`,
             thumbnailUrl: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
             uploadDate: event.start_at,
             embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}`,
@@ -256,7 +258,7 @@ async function MvBody({
                   aria-hidden
                 />
               ) : null}
-              {group?.name}
+              {artistOf(event)}
             </Link>
             <span aria-hidden>·</span> {t('MV')} · {dateLabel}
           </p>

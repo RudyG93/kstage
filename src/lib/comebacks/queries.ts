@@ -18,7 +18,7 @@ import {
 } from './story'
 
 const RELEASE_SELECT =
-  'id, group_id, slug, title, type, start_at, status, source_url, teaser_url, apple_music_id, apple_music_world_id, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, confidence)'
+  'id, group_id, slug, title, singers, type, start_at, status, source_url, teaser_url, apple_music_id, apple_music_world_id, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, confidence)'
 
 const around = (iso: string, days: number) =>
   new Date(Date.parse(iso) + days * 86_400_000).toISOString()
@@ -71,7 +71,7 @@ export const getStory = cache(async (release: Release) => {
       supabase
         .from('events')
         .select(
-          'id, slug, title, type, start_at, source_url, image_url, mv_kind, groups!inner(slug, artist_slug, name, color_hex, image_url)',
+          'id, slug, title, singers, type, start_at, source_url, image_url, mv_kind, groups!inner(slug, artist_slug, name, color_hex, image_url)',
         )
         .eq('group_id', group_id)
         .eq('type', 'mv')

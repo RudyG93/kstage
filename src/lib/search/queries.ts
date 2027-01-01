@@ -175,7 +175,8 @@ export async function searchAll(query: string, limits: SearchLimits) {
 const isTooShort = (q: string, { confidence, groupIds }: Resolved) =>
   confidence === 'named' && groupIds.length > 0 && /^[a-z0-9]{1,3}$/.test(normalize(q))
 
-const MV_SELECT = 'id, slug, title, type, start_at, source_url, groups!inner(name, slug)'
+const MV_SELECT =
+  'id, slug, title, singers, type, start_at, source_url, groups!inner(name, slug, artist_slug)'
 
 async function findMvs(q: string, resolved: Resolved, limit: number) {
   const mvs = () =>
@@ -199,7 +200,7 @@ async function findMvs(q: string, resolved: Resolved, limit: number) {
 }
 
 const EVENT_SELECT =
-  'id, group_id, slug, title, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, apple_music_world_id, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, discreet)'
+  'id, group_id, slug, title, singers, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, apple_music_world_id, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, discreet)'
 const PAST_DAYS = 30
 /** Une tournée mondiale a 26 dates. */
 const POOL = 60

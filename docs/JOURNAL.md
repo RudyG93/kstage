@@ -4,6 +4,18 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Un clip dit qui le chante
+
+**Branche** : `feat/clips-signes` (#321).
+
+« Love Riot — aespa », « TILT — Red Velvet » : ce sont des clips de Giselle, d'Irene et Seulgi. Les sorties nommaient déjà le membre, pas les clips. 61 concernés, dont 42 clips principaux.
+
+- **En base** : `events.singers` (migration 0112), « Giselle », « Irene & Seulgi ». Le robot des clips la tient à jour chaque jour, pour tout le catalogue, à partir des membres de chaque groupe (`clipSingers`).
+- **À l'écran** : accueil, clips, page du groupe, recherche, page du clip et son image de partage, agenda, notifications. Un seul passage, `artistOf` ; le type oblige chaque lecture à demander la colonne.
+- **Prudence** : une liste dont un nom nous échappe reste au groupe, une version (« HANNI ver. ») et un remix aussi.
+
+**Vérification** : la règle essayée sur les 4 512 clips des groupes, les 61 noms relus un par un.
+
 ## 2027-01-02 — Un français qui s'écrit comme il se dit
 
 **Branche** : `fix/francais-naturel` (#318).
