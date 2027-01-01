@@ -778,6 +778,7 @@ export type Database = {
           status: Database["public"]["Enums"]["member_status"]
           on_hiatus: boolean
           other_names: string[] | null
+          wiki_page: string | null
         }
         Insert: {
           birthday?: string | null
@@ -798,6 +799,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["member_status"]
           on_hiatus?: boolean
           other_names?: string[] | null
+          wiki_page?: string | null
         }
         Update: {
           birthday?: string | null
@@ -818,6 +820,7 @@ export type Database = {
           status?: Database["public"]["Enums"]["member_status"]
           on_hiatus?: boolean
           other_names?: string[] | null
+          wiki_page?: string | null
         }
         Relationships: [
           {

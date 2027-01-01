@@ -78,8 +78,8 @@ export interface WikiArtist {
   wikiPage: string | null
   /** Les groupes d'un soliste. */
   homes: string[]
-  /** Les noms de scène de ceux qui y sont encore. */
-  members: string[]
+  /** Ceux qui y sont encore. */
+  members: { name: string; wikiPage: string | null }[]
   /** Ses numéros chez Apple Music : la preuve, quand le nom ne suffit pas. */
   albumIds: ReadonlySet<number>
 }
@@ -177,7 +177,7 @@ export async function ourArtists(supabase: ServiceClient): Promise<WikiArtist[]>
     fetchAllRows((from, to) =>
       supabase
         .from('groups')
-        .select('id, name, name_aliases, wiki_page, members(stage_name, status)')
+        .select('id, name, name_aliases, wiki_page, members(stage_name, wiki_page, status)')
         .is('part_of', null)
         .order('id')
         .range(from, to),
@@ -200,7 +200,7 @@ export async function ourArtists(supabase: ServiceClient): Promise<WikiArtist[]>
     homes: homes.get(id) ?? [],
     members: members
       .filter(({ status }) => status === 'active')
-      .map(({ stage_name }) => stage_name),
+      .map(({ stage_name, wiki_page }) => ({ name: stage_name, wikiPage: wiki_page })),
     albumIds: new Set((numbers.get(id) ?? []).map(({ album_id }) => album_id)),
   }))
 }

@@ -13,11 +13,18 @@ const artist = (name: string, over: Partial<WikiArtist> = {}): WikiArtist => ({
   albumIds: new Set(),
   ...over,
 })
+const member = (name: string, wikiPage: string | null = null) => ({ name, wikiPage })
 const ARTISTS = [
   artist('ITZY'),
-  artist('Stray Kids', { members: ['Hyunjin', 'Lee Know'] }),
+  artist('Stray Kids', {
+    members: [member('Hyunjin'), member('Lee Know'), member('Felix', 'Felix')],
+  }),
   artist('Lee Know', { homes: ['Stray Kids'] }),
-  artist('Seventeen', { names: ['Seventeen', 'SEVENTEEN'], members: ['Jeonghan', 'Joshua'] }),
+  artist('Seventeen', {
+    names: ['Seventeen', 'SEVENTEEN'],
+    members: [member('Jeonghan'), member('Joshua')],
+  }),
+  artist('Triple iz', { members: [member('E.Ji', 'E.Ji (Triple iz)')] }),
   artist('A.C.E', { wikiPage: 'A.C.E (boy group)' }),
   artist('PLAVE'),
   artist('RIIZE'),
@@ -98,6 +105,12 @@ describe('à qui elle va', () => {
   it('un membre sans page : chez son groupe, sous son nom', () => {
     expect(ownersOf('[[Hyunjin (Stray Kids)|Hyunjin]]')).toEqual(['Stray Kids : Hyunjin – Dang'])
     expect(ownersOf('[[Jeonghan X Joshua]]')).toEqual(['Seventeen : Jeonghan X Joshua – Dang'])
+  })
+  it('sans parenthèse, la page que cite son groupe, pas un homonyme', () => {
+    expect(ownersOf('[[Felix]]')).toEqual(['Stray Kids : Felix – Dang'])
+    expect(ownersOf('[[E.Ji]]')).toEqual([])
+    const duo = '[[Hyunjin (Stray Kids)|Hyunjin]] & [[E.Ji (Triple iz)|E.Ji]]'
+    expect(ownersOf(duo)).toEqual(['Stray Kids : Hyunjin – Dang', 'Triple iz : E.Ji – Dang'])
   })
   it('un ancien membre : nulle part', () => {
     expect(ownersOf('[[Woojin (Stray Kids)|Woojin]]')).toEqual([])
