@@ -126,14 +126,14 @@ export default async function SearchPage({
             rien et occupent le premier écran de la page la plus ouverte de
             l'app (le bouton central de la barre mobile pointe ici). */}
           {q && (
-            <nav aria-label={t('Search scope')} className="flex gap-1">
+            <nav aria-label={t('Search scope')} className="flex flex-wrap gap-1">
               {SEGMENTS.map((s) => (
                 <Link
                   key={s}
                   href={segHref(s) as Route}
                   aria-current={seg === s ? 'true' : undefined}
                   className={cn(
-                    'label-data-inline rounded-sm px-2.5 py-1.5 text-xs transition-colors',
+                    'label-data-inline inline-flex min-h-9 items-center rounded-md px-2.5 text-xs transition-colors',
                     seg === s
                       ? 'bg-primary text-primary-foreground'
                       : 'text-muted-foreground hover:text-foreground',

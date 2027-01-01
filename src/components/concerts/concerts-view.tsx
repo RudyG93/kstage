@@ -1,4 +1,5 @@
 import type { Route } from 'next'
+import { MapPin } from 'lucide-react'
 import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 import Link from '@/components/ui/link'
 import { ConcertMonths } from '@/components/concerts/concert-months'
@@ -16,11 +17,14 @@ export function ConcertsView({
   concerts,
   countries,
   country,
+  here,
   followed,
 }: {
   concerts: readonly Concert[]
   countries: readonly Country[]
   country: Country | null
+  /** Le pays du visiteur, s'il y a des concerts : c'est souvent lui qu'on cherche. */
+  here?: Country
   /** Ce que suit le visiteur, solistes de ses groupes compris. */
   followed: ReadonlySet<string>
 }) {
@@ -54,10 +58,21 @@ export function ConcertsView({
       </header>
 
       {countries.length > 0 && (
-        <CountrySelect
-          countries={countries.map((c) => ({ ...c, name: countryName(c.name, t.locale) }))}
-          current={country?.slug ?? null}
-        />
+        <div className="flex flex-wrap items-center gap-2">
+          <CountrySelect
+            countries={countries.map((c) => ({ ...c, name: countryName(c.name, t.locale) }))}
+            current={country?.slug ?? null}
+          />
+          {here && (
+            <Link
+              href={`/concerts/${here.slug}` as Route}
+              className="bg-secondary hover:bg-hover inline-flex min-h-11 items-center gap-2 rounded-md px-3 text-sm font-medium transition-colors"
+            >
+              <MapPin className="text-rose size-4" aria-hidden />
+              {countryName(here.name, t.locale)} · {t.count(here.count, '{n} date', '{n} dates')}
+            </Link>
+          )}
+        </div>
       )}
 
       {concerts.length === 0 && (

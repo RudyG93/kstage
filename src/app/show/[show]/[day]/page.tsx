@@ -11,7 +11,7 @@ import { getViewer } from '@/lib/supabase/viewer'
 import { getCommentsForTarget } from '@/lib/comments/queries'
 import { COMMUNITY_OPEN } from '@/lib/features'
 import { buildCommentThreads, sortThreads } from '@/lib/comments/tree'
-import { formatKst, isFutureDate, kstDayBounds, kstTime24h } from '@/lib/events/date'
+import { isFutureDate, kstDayBounds, kstTime24h } from '@/lib/events/date'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
 import { faceCrop } from '@/lib/images/cloudinary'
@@ -22,7 +22,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { CommentSection } from '@/components/mv/comments/comment-section'
 import { LocalTime } from '@/components/local-time'
 import { groupHref } from '@/lib/events/href'
+import { INTL_LOCALES } from '@/lib/i18n/config'
 import { getT } from '@/lib/i18n/server'
+import { getViewerTimeZone } from '@/lib/profiles/timezone'
 
 // Page ÉPISODE de music show (demande Rudy 2026-07-17) : logo du show,
 // numéro/date, lineup complet, stages YouTube des participants, commentaires.
@@ -347,12 +349,15 @@ export default async function ShowEpisodePage({
     ? `${episode.show_title} #${episode.episode_number}`
     : episode.show_title
   const path = `/show/${descriptor.id}/${episode.kst_day}`
-  const dateLabel = formatKst(episode.start_at, t.locale, {
+  // Le jour va avec l'heure du visiteur : Inkigayo, le dimanche à 15 h 40 à Séoul, passe le
+  // samedi soir à Los Angeles.
+  const dateLabel = new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
+    timeZone: await getViewerTimeZone(),
     weekday: 'short',
     month: 'short',
     day: 'numeric',
     year: 'numeric',
-  })
+  }).format(new Date(episode.start_at))
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-4 px-4 py-6">

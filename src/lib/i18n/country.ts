@@ -5,9 +5,19 @@ import type { Locale } from './config'
 const codesByName = cache(() => {
   const english = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' })
   const letters = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i))
-  const codes = letters.flatMap((a) => letters.map((b) => a + b))
+  const codes = letters
+    .flatMap((a) => letters.map((b) => a + b))
+    // « FX » et « UK » sont d'anciens codes de la France et du Royaume-Uni.
+    .filter((code) => new Intl.Locale(`und-${code}`).region === code)
   return new Map(codes.map((code) => [english.of(code), code]))
 })
+
+/** `Intl` dit « Hong Kong SAR China ». */
+const SHORT_NAMES: Record<string, string> = { 'Hong Kong': 'HK', Macau: 'MO' }
+
+/** « Japan » → « JP ». */
+export const countryCode = (name: string): string | undefined =>
+  SHORT_NAMES[name] ?? codesByName().get(name)
 
 /** `Intl` donne ici le nom officiel (« 中華人民共和国香港特別行政区 ») : l'usage, plutôt. */
 const EVERYDAY: Partial<Record<Locale, Record<string, string>>> = {

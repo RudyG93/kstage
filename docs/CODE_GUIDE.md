@@ -42,7 +42,7 @@ Ouvre les fichiers dans l'ordre : c'est la façon la plus rapide de comprendre l
 2. `lib/follows/actions.ts` — `toggleFollow` tourne sur le serveur. Avec un compte, il écrit dans `user_follows` ; sans compte, dans un cookie (`lib/follows/guest.ts`).
 3. La RLS de `user_follows` (dans les migrations) refuse d'écrire pour quelqu'un d'autre, même si le code se trompe.
 4. `revalidatePath` demande à Next de recalculer les pages concernées.
-5. `lib/follows/queries.ts` — `getFollowedGroupIds` lit le bon endroit. Toutes les pages passent par lui : c'est pour ça que le calendrier personnel marche aussi sans compte.
+5. `lib/follows/queries.ts` — `getFollowedGroupIds` lit le bon endroit. Toutes les pages passent par lui : c'est pour ça que le calendrier personnel marche aussi sans compte. Pour des dates ou des clips, `getFollowedReach` (`lib/follows/soloists.ts`) y ajoute les solistes de ces groupes.
 
 **Récupérer les comebacks**
 
