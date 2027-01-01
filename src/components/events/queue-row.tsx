@@ -9,8 +9,10 @@ import {
   isEventToday,
   isOut,
   isTimeTBA,
+  isKoreanTime,
   kstDayKey,
   kstTime24h,
+  timeOfDay,
 } from '@/lib/events/date'
 import { EVENT_TYPE_COLORS, EVENT_TYPE_LABELS, eventTypeTint } from '@/lib/events/labels'
 import { artistOf, nameInLineup } from '@/lib/events/listen'
@@ -18,7 +20,6 @@ import { displayEventTitle } from '@/lib/events/title'
 import { episodeHref, eventHref, isExternalHref, showHref } from '@/lib/events/href'
 import { lineupLabel, type GroupedUpcomingEvent } from '@/lib/events/grouping'
 import { isDoubtful, isSyntheticSlot } from '@/lib/events/show-slots'
-import { LocalTime } from '@/components/local-time'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
@@ -119,7 +120,7 @@ export function QueueRow({
         </span>
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5">
-        {/* Heure LOCALE en avant, KST en référence dessous. */}
+        {/* L'heure du visiteur d'abord, celle de Séoul dessous, si ce n'est pas la même. */}
         {allDay && (withDday || lastsDays) && (
           <span className="tabular text-muted-foreground text-[11px]">
             {dayRange(event.start_at, event.end_at, t.locale)}
@@ -131,7 +132,8 @@ export function QueueRow({
         ) : allDay || isTimeTBA(event) ? null : (
           <>
             <span className="tabular text-muted-foreground flex items-center gap-1 text-[11px]">
-              <LocalTime iso={event.start_at} withZone={false} fallback="—" />
+              {!isKoreanTime(event.start_at, timeZone) &&
+                timeOfDay(event.start_at, t.locale, timeZone)}
               {/* La ligne ouvre YouTube dans un nouvel onglet (stage d'un music
                   show) : l'user doit le voir avant de cliquer (audit UX 2026-07-04). */}
               {external && (

@@ -242,6 +242,37 @@ export function kstTime24h(iso: string): string {
   return formatKst(iso, 'en', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
 }
 
+/** « 10:00 », « 10:00 AM » : l'heure du visiteur, celle de ses réglages s'il en a choisi une. */
+export function timeOfDay(iso: string, locale: Locale, timeZone: string): string {
+  return (
+    dateFormat(INTL_LOCALES[locale], { hour: 'numeric', minute: '2-digit', timeZone })
+      .format(new Date(iso))
+      // Safari met une espace fine avant « PM », le serveur une vraie : React redessinerait la page.
+      .replace(/\u202f/g, ' ')
+  )
+}
+
+/** À Tokyo, il est la même heure qu'à Séoul. */
+export const isKoreanTime = (iso: string, timeZone: string): boolean => {
+  const clock = (zone: string) => timeOfDay(iso, 'en', zone) + localDayKey(iso, zone)
+  return clock(timeZone) === clock('Asia/Seoul')
+}
+
+/**
+ * « 4 janv. 2027, 10:00 chez toi (18:00 KST) », et une seule heure quand c'est la même. `date` est
+ * celle du visiteur : les deux doivent parler du même jour.
+ */
+export function dateAndTime(iso: string, date: string, timeZone: string, t: Translate): string {
+  const kst = kstTime24h(iso)
+  return isKoreanTime(iso, timeZone)
+    ? t('{date}, {kst} KST', { date, kst })
+    : t('{date}, {time} your time ({kst} KST)', {
+        date,
+        time: timeOfDay(iso, t.locale, timeZone),
+        kst,
+      })
+}
+
 /**
  * Temps relatif court (« just now », « 5m ago », « 3h ago », « 2d ago »,
  * « 3w ago », « 5mo ago », « 1y ago ») — impl unique pour sidebar, commentaires

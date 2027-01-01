@@ -9,6 +9,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getViewer } from '@/lib/supabase/viewer'
 import { getNotificationPrefs } from '@/lib/notifications/queries'
 import { getProfile } from '@/lib/profiles/queries'
+import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { withNext } from '@/lib/auth/next-path'
 import { SITE_URL } from '@/lib/site'
 import { getT } from '@/lib/i18n/server'
@@ -26,9 +27,10 @@ export default async function AccountPage() {
   } = await supabase.auth.getUser()
   if (!user) redirect(withNext('/login', '/account'))
 
-  const [profile, viewer, notificationPrefs, { data: calendarFeed }] = await Promise.all([
+  const [profile, viewer, timeZone, notificationPrefs, { data: calendarFeed }] = await Promise.all([
     getProfile(user.id),
     getViewer(),
+    getViewerTimeZone(),
     getNotificationPrefs(),
     supabase.from('calendar_feeds').select('token').maybeSingle(),
   ])
@@ -62,7 +64,7 @@ export default async function AccountPage() {
           </h2>
           <InstallPrompt />
           <PushToggle />
-          <NotificationPrefs initial={notificationPrefs} />
+          <NotificationPrefs initial={notificationPrefs} timeZone={timeZone} />
           <CalendarFeed feedUrl={feedUrl} />
         </section>
 

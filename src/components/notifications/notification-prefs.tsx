@@ -3,14 +3,12 @@
 import { useEffect, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { timeOfDay } from '@/lib/events/date'
 import { setNotificationPref } from '@/lib/notifications/actions'
 import { isRefused, reachable } from '@/lib/reachable'
 import { getExistingSubscription } from '@/lib/notifications/subscribe'
 import { DIGEST_SEND_UTC } from '@/lib/notifications/prefs'
-import { useHydrated } from '@/hooks/use-hydrated'
 import { useT } from '#i18n'
-import { INTL_LOCALES } from '@/lib/i18n/config'
-import { dateFormat } from '@/lib/i18n/formats'
 
 const PREF_ROWS = [
   { type: 'mv', label: 'MV drops', hint: 'New music videos from your groups' },
@@ -25,7 +23,13 @@ const PREF_ROWS = [
  * réservés à un futur premium). Absence de préférence = activé. État
  * optimiste avec rollback si l'upsert échoue.
  */
-export function NotificationPrefs({ initial }: { initial: Record<string, boolean> }) {
+export function NotificationPrefs({
+  initial,
+  timeZone,
+}: {
+  initial: Record<string, boolean>
+  timeZone: string
+}) {
   const t = useT()
   const [prefs, setPrefs] = useState<Record<string, boolean>>(initial)
   const [pendingType, setPendingType] = useState<string | null>(null)
@@ -48,18 +52,8 @@ export function NotificationPrefs({ initial }: { initial: Record<string, boolean
   // donnerait l'impression que « rien ne marche ».
   const inert = subscribed === false
 
-  // Heure d'envoi du digest en heure LOCALE du navigateur — calculée après
-  // hydratation (pattern LocalTime : le serveur ne connaît pas le fuseau).
-  const hydrated = useHydrated()
-  let digestTime = `${DIGEST_SEND_UTC.hour}:00 UTC`
-  if (hydrated) {
-    const d = new Date()
-    d.setUTCHours(DIGEST_SEND_UTC.hour, DIGEST_SEND_UTC.minute, 0, 0)
-    digestTime = dateFormat(INTL_LOCALES[t.locale], {
-      hour: 'numeric',
-      minute: '2-digit',
-    }).format(d)
-  }
+  const digest = new Date()
+  digest.setUTCHours(DIGEST_SEND_UTC.hour, DIGEST_SEND_UTC.minute, 0, 0)
 
   function toggle(type: string) {
     const next = !(prefs[type] ?? true)
@@ -86,7 +80,7 @@ export function NotificationPrefs({ initial }: { initial: Record<string, boolean
             'You get at most two kinds of pushes: a {digest} — one summary of your groups’ next 48 hours, around {time} (Mondays it covers the whole week) — and {alerts}, sent the day before a drop and once it’s out. These toggles pick which event types appear in them.',
             {
               digest: <strong>{t('daily digest')}</strong>,
-              time: digestTime,
+              time: timeOfDay(digest.toISOString(), t.locale, timeZone),
               alerts: <strong>{t('comeback alerts')}</strong>,
             },
           )}

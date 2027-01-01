@@ -34,8 +34,8 @@ export const getDeviceTimeZone = cache(async (): Promise<string> => {
 
 /**
  * L'heure du visiteur, une fois par requête : celle de ses réglages, sinon celle de son appareil.
- * Sert le jour J, le rangement par jour et le calendrier ; l'heure écrite en grand reste celle
- * du navigateur (`LocalTime`).
+ * Le jour J, le calendrier et les heures écrites la suivent tous : un réglage « Paris » lu à Tokyo
+ * donnait la date de Paris et l'heure de Tokyo, parfois un jour à côté (2027-01-02).
  */
 export const getViewerTimeZone = cache(async (): Promise<string> => {
   const { profile } = await getViewer()

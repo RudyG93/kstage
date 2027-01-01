@@ -80,7 +80,7 @@ export const fr = {
   '1y ago': 'il y a 1 an',
   '{n}y ago': 'il y a {n} ans',
   '{date}, {time} your time ({kst} KST)': '{date}, {time} chez toi ({kst} KST)',
-  '{time} your time ({kst} KST)': '{time} chez toi ({kst} KST)',
+  '{date}, {kst} KST': '{date}, {kst} KST',
 
   // ── Accueil ────────────────────────────────────────────────────────────────
   'KStage — your k-pop calendar': 'KStage — ton calendrier K-pop',
@@ -620,6 +620,7 @@ export const fr = {
   'Calendar feed URL': 'Adresse de l’agenda',
   'Copy feed URL': 'Copier l’adresse',
   'Feed URL copied': 'Adresse copiée',
+  'Add to calendar': 'Ajouter à l’agenda',
   'Add to Apple Calendar': 'Ajouter à Calendrier Apple',
   'Add to Google Calendar': 'Ajouter à Google Agenda',
   'Or paste the URL manually — Google Calendar: Settings → Add calendar → From URL. Apple Calendar: File → New Calendar Subscription.':
