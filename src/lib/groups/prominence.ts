@@ -1,4 +1,5 @@
-import { loadFans, type Person } from '@/lib/sources/popularity'
+import type { Person } from '@/lib/sources/owners'
+import { loadFans, loadPeople } from '@/lib/sources/popularity'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 
@@ -108,9 +109,7 @@ export async function refreshProminence(supabase: ServiceClient): Promise<Promin
     eventsOf(['music_show']),
     eventsOf(['mv', 'release']),
     loadFans(supabase),
-    fetchAllRows<Person>((from, to) =>
-      supabase.from('members').select('id, group_id, canonical_id').order('id').range(from, to),
-    ),
+    loadPeople(supabase),
   ])
 
   const onTv = new Set(stages.map(({ group_id }) => group_id))

@@ -105,7 +105,7 @@ describe('les artistes qui répondent', () => {
 
   it('le nom exact d’abord, puis ce qui le contient', () => {
     expect(rank('dragon')).toEqual(['dragon-pony', 'gdragon'])
-    expect(rank('gd')).toEqual(['gdragon', 'kangdaniel'])
+    expect(rank('gd')).toEqual(['gdragon'])
   })
 
   it('le nom d’une agence mène à ses artistes, les plus suivis d’abord', () => {

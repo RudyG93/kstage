@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeDb } from '../../../tests/helpers/fake-db'
+import type { Person } from '@/lib/sources/owners'
 import type { MemberPhotosSummary } from './refresh'
 
 vi.hoisted(() => (process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME = 'nuage'))
@@ -73,13 +74,12 @@ describe('avatarForGroup', () => {
 describe('refreshYtBanners', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  const artist = (id: string, is_solo = false, banner_yt_url: string | null = null) => ({
+  const artist = (id: string, banner_yt_url: string | null = null) => ({
     id,
     name: id,
     name_aliases: [],
     image_url: 'https://i.ytimg.com/vi/x/hq720.jpg',
     banner_yt_url,
-    is_solo,
   })
   const source = (group_id: string, channel_id: string, subscriber_count = 1) => ({
     id: `${group_id}-${channel_id}`,
@@ -94,7 +94,11 @@ describe('refreshYtBanners', () => {
   const bannersAfter = async (
     groups: ReturnType<typeof artist>[],
     sources: ReturnType<typeof source>[],
-    { closed = [], sizes = {} }: { closed?: string[]; sizes?: Record<string, number[]> } = {},
+    {
+      closed = [],
+      sizes = {},
+      members = [],
+    }: { closed?: string[]; sizes?: Record<string, number[]>; members?: Person[] } = {},
   ) => {
     vi.stubGlobal(
       'fetch',
@@ -120,7 +124,10 @@ describe('refreshYtBanners', () => {
         return { ok: true, json: async () => ({ items }) }
       }),
     )
-    const { sharedOnly } = await refreshYtBanners(fakeDb({ groups, sources }), 'clé')
+    const { sharedOnly } = await refreshYtBanners(
+      fakeDb({ groups, sources, members: members.map((one) => ({ ...one })) }),
+      'clé',
+    )
     return {
       sharedOnly,
       banners: Object.fromEntries(groups.map(({ id, banner_yt_url }) => [id, banner_yt_url])),
@@ -129,13 +136,7 @@ describe('refreshYtBanners', () => {
 
   it('le bandeau d’un groupe suit sa chaîne, même si ses membres la lisent aussi', async () => {
     const { banners, sharedOnly } = await bannersAfter(
-      [
-        artist('BLACKPINK'),
-        artist('Jisoo', true),
-        artist('Rosé', true),
-        artist('AKMU'),
-        artist('Lone', true),
-      ],
+      [artist('BLACKPINK'), artist('Jisoo'), artist('Rosé'), artist('AKMU'), artist('Lone')],
       [
         source('BLACKPINK', 'UC-blackpink', 102),
         source('Jisoo', 'UC-blackpink', 102),
@@ -146,6 +147,16 @@ describe('refreshYtBanners', () => {
         source('AKMU', 'UC-yg', 8),
         source('Lone', 'UC-lone'),
       ],
+      {
+        members: [
+          { id: 'bp-jisoo', group_id: 'BLACKPINK', canonical_id: 'jisoo' },
+          { id: 'bp-rose', group_id: 'BLACKPINK', canonical_id: 'rose' },
+          { id: 'jisoo', group_id: 'Jisoo', canonical_id: null },
+          { id: 'rose', group_id: 'Rosé', canonical_id: null },
+          { id: 'suhyun', group_id: 'AKMU', canonical_id: null },
+          { id: 'lone', group_id: 'Lone', canonical_id: null },
+        ],
+      },
     )
     expect(banners).toEqual({
       BLACKPINK: `${bannerOf('UC-blackpink')}=w2560`,
@@ -160,12 +171,7 @@ describe('refreshYtBanners', () => {
   it('sans ses bandes noires, et jamais vide', async () => {
     const kept = `${bannerOf('UC-verivery')}=w2560-fcrop64=1,00005a57ffffa5a8`
     const { banners } = await bannersAfter(
-      [
-        artist('BIGBANG'),
-        artist('ASTRO'),
-        artist('Kim Ji Woong', true),
-        artist('VERIVERY', false, kept),
-      ],
+      [artist('BIGBANG'), artist('ASTRO'), artist('Kim Ji Woong'), artist('VERIVERY', kept)],
       [
         source('BIGBANG', 'UC-bigbang'),
         source('ASTRO', 'UC-astro'),
@@ -185,7 +191,7 @@ describe('refreshYtBanners', () => {
 
   it('s’en va avec sa chaîne : fermée, ou retirée parce que c’était celle d’un homonyme', async () => {
     const old = `${bannerOf('old')}=w2560`
-    const artists = () => [artist('VVS', false, old), artist('Kevin', true, old), artist('IVE')]
+    const artists = () => [artist('VVS', old), artist('Kevin', old), artist('IVE')]
     const sources = [source('VVS', 'UC-vvs'), source('IVE', 'UC-ive')]
     const { banners } = await bannersAfter(artists(), sources, { closed: ['UC-vvs'] })
     expect(banners).toEqual({ VVS: null, Kevin: null, IVE: `${bannerOf('UC-ive')}=w2560` })

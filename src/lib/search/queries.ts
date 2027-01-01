@@ -3,7 +3,7 @@ import { createPublicClient } from '@/lib/supabase/public'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { normalize } from '@/lib/scrapers/group-match'
 import { fuzzyMatches, holds, matchRank } from '@/lib/search/fuzzy'
-import { askedKind, type Asked } from '@/lib/search/kinds'
+import { askedKind, withoutLinks, type Asked } from '@/lib/search/kinds'
 import { isOnlyGuess, rankGroups, resolveQuery, type Resolved } from '@/lib/search/resolve'
 import { getYoutubeFans } from '@/lib/sources/queries'
 
@@ -142,14 +142,16 @@ interface Found<T> {
 export async function searchAll(query: string, limits: SearchLimits) {
   const q = query.trim()
   const asked = askedKind(q)
-  const only = { groups: limits.groups, members: 0, mvs: 0, releases: 0, events: 0 }
+  const only = (kind: Asked['kind']): SearchLimits => ({
+    groups: limits.groups,
+    members: 0,
+    mvs: kind === 'mv' ? limits.mvs : 0,
+    releases: kind === 'release' ? limits.releases : 0,
+    events: kind === 'concert' ? limits.events : 0,
+  })
   const [all, theirs] = await Promise.all([
     find(q, limits),
-    asked?.kind === 'concert'
-      ? find(asked.rest, { ...only, events: limits.events }, asked)
-      : asked?.kind === 'release'
-        ? find(asked.rest, { ...only, releases: limits.releases })
-        : asked && find(asked.rest, { ...only, mvs: limits.mvs }),
+    asked && find(asked.rest, only(asked.kind), asked),
   ])
   if (!theirs) return all
   return {
@@ -162,18 +164,23 @@ export async function searchAll(query: string, limits: SearchLimits) {
 }
 
 /** Ce que la saisie désigne se décide une seule fois, pour toutes les sortes. */
-async function find(q: string, limits: SearchLimits, concerts?: Asked) {
-  if (!q && !concerts?.country)
-    return { groups: [], members: [], mvs: [], releases: [], events: [] }
+async function find(q: string, limits: SearchLimits, asked?: Asked) {
+  if (!q && !asked?.country) return { groups: [], members: [], mvs: [], releases: [], events: [] }
   const [all, fans] = await Promise.all([searchGroupList(), getYoutubeFans()])
   const resolved = resolveQuery(q, all)
   const { confidence, groupIds } = resolved
+  let text = q
+  if (asked) {
+    // « stray kids world tour » : le nom une fois lu, « world » ne se cherche pas dans les titres.
+    resolved.titleWords = withoutLinks(resolved.titleWords)
+    text = withoutLinks(q.split(/\s+/)).join(' ')
+  }
   const nothing = { written: [], theirs: [] }
   const [people, mvs, releases, events] = await Promise.all([
     limits.members > 0 ? findMembers(q, resolved) : { members: [], isGuess: false },
-    limits.mvs > 0 ? findMvs(q, resolved, limits.mvs) : nothing,
-    limits.releases > 0 ? findReleases(q, resolved) : nothing,
-    limits.events > 0 ? findEvents(q, resolved, concerts) : nothing,
+    limits.mvs > 0 ? findMvs(text, resolved, limits.mvs) : nothing,
+    limits.releases > 0 ? findReleases(text, resolved) : nothing,
+    limits.events > 0 ? findEvents(text, resolved, asked) : nothing,
   ])
 
   // « séoul » ressemble à Seulgi, mais c'est la ville : une faute de frappe ne se suppose que

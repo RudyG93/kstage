@@ -4,9 +4,17 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — À qui est une chaîne YouTube : une seule règle
+
+**Branche** : `fix/une-seule-regle` (#325).
+
+La même erreur a été corrigée deux fois : le 31 décembre pour les bandeaux, le 2 janvier pour les abonnés. La règle « une chaîne lue par plusieurs artistes est celle d'un label » était écrite à trois endroits. Elle n'est plus qu'à un seul, `sources/owners.ts` : abonnés, bandeaux, et reconnaissance d'un artiste vu à la télé. Elle regarde les membres, pas seulement si l'artiste est seul : la chaîne de Dreamcatcher reste à Dreamcatcher, même avec UAU, et un label qui n'a qu'un groupe chez nous reste un label.
+
+**Chaînes ajoutées** : EXO, Hearts2Hearts, WayV, DAY6, CRAVITY, KiiiKiii n'avaient que celle de leur label, donc zéro abonné. Leur page officielle est reliée.
+
 ## 2027-01-02 — La recherche comprend « concert tokyo »
 
-**Branche** : `feat/recherche-par-sorte` (#324).
+**Branche** : `feat/recherche-par-sorte` (#324), puis #325 pour les mots de liaison (« stray kids world tour 2027 »).
 
 - **Ce qu'on veut voir** : « aespa concert », « concert japon », « twice comeback », « newjeans mv ». Ces mots ne sont dans aucun titre : la recherche ne montrait que le groupe, ou rien. Elle donne maintenant les dates, les sorties ou les clips (`askedKind`), les pays compris, dans les sept langues. Une chanson qui porte ce mot (« Golden Ticket ») reste trouvée.
 - **Deux lettres** : « gd » trouvait aussi KANG DANIEL et Jang Dae Hyeon. Deux lettres se lisent au début d'un nom (`holds`).

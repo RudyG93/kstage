@@ -189,10 +189,16 @@ describe('searchAll', () => {
   })
 
   it('« blackpink concert », « seoul concert », « concert corée » : des dates, pas seulement un nom', async () => {
-    expect(await search('blackpink concert')).toMatchObject({
-      groups: ['Blackpink'],
-      events: ['soon', 'old'],
-    })
+    for (const query of [
+      'blackpink concert',
+      'black pink world tour 2027',
+      'dates concert blackpink',
+    ]) {
+      expect(await search(query), query).toMatchObject({
+        groups: ['Blackpink'],
+        events: ['soon', 'old'],
+      })
+    }
     expect((await search('concert séoul')).events).toEqual(['soon', 'old'])
     // Le pays de la base, dans la langue du visiteur.
     const tokyo = event('tokyo', 'apink', 'concert', 'Tokyo — Zero to All', inDays(20))

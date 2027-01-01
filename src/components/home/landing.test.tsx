@@ -33,6 +33,7 @@ it('les plus suivis d’abord : BLACKPINK en tête, même quand Rosé partage sa
     members: [
       { id: 'rose', group_id: 'rose', canonical_id: null },
       { id: 'bp-rose', group_id: 'blackpink', canonical_id: 'rose' },
+      { id: 'bp-jennie', group_id: 'blackpink', canonical_id: null },
       { id: 'lara', group_id: 'katseye', canonical_id: null },
     ],
   }

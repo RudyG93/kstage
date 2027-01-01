@@ -77,7 +77,7 @@ export const isMisspelt = (needle: string, target: string): boolean =>
  */
 export function fuzzyMatches(needle: string, target: string): boolean {
   if (!needle || !target) return false
-  if (target.includes(needle)) return true
+  if (holds(target, needle)) return true
   if (needle.length < MIN_FUZZY_LEN) return false
   if (isMisspelt(needle, target)) return true
   // « hybe » n'est pas « hye… » (HyeJu) : à quatre lettres, un début approché ressemble à tout.
