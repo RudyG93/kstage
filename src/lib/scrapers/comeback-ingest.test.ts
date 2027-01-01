@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { fakeDb } from '../../../tests/helpers/fake-db'
 import {
   ingestComebacks,
@@ -294,5 +294,20 @@ describe('ingestComebacks', () => {
 
   it('à deux, chacun garde la sienne', async () => {
     expect(await ownersAfter('Eric x The Boyz', [known('boyz')])).toEqual(['boyz', 'eric'])
+  })
+
+  it('la base ne répond pas : rien n’est ajouté, et le robot le dit', async () => {
+    const insert = vi.fn()
+    const silent = {
+      select: () => silent,
+      in: () => silent,
+      throwOnError: () => Promise.reject(new Error('délai dépassé')),
+      insert,
+    }
+    const database = { from: () => silent } as unknown as ReturnType<typeof fakeDb>
+    await expect(
+      ingestComebacks([announced('Eric')], 'wiki', artists, database, {}),
+    ).rejects.toThrow('délai dépassé')
+    expect(insert).not.toHaveBeenCalled()
   })
 })

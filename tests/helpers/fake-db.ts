@@ -80,6 +80,7 @@ export function fakeDb(
       order: () => query,
       limit: () => query,
       range: () => query,
+      throwOnError: () => query,
       not: (column: string) => ((rows = rows.filter((r) => r[column] != null)), query),
       single: async () => ({ data: rows[0] ?? null }),
       maybeSingle: async () => ({ data: rows[0] ?? null }),

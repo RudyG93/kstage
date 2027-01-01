@@ -33,6 +33,7 @@ import { harvestEpisodes, type HarvestedEpisode } from './broadcast-harvest'
 import { usualStartIso } from './slots'
 import { SHOW_DESCRIPTORS, type ShowId } from './types'
 import { SOURCE_URL } from './sources/live-show-updates'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 
 /** Écritures où deux caractères portent assez d'information pour discriminer. */
@@ -94,33 +95,13 @@ export interface RosterIndex {
   homes: Map<string, readonly string[]>
 }
 
-/** Charge une table en pages de 1 000 (plafond serveur PostgREST). */
-async function fetchAll<T>(
-  query: (from: number, to: number) => PromiseLike<{ data: T[] | null }>,
-): Promise<T[]> {
-  const out: T[] = []
-  const PAGE = 1000
-  for (let from = 0; ; from += PAGE) {
-    const { data } = await query(from, from + PAGE - 1)
-    if (!data || data.length === 0) break
-    out.push(...data)
-    if (data.length < PAGE) break
-  }
-  return out
-}
-
 async function buildRosterIndex(supabase: ServiceClient): Promise<RosterIndex> {
-  const groups = await fetchAll<{
-    id: string
-    name: string
-    slug: string
-    name_aliases: string[] | null
-    is_solo: boolean
-  }>((from, to) =>
+  const groups = await fetchAllRows((from, to) =>
     supabase
       .from('groups')
       .select('id, name, slug, name_aliases, is_solo')
       .is('part_of', null)
+      .order('id')
       .range(from, to),
   )
 
@@ -139,10 +120,10 @@ async function buildRosterIndex(supabase: ServiceClient): Promise<RosterIndex> {
   }
   for (const g of groups) {
     nameById.set(g.id, g.name)
-    aliasesById.set(g.id, g.name_aliases ?? [])
+    aliasesById.set(g.id, g.name_aliases)
     add(g.name, g.id)
     add(g.slug, g.id)
-    for (const a of g.name_aliases ?? []) add(a, g.id)
+    for (const a of g.name_aliases) add(a, g.id)
   }
 
   // PAS de noms de MEMBRES ici, contrairement au cron lineups. Là-bas l'entrée
@@ -253,13 +234,14 @@ async function markBestOfEpisodes(
       .eq('title', p.showTitle)
       .gte('start_at', from)
       .lt('start_at', to)
+      .throwOnError()
     // Un passage déjà prouvé par une autre voie : ce n'était pas un best of.
-    if (announced?.some((e) => e.stage_url || e.lineup_state === 'aired')) continue
-    p.stats.stateChanged += announced?.length ?? 0
+    if (announced.some((e) => e.stage_url || e.lineup_state === 'aired')) continue
+    p.stats.stateChanged += announced.length
     if (!p.apply) continue
     if (!cancelled.has(kst_day))
       await supabase.from('show_episodes').update({ best_of: true }).eq('id', id)
-    if (announced?.length)
+    if (announced.length > 0)
       await supabase
         .from('events')
         .update({ lineup_state: 'unconfirmed' })
@@ -460,6 +442,7 @@ async function applyEpisode(
     .eq('show_title', showTitle)
     .eq('kst_day', kstDay)
     .maybeSingle()
+    .throwOnError()
 
   if (!existingEp) {
     stats.episodesCreated++
@@ -506,14 +489,15 @@ async function applyEpisode(
   }
 
   const { from, to } = dayBounds(kstDay)
-  const { data: existingRows } = await supabase
+  // Une lecture ratée arrête tout : la croire vide ajouterait chaque passage une seconde fois.
+  const { data: existing } = await supabase
     .from('events')
     .select('id, group_id, stage_url, start_at, lineup_state')
     .eq('type', 'music_show')
     .eq('title', showTitle)
     .gte('start_at', from)
     .lt('start_at', to)
-  const existing = existingRows ?? []
+    .throwOnError()
   const existingByGroup = new Map(existing.map((e) => [e.group_id, e]))
 
   // 3. Passages absents du lineup prévisionnel : la vidéo prouve la diffusion.
