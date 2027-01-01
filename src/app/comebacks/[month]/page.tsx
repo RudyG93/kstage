@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { DateCredit } from '@/components/events/date-credit'
 import { ReleaseList } from '@/components/events/release-list'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Unbroken } from '@/components/ui/unbroken'
 import {
   buildComebackEntries,
   monthLabel,
@@ -94,7 +95,9 @@ export default async function ComebackMonthPage({
     <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-6">
       <header className="space-y-1">
         <h1 className="font-heading text-2xl font-bold tracking-tight text-balance">
-          {t('K-pop comebacks in {month}', { month: monthLabel(target, t.locale) })}
+          <Unbroken
+            text={t('K-pop comebacks in {month}', { month: monthLabel(target, t.locale) })}
+          />
         </h1>
         <p className="text-muted-foreground text-sm">
           {entries.length === 0
