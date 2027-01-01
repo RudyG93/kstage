@@ -3,6 +3,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { ConcertsView } from '@/components/concerts/concerts-view'
 import { countriesOf, countrySlug, getUpcomingConcerts } from '@/lib/events/concerts'
+import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getT } from '@/lib/i18n/server'
 import { countryName } from '@/lib/i18n/country'
 
@@ -44,8 +45,18 @@ export default async function CountryConcertsPage({
 }: {
   params: Promise<{ country: string }>
 }) {
-  const { country, countries, concerts } = await load((await params).country)
+  const [{ country, countries, concerts }, followedIds] = await Promise.all([
+    params.then((p) => load(p.country)),
+    getFollowedGroupIds(),
+  ])
   // Plus de date dans ce pays (ou pays inconnu) : pas de page vide à indexer.
   if (!country) notFound()
-  return <ConcertsView concerts={concerts} countries={countries} country={country} />
+  return (
+    <ConcertsView
+      concerts={concerts}
+      countries={countries}
+      country={country}
+      followedIds={followedIds}
+    />
+  )
 }

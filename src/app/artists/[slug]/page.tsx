@@ -13,7 +13,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const t = await getT()
   const { slug } = await params
   const member = await getMemberBySlug(slug)
-  if (!member) return { title: t('Artist not found · KStage') }
+  if (!member) return { title: t('Artist not found') }
   const group = member.groups
   const context = group && !group.is_solo ? ` (${group.name})` : ''
   return {

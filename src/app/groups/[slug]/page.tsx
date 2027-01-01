@@ -82,8 +82,8 @@ export async function generateMetadata({
 type Group = NonNullable<Awaited<ReturnType<typeof getGroupBySlug>>>
 
 /** Ses clips, et ceux qu'une sous-unité a sortis sur la page de son groupe. */
-async function getOwnMvs(slug: string, groupId: string) {
-  const [own, { self }] = await Promise.all([getGroupMvs(slug, 48), getFamily(groupId)])
+async function getOwnMvs(groupId: string) {
+  const [own, { self }] = await Promise.all([getGroupMvs(groupId, 48), getFamily(groupId)])
   if (!self) return own
   const shared = await getUnitMvs(self.main.id, self.unit)
   const rows = [...own.rows, ...shared].sort((a, b) => b.start_at.localeCompare(a.start_at))
@@ -92,7 +92,7 @@ async function getOwnMvs(slug: string, groupId: string) {
 
 // Données du corps de page, partagées entre les sections streamées (chip
 // comeback du hero, stats, listes) — cache() dédoublonne par args.
-const getGroupPageData = cache(async (slug: string, groupId: string) => {
+const getGroupPageData = cache(async (groupId: string) => {
   const timeZone = await getViewerTimeZone()
   const [
     dbEvents,
@@ -105,10 +105,10 @@ const getGroupPageData = cache(async (slug: string, groupId: string) => {
     concerts,
     discs,
   ] = await Promise.all([
-    getUpcomingEvents({ groupSlug: slug, limit: 20 }),
-    getGroupStages(slug),
+    getUpcomingEvents({ groupIds: [groupId], limit: 20 }),
+    getGroupStages(groupId),
     getUpcomingAnniversaries([groupId], 90, timeZone),
-    getOwnMvs(slug, groupId),
+    getOwnMvs(groupId),
     getVideosWithoutMv(groupId),
     getMembersForGroup(groupId),
     getGroupFollowCounts(),
@@ -138,7 +138,7 @@ const getGroupPageData = cache(async (slug: string, groupId: string) => {
 /** Chip « Comeback D-x » du hero — dépend des events, streamé dans le slot. */
 async function ComebackTag({ group }: { group: Group }) {
   const t = await getT()
-  const { events, timeZone } = await getGroupPageData(group.slug, group.id)
+  const { events, timeZone } = await getGroupPageData(group.id)
   const nextComeback = events.find((e) => e.type === 'mv' || e.type === 'release')
   if (!nextComeback) return null
   return (
@@ -166,7 +166,7 @@ async function KindTag({ groupId }: { groupId: string }) {
  * la complète au stream (fallback = agency · debut seuls). */
 async function HeroMeta({ group, staticMeta }: { group: Group; staticMeta: string | null }) {
   const t = await getT()
-  const { members } = await getGroupPageData(group.slug, group.id)
+  const { members } = await getGroupPageData(group.id)
   const activeCount = members.filter((m) => m.status === 'active').length
   const parts = [
     staticMeta,
@@ -210,7 +210,7 @@ const MIN_FOLLOWERS_SHOWN = 50
 async function GroupBody({ group }: { group: Group }) {
   const t = await getT()
   const [pageData, { profile: viewerProfile }, lastDrop, latestWin, { units }] = await Promise.all([
-    getGroupPageData(group.slug, group.id),
+    getGroupPageData(group.id),
     getViewer(),
     getLastReleaseForGroup(group.id),
     getLatestShowWin(group.id),

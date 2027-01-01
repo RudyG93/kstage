@@ -22,7 +22,12 @@ type RailEvent = {
   slug: string | null
   start_at: string
   stage_url?: string | null
-  groups?: { slug: string; name: string; image_url?: string | null } | null
+  groups?: {
+    slug: string
+    artist_slug: string | null
+    name: string
+    image_url?: string | null
+  } | null
 }
 
 function RailLine({

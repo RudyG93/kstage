@@ -285,7 +285,7 @@ export const ko: Dictionary = {
   '{name} — upcoming events, MVs and profile on KStage.':
     '{name}의 다가오는 일정, 뮤비, 프로필을 KStage에서 확인하세요.',
   '{name} on KStage.': 'KStage의 {name}.',
-  'Artist not found · KStage': '아티스트를 찾을 수 없음 · KStage',
+  'Artist not found': '아티스트를 찾을 수 없음',
   '{n} member': '멤버 {n}명',
   '{n} members': '멤버 {n}명',
   'debut {year}': '{year}년 데뷔',
@@ -370,7 +370,6 @@ export const ko: Dictionary = {
   'No music videos from your groups yet.': '내 그룹의 뮤비가 아직 없어요.',
   'No music videos tracked yet.': '아직 뮤비가 없어요.',
   'Load more': '더 보기',
-  'MV not found · KStage': '뮤비를 찾을 수 없음 · KStage',
   'MV not found': '뮤비를 찾을 수 없음',
   'This music video doesn’t exist or has been removed.': '존재하지 않거나 삭제된 뮤비예요.',
   '← Back to KStage': '← KStage로 돌아가기',

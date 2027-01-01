@@ -9,6 +9,7 @@ import { Panel, PanelHeader } from '@/components/ui/panel'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
 import { formatKst, isFutureDate, isOlderThanDays } from '@/lib/events/date'
 import { SITE_URL } from '@/lib/site'
+import { shownFirst } from '@/lib/utils'
 import { ShowWinsBlock } from '@/components/rails/recap-blocks'
 import { NextEpisodes } from '@/components/show/next-episodes'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -97,7 +98,8 @@ export default async function ShowsPage() {
 
       {SHOWS.map((show) => {
         const episodes = byShow.get(show.displayName) ?? []
-        const older = episodes.slice(RECENT_COUNT)
+        const shown = shownFirst(episodes.length, RECENT_COUNT)
+        const older = episodes.slice(shown)
         return (
           <Panel key={show.id}>
             <PanelHeader label={show.displayName} />
@@ -127,7 +129,7 @@ export default async function ShowsPage() {
               <p className="text-muted-foreground p-3 text-sm">{t('No episode recorded yet.')}</p>
             ) : (
               <>
-                <EpisodeList showId={show.id} episodes={episodes.slice(0, RECENT_COUNT)} />
+                <EpisodeList showId={show.id} episodes={episodes.slice(0, shown)} />
                 {older.length > 0 && (
                   <Expandable more={t('Show {n} older', { n: older.length })}>
                     <EpisodeList showId={show.id} episodes={older} />

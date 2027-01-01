@@ -5,9 +5,10 @@ import Link from '@/components/ui/link'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import type { ShownTrack } from '@/lib/comebacks/story'
 import { INTL_LOCALES } from '@/lib/i18n/config'
+import { shownFirst } from '@/lib/utils'
 import { useT } from '#i18n'
 
-const SHOWN = 12
+const FEW = 12
 const clock = (seconds: number) =>
   `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`
 
@@ -16,6 +17,7 @@ export function TrackList({ tracks }: { tracks: readonly ShownTrack[] }) {
   const t = useT()
   // Un seul titre : c'est le nom de la page.
   if (tracks.length < 2) return null
+  const shown = shownFirst(tracks.length, FEW)
   const total = tracks.reduce((sum, { seconds }) => sum + (seconds ?? 0), 0)
   const isTimed = tracks.every(({ seconds }) => seconds !== null)
   const rows = (some: readonly ShownTrack[], from: number) => (
@@ -40,10 +42,10 @@ export function TrackList({ tracks }: { tracks: readonly ShownTrack[] }) {
           )
         }
       />
-      {rows(tracks.slice(0, SHOWN), 0)}
-      {tracks.length > SHOWN && (
+      {rows(tracks.slice(0, shown), 0)}
+      {tracks.length > shown && (
         <Expandable more={t('Show all {n}', { n: tracks.length })}>
-          {rows(tracks.slice(SHOWN), SHOWN)}
+          {rows(tracks.slice(shown), shown)}
         </Expandable>
       )}
     </Panel>

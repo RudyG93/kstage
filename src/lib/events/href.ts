@@ -33,7 +33,7 @@ export function eventHref(event: {
   title?: string | null
   start_at?: string | null
   stage_url?: string | null
-  groups?: { slug?: string | null; artist_slug?: string | null } | null
+  groups?: LinkedGroup | null
 }): string {
   if (event.type === 'mv' && event.slug) {
     return `/mv/${event.slug}`
@@ -45,13 +45,19 @@ export function eventHref(event: {
     if (event.stage_url && YOUTUBE_RE.test(event.stage_url)) return event.stage_url
   }
   if (event.type === 'anniversary' && event.slug) return `/artists/${event.slug}`
-  const href = groupHref(event.groups ?? {})
+  const href = event.groups ? groupHref(event.groups) : '/groups'
   return event.type === 'concert' ? `${href}#tour-dates` : href
 }
 
 /** Un href externe (http[s]) doit s'ouvrir dans un nouvel onglet. */
 export function isExternalHref(href: string): boolean {
   return /^https?:\/\//.test(href)
+}
+
+/** `artist_slug` obligatoire, même `null` : une lecture qui l'oublie ne compile pas. */
+export interface LinkedGroup {
+  slug: string
+  artist_slug: string | null
 }
 
 /**
@@ -62,7 +68,6 @@ export function isExternalHref(href: string): boolean {
  * déductible de celui du groupe (9 des 38 solistes diffèrent), d'où la colonne
  * dénormalisée `groups.artist_slug` (migration 0068).
  */
-export function groupHref(group: { slug?: string | null; artist_slug?: string | null }): string {
-  if (group.artist_slug) return `/artists/${group.artist_slug}`
-  return `/groups/${group.slug ?? ''}`
+export function groupHref(group: LinkedGroup): string {
+  return group.artist_slug ? `/artists/${group.artist_slug}` : `/groups/${group.slug}`
 }

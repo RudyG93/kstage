@@ -1,8 +1,9 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { parseReleases, releasePageYears } from './wikipedia-releases'
+import { fakeDb } from '../../../tests/helpers/fake-db'
+import { parseReleases, releasePageYears, scrapeWikipediaReleases } from './wikipedia-releases'
 
 const here = dirname(fileURLToPath(import.meta.url))
 const fixture = readFileSync(join(here, '__fixtures__/wikipedia-2026-in-skm.txt'), 'utf8')
@@ -69,5 +70,20 @@ describe('releasePageYears', () => {
   it('ajoute la page de l’année suivante à partir de novembre', () => {
     expect(releasePageYears(new Date('2026-10-31T12:00:00Z'))).toEqual([2026])
     expect(releasePageYears(new Date('2026-11-01T12:00:00Z'))).toEqual([2026, 2027])
+  })
+})
+
+describe('scrapeWikipediaReleases, quand la page de l’année manque', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const run = (now: string) => {
+    vi.stubGlobal('fetch', async () => new Response('', { status: 404 }))
+    return scrapeWikipediaReleases({ id: 'wikipedia' }, [], fakeDb({}), new Date(now))
+  }
+
+  it('en janvier, elle n’est pas encore écrite ; en avril, c’est une panne', async () => {
+    expect(await run('2027-01-01T03:30:00Z')).toMatchObject({ notWritten: [2027], fetchErrors: [] })
+    const april = await run('2027-04-01T03:30:00Z')
+    expect(april.notWritten).toEqual([])
+    expect(april.fetchErrors).toHaveLength(1)
   })
 })

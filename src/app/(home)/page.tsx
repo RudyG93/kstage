@@ -77,8 +77,8 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const comeback = mine.find(isComeback) ?? (ids.length === 0 ? allEvents.find(isComeback) : null)
   const latestMv = myMvs[0] ?? allMvs[0]
   // Sans teaser, l'affiche prend l'image du dernier clip du groupe.
-  const comebackSlug = comeback?.teaser_url ? null : comeback?.groups?.slug
-  const comebackMv = comebackSlug ? (await getGroupMvs(comebackSlug, 1)).rows[0] : null
+  const needsImage = comeback && !comeback.teaser_url
+  const comebackMv = needsImage ? (await getGroupMvs(comeback.group_id, 1)).rows[0] : null
 
   const posterId = comeback ? comeback.id : latestMv?.id
   const drops = [...new Map([...myMvs, ...allMvs].map((mv) => [mv.id, mv])).values()]

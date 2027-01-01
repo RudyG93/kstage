@@ -119,3 +119,31 @@ it('une clé refusée ou une liste vide arrêtent tout, sans rien masquer ni cit
   expect(refusal).not.toContain('clé=')
   expect(events[0]).toMatchObject({ hidden: false })
 })
+
+it('une réponse en erreur est redemandée : le passage du jour n’est pas perdu', async () => {
+  const answer = globalThis.fetch
+  let refusals = 2
+  vi.stubGlobal('fetch', async (url: string) =>
+    refusals-- > 0 ? new Response('', { status: 400 }) : answer(url),
+  )
+  expect(await setup().run()).toMatchObject({ inserted: ['Seoul — ZERO TO ALL'], unread: [] })
+})
+
+it('une fiche muette : son concert reste affiché, et le journal la nomme', async () => {
+  const { events, run } = setup()
+  await run()
+  const answer = globalThis.fetch
+  vi.stubGlobal('fetch', async (url: string) =>
+    url.includes(ATEEZ.id) ? new Response('', { status: 400 }) : answer(url),
+  )
+  expect(await run()).toMatchObject({ matched: 0, hidden: 0, unread: [ATEEZ.title] })
+  expect(events[0]).toMatchObject({ hidden: false })
+})
+
+it('KOPIS en panne : l’erreur dit ce qu’on demandait, jamais la clé', async () => {
+  vi.stubGlobal('fetch', async () => new Response('', { status: 400 }))
+  const failure = await setup()
+    .run()
+    .catch((e: Error) => e.message)
+  expect(failure).toBe('KOPIS répond 400 (liste du 20261228 au 20270127, page 1)')
+})

@@ -104,7 +104,9 @@ const getEpisodeLineup = cache(async (episode: Episode) => {
   const { from, to } = kstDayBounds(episode.start_at)
   const { data: rows } = await supabase
     .from('events')
-    .select('id, title, start_at, stage_url, lineup_state, groups!inner(slug, name, image_url)')
+    .select(
+      'id, title, start_at, stage_url, lineup_state, groups!inner(slug, artist_slug, name, image_url)',
+    )
     .eq('type', 'music_show')
     .eq('title', episode.show_title)
     .eq('hidden', false)
@@ -259,10 +261,10 @@ async function EpisodeBody({ episode, path }: { episode: Episode; path: string }
                   )}
                   <div className="min-w-0 flex-1">
                     <Link
-                      href={groupHref(e.groups ?? {}) as Route}
+                      href={groupHref(e.groups) as Route}
                       className="hover:text-primary block truncate text-sm font-semibold transition-colors"
                     >
-                      {e.groups?.name ?? '?'}
+                      {e.groups.name}
                     </Link>
                     {videoId ? (
                       <a

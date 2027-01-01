@@ -135,6 +135,15 @@ describe('addSoloists', () => {
     expect(added[0]).toMatchObject({ name: 'Nayeon', is_solo: true, wiki_page: 'Nayeon (TWICE)' })
   })
 
+  it('jamais pour qui a été écarté, même avec cinq disques', async () => {
+    const { tables, run, pages, lineup } = setUp()
+    const bigbang = group('BIGBANG')
+    tables.groups.push(bigbang)
+    tables.members.push(member(bigbang, 'Seungri', { status: 'former' }))
+    pages.push(lineup('BIGBANG', '[[Seungri]]'), person('Seungri', '1990|12|12', DISC))
+    expect((await run()).created).not.toContain('Seungri (BIGBANG)')
+  })
+
   it('attend un portrait, et n’annonce pas l’anniversaire de qui n’est plus là', async () => {
     const { tables, run, pages, lineup } = setUp()
     const shinee = group('SHINee')

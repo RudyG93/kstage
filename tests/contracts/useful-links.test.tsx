@@ -7,6 +7,7 @@ import { ConcertRows } from '@/components/concerts/concert-rows'
 import { TourDates } from '@/components/concerts/tour-dates'
 import { ReleaseList } from '@/components/events/release-list'
 import { buildComebackEntries } from '@/lib/events/comeback-months'
+import { toConcertRows } from '@/lib/events/concert-rows'
 import type { Concert } from '@/lib/events/concerts'
 import type { MonthDiscs } from '@/lib/discs/queries'
 import type { UpcomingEvent } from '@/lib/events/queries'
@@ -140,12 +141,13 @@ const concert = (city: string, venue: string | null) =>
     ticket_url: null,
     groups: { slug: 'stray-kids', artist_slug: null, name: 'Stray Kids', image_url: null },
   }) as Concert
+const rowsOf = (...concerts: Concert[]) => toConcertRows(concerts, 'en')
 
 describe('un concert mène à sa salle', () => {
   it.each([true, false])('chaque salle a son plan (liste générale : %s)', (showGroup) => {
     render(
       <ConcertRows
-        concerts={[concert('Tokyo', 'Ariake Arena'), concert('Osaka', null)]}
+        rows={rowsOf(concert('Tokyo', 'Ariake Arena'), concert('Osaka', null))}
         showGroup={showGroup}
       />,
     )
@@ -156,7 +158,7 @@ describe('un concert mène à sa salle', () => {
   })
 
   it('la miniature mène au groupe, comme son nom', () => {
-    const { container } = render(<ConcertRows concerts={[concert('Tokyo', null)]} />)
+    const { container } = render(<ConcertRows rows={rowsOf(concert('Tokyo', null))} />)
     const hrefs = [...container.querySelectorAll('a')].map((a) => a.getAttribute('href'))
     expect(hrefs).toEqual(['/groups/stray-kids#tour-dates', '/groups/stray-kids#tour-dates'])
   })
@@ -165,7 +167,7 @@ describe('un concert mène à sa salle', () => {
 describe('un concert en vente mène à sa billetterie', () => {
   it('un bouton « Billets », là où le concert en a une', () => {
     const onSale = { ...concert('Tokyo', null), ticket_url: 'https://l-tike.com/search/?lcd=84231' }
-    render(<ConcertRows concerts={[onSale, concert('Osaka', null)]} />)
+    render(<ConcertRows rows={rowsOf(onSale, concert('Osaka', null))} />)
     const links = screen.getAllByRole<HTMLAnchorElement>('link', { name: /^Tickets/ })
     expect(links.map((a) => a.href)).toEqual(['https://l-tike.com/search/?lcd=84231'])
   })

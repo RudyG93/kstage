@@ -286,7 +286,7 @@ export const es: Dictionary = {
   '{name} — upcoming events, MVs and profile on KStage.':
     '{name}: próximas fechas, MVs y perfil en KStage.',
   '{name} on KStage.': '{name} en KStage.',
-  'Artist not found · KStage': 'Artista no encontrado · KStage',
+  'Artist not found': 'Artista no encontrado',
   '{n} member': '{n} miembro',
   '{n} members': '{n} miembros',
   'debut {year}': 'debut en {year}',
@@ -371,7 +371,6 @@ export const es: Dictionary = {
   'No music videos from your groups yet.': 'Todavía no hay MVs de tus grupos.',
   'No music videos tracked yet.': 'Todavía no hay MVs.',
   'Load more': 'Ver más',
-  'MV not found · KStage': 'MV no encontrado · KStage',
   'MV not found': 'MV no encontrado',
   'This music video doesn’t exist or has been removed.': 'Este MV no existe o fue retirado.',
   '← Back to KStage': '← Volver a KStage',
