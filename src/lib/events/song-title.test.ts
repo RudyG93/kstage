@@ -107,6 +107,11 @@ describe('les titres arrivés avec les clips des années 2010', () => {
     ['IVE', "IVE 'ELEVEN -Japanese ver.-'Music Video", 'ELEVEN (Japanese ver.)'],
     ['SF9', 'SF9  Fanfare -Japanese ver.-【OFFICIAL MUSIC VIDEO 】', 'Fanfare (Japanese ver.)'],
     ['N.Flying', "'엔플라잉 - LOVER' Special Clip", 'LOVER'],
+    [
+      'NAZE',
+      "NAZE ｢Isn't She Lovely?｣ OFFICIAL MV | 金曜ドラマ『DREAM STAGE』【TBS】[ENG,KOR,CHS SUB]",
+      "Isn't She Lovely?",
+    ],
     ['BamBam', '[MV] CARRY YOU - BamBam x MINNIE', 'CARRY YOU'],
     ['BTS', 'BTS (방탄소년단) ‘Heartbeat (BTS WORLD OST)’ MV', 'Heartbeat'],
     ['Bang Ye Dam', '방예담 (BANG YEDAM) - 홀로 (스터디그룹 OST) [Music Video]', '홀로'],

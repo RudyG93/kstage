@@ -362,6 +362,28 @@ export async function unreadDiscographies({
   ]
 }
 
+/** La page « Taeyeon » du wiki mène à neuf personnes : le robot s'y perdait, sans le dire. */
+export async function soloistsWithoutWikiPage({ supabase }: HealthContext): Promise<HealthCheck[]> {
+  const { data, error } = await supabase
+    .from('groups')
+    .select('name')
+    .eq('is_solo', true)
+    .is('wiki_page', null)
+    .not('mv_recovery_checked_at', 'is', null)
+    .order('name')
+    .limit(1000)
+  if (error) throw new Error(`pages de solistes : ${error.message}`)
+  return [
+    {
+      id: 'soloists_without_wiki_page',
+      label: 'Solistes dont la page n’a pas été trouvée sur Kpop Wiki',
+      severity: 'warn',
+      count: data.length,
+      sample: data.slice(0, SAMPLE_MAX).map(({ name }) => name),
+    },
+  ]
+}
+
 /** « 이진솔 (에이프릴) » était chez JinSoul de LOONA : même prénom, autre famille (2026-12-30). */
 export async function clipsOfNamesakes({ supabase }: HealthContext): Promise<HealthCheck[]> {
   const soloists = await fetchAllRows((from, to) =>

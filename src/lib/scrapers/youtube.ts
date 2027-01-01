@@ -95,7 +95,7 @@ const TEASER_MAX_AGE_DAYS = 45
 //   비하인드 = "behind"   메이킹 = "making"   티저 = "teaser"
 //   리액션 = "reaction"   현장 = "on-site/scene"   예고 = "preview"
 const DERIVATIVE_RE =
-  /\bbehind\b|\bteaser\b|\btrailer\b|\bmaking[- ]of\b|\brecording\b|\brehearsal\b|\bpractice\b|\bpreview\b|\breaction\b|\(intro\)|highlight medley|highlight clip|schedule poster|\brecipe\b|cheering guide|performance video|dance practice|documentary|r\(ae\)cord|\breplay\b|compilation|\bepisode\b|\bep\.\s*\d+|\bvlog\b|#shorts|비하인드|메이킹|티저|리액션|현장|예고/i
+  /\bbehind\b|\bteaser\b|\btrailer\b|\bmaking[- ]of\b|\brecording\b|\brehearsal\b|\bpractice\b|\bpreview\b|\breaction\b|\(intro\)|highlight medley|highlight clip|schedule poster|\brecipe\b|cheering guide|performance video|dance practice|documentary|r\(ae\)cord|\breplay\b|compilation|\bepisode\b|\bep\.\s*\d+|\bvlog\b|#shorts|비하인드|메이킹|쿠키 ?영상|티저|리액션|현장|예고/i
 
 // Un même MV est souvent posté par la chaîne du
 // groupe ET celle du label (ex. ILLIT vs HYBE LABELS — titres identiques au

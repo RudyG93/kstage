@@ -148,6 +148,11 @@ export const REMEDIES: Record<string, Remedy> = {
     note: 'Chaque passage prend la suite du précédent.',
     cron: 'recover-mvs',
   },
+  soloists_without_wiki_page: {
+    kind: 'one_click',
+    note: 'Le robot cherche la page par la date de naissance ou le compte Instagram : vérifier qu’au moins l’un des deux est sur sa fiche.',
+    cron: 'recover-mvs',
+  },
   stale_sources: {
     kind: 'one_click',
     note: 'Un passage du robot Clips dit si la chaîne est calme ou si elle a disparu.',
@@ -204,6 +209,10 @@ export const REMEDIES: Record<string, Remedy> = {
   },
 
   // ── Séance de code ───────────────────────────────────────────────────────
+  disputed_birthdays: {
+    kind: 'code',
+    note: 'Regarder une troisième source, puis corriger la date dans members. Si c’est le wiki qui se trompe, rien à faire.',
+  },
   predebut_incomplete: {
     kind: 'code',
     note: 'roster_watch relit la page Fandom chaque jour. Si le line-up est public ailleurs, l’ajouter dans members.',

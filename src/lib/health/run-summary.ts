@@ -115,6 +115,8 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(d.renamed), 'nom changé', 'noms changés'),
     ...some(count(d.linked), 'fiche rattachée', 'fiches rattachées'),
     ...some(count(d.unknown), 'membre à rapprocher', 'membres à rapprocher'),
+    ...some(count(d.born), 'date de naissance trouvée', 'dates de naissance trouvées'),
+    ...some(count(d.disputed), 'date de naissance à vérifier', 'dates de naissance à vérifier'),
   ],
   discography: (d) => [
     ...some(count(d.read), 'artiste relu', 'artistes relus'),
