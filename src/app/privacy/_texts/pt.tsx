@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL } from '@/lib/site'
 
 export const title = 'Política de privacidade'
-export const updated = 'dezembro de 2026'
+export const updated = 'janeiro de 2027'
 
 export function Text() {
   return (
@@ -23,7 +23,7 @@ export function Text() {
         </li>
         <li>
           <strong>Atividade</strong>: os grupos que você segue, seus comentários, suas notas, suas
-          curtidas, as sugestões que você envia e o idioma escolhido.
+          curtidas, as sugestões que você envia, o idioma escolhido e seu fuso horário.
         </li>
         <li>
           <strong>Sugestão enviada sem conta</strong>: sua mensagem e, por 24 horas, uma impressão

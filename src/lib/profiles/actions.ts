@@ -66,7 +66,19 @@ export async function setFavoriteGroup(
   return { ok: true }
 }
 
-/** Enregistre le username (la casse saisie est conservée ; unicité citext). */
+/** L'heure du dernier appareil. Confort : un échec ne se montre pas, la prochaine visite réessaie. */
+export async function rememberDeviceTimeZone(timeZone: string): Promise<void> {
+  if (!isValidTimeZone(timeZone)) return
+  const supabase = await createClient()
+  const { data } = await supabase.auth.getClaims()
+  if (!data?.claims.sub) return
+  const { error } = await supabase
+    .from('account_settings')
+    .upsert({ user_id: data.claims.sub, device_time_zone: timeZone })
+  if (error) console.error('[time-zone] account_settings', error.message)
+}
+
+/** Le pseudo (sa casse est conservée ; unicité citext) et le fuseau. */
 export async function updateProfile(
   _prev: ProfileState,
   formData: FormData,
@@ -80,19 +92,20 @@ export async function updateProfile(
   const parsed = normalizeUsername(String(formData.get('username') ?? ''))
   if ('error' in parsed) return { error: parsed.error }
 
-  // Fuseau IANA : validé, sinon ignoré (on ne l'écrase pas avec une valeur folle).
-  const tzRaw = String(formData.get('timezone') ?? '')
-  const timezone = isValidTimeZone(tzRaw) ? tzRaw : undefined
-
-  const { error } = await supabase
-    .from('profiles')
-    .upsert({ id: user.id, username: parsed.value, ...(timezone ? { timezone } : {}) })
+  const { error } = await supabase.from('profiles').upsert({ id: user.id, username: parsed.value })
   if (error) {
     if (/duplicate key|unique/i.test(error.message)) {
       return { error: 'That username is already taken.' }
     }
     return { error: 'Could not save your profile. Please try again.' }
   }
+
+  // « Automatique » envoie un texte vide : on suit alors l'appareil.
+  const timeZone = formData.get('timezone')
+  const { error: settingsError } = await supabase
+    .from('account_settings')
+    .upsert({ user_id: user.id, time_zone: isValidTimeZone(timeZone) ? timeZone : null })
+  if (settingsError) return { error: 'Could not save your profile. Please try again.' }
 
   revalidatePath('/account')
   revalidatePath('/', 'layout')

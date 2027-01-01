@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL } from '@/lib/site'
 
 export const title = 'Privacy Policy'
-export const updated = 'December 2026'
+export const updated = 'January 2027'
 
 export function Text() {
   return (
@@ -24,7 +24,7 @@ export function Text() {
         </li>
         <li>
           <strong>Activity</strong>: the groups you follow, your comments, ratings, and likes, any
-          suggestions you submit, and the language you chose.
+          suggestions you submit, the language you chose and your timezone.
         </li>
         <li>
           <strong>Feedback without an account</strong>: your message, and for 24 hours a scrambled

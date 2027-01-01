@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL } from '@/lib/site'
 
 export const title = '개인정보 처리방침'
-export const updated = '2026년 12월'
+export const updated = '2027년 1월'
 
 export function Text() {
   return (
@@ -22,7 +22,8 @@ export function Text() {
           않습니다.
         </li>
         <li>
-          <strong>이용 기록</strong>: 팔로우한 그룹, 댓글, 평가, 좋아요, 보낸 의견, 선택한 언어.
+          <strong>이용 기록</strong>: 팔로우한 그룹, 댓글, 평가, 좋아요, 보낸 의견, 선택한 언어,
+          시간대.
         </li>
         <li>
           <strong>계정 없이 보낸 의견</strong>: 내용과, 24시간 동안만 보관하는 네트워크 주소의

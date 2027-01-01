@@ -17,6 +17,35 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_settings: {
+        Row: {
+          device_time_zone: string | null
+          locale: string | null
+          time_zone: string | null
+          user_id: string
+        }
+        Insert: {
+          device_time_zone?: string | null
+          locale?: string | null
+          time_zone?: string | null
+          user_id: string
+        }
+        Update: {
+          device_time_zone?: string | null
+          locale?: string | null
+          time_zone?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       apple_albums: {
         Row: {
           group_id: string
@@ -875,10 +904,6 @@ export type Database = {
           created_at: string
           favorite_group_id: string | null
           id: string
-          role: Database["public"]["Enums"]["user_role"]
-          tier: Database["public"]["Enums"]["tier_type"]
-          locale: string | null
-          timezone: string | null
           username: string | null
         }
         Insert: {
@@ -887,10 +912,6 @@ export type Database = {
           created_at?: string
           favorite_group_id?: string | null
           id: string
-          role?: Database["public"]["Enums"]["user_role"]
-          tier?: Database["public"]["Enums"]["tier_type"]
-          locale?: string | null
-          timezone?: string | null
           username?: string | null
         }
         Update: {
@@ -899,10 +920,6 @@ export type Database = {
           created_at?: string
           favorite_group_id?: string | null
           id?: string
-          role?: Database["public"]["Enums"]["user_role"]
-          tier?: Database["public"]["Enums"]["tier_type"]
-          locale?: string | null
-          timezone?: string | null
           username?: string | null
         }
         Relationships: [
@@ -1218,34 +1235,11 @@ export type Database = {
           score: number
         }[]
       }
-      group_event_counts: {
-        Args: never
-        Returns: {
-          events: number
-          group_id: string
-        }[]
-      }
       group_follow_counts: {
         Args: never
         Returns: {
           follows: number
           group_id: string
-        }[]
-      }
-      recent_activity: {
-        Args: { p_limit?: number }
-        Returns: {
-          actor_avatar: string
-          actor_username: string
-          event_id: string
-          event_slug: string
-          event_title: string
-          event_type: string
-          group_name: string
-          group_slug: string
-          kind: string
-          score: number
-          ts: string
         }[]
       }
     }
@@ -1262,8 +1256,6 @@ export type Database = {
         | "release"
       member_status: "active" | "former" | "pre_debut" | "deceased"
       mv_kind: "main" | "performance" | "member" | "other_version"
-      tier_type: "free" | "premium"
-      user_role: "user" | "admin" | "moderator"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1404,8 +1396,6 @@ export const Constants = {
       ],
       member_status: ["active", "former", "pre_debut", "deceased"],
       mv_kind: ["main", "performance", "member", "other_version"],
-      tier_type: ["free", "premium"],
-      user_role: ["user", "admin", "moderator"],
     },
   },
 } as const

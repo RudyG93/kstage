@@ -14,6 +14,7 @@ const PREF_ROWS = [
   { type: 'mv', label: 'MV drops', hint: 'New music videos from your groups' },
   { type: 'release', label: 'Releases', hint: 'Album & single release dates' },
   { type: 'music_show', label: 'Music shows', hint: 'Music Bank, Inkigayo… lineups' },
+  { type: 'concert', label: 'Concerts', hint: 'Your groups’ dates in your country' },
   { type: 'anniversary', label: 'Birthdays & anniversaries', hint: 'Member birthdays, debut days' },
 ] as const
 

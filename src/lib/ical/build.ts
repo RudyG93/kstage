@@ -12,6 +12,7 @@ export interface IcsEvent {
   start: IcsWhen
   end?: IcsWhen
   description?: string
+  location?: string
   url?: string
   dtstampIso: string
 }
@@ -101,6 +102,7 @@ export function buildIcsCalendar(events: readonly IcsEvent[], opts: { calName: s
     if (e.end) lines.push(whenProp('DTEND', e.end))
     lines.push(`SUMMARY:${escapeIcsText(e.summary)}`)
     if (e.description) lines.push(`DESCRIPTION:${escapeIcsText(e.description)}`)
+    if (e.location) lines.push(`LOCATION:${escapeIcsText(e.location)}`)
     if (e.url) lines.push(`URL:${e.url}`)
     lines.push('END:VEVENT')
   }

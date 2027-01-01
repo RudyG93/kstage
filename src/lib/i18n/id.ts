@@ -573,8 +573,9 @@ export const id: Dictionary = {
   '{min}–{max} characters · letters, numbers and underscores.':
     '{min}–{max} karakter · huruf, angka, dan garis bawah.',
   Timezone: 'Zona waktu',
-  'Times, D-days and your calendar are shown in this timezone.':
-    'Jam, hitungan H, dan kalendermu mengikuti zona waktu ini.',
+  'Automatic, from your device': 'Otomatis, sesuai perangkatmu',
+  'Times, D-days, your calendar and your reminders follow this timezone.':
+    'Jam, hitungan H, kalender, dan pengingatmu mengikuti zona waktu ini.',
   'Changes saved.': 'Perubahan tersimpan.',
   'Save changes': 'Simpan perubahan',
   'You’ll need your current one. Changing it signs you out on every other device.':
@@ -648,6 +649,8 @@ export const id: Dictionary = {
   Releases: 'Rilisan',
   'Album & single release dates': 'Tanggal rilis album dan single',
   'Music Bank, Inkigayo… lineups': 'Lineup Music Bank, Inkigayo…',
+  'Your groups’ dates in your country': 'Jadwal grupmu di negaramu',
+  '{artist} in concert, {city}': 'Konser {artist}, {city}',
   'Birthdays & anniversaries': 'Ulang tahun dan hari jadi',
   'Member birthdays, debut days': 'Ulang tahun member, hari debut',
   '{type} notifications on': 'Notifikasi {type} aktif',

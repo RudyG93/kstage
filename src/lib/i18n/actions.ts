@@ -28,7 +28,9 @@ async function saveLocaleToAccount(locale: string): Promise<void> {
   const supabase = await createClient()
   const { data } = await supabase.auth.getClaims()
   if (!data?.claims.sub) return
-  const { error } = await supabase.from('profiles').update({ locale }).eq('id', data.claims.sub)
+  const { error } = await supabase
+    .from('account_settings')
+    .upsert({ user_id: data.claims.sub, locale })
   // Confort, pas un prérequis : la langue de l'écran, elle, est déjà changée.
-  if (error) console.error('[locale] profiles.locale', error.message)
+  if (error) console.error('[locale] account_settings', error.message)
 }

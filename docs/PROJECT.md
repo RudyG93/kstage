@@ -37,16 +37,16 @@ _Relevé le 2026-12-23._
 
 ## 3. Les données
 
-| Domaine       | Tables                                                                                                      |
-| ------------- | ----------------------------------------------------------------------------------------------------------- |
-| Artistes      | `groups` (groupes **et** solistes, `is_solo`), `members`, `sources` (chaînes YouTube et pages lues)         |
-| Dates         | `events` : `mv`, `release`, `music_show`, `concert`                                                         |
-| Disques       | `discs` (MusicBrainz), `apple_albums` (Apple Music), `wiki_discs` (pages Spotify notées sur Kpop Wiki)      |
-| Comebacks     | `release_pages` (titres, morceau principal et vidéos de chaque sortie, d'après Kpop Wiki)                   |
-| Émissions     | `show_episodes`, `show_preemptions` (épisodes annulés), `lineup_unmatched` (artistes à trier)               |
-| Visiteurs     | `profiles`, `user_follows`, `mv_like`, `push_subscriptions`, `user_notification_settings`, `calendar_feeds` |
-| Communauté    | `comments`, `comment_votes`, `event_ratings`… cachée pour l'instant (`src/lib/features.ts`)                 |
-| Suivi interne | `scrape_log` (chaque passage de robot), `error_log`, `product_events`, `debut_candidates`                   |
+| Domaine       | Tables                                                                                                                                           |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Artistes      | `groups` (groupes **et** solistes, `is_solo`), `members`, `sources` (chaînes YouTube et pages lues)                                              |
+| Dates         | `events` : `mv`, `release`, `music_show`, `concert`                                                                                              |
+| Disques       | `discs` (MusicBrainz), `apple_albums` (Apple Music), `wiki_discs` (pages Spotify notées sur Kpop Wiki)                                           |
+| Comebacks     | `release_pages` (titres, morceau principal et vidéos de chaque sortie, d'après Kpop Wiki)                                                        |
+| Émissions     | `show_episodes`, `show_preemptions` (épisodes annulés), `lineup_unmatched` (artistes à trier)                                                    |
+| Visiteurs     | `profiles` (public), `account_settings` (privé), `user_follows`, `mv_like`, `push_subscriptions`, `user_notification_settings`, `calendar_feeds` |
+| Communauté    | `comments`, `comment_votes`, `event_ratings`… cachée pour l'instant (`src/lib/features.ts`)                                                      |
+| Suivi interne | `scrape_log` (chaque passage de robot), `error_log`, `product_events`, `debut_candidates`                                                        |
 
 **Lire une date.** Les anniversaires sont calculés à l'affichage, jamais rangés en base. Pour le reste :
 

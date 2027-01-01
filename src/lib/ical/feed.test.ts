@@ -38,6 +38,32 @@ describe('buildCalendarFeed', () => {
     expect(ics).toContain('DTSTAMP:20260701T000000Z') // created_at, pas now()
   })
 
+  it('un concert de deux soirs : un événement de deux jours, avec son adresse', () => {
+    const ics = buildCalendarFeed({
+      events: [
+        row({
+          id: 'c1',
+          type: 'concert',
+          title: 'Tokyo — Steal the Wind',
+          slug: null,
+          start_at: '2027-01-06T15:00:00+00:00', // le 7, à Tokyo comme à Séoul
+          end_at: '2027-01-07T15:00:00+00:00',
+          venue: 'Tokyo Dome',
+          city: 'Tokyo',
+          groups: { slug: 'txt', name: 'TXT' } as never,
+        }),
+      ],
+      anniversaries: [],
+      siteUrl: SITE,
+      t,
+    })
+    expect(ics).toContain('SUMMARY:TXT in concert\\, Tokyo')
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270107')
+    expect(ics).toContain('DTEND;VALUE=DATE:20270109')
+    expect(ics).toContain('LOCATION:Tokyo Dome\\, Tokyo')
+    expect(ics).toContain(`URL:${SITE}/groups/txt#tour-dates`)
+  })
+
   it('épisode music show fusionné : UID de clé de fusion + lineup en SUMMARY', () => {
     const show = (id: string, name: string) =>
       row({

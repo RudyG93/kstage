@@ -21,6 +21,9 @@ import type { Translate } from '@/lib/i18n/translate'
 export type FeedEventRow = UpcomingEvent & {
   end_at?: string | null
   created_at?: string | null
+  /** Un concert : où il a lieu. */
+  venue?: string | null
+  city?: string | null
 }
 
 const HOUR_MS = 60 * 60 * 1000
@@ -31,9 +34,9 @@ function addDays(day: string, n: number): string {
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10)
 }
 
-const wholeDay = (day: string) => ({
+const wholeDays = (day: string, last = day) => ({
   start: { kind: 'date' as const, day },
-  end: { kind: 'date' as const, day: addDays(day, 1) },
+  end: { kind: 'date' as const, day: addDays(last, 1) },
 })
 
 function absoluteUrl(href: string, siteUrl: string): string {
@@ -76,13 +79,29 @@ export function buildCalendarFeed(input: {
         )}`
       : `${e.groups ? artistOf({ ...e, groups: e.groups }) : 'K-pop'} — ${title}`
     const startMs = new Date(e.start_at).getTime()
+    if (e.type === 'concert' && e.groups) {
+      const { venue, city } = row
+      icsEvents.push({
+        uid,
+        summary: city
+          ? t('{artist} in concert, {city}', { artist: e.groups.name, city })
+          : `${e.groups.name} — ${title}`,
+        // Deux soirs de suite : un seul événement, de deux jours.
+        ...wholeDays(kstDayKey(e.start_at), kstDayKey(row.end_at ?? e.start_at)),
+        description: t('{type} · via KStage', { type: t('Concert') }),
+        location: [venue, city].filter(Boolean).join(', '),
+        url: absoluteUrl(eventHref(e), input.siteUrl),
+        dtstampIso: row.created_at ?? e.start_at,
+      })
+      continue
+    }
     icsEvents.push({
       uid,
       summary,
       // Sans heure connue, une journée entière : minuit à Séoul s'affichait la
       // veille à 16 h à Paris.
       ...(isTimeTBA(e)
-        ? wholeDay(kstDayKey(e.start_at))
+        ? wholeDays(kstDayKey(e.start_at))
         : {
             start: { kind: 'datetime' as const, iso: e.start_at },
             // Pas de durée fiable en DB → bloc d'1 h, lisible en grille calendrier.
@@ -106,7 +125,7 @@ export function buildCalendarFeed(input: {
       // l'occurrence 2027 réutiliserait l'UID 2026.
       uid: `${a.id}-${day.slice(0, 4)}@kstage`,
       summary: withGroup(a.title, a.groups?.name),
-      ...wholeDay(day),
+      ...wholeDays(day),
       description: t('{type} · via KStage', { type: t('Birthday') }),
       url: absoluteUrl(eventHref(a), input.siteUrl),
       dtstampIso: a.start_at,

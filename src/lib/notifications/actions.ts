@@ -70,9 +70,8 @@ export async function isPushEndpointRegistered(endpoint: string): Promise<boolea
   return Boolean(data)
 }
 
-// Types acceptés par l'action. L'UI expose les quatre catégories du lancement ;
-// live reste accepté pour les anciennes préférences et la compatibilité interne.
-const PREF_TYPES = ['mv', 'release', 'music_show', 'anniversary', 'live'] as const
+// Ce que les réglages proposent ; `live` reste accepté pour les anciennes préférences.
+const PREF_TYPES = ['mv', 'release', 'music_show', 'concert', 'anniversary', 'live'] as const
 type NotificationPrefType = (typeof PREF_TYPES)[number]
 
 /** Upsert la préférence push d'un type d'event (absence de row = activé). */

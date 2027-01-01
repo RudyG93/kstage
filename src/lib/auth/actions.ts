@@ -43,8 +43,7 @@ export type AuthFormState = {
 // Pour les actions qui restent sur la même page au succès (pas de redirect).
 export type AuthResult = { error: PlainMessage } | { ok: true } | null
 
-// Longueur de l'OTP = réglage Supabase (6 à 10) ; on reste agnostique pour ne
-// pas casser si "Email OTP Length" change (8 en prod).
+// Supabase accepte de 6 à 10 chiffres ; le nombre de cases, lui, est `OTP_LENGTH`.
 const OTP_RE = /^\d{6,10}$/
 
 export async function signIn(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {

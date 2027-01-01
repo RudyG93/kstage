@@ -4,6 +4,28 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Le parcours d'un nouveau visiteur, essayé de bout en bout
+
+**Branche** : `fix/premier-contact` (#328). Migrations **0113** (avant la mise en ligne) et **0114** (après).
+
+**Comment** : le site tourne maintenant en entier sur une copie locale, avec la vraie base du catalogue, un vrai service de comptes et une boîte aux lettres d'essai. Inscription, code, réglages, photo, mot de passe oublié, bias, agenda, administration : tout ce qui demande un compte a été essayé pour la première fois. Ce parcours marche. Ce qu'il a montré :
+
+| Erreur                                                                                                                             | Cause                                                                                                                | Garde-fou                                                                                                              |
+| ---------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Choix du bias : « blackpink » ne trouvait aucune des quatre, « bts » aucun des sept                                                | Une soliste a sa fiche principale chez elle, plus chez son groupe, depuis qu'elle a sa page                          | `biasChoices` lit ses groupes sur ses autres fiches ; test                                                             |
+| « skz », « 방탄소년단 » ou « straykids » répondaient dans l'en-tête, mais pas au choix des groupes, page Groupes, calendrier, bias | Cinq recherches de nom, chacune avec sa règle                                                                        | Une seule, `findByName`. Contrat `artist-search`                                                                       |
+| TWICE, quatrième groupe le plus suivi, 194e de l'annuaire et absent des trente premiers du choix des groupes                       | Un an sans sortie faisait passer derrière tous les autres ; et le choix des groupes classait par nombre d'événements | `byFame`, pour les deux écrans ; test                                                                                  |
+| Le fuseau et la langue de chaque compte se lisaient avec la clé publique du site                                                   | Des réglages ajoutés à `profiles`, table publique                                                                    | Table `account_settings`, chacun sa ligne. Contrat `public-profiles`. `role` et `tier`, jamais utilisés, partent aussi |
+| « À ton heure » : les rappels comptaient les jours à Séoul pour cinq comptes sur six                                               | Le fuseau n'était noté qu'en enregistrant le formulaire des réglages                                                 | L'heure de l'appareil est notée à la visite ; « Automatique » dans les réglages. Test `readersOf`                      |
+| L'écran « Ne rate aucune sortie » se redessinait au chargement                                                                     | Il croyait ne jamais être dessiné par le serveur. C'est le cas de qui suivait des groupes avant de s'inscrire        | Test qui compare le serveur et le navigateur                                                                           |
+| « Ensuite : 3 février, un anniversaire », à douze jours d'un concert ; « 0 à venir » au-dessus de neuf dates                       | Les concerts étaient écartés en bloc, pour qu'une tournée de 26 dates ne noie pas le reste                           | La prochaine date de chaque tournée ; le compte suit le calendrier. Tests                                              |
+
+**Ajouté** : les concerts **de son pays** dans le résumé du jour et dans l'agenda du téléphone, réglables dans les notifications. Le pays se déduit du fuseau, rien de plus n'est gardé. Depuis Paris : aespa et TXT à Paris, ATEEZ à Lyon.
+
+**Aussi** : un clip signé en coréen (« 정한X조슈아 ») nomme ses chanteurs ; se connecter depuis les réglages y ramène ; les abonnés se lisent au même endroit pour les deux envois, et en entier (`loadReaders`).
+
+**Pas contrôlé** : une notification réellement reçue sur un téléphone.
+
 ## 2027-01-02 — Les grandes tables, lues en entier
 
 **Branche** : `fix/liens-a-son-nom` (#327).

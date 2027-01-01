@@ -37,20 +37,36 @@ describe('buildAgenda', () => {
   })
 
   /** Stray Kids jouait à Séoul les 1er et 2 janvier 2027 : « Ta semaine » n'en disait rien. */
-  it('un concert est de la semaine jusqu’à son dernier soir, jamais de la suite', () => {
+  it('un concert est de la semaine jusqu’à son dernier soir', () => {
     const concert = (id: string, first: string, last: string) =>
       event(id, `2027-01-${first}T15:00:00Z`, 'concert', `2027-01-${last}T15:00:00Z`)
     const { week, later } = buildAgenda(
       [
         concert('seoul', '08', '09'), // les 9 et 10 à Séoul
         concert('bangkok', '14', '14'),
-        concert('osaka', '20', '20'),
-        event('album', '2027-01-25T09:00:00Z'),
       ],
       'Asia/Tokyo',
       NOW,
     )
     expect(ids(week)).toEqual(['2027-01-10:seoul', '2027-01-15:bangkok'])
-    expect(ids(later)).toEqual(['2027-01-25:album'])
+    expect(later).toEqual([])
+  })
+
+  it('dans la suite, une tournée n’a que sa prochaine date', () => {
+    const concert = (id: string, day: string, group_id: string) => ({
+      ...event(id, `2027-01-${day}T15:00:00Z`, 'concert'),
+      group_id,
+    })
+    const { later } = buildAgenda(
+      [
+        concert('londres', '20', 'aespa'),
+        concert('paris', '22', 'aespa'),
+        concert('osaka', '24', 'ive'),
+        event('album', '2027-01-25T09:00:00Z'),
+      ],
+      'Asia/Tokyo',
+      NOW,
+    )
+    expect(ids(later)).toEqual(['2027-01-21:londres', '2027-01-25:osaka+album'])
   })
 })

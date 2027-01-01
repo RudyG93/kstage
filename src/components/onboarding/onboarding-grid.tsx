@@ -12,6 +12,7 @@ import { NotificationsOptIn } from '@/components/notifications/notifications-opt
 import { followMany } from '@/lib/follows/actions'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { cn } from '@/lib/utils'
+import { useAliases } from '@/components/search/use-aliases'
 import { filterGroups, type OnboardingGroup } from './filter-groups'
 import { useT } from '#i18n'
 
@@ -40,7 +41,8 @@ export function OnboardingGrid({
 
   // Sélection préservée hors du filtre courant (on peut chercher, cocher,
   // re-chercher) — le compteur reflète la sélection TOTALE.
-  const shown = useMemo(() => filterGroups(groups, query), [groups, query])
+  const aliases = useAliases(query !== '')
+  const shown = useMemo(() => filterGroups(groups, query, aliases), [groups, query, aliases])
 
   function toggle(id: string) {
     setSelected((prev) => {
@@ -137,8 +139,6 @@ export function OnboardingGrid({
         </p>
       </div>
 
-      {/* Recherche sur TOUTE la liste (~140 groupes) — le top 30 par défaut ne
-          suffit pas à « trouver SES trois artistes ». */}
       <div className="relative">
         <SearchIcon
           className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"

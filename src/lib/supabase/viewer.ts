@@ -5,8 +5,9 @@ export type ViewerProfile = {
   id: string
   username: string | null
   avatar_url: string | null
-  timezone: string | null
   bias_member_id: string | null
+  /** Lus de lui seul : `profiles` est publique. Vides tant qu'il n'a rien réglé. */
+  settings: { time_zone: string | null; device_time_zone: string | null } | null
 }
 
 /** Identité minimale du viewer, extraite des claims JWT (sub + email). */
@@ -32,7 +33,9 @@ export const getViewer = cache(
     }
     const { data: profile } = await supabase
       .from('profiles')
-      .select('id, username, avatar_url, timezone, bias_member_id')
+      .select(
+        'id, username, avatar_url, bias_member_id, settings:account_settings(time_zone, device_time_zone)',
+      )
       .eq('id', user.id)
       .maybeSingle()
     return { user, profile }

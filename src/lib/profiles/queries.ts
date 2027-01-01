@@ -46,7 +46,7 @@ export async function getProfileByUsername(username: string) {
   const { data } = await supabase
     .from('profiles')
     .select(
-      `id, username, avatar_url, created_at, role, bias_member_id, favorite_group_id,
+      `id, username, avatar_url, created_at, bias_member_id, favorite_group_id,
        bias:members!profiles_bias_member_id_fkey(slug, stage_name, photo_url, groups(name)),
        favorite:groups!profiles_favorite_group_id_fkey(slug, name, image_url)`,
     )

@@ -577,8 +577,9 @@ export const es: Dictionary = {
   '{min}–{max} characters · letters, numbers and underscores.':
     'De {min} a {max} caracteres · letras, números y guiones bajos.',
   Timezone: 'Zona horaria',
-  'Times, D-days and your calendar are shown in this timezone.':
-    'Las horas, los D-days y tu calendario usan esta zona horaria.',
+  'Automatic, from your device': 'Automática, la de tu dispositivo',
+  'Times, D-days, your calendar and your reminders follow this timezone.':
+    'Las horas, los D-days, tu calendario y tus avisos usan esta zona horaria.',
   'Changes saved.': 'Cambios guardados.',
   'Save changes': 'Guardar los cambios',
   'You’ll need your current one. Changing it signs you out on every other device.':
@@ -656,6 +657,8 @@ export const es: Dictionary = {
   Releases: 'Lanzamientos',
   'Album & single release dates': 'Las fechas de salida de álbumes y singles',
   'Music Bank, Inkigayo… lineups': 'Los lineups de Music Bank, Inkigayo…',
+  'Your groups’ dates in your country': 'Las fechas de tus grupos en tu país',
+  '{artist} in concert, {city}': '{artist} en concierto, {city}',
   'Birthdays & anniversaries': 'Cumpleaños y aniversarios',
   'Member birthdays, debut days': 'Los cumpleaños de los miembros y los aniversarios de debut',
   '{type} notifications on': 'Notificaciones activadas: {type}',
