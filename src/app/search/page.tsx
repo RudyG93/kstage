@@ -5,6 +5,7 @@ import type { Route } from 'next'
 import Link from '@/components/ui/link'
 import Image from 'next/image'
 import { Star } from 'lucide-react'
+import { ReleaseRows } from '@/components/search/release-rows'
 import { SearchInput } from '@/components/search/search-input'
 import { QueueRow } from '@/components/events/queue-row'
 import { Panel, PanelHeader } from '@/components/ui/panel'
@@ -40,23 +41,25 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
-type Segment = 'all' | 'groups' | 'artists' | 'mvs' | 'events'
-const SEGMENTS: Segment[] = ['all', 'groups', 'artists', 'mvs', 'events']
+type Segment = 'all' | 'groups' | 'artists' | 'releases' | 'mvs' | 'events'
+const SEGMENTS: Segment[] = ['all', 'groups', 'artists', 'releases', 'mvs', 'events']
 const SEGMENT_LABELS: Record<Segment, PlainMessage> = {
   all: 'All',
   groups: 'Groups',
   artists: 'Artists',
+  releases: 'Comebacks',
   mvs: 'MVs',
   events: 'Events',
 }
 
 /** « Tout » donne un aperçu de chaque sorte ; son onglet, la liste. */
 const LIMITS: Record<Segment, SearchLimits> = {
-  all: { groups: 5, members: 9, mvs: 6, events: 6 },
-  groups: { groups: 40, members: 0, mvs: 0, events: 0 },
-  artists: { groups: 0, members: 40, mvs: 0, events: 0 },
-  mvs: { groups: 0, members: 0, mvs: 60, events: 0 },
-  events: { groups: 0, members: 0, mvs: 0, events: 60 },
+  all: { groups: 5, members: 9, releases: 5, mvs: 6, events: 6 },
+  groups: { groups: 40, members: 0, releases: 0, mvs: 0, events: 0 },
+  artists: { groups: 0, members: 40, releases: 0, mvs: 0, events: 0 },
+  releases: { groups: 0, members: 0, releases: 60, mvs: 0, events: 0 },
+  mvs: { groups: 0, members: 0, releases: 0, mvs: 60, events: 0 },
+  events: { groups: 0, members: 0, releases: 0, mvs: 0, events: 60 },
 }
 
 // Recherche globale : groupes + MVs + events — le gap « findabilité »
@@ -74,7 +77,7 @@ export default async function SearchPage({
   const { user } = await getViewer()
   const timeZone = await getViewerTimeZone()
 
-  const [{ groups, members, mvs, events }, followedIds] = await Promise.all([
+  const [{ groups, members, releases, mvs, events }, followedIds] = await Promise.all([
     searchAll(q, LIMITS[seg]),
     getFollowedGroupIds(),
   ])
@@ -84,7 +87,7 @@ export default async function SearchPage({
   // même page, et sa carte groupe pointe désormais droit dessus.
   const soloSlugs = new Set(groups.map((g) => g.artist_slug).filter(Boolean))
   const artists = members.filter((m) => !m.slug || !soloSlugs.has(m.slug))
-  const hasResults = groups.length > 0 || artists.length > 0 || mvs.length > 0 || events.length > 0
+  const hasResults = [groups, artists, releases, mvs, events].some((found) => found.length > 0)
 
   // Signal produit « trou de catalogue » : chaque recherche vide
   // compte (pas de dédup) — c'est la liste brute qui intéresse l'admin.
@@ -306,6 +309,16 @@ export default async function SearchPage({
                       </Link>
                     ))}
                   </div>
+                </Panel>
+              )}
+
+              {releases.length > 0 && (
+                <Panel>
+                  <PanelHeader
+                    label={t('Comebacks')}
+                    action={seeAll('releases', releases.length, LIMITS.all.releases)}
+                  />
+                  <ReleaseRows releases={releases} timeZone={timeZone} />
                 </Panel>
               )}
 

@@ -4,6 +4,15 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — La recherche trouve les comebacks
+
+**Branche** : `fix/recherche-comebacks` (#317).
+
+| Erreur                                                                        | Cause                                                     | Garde-fou                                                                                                     |
+| ----------------------------------------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| « lemonade » ne montrait que des clips, et « can't kill me », de Bailey, rien | Les événements de plus de trente jours n'étaient plus lus | Les sorties ont leur bloc et leur onglet, « Comebacks », sans limite d'âge. Test avec une sortie de 310 jours |
+| « can't » ne trouvait pas « CAN’T »                                           | Deux apostrophes différentes                              | Une apostrophe vaut toutes les autres (`sanitizeIlike`), pour les clips et les événements aussi. Test         |
+
 ## 2027-01-02 — De chaque disque à sa page
 
 **Branche** : `feat/vers-les-comebacks` (#313).

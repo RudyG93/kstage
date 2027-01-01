@@ -7,7 +7,7 @@ import Link from '@/components/ui/link'
 import Image from 'next/image'
 import { SearchIcon } from 'lucide-react'
 import { faceCrop } from '@/lib/images/cloudinary'
-import { eventZone, shortDate } from '@/lib/events/date'
+import { dayMonthYear, eventZone, shortDate } from '@/lib/events/date'
 import { eventHref } from '@/lib/events/href'
 import { artistOf } from '@/lib/events/listen'
 import type { UpcomingEvent } from '@/lib/events/queries'
@@ -311,6 +311,7 @@ export function HeaderSearch() {
 function EventResult({ event, onPick }: { event: UpcomingEvent; onPick: () => void }) {
   const t = useT()
   const zone = eventZone(event, Intl.DateTimeFormat().resolvedOptions().timeZone)
+  const isThisYear = event.start_at.startsWith(new Date().toISOString().slice(0, 4))
   return (
     <Link
       href={eventHref(event) as Route}
@@ -325,7 +326,9 @@ function EventResult({ event, onPick }: { event: UpcomingEvent; onPick: () => vo
         <span className="text-faint font-normal"> · {artistOf(event)}</span>
       </span>
       <span className="label-data-inline tabular text-faint text-[11px]">
-        {shortDate(event.start_at, t.locale, zone)}
+        {isThisYear
+          ? shortDate(event.start_at, t.locale, zone)
+          : dayMonthYear(event.start_at, t.locale, zone)}
       </span>
     </Link>
   )
