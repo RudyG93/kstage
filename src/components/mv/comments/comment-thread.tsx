@@ -1,16 +1,12 @@
 'use client'
 
-import { useActionState, useEffect, useId, useRef, useState, useTransition } from 'react'
+import { useEffect, useId, useState, useTransition } from 'react'
 import Link from '@/components/ui/link'
 import { ChevronDown, ChevronRight, CornerDownRight } from 'lucide-react'
 import { toast } from 'sonner'
-import {
-  deleteComment,
-  editComment,
-  fetchEditHistory,
-  reportComment,
-  type CommentState,
-} from '@/lib/comments/actions'
+import { deleteComment, editComment, fetchEditHistory, reportComment } from '@/lib/comments/actions'
+import { useServerForm } from '@/hooks/use-server-form'
+import { isRefused, reachable } from '@/lib/reachable'
 import { BODY_MAX } from '@/lib/comments/validation'
 import type { CommentEdit } from '@/lib/comments/queries'
 import { relativeTime } from '@/lib/events/date'
@@ -23,6 +19,8 @@ import { VoteButtons } from './vote-buttons'
 import type { CommentNode } from '@/lib/comments/tree'
 import { useT } from '#i18n'
 import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
+import type { PlainMessage } from '@/lib/i18n/translate'
+import { dateFormat } from '@/lib/i18n/formats'
 
 interface Target {
   eventId?: string
@@ -42,9 +40,7 @@ interface Props extends Target {
 
 /** Date absolue, pour le `title` d'un horodatage relatif. */
 const fullDate = (iso: string, locale: Locale) =>
-  new Intl.DateTimeFormat(INTL_LOCALES[locale], { dateStyle: 'long', timeStyle: 'short' }).format(
-    new Date(iso),
-  )
+  dateFormat(INTL_LOCALES[locale], { dateStyle: 'long', timeStyle: 'short' }).format(new Date(iso))
 
 /**
  * Un FIL : sa tête, puis ses réponses à plat.
@@ -348,7 +344,7 @@ function ReportButton({ commentId }: { commentId: string }) {
   // clic « Report » ne produisait alors rien du tout.
   function send() {
     startTransition(async () => {
-      const res = await reportComment(commentId, reason)
+      const res = await reachable(reportComment)(commentId, reason)
       if ('error' in res) toast.error(t(res.error))
       else {
         toast.success(t('Thanks — this comment has been reported.'))
@@ -415,11 +411,14 @@ function HistoryDialog({
 }) {
   const t = useT()
   const [history, setHistory] = useState<CommentEdit[] | null>(null)
+  const [error, setError] = useState<PlainMessage | null>(null)
 
   useEffect(() => {
     let active = true
-    fetchEditHistory(commentId).then((h) => {
-      if (active) setHistory(h)
+    void reachable(fetchEditHistory)(commentId).then((h) => {
+      if (!active) return
+      if (isRefused(h)) setError(h.error)
+      else setHistory(h)
     })
     return () => {
       active = false
@@ -441,7 +440,7 @@ function HistoryDialog({
             {history === null ? t('Loading edit history') : t('Edit history loaded')}
           </p>
           {history === null ? (
-            <p className="text-muted-foreground text-sm">{t('Loading…')}</p>
+            <p className="text-muted-foreground text-sm">{t(error ?? 'Loading…')}</p>
           ) : history.length === 0 ? (
             <p className="text-muted-foreground text-sm">{t('No previous versions.')}</p>
           ) : (
@@ -474,21 +473,13 @@ function EditForm({
   onDone: () => void
 }) {
   const t = useT()
-  const [state, formAction, pending] = useActionState<CommentState, FormData>(editComment, null)
+  const { isDone, error, pending, form } = useServerForm(editComment, onDone)
   const [chars, setChars] = useState(node.body.length)
   const tooLong = chars > BODY_MAX
-  const lastHandledState = useRef<CommentState>(null)
   const fieldId = useId()
 
-  useEffect(() => {
-    if (state && state !== lastHandledState.current && 'ok' in state && state.ok) {
-      lastHandledState.current = state
-      onDone()
-    }
-  }, [state, onDone])
-
   return (
-    <form action={formAction} className="space-y-2">
+    <form {...form} className="space-y-2">
       <input type="hidden" name="commentId" value={node.id} />
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="path" value={path} />
@@ -544,11 +535,11 @@ function EditForm({
         </div>
       </div>
       <p aria-live="polite" className="sr-only">
-        {pending ? t('Saving your comment') : state && 'ok' in state ? t('Comment updated') : ''}
+        {pending ? t('Saving your comment') : isDone ? t('Comment updated') : ''}
       </p>
-      {state && 'error' in state && (
+      {error && (
         <p className="text-destructive text-xs" role="alert">
-          {t(state.error)}
+          {t(error)}
         </p>
       )}
     </form>
@@ -565,9 +556,9 @@ function DeleteButton({
   path: string
 }) {
   const t = useT()
-  const [state, formAction, pending] = useActionState<CommentState, FormData>(deleteComment, null)
+  const { error, pending, form } = useServerForm(deleteComment)
   return (
-    <form action={formAction} className="inline">
+    <form {...form} className="inline">
       <input type="hidden" name="commentId" value={commentId} />
       <input type="hidden" name="slug" value={slug} />
       <input type="hidden" name="path" value={path} />
@@ -581,9 +572,9 @@ function DeleteButton({
       >
         {pending ? t('Deleting…') : t('Delete')}
       </button>
-      {state && 'error' in state && (
+      {error && (
         <span className="text-destructive ml-2 text-xs" role="alert">
-          {t(state.error)}
+          {t(error)}
         </span>
       )}
     </form>

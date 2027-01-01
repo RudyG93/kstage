@@ -4,11 +4,13 @@ import { useEffect, useState, useTransition } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { setNotificationPref } from '@/lib/notifications/actions'
+import { isRefused, reachable } from '@/lib/reachable'
 import { getExistingSubscription } from '@/lib/notifications/subscribe'
 import { DIGEST_SEND_UTC } from '@/lib/notifications/prefs'
 import { useHydrated } from '@/hooks/use-hydrated'
 import { useT } from '#i18n'
 import { INTL_LOCALES } from '@/lib/i18n/config'
+import { dateFormat } from '@/lib/i18n/formats'
 
 const PREF_ROWS = [
   { type: 'mv', label: 'MV drops', hint: 'New music videos from your groups' },
@@ -53,7 +55,7 @@ export function NotificationPrefs({ initial }: { initial: Record<string, boolean
   if (hydrated) {
     const d = new Date()
     d.setUTCHours(DIGEST_SEND_UTC.hour, DIGEST_SEND_UTC.minute, 0, 0)
-    digestTime = new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
+    digestTime = dateFormat(INTL_LOCALES[t.locale], {
       hour: 'numeric',
       minute: '2-digit',
     }).format(d)
@@ -64,14 +66,12 @@ export function NotificationPrefs({ initial }: { initial: Record<string, boolean
     setPrefs((p) => ({ ...p, [type]: next }))
     setPendingType(type)
     startTransition(async () => {
-      try {
-        await setNotificationPref(type, next)
-      } catch {
+      const result = await reachable(setNotificationPref)(type, next)
+      if (isRefused(result)) {
         setPrefs((p) => ({ ...p, [type]: !next }))
-        toast.error(t('Could not save your preference. Please try again.'))
-      } finally {
-        setPendingType(null)
+        toast.error(t(result.error))
       }
+      setPendingType(null)
     })
   }
 

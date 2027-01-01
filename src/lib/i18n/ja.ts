@@ -36,6 +36,10 @@ export const ja: Dictionary = {
   'Loading…': '読み込み中…',
   'Saving…': '保存中…',
   'Sending…': '送信中…',
+  'KStage was just updated. Reload the page, then try again.':
+    'KStageが更新されました。ページを再読み込みして、もう一度お試しください。',
+  'That didn’t go through. Check your connection, then try again.':
+    '送信できませんでした。接続を確認して、もう一度お試しください。',
   'Try again': 'もう一度試す',
   'Skip to content': '本文へ移動',
   'Switch to light mode': 'ライトモードにする',
@@ -139,6 +143,10 @@ export const ja: Dictionary = {
   'Today, {date}': '今日、{date}',
   '{n} event': '{n}件の予定',
   '{n} events': '{n}件の予定',
+  Today: '今日',
+  'This month could not be loaded.': 'この月を読み込めませんでした。',
+  'Nothing this month with these filters.': 'この絞り込みでは、今月の予定はありません。',
+  'Show everything': 'すべて表示',
   'No events this month.': '今月の予定はありません。',
   'No events this day.': 'この日の予定はありません。',
   Birthdays: '誕生日',
@@ -266,7 +274,6 @@ export const ja: Dictionary = {
   'Saved in this browser': 'このブラウザに保存しました',
   'Create a free account to keep your groups and get reminders.':
     '無料アカウントを作ると、グループを保存して通知を受け取れます。',
-  'Couldn’t update follow — please try again.': 'うまくいきませんでした。もう一度お試しください。',
   'You can follow 60 groups without an account. Sign up to add more.':
     'アカウントなしでフォローできるのは60グループまでです。登録するともっと追加できます。',
   'Tap a heart to follow a group. Its dates join your calendar.':
@@ -412,7 +419,6 @@ export const ja: Dictionary = {
     '収録曲と動画の出典：{wiki}（{licence}）。',
   Like: 'いいね',
   Unlike: 'いいねを取り消す',
-  'Couldn’t update like — please try again.': 'うまくいきませんでした。もう一度お試しください。',
   'Full calendar →': 'カレンダー全体 →',
 
   // ── Émissions musicales ────────────────────────────────────────────────────
@@ -475,8 +481,6 @@ export const ja: Dictionary = {
   'Skip for now': 'スキップ',
   'See my calendar': 'カレンダーを見る',
   'Follow {n} & continue': '{n}組をフォローして次へ',
-  'Couldn’t save your follows — please try again.':
-    'フォローを保存できませんでした。もう一度お試しください。',
   'Your calendar is ready': 'カレンダーができました',
   '{n} group followed — every comeback, MV and music show now shows up in your calendar.':
     '{n}グループをフォローしました。カムバック、MV、音楽番組の予定がカレンダーに表示されます。',
@@ -623,10 +627,6 @@ export const ja: Dictionary = {
     'URLを変更しますか？古いURLを使っているカレンダーは、新しいURLを登録するまで更新されなくなります。',
   'New URL generated — the old one no longer works.':
     '新しいURLを作りました。古いURLは使えません。',
-  'Could not enable the calendar feed. Please try again.':
-    'カレンダー連携を有効にできませんでした。もう一度お試しください。',
-  'Could not reset the URL. Please try again.':
-    'URLを変更できませんでした。もう一度お試しください。',
   'Could not copy — select the URL manually.':
     'コピーできませんでした。URLを選択してコピーしてください。',
   '{type} · via KStage': '{type} · KStage',
@@ -667,8 +667,6 @@ export const ja: Dictionary = {
   '{type} notifications off': '{type}の通知をオフにしました',
   On: 'オン',
   Off: 'オフ',
-  'Could not save your preference. Please try again.':
-    '設定を保存できませんでした。もう一度お試しください。',
   'Get a reminder before each drop': 'リリース前に通知を受け取る',
   'Reminders are on': '通知はオンです',
   'Turn on': 'オンにする',

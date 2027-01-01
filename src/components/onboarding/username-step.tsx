@@ -1,19 +1,19 @@
 'use client'
 
-import { useActionState } from 'react'
 import { Button } from '@/components/ui/button'
 import { FormError, inputClass } from '@/components/ui/form'
-import { updateProfile, type ProfileState } from '@/lib/profiles/actions'
+import { updateProfile } from '@/lib/profiles/actions'
+import { useServerForm } from '@/hooks/use-server-form'
 import { USERNAME_MAX, USERNAME_MIN } from '@/lib/profiles/validation'
 import { useT } from '#i18n'
 
 /** Choix du pseudo pour un compte créé via un service externe. */
 export function UsernameStep() {
   const t = useT()
-  const [state, formAction, pending] = useActionState<ProfileState, FormData>(updateProfile, null)
+  const { error, pending, form } = useServerForm(updateProfile)
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form {...form} className="space-y-6">
       <div className="space-y-2 text-center">
         <h1 className="text-2xl font-bold tracking-tight">{t('Pick your username')}</h1>
         <p className="text-muted-foreground text-sm">
@@ -43,7 +43,7 @@ export function UsernameStep() {
           })}
         </p>
       </div>
-      {state && 'error' in state && <FormError>{t(state.error)}</FormError>}
+      {error && <FormError>{t(error)}</FormError>}
       <Button type="submit" disabled={pending} className="w-full">
         {t('Continue')}
       </Button>

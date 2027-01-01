@@ -35,6 +35,10 @@ export const id: Dictionary = {
   'Loading…': 'Memuat…',
   'Saving…': 'Menyimpan…',
   'Sending…': 'Mengirim…',
+  'KStage was just updated. Reload the page, then try again.':
+    'KStage baru saja diperbarui. Muat ulang halaman, lalu coba lagi.',
+  'That didn’t go through. Check your connection, then try again.':
+    'Belum terkirim. Periksa koneksimu, lalu coba lagi.',
   'Try again': 'Coba lagi',
   'Skip to content': 'Langsung ke konten',
   'Switch to light mode': 'Ganti ke mode terang',
@@ -138,6 +142,10 @@ export const id: Dictionary = {
   'Today, {date}': 'Hari ini, {date}',
   '{n} event': '{n} jadwal',
   '{n} events': '{n} jadwal',
+  Today: 'Hari ini',
+  'This month could not be loaded.': 'Bulan ini gagal dimuat.',
+  'Nothing this month with these filters.': 'Tidak ada apa-apa bulan ini dengan filter ini.',
+  'Show everything': 'Tampilkan semua',
   'No events this month.': 'Tidak ada jadwal bulan ini.',
   'No events this day.': 'Tidak ada jadwal pada hari itu.',
   Birthdays: 'Ulang tahun',
@@ -264,7 +272,6 @@ export const id: Dictionary = {
   'Saved in this browser': 'Tersimpan di browser ini',
   'Create a free account to keep your groups and get reminders.':
     'Buat akun gratis untuk menyimpan grupmu dan mendapat pengingat.',
-  'Couldn’t update follow — please try again.': 'Gagal menyimpan. Coba lagi.',
   'You can follow 60 groups without an account. Sign up to add more.':
     'Tanpa akun, kamu bisa mengikuti 60 grup. Daftar untuk menambah lagi.',
   'Tap a heart to follow a group. Its dates join your calendar.':
@@ -412,7 +419,6 @@ export const id: Dictionary = {
     'Daftar lagu dan video dari {wiki}, dengan lisensi {licence}.',
   Like: 'Suka',
   Unlike: 'Batal suka',
-  'Couldn’t update like — please try again.': 'Gagal menyimpan. Coba lagi.',
   'Full calendar →': 'Kalender lengkap →',
 
   // ── Émissions musicales ────────────────────────────────────────────────────
@@ -476,7 +482,6 @@ export const id: Dictionary = {
   'Skip for now': 'Lewati dulu',
   'See my calendar': 'Lihat kalenderku',
   'Follow {n} & continue': 'Ikuti {n} dan lanjut',
-  'Couldn’t save your follows — please try again.': 'Gagal menyimpan grupmu. Coba lagi.',
   'Your calendar is ready': 'Kalendermu siap',
   '{n} group followed — every comeback, MV and music show now shows up in your calendar.':
     '{n} grup diikuti: comeback, MV, dan acara musiknya sudah ada di kalendermu.',
@@ -617,9 +622,6 @@ export const id: Dictionary = {
     'Ganti alamat? Kalender yang memakai alamat lama tidak akan diperbarui sampai kamu berlangganan dengan yang baru.',
   'New URL generated — the old one no longer works.':
     'Alamat baru dibuat. Yang lama tidak berlaku lagi.',
-  'Could not enable the calendar feed. Please try again.':
-    'Langganan kalender gagal diaktifkan. Coba lagi.',
-  'Could not reset the URL. Please try again.': 'Alamat gagal diganti. Coba lagi.',
   'Could not copy — select the URL manually.': 'Gagal menyalin. Pilih alamatnya secara manual.',
   '{type} · via KStage': '{type} · lewat KStage',
 
@@ -658,7 +660,6 @@ export const id: Dictionary = {
   '{type} notifications off': 'Notifikasi {type} nonaktif',
   On: 'Ya',
   Off: 'Tidak',
-  'Could not save your preference. Please try again.': 'Pilihanmu gagal disimpan. Coba lagi.',
   'Get a reminder before each drop': 'Dapatkan pengingat sebelum setiap rilis',
   'Reminders are on': 'Pengingat aktif',
   'Turn on': 'Aktifkan',

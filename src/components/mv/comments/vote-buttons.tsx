@@ -4,6 +4,7 @@ import { useOptimistic, useState, useTransition } from 'react'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { voteComment } from '@/lib/comments/actions'
+import { reachable } from '@/lib/reachable'
 import { useT } from '#i18n'
 
 interface Props {
@@ -60,7 +61,7 @@ export function VoteButtons({
       fd.set('slug', slug)
       fd.set('path', path)
       fd.set('value', String(value))
-      const res = await voteComment(null, fd)
+      const res = await reachable(voteComment)(null, fd)
       // Un vote refusé revenait en silence : le chiffre sautait à sa valeur
       // d'origine sans un mot, et l'utilisateur croyait à un bug d'affichage.
       setError(res && 'error' in res ? res.error : null)

@@ -1,10 +1,12 @@
 'use client'
 
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { OtpInput } from './otp-input'
-import { verifySignupOtp, resendSignupOtp, type AuthState } from '@/lib/auth/actions'
+import { verifySignupOtp, resendSignupOtp } from '@/lib/auth/actions'
+import { useServerForm } from '@/hooks/use-server-form'
+import { reachable } from '@/lib/reachable'
 import { OTP_LENGTH } from '@/lib/auth/validation'
 import { inputClass } from '@/components/ui/form'
 import { useT } from '#i18n'
@@ -18,10 +20,10 @@ const RESEND_COOLDOWN = 60
  */
 export function OtpForm({ initialEmail = '' }: { initialEmail?: string }) {
   const t = useT()
-  const [state, formAction, pending] = useActionState<AuthState, FormData>(verifySignupOtp, null)
+  const { error, pending, form } = useServerForm(verifySignupOtp)
   const [email, setEmail] = useState(initialEmail)
   const [cooldown, setCooldown] = useState(0)
-  const resending = useRef(false)
+  const [resending, setResending] = useState(false)
   const knownEmail = initialEmail.length > 0
 
   useEffect(() => {
@@ -31,14 +33,14 @@ export function OtpForm({ initialEmail = '' }: { initialEmail?: string }) {
   }, [cooldown])
 
   async function resend() {
-    if (cooldown > 0 || resending.current) return
+    if (cooldown > 0 || resending) return
     if (!email.includes('@')) {
       toast.error(t('Enter your email first.'))
       return
     }
-    resending.current = true
-    const res = await resendSignupOtp(email)
-    resending.current = false
+    setResending(true)
+    const res = await reachable(resendSignupOtp)(email)
+    setResending(false)
     if ('error' in res) {
       toast.error(t(res.error))
       return
@@ -48,7 +50,7 @@ export function OtpForm({ initialEmail = '' }: { initialEmail?: string }) {
   }
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...form} className="space-y-4">
       {knownEmail ? (
         <>
           <p className="text-muted-foreground text-sm">
@@ -79,12 +81,12 @@ export function OtpForm({ initialEmail = '' }: { initialEmail?: string }) {
 
       <div className="space-y-1.5">
         <span className="block text-center text-sm font-medium">{t('Verification code')}</span>
-        <OtpInput length={OTP_LENGTH} name="token" disabled={pending} invalid={!!state?.error} />
+        <OtpInput length={OTP_LENGTH} name="token" disabled={pending} invalid={error !== null} />
       </div>
 
-      {state?.error && (
+      {error && (
         <p role="alert" className="text-destructive text-center text-sm">
-          {t(state.error)}
+          {t(error)}
         </p>
       )}
 
@@ -95,7 +97,7 @@ export function OtpForm({ initialEmail = '' }: { initialEmail?: string }) {
       <button
         type="button"
         onClick={resend}
-        disabled={cooldown > 0}
+        disabled={cooldown > 0 || resending}
         className="text-muted-foreground hover:text-foreground w-full text-center text-sm underline underline-offset-4 disabled:no-underline disabled:opacity-60"
       >
         {cooldown > 0 ? t('Resend code in {n}s', { n: cooldown }) : t('Resend code')}

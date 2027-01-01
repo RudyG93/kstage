@@ -5,6 +5,7 @@ import { CalendarPlus, Copy, RefreshCw } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { enableCalendarFeed, regenerateCalendarFeedToken } from '@/lib/ical/actions'
+import { isRefused, reachable } from '@/lib/reachable'
 import { useT } from '#i18n'
 
 /**
@@ -27,11 +28,8 @@ export function CalendarFeed({
 
   function enable() {
     startTransition(async () => {
-      try {
-        await enableCalendarFeed()
-      } catch {
-        toast.error(t('Could not enable the calendar feed. Please try again.'))
-      }
+      const result = await reachable(enableCalendarFeed)()
+      if (isRefused(result)) toast.error(t(result.error))
     })
   }
 
@@ -47,12 +45,9 @@ export function CalendarFeed({
     )
       return
     startTransition(async () => {
-      try {
-        await regenerateCalendarFeedToken()
-        toast.success(t('New URL generated — the old one no longer works.'))
-      } catch {
-        toast.error(t('Could not reset the URL. Please try again.'))
-      }
+      const result = await reachable(regenerateCalendarFeedToken)()
+      if (isRefused(result)) toast.error(t(result.error))
+      else toast.success(t('New URL generated — the old one no longer works.'))
     })
   }
 

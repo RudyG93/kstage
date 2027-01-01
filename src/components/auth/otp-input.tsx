@@ -36,14 +36,17 @@ export function OtpInput({
     })
   }
 
+  function fill(code: string) {
+    setDigits(Array.from({ length }, (_, i) => code[i] ?? ''))
+    focusBox(Math.min(code.length, length - 1))
+  }
+
   function handleChange(i: number, raw: string) {
-    const digit = raw.replace(/\D/g, '').slice(-1)
-    if (!digit) {
-      setAt(i, '')
-      return
-    }
-    setAt(i, digit)
-    if (i < length - 1) focusBox(i + 1)
+    const typed = raw.replace(/\D/g, '')
+    // L'iPhone propose le code reçu par e-mail, et l'écrit d'un coup dans la première case.
+    if (typed.length >= length) return fill(typed)
+    setAt(i, typed.slice(-1))
+    if (typed && i < length - 1) focusBox(i + 1)
   }
 
   function handleKeyDown(i: number, e: KeyboardEvent<HTMLInputElement>) {
@@ -68,9 +71,7 @@ export function OtpInput({
     const pasted = e.clipboardData.getData('text').replace(/\D/g, '').slice(0, length)
     if (!pasted) return
     e.preventDefault()
-    const next = Array.from({ length }, (_, i) => pasted[i] ?? '')
-    setDigits(next)
-    focusBox(Math.min(pasted.length, length - 1))
+    fill(pasted)
   }
 
   return (
@@ -81,11 +82,13 @@ export function OtpInput({
           ref={(el) => {
             refs.current[i] = el
           }}
+          data-digit
           type="text"
           inputMode="numeric"
           pattern="[0-9]*"
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
-          maxLength={1}
+          // `maxlength` coupait ce code à son premier chiffre.
+          maxLength={i === 0 ? undefined : 1}
           value={d}
           disabled={disabled}
           aria-invalid={invalid}

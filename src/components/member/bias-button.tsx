@@ -4,6 +4,7 @@ import { useOptimistic, useTransition } from 'react'
 import { StarIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { setBias } from '@/lib/profiles/actions'
+import { reachable } from '@/lib/reachable'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
@@ -16,7 +17,7 @@ export function BiasButton({ memberId, isBias }: { memberId: string; isBias: boo
   const toggle = () =>
     startTransition(async () => {
       setChosen(!chosen)
-      const result = await setBias(chosen ? null : memberId)
+      const result = await reachable(setBias)(chosen ? null : memberId)
       if ('error' in result) toast.error(t(result.error))
     })
 

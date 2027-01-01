@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { AuthLink } from '@/components/auth/auth-link'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { toggleLike } from '@/lib/events/like-actions'
+import { isRefused, reachable } from '@/lib/reachable'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
@@ -47,13 +48,8 @@ export function LikeButton({
         liked: !optimistic.liked,
         count: optimistic.count + (optimistic.liked ? -1 : 1),
       })
-      try {
-        await toggleLike(eventId, optimistic.liked, slug)
-      } catch {
-        // Un throw non catché dans la transition envoyait l'error boundary
-        // plein écran (« something went wrong ») — retour Rudy 2026-07-12.
-        toast.error(t('Couldn’t update like — please try again.'))
-      }
+      const result = await reachable(toggleLike)(eventId, optimistic.liked, slug)
+      if (isRefused(result)) toast.error(t(result.error))
     })
   }
 

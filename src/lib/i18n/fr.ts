@@ -36,6 +36,10 @@ export const fr = {
   'Loading…': 'Chargement…',
   'Saving…': 'Enregistrement…',
   'Sending…': 'Envoi…',
+  'KStage was just updated. Reload the page, then try again.':
+    'KStage vient d’être mis à jour. Recharge la page, puis réessaie.',
+  'That didn’t go through. Check your connection, then try again.':
+    'Ce n’est pas passé. Vérifie ta connexion, puis réessaie.',
   'Try again': 'Réessayer',
   'Skip to content': 'Aller au contenu',
   'Switch to light mode': 'Passer en mode clair',
@@ -139,6 +143,10 @@ export const fr = {
   'Today, {date}': 'Aujourd’hui, {date}',
   '{n} event': '{n} événement',
   '{n} events': '{n} événements',
+  Today: 'Aujourd’hui',
+  'This month could not be loaded.': 'Impossible de charger ce mois.',
+  'Nothing this month with these filters.': 'Rien ce mois-ci avec ces filtres.',
+  'Show everything': 'Tout afficher',
   'No events this month.': 'Rien ce mois-ci.',
   'No events this day.': 'Rien ce jour-là.',
   Birthdays: 'Anniversaires',
@@ -266,7 +274,6 @@ export const fr = {
   'Saved in this browser': 'Enregistré dans ce navigateur',
   'Create a free account to keep your groups and get reminders.':
     'Crée un compte gratuit pour garder tes groupes et recevoir des rappels.',
-  'Couldn’t update follow — please try again.': 'Ça n’a pas marché, réessaie.',
   'You can follow 60 groups without an account. Sign up to add more.':
     'Sans compte, tu peux suivre 60 groupes. Inscris-toi pour en ajouter.',
   'Tap a heart to follow a group. Its dates join your calendar.':
@@ -414,7 +421,6 @@ export const fr = {
     'Titres et vidéos d’après {wiki}, sous licence {licence}.',
   Like: 'J’aime',
   Unlike: 'Je n’aime plus',
-  'Couldn’t update like — please try again.': 'Ça n’a pas marché, réessaie.',
   'Full calendar →': 'Tout le calendrier →',
 
   // ── Émissions musicales ────────────────────────────────────────────────────
@@ -479,8 +485,6 @@ export const fr = {
   'Skip for now': 'Passer',
   'See my calendar': 'Voir mon calendrier',
   'Follow {n} & continue': 'En suivre {n} et continuer',
-  'Couldn’t save your follows — please try again.':
-    'Tes groupes n’ont pas été enregistrés. Réessaie.',
   'Your calendar is ready': 'Ton calendrier est prêt',
   '{n} group followed — every comeback, MV and music show now shows up in your calendar.':
     '{n} groupe suivi : ses comebacks, clips et émissions sont dans ton calendrier.',
@@ -622,9 +626,6 @@ export const fr = {
     'Changer l’adresse ? Les agendas abonnés à l’ancienne ne se mettront plus à jour tant que tu ne les abonnes pas à la nouvelle.',
   'New URL generated — the old one no longer works.':
     'Nouvelle adresse créée. L’ancienne ne marche plus.',
-  'Could not enable the calendar feed. Please try again.':
-    'L’abonnement n’a pas pu être activé. Réessaie.',
-  'Could not reset the URL. Please try again.': 'L’adresse n’a pas pu être changée. Réessaie.',
   'Could not copy — select the URL manually.': 'Copie impossible. Sélectionne l’adresse à la main.',
   '{type} · via KStage': '{type} · via KStage',
 
@@ -664,8 +665,6 @@ export const fr = {
   '{type} notifications off': 'Notifications désactivées : {type}',
   On: 'Oui',
   Off: 'Non',
-  'Could not save your preference. Please try again.':
-    'Ton choix n’a pas été enregistré. Réessaie.',
   'Get a reminder before each drop': 'Reçois un rappel avant chaque sortie',
   'Reminders are on': 'Rappels activés',
   'Turn on': 'Activer',

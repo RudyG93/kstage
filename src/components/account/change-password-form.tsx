@@ -1,18 +1,16 @@
 'use client'
 
-import { useActionState } from 'react'
 import { PasswordInput } from '@/components/auth/password-input'
 import { Button } from '@/components/ui/button'
-import { updatePassword, type AuthResult } from '@/lib/auth/actions'
+import { updatePassword } from '@/lib/auth/actions'
+import { useServerForm } from '@/hooks/use-server-form'
 import { PASSWORD_MIN } from '@/lib/auth/validation'
 import { FormError } from '@/components/ui/form'
 import { useT } from '#i18n'
 
 export function ChangePasswordForm() {
   const t = useT()
-  const [state, formAction, pending] = useActionState<AuthResult, FormData>(updatePassword, null)
-  const error = state !== null && 'error' in state ? state.error : null
-  const ok = state !== null && 'ok' in state
+  const { isDone, error, pending, form } = useServerForm(updatePassword)
 
   return (
     <div className="bg-card space-y-6 rounded-lg border p-6">
@@ -23,7 +21,7 @@ export function ChangePasswordForm() {
         </p>
       </div>
 
-      <form action={formAction} className="space-y-5">
+      <form {...form} className="space-y-5">
         <div className="space-y-1.5">
           <label htmlFor="current" className="text-sm font-medium">
             {t('Current password')}
@@ -48,7 +46,7 @@ export function ChangePasswordForm() {
         </div>
 
         {error && <FormError>{t(error)}</FormError>}
-        {ok && (
+        {isDone && (
           <p role="status" className="text-teal text-sm">
             {t('Password updated — your other devices are signed out.')}
           </p>

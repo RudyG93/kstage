@@ -1,17 +1,17 @@
 'use client'
 
-import { useActionState } from 'react'
 import Link from '@/components/ui/link'
 import { Button } from '@/components/ui/button'
 import { PasswordInput } from '@/components/auth/password-input'
 import { USERNAME_MIN, USERNAME_MAX } from '@/lib/profiles/validation'
 import { PASSWORD_MIN } from '@/lib/auth/validation'
 import { withNext } from '@/lib/auth/next-path'
-import type { AuthFormState } from '@/lib/auth/actions'
+import type { AuthState } from '@/lib/auth/actions'
+import { useServerForm } from '@/hooks/use-server-form'
 import { inputClass } from '@/components/ui/form'
 import { useT } from '#i18n'
 
-type AuthAction = (state: AuthFormState, formData: FormData) => Promise<AuthFormState>
+type AuthAction = (state: AuthState, formData: FormData) => Promise<AuthState>
 
 export function AuthForm({
   mode,
@@ -24,11 +24,11 @@ export function AuthForm({
   next?: string | null
 }) {
   const t = useT()
-  const [state, formAction, pending] = useActionState<AuthFormState, FormData>(action, null)
+  const { error, pending, form } = useServerForm(action)
   const isLogin = mode === 'login'
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...form} className="space-y-4">
       {next && <input type="hidden" name="next" value={next} />}
       {!isLogin && (
         <div className="space-y-1.5">
@@ -44,7 +44,6 @@ export function AuthForm({
             minLength={USERNAME_MIN}
             maxLength={USERNAME_MAX}
             pattern="[A-Za-z0-9_]+"
-            defaultValue={state?.values.username}
             className={inputClass}
           />
         </div>
@@ -60,7 +59,6 @@ export function AuthForm({
           type={isLogin ? 'text' : 'email'}
           autoComplete={isLogin ? 'username' : 'email'}
           required
-          defaultValue={state?.values.email}
           className={inputClass}
         />
       </div>
@@ -92,9 +90,9 @@ export function AuthForm({
         )}
       </div>
 
-      {state?.error && (
+      {error && (
         <p role="alert" className="text-destructive text-sm">
-          {t(state.error)}
+          {t(error)}
         </p>
       )}
 
