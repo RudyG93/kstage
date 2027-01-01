@@ -194,6 +194,16 @@ describe('matchGroups', () => {
     expect(slugs('HEESEUNG (ENHYPEN)')).toEqual(['evan'])
   })
 
+  it('un groupe n’est pas un soliste : « Ace (VAV) » n’est pas A.C.E', () => {
+    const artists = [
+      { id: 'ace', slug: 'ace', name: 'A.C.E', isSolo: false },
+      { id: 'chuu', slug: 'chuu', name: 'Chuu', isSolo: true },
+    ]
+    expect(matchGroups('Ace (VAV)', artists)).toEqual([])
+    // Une soliste dont le groupe n'est pas chez nous reste reconnue.
+    expect(matchGroups('CHUU (LOONA)', artists).map(({ slug }) => slug)).toEqual(['chuu'])
+  })
+
   it('le titre de sa page sur le wiki le désigne, quelle que soit la parenthèse', () => {
     const artists = [
       { id: 'e', slug: 'evan', name: 'Evan', homes: ['ENHYPEN'], wikiPage: 'Evan (born 2001)' },

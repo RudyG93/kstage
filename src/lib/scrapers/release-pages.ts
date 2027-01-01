@@ -1,3 +1,4 @@
+import { kstDayKey } from '@/lib/events/date'
 import { buildEventSlug, generateUniqueSlug, slugify } from '@/lib/events/slug'
 import { displayEventTitle } from '@/lib/events/title'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
@@ -6,14 +7,18 @@ import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import type { Json } from '@/types/database'
 import { shouldUpgradeTitle } from './comeback-ingest'
-import { fetchCategoryPages, type WikiPage } from './kpop-wiki/client'
+import { fetchCategoryPages, wikiPageUrl, type WikiPage } from './kpop-wiki/client'
 import { ourArtists } from './kpop-wiki/disc-pages'
 import { pageOf } from './kpop-wiki/release-match'
 import { parseReleasePage } from './kpop-wiki/release-page'
+import { newReleases, titleAt, type NewRelease } from './kpop-wiki/releases'
 import { fetchSnippets, fetchVideosAsUploads, scrapeGroup } from './youtube'
 
 /** Les pages /comeback commencent là où nos sources de sorties sont sérieuses. */
-const FIRST_DAY = '2025-12-31T15:00:00Z' // 1er janvier 2026, à Séoul
+const FIRST_DAY = '2026-01-01'
+const atMidnight = (day: string) => new Date(`${day}T00:00:00+09:00`).toISOString()
+/** Chaque nouvelle sortie demande une adresse, des vidéos, des clips : pas toutes d'un coup. */
+const MAX_NEW = 300
 /** Une vidéo sort encore des semaines après le disque. */
 const STILL_FRESH_DAYS = 60
 /** Le wiki en avait 1 823 pour 2026. */
@@ -22,6 +27,10 @@ const MAX_PAGES = 4_000
 export interface ReleasePagesResult {
   pages: number
   releases: number
+  /** Celles que le calendrier n'avait pas. */
+  inserted: string[]
+  /** Celles dont le wiki a changé le jour. */
+  moved: string[]
   /** Celles qui viennent d'avoir leur page. */
   added: string[]
   renamed: string[]
@@ -53,8 +62,9 @@ async function readWiki(now: Date): Promise<{ pages: WikiPage[]; error: string |
 }
 
 /**
- * Relit les sorties de Kpop Wiki, et complète les nôtres : titres, morceau principal, vidéos
- * avec leur jour. Une sortie sans nom (« BEGRITZ debut ») prend le sien.
+ * Relit les sorties de Kpop Wiki. Celles qui nous manquent entrent au calendrier ; les autres se
+ * complètent : titres, morceau principal, vidéos avec leur jour. Une sortie sans nom
+ * (« BEGRITZ debut ») prend le sien.
  */
 export async function refreshReleasePages(
   supabase: ServiceClient,
@@ -62,7 +72,7 @@ export async function refreshReleasePages(
   now: Date = new Date(),
   { read = readWiki, ask = fetchSnippets, addClips = addMissingClips } = {},
 ): Promise<ReleasePagesResult> {
-  const [artists, releases, known, wiki] = await Promise.all([
+  const [artists, ours, known, wiki] = await Promise.all([
     ourArtists(supabase),
     ourReleases(supabase),
     fetchAllRows((from, to) =>
@@ -72,19 +82,34 @@ export async function refreshReleasePages(
   ])
   const pages = wiki.pages.flatMap((page) => parseReleasePage(page) ?? [])
   const artistOf = new Map(artists.map((artist) => [artist.id, artist]))
-  const found = releases.flatMap((release) => {
+  const match = (release: OurRow) => {
     const artist = artistOf.get(release.group_id)
-    const page = artist && pageOf(release, artist, pages)
-    return page ? [{ release, artist, page }] : []
-  })
+    return { release, artist, page: artist ? pageOf(release, artist, pages) : null }
+  }
+  const matched = ours.map(match)
+  const missing = newReleases(
+    pages.filter(({ day }) => day >= FIRST_DAY),
+    artists,
+    Map.groupBy(matched, ({ release }) => release.group_id),
+  )
+  // Les plus récentes d'abord : ce sont elles qu'on attend.
+  const newest = missing.toSorted((a, b) => b.page.day.localeCompare(a.page.day))
+  const entered = await insertReleases(supabase, newest.slice(0, MAX_NEW))
+  const found = [...matched, ...entered.map(match)].flatMap(({ release, artist, page }) =>
+    artist && page && !release.hidden ? [{ release, artist, page }] : [],
+  )
 
   const videoIds = [...new Set(found.flatMap(({ page }) => page.videos.map(({ id }) => id)))]
   const { snippets, units } = await ask(videoIds, apiKey)
 
   const seen = new Set(known.map(({ event_id }) => event_id))
+  const nameOf = (release: OurRow) =>
+    `${artistOf.get(release.group_id)?.names[0]} : ${release.title}`
   const result: ReleasePagesResult = {
     pages: pages.length,
     releases: found.length,
+    inserted: entered.map(nameOf),
+    moved: [],
     added: [],
     renamed: [],
     videos: 0,
@@ -120,13 +145,25 @@ export async function refreshReleasePages(
   }
 
   for (const { release, artist, page } of found) {
-    if (!shouldUpgradeTitle(release.title, page.name, artist.names[0])) continue
+    const isRenamed = shouldUpgradeTitle(release.title, page.name, artist.names[0])
+    // Le jour ne vient du wiki que pour les sorties qu'il nous a données, et tant que personne
+    // n'en sait l'heure.
+    const isMoved =
+      release.source_url === wikiPageUrl(page.page) &&
+      release.status === 'tentative' &&
+      kstDayKey(release.start_at) !== page.day
+    if (!isRenamed && !isMoved) continue
+    const title = titleAt(artist, page)
     const { error } = await supabase
       .from('events')
-      .update({ title: page.name })
+      .update({
+        ...(isRenamed && { title }),
+        ...(isMoved && { start_at: atMidnight(page.day) }),
+      })
       .eq('id', release.id)
-    if (error) throw new Error(`nom de ${release.title} : ${error.message}`)
-    result.renamed.push(`${release.title} → ${page.name}`)
+    if (error) throw new Error(`${release.title} : ${error.message}`)
+    if (isRenamed) result.renamed.push(`${release.title} → ${title}`)
+    if (isMoved) result.moved.push(`${nameOf(release)} → ${page.day}`)
   }
   const pageNames = new Map(found.map(({ release, page }) => [release.id, page.page]))
   result.slugs = await giveAddresses(supabase, pageNames)
@@ -210,17 +247,55 @@ async function nameStages(
   return { count: found.length, units }
 }
 
+const RELEASE =
+  'id, group_id, title, start_at, status, hidden, source_url, apple_music_id, apple_music_world_id'
+
+/** Les masquées aussi : on les connaît, elles ne doivent pas revenir. */
 const ourReleases = (supabase: ServiceClient) =>
   fetchAllRows((from, to) =>
     supabase
       .from('events')
-      .select('id, group_id, title, start_at, source_url, apple_music_id, apple_music_world_id')
+      .select(RELEASE)
       .eq('type', 'release')
-      .eq('hidden', false)
-      .gte('start_at', FIRST_DAY)
+      .gte('start_at', atMidnight(FIRST_DAY))
       .order('id')
       .range(from, to),
   )
+type OurRow = Awaited<ReturnType<typeof ourReleases>>[number]
+
+/** Au calendrier, au jour dit : le wiki ne donne pas l'heure. */
+async function insertReleases(
+  supabase: ServiceClient,
+  missing: readonly NewRelease[],
+): Promise<OurRow[]> {
+  if (missing.length === 0) return []
+  const { data: source } = await supabase
+    .from('sources')
+    .select('id')
+    .eq('type', 'kpop_wiki')
+    .throwOnError()
+    .single()
+  const entered: OurRow[] = []
+  for (let i = 0; i < missing.length; i += 100) {
+    const { data } = await supabase
+      .from('events')
+      .insert(
+        missing.slice(i, i + 100).map(({ artist, title, page }) => ({
+          group_id: artist.id,
+          source_id: source.id,
+          source_url: wikiPageUrl(page.page),
+          type: 'release' as const,
+          title,
+          start_at: atMidnight(page.day),
+          status: 'tentative' as const,
+        })),
+      )
+      .select(RELEASE)
+      .throwOnError()
+    entered.push(...data)
+  }
+  return entered
+}
 
 /** « IU — Unknown Person » → `/comeback/iu-unknown-person`. Une adresse donnée ne change plus. */
 async function giveAddresses(
@@ -234,7 +309,7 @@ async function giveAddresses(
       .eq('type', 'release')
       .eq('hidden', false)
       .is('slug', null)
-      .gte('start_at', FIRST_DAY)
+      .gte('start_at', atMidnight(FIRST_DAY))
       .order('id')
       .range(from, to),
   )

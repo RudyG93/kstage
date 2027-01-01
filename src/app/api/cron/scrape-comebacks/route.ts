@@ -7,7 +7,6 @@ import type { GroupRef } from '@/lib/scrapers/comeback-ingest'
 import { scrapeKopis } from '@/lib/scrapers/kopis/concerts'
 import { scrapeWikiConcerts } from '@/lib/scrapers/kpop-wiki/concerts'
 import { refreshGroupStatus } from '@/lib/scrapers/kpop-wiki/group-status'
-import { scrapeWikiReleases } from '@/lib/scrapers/kpop-wiki/releases'
 import { scrapeWikipediaReleases } from '@/lib/scrapers/wikipedia-releases'
 import { ingestDebuts } from '@/lib/scrapers/debuts/ingest'
 import { rateLineupArtists } from '@/lib/scrapers/debuts/lineup-audience'
@@ -30,7 +29,7 @@ function statusOf({ pagesFetched, parsed, fetchErrors }: BackupResult) {
 async function runBackupSource(
   supabase: ServiceClient,
   groups: readonly GroupRef[],
-  type: 'kpop_wiki' | 'kpop_wiki_concerts' | 'wikipedia',
+  type: 'kpop_wiki_concerts' | 'wikipedia',
   scrape: (
     source: { id: string },
     groups: readonly GroupRef[],
@@ -112,14 +111,15 @@ export async function GET(req: Request) {
 
   const { data: groups, error: groupsError } = await supabase
     .from('groups')
-    .select('id, slug, name, name_aliases, wiki_page, members(stage_name)')
+    .select('id, slug, name, name_aliases, wiki_page, is_solo, members(stage_name)')
     .is('part_of', null)
   if (groupsError) return NextResponse.json({ error: groupsError.message }, { status: 500 })
   const homes = await loadHomes(supabase)
-  const groupList = (groups ?? []).map(({ name_aliases, wiki_page, members, ...g }) => ({
+  const groupList = (groups ?? []).map(({ name_aliases, wiki_page, is_solo, members, ...g }) => ({
     ...g,
     aliases: name_aliases ?? [],
     wikiPage: wiki_page,
+    isSolo: is_solo,
     members: members.map(({ stage_name }) => stage_name),
     homes: homes.get(g.id),
   }))
@@ -167,8 +167,6 @@ export async function GET(req: Request) {
   // --- Renforts : optionnels. Pas seedés → sautés sans bruit ; en échec → tracés
   // dans scrape_log sans invalider le run (la primaire porte le gros).
   const backups = {
-    // Avant Wikipedia : plus complet, et à jour des mois à l'avance.
-    kpopWiki: await runBackupSource(supabase, groupList, 'kpop_wiki', scrapeWikiReleases),
     concerts: await runBackupSource(supabase, groupList, 'kpop_wiki_concerts', scrapeWikiConcerts),
     kopis: await readKopis(supabase),
     wikipedia: await runBackupSource(supabase, groupList, 'wikipedia', scrapeWikipediaReleases),

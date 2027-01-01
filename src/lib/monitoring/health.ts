@@ -33,7 +33,6 @@ export const MONITORED_SOURCES: readonly SourceSpec[] = [
   { source: 'kpopofficial', label: 'Sorties (Kpop Official)', cadenceHours: 24, critical: true },
   { source: 'youtube', label: 'Clips YouTube', cadenceHours: 24, critical: true },
   { source: 'wikipedia', label: 'Sorties (Wikipedia)', cadenceHours: 24, critical: false },
-  { source: 'kpop_wiki', label: 'Sorties (Kpop Wiki)', cadenceHours: 24, critical: false },
   {
     source: 'kpop_wiki_concerts',
     label: 'Concerts (Kpop Wiki)',
@@ -77,7 +76,12 @@ export const MONITORED_SOURCES: readonly SourceSpec[] = [
     cadenceHours: 24,
     critical: false,
   },
-  { source: 'release_pages', label: 'Pages comeback', cadenceHours: 24, critical: false },
+  {
+    source: 'release_pages',
+    label: 'Sorties et pages comeback (Kpop Wiki)',
+    cadenceHours: 12,
+    critical: true,
+  },
   { source: 'soloists', label: 'Solistes', cadenceHours: 24, critical: false },
   { source: 'refresh_images', label: 'Images', cadenceHours: 24, critical: false },
   { source: 'notify_comebacks', label: 'Alertes de sortie', cadenceHours: 24, critical: true },

@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { Route } from 'next'
 import { Play } from 'lucide-react'
 import { GroupThumb } from '@/components/events/group-thumb'
@@ -48,7 +49,7 @@ export function ReleaseList({
 
 function ReleaseRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }) {
   const t = useT()
-  const { group, artist, title, href, time, isOut, mvSlug, listen, sourceUrl } = entry
+  const { group, artist, others, title, href, time, isOut, mvSlug, listen, sourceUrl } = entry
   return (
     <li className="flex items-center gap-3 px-3 py-2.5">
       <GroupThumb name={group.name} imageUrl={group.image_url} href={groupHref(group)} />
@@ -64,12 +65,17 @@ function ReleaseRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }
           <span className="block truncate text-sm font-semibold">{title}</span>
         )}
         <span className="text-muted-foreground block truncate text-xs">
-          <Link
-            href={groupHref(group) as Route}
-            className="hover:text-foreground transition-colors"
-          >
-            {artist}
-          </Link>
+          {[{ group, artist }, ...others].map((singer, i) => (
+            <Fragment key={singer.group.slug}>
+              {i > 0 && ', '}
+              <Link
+                href={groupHref(singer.group) as Route}
+                className="hover:text-foreground transition-colors"
+              >
+                {singer.artist}
+              </Link>
+            </Fragment>
+          ))}
           {!isPast && isOut && ` · ${t('Out')}`}
         </span>
       </span>

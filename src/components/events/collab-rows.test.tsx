@@ -1,0 +1,41 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, expect, it } from 'vitest'
+import { buildComebackEntries } from '@/lib/events/comeback-months'
+import { foldEvents } from '@/lib/events/grouping'
+import type { UpcomingEvent } from '@/lib/events/queries'
+import { QueueRow } from './queue-row'
+import { ReleaseList } from './release-list'
+
+afterEach(cleanup)
+
+const song = (name: string, slug: string, title = 'Lowkey') =>
+  ({
+    id: slug,
+    slug: `${slug}-lowkey`,
+    type: 'release',
+    status: 'tentative',
+    title,
+    start_at: '2026-11-29T15:00:00Z',
+    source_url: 'https://kpop.fandom.com/wiki/Lowkey',
+    groups: { slug, name, artist_slug: null, image_url: null },
+  }) as unknown as UpcomingEvent
+const LOWKEY = [song('PLAVE', 'plave'), song('ONF', 'onf', 'Hyojin – Lowkey')]
+
+// Une chanson à plusieurs tenait une ligne par artiste (2027-01-02).
+it('au calendrier : une ligne, tous les noms, et sa page', () => {
+  const [row, ...rest] = foldEvents(LOWKEY)
+  expect(rest).toEqual([])
+  render(<QueueRow event={row} timeZone="Asia/Tokyo" lineupDisplay="full" />)
+  const link = screen.getByRole('link')
+  expect(link.textContent).toContain('Lowkey')
+  expect(link.textContent).toContain('PLAVE, Hyojin (ONF)')
+  expect(link.getAttribute('href')).toBe('/comeback/plave-lowkey')
+})
+
+it('sur la page du mois : chaque nom mène à sa page', () => {
+  render(<ReleaseList entries={buildComebackEntries(LOWKEY)} isPast />)
+  const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
+  expect(screen.getAllByText('Lowkey')).toHaveLength(1)
+  expect(links).toEqual(expect.arrayContaining(['/groups/plave', '/groups/onf']))
+})

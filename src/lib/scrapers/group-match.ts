@@ -320,12 +320,14 @@ interface Known {
   aliases?: readonly string[]
   /** Les groupes d'un soliste. */
   homes?: readonly string[]
+  isSolo?: boolean
 }
 
 /**
  * « NAYEON (TWICE) » : la page de ce membre, s'il en a une. `HYUNJIN (Stray Kids)` n'est pas
  * Hyunjin de Loossemble, et « (NCT) » vaut pour NCT 127. `group` : ce groupe chez nous, s'il y
- * est ; il peut s'y appeler autrement (« (G)I-DLE », « i-dle »).
+ * est ; il peut s'y appeler autrement (« (G)I-DLE », « i-dle »). Et un groupe n'est pas un
+ * soliste : « Ace (VAV) » passait pour A.C.E.
  */
 export function soloistNamed<T extends Known>(
   name: string,
@@ -338,7 +340,7 @@ export function soloistNamed<T extends Known>(
   return (
     artists.find((artist) => {
       const names = [artist.name, artist.slug, ...(artist.aliases ?? [])]
-      if (!names.some((n) => normalize(n) === wanted)) return false
+      if (artist.isSolo === false || !names.some((n) => normalize(n) === wanted)) return false
       const homes = (artist.homes ?? []).map(normalize)
       return (
         homes.length === 0 || homes.some((home) => home.startsWith(asked) || asked.startsWith(home))

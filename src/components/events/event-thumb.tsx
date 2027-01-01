@@ -27,7 +27,8 @@ export function EventThumb({ event }: { event: GroupedUpcomingEvent }) {
     )
   }
 
-  const isEpisode = (event.lineup?.length ?? 0) >= 2 || isSyntheticSlot(event)
+  const isEpisode =
+    (event.type === 'music_show' && (event.lineup?.length ?? 0) >= 2) || isSyntheticSlot(event)
   if (!isEpisode) {
     return (
       <GroupThumb name={event.groups?.name ?? '?'} imageUrl={event.groups?.image_url ?? null} />

@@ -62,6 +62,7 @@ describe('isVariant', () => {
     'Echo (+1db)',
     'CHAT (_login_inst_ok niko) - Single',
     'Happy (Voice Memo)',
+    'Just Like A Dream (A Capella)',
     'ICONIC BY MISTAKE (Instrumetal) - Single',
     'iScreaM Vol. 10 : Next Level Remixes - Single',
     'SUPER REAL ME (Sped Up) - EP',
@@ -79,6 +80,7 @@ describe('isVariant', () => {
     'WDA (Whole Different Animal) [feat. G-DRAGON] - Single',
     'LOVE DIVE - Single',
     'GO LIVE',
+    'Live My Life - Single',
     'Regret of the Times (2024 aespa Remake Version) - SM STATION - Single',
     'Universe – Winter Special Album, 2017',
   ])('garde %s', (name) => expect(isVariant(name)).toBe(false))

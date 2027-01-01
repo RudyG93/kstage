@@ -17,7 +17,7 @@ export interface OurRelease {
 }
 
 /** Deux sources datent la même sortie à trois jours près. */
-const SAME_RELEASE_DAYS = 3
+export const SAME_RELEASE_DAYS = 3
 const withoutParens = (title: string) => normalize(title.replace(/\([^)]*\)/g, ''))
 
 /** La page du wiki qui parle de cette sortie. Pur. */

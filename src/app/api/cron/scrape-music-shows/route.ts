@@ -42,6 +42,7 @@ interface GroupRef {
   aliases: readonly string[]
   /** Les groupes d'un soliste. */
   homes: readonly string[]
+  isSolo: boolean
 }
 
 function matchGroup(artistName: string, groups: readonly GroupRef[]): GroupRef | null {
@@ -103,7 +104,7 @@ export async function GET(req: Request) {
 
   const { data: groups, error: groupsError } = await supabase
     .from('groups')
-    .select('id, slug, name, name_aliases')
+    .select('id, slug, name, name_aliases, is_solo')
     .is('part_of', null)
   if (groupsError) return NextResponse.json({ error: groupsError.message }, { status: 500 })
   const homes = await loadHomes(supabase)
@@ -113,6 +114,7 @@ export async function GET(req: Request) {
     name: g.name,
     aliases: g.name_aliases ?? [],
     homes: homes.get(g.id) ?? [],
+    isSolo: g.is_solo,
   }))
   const groupById = new Map(groupRefs.map((g) => [g.id, g]))
 

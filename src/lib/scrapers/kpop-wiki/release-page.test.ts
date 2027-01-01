@@ -85,6 +85,25 @@ describe('une page de sortie', () => {
     expect(two.titleTracks).toEqual(['Good Day', 'Haerise'])
   })
 
+  it('écarte une chanson de l’album : ce n’est pas une sortie', () => {
+    const song = PERFECT_STORM.replace('Infobox album', 'Infobox song')
+    expect(parseReleasePage({ title: 'Angel Bite', wikitext: song })).toBeNull()
+  })
+
+  it('reconnaît une déclinaison, à son titre ou à sa fiche', () => {
+    const typed = (type: string) => read(PERFECT_STORM.replace('= Mini', `= ${type}`)).isVariant
+    expect(['Mini', 'Best', 'Special', 'Remix', 'OST', 'Live'].map(typed)).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+      true,
+    ])
+    const remix = PERFECT_STORM.replace('= Perfect Storm', '= Perfect Storm (Zedd Remix)')
+    expect(read(remix).isVariant).toBe(true)
+  })
+
   it('écarte une page sans jour précis', () => {
     expect(
       parseReleasePage({
@@ -101,6 +120,7 @@ describe('la page d’une de nos sorties', () => {
     names: ['TXT'],
     wikiPage: null,
     homes: [],
+    members: [],
     albumIds: new Set(),
     ...over,
   })

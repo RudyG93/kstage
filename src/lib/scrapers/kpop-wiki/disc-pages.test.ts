@@ -34,6 +34,7 @@ const artist = (over: Partial<WikiArtist>): WikiArtist => ({
   names: ['Jimin'],
   wikiPage: null,
   homes: [],
+  members: [],
   albumIds: new Set(),
   ...over,
 })
@@ -103,8 +104,8 @@ describe('le relevé quotidien', () => {
   const db = (saved: string[] = []) => {
     const tables = {
       groups: [
-        { id: 'jimin', name: 'Jimin', name_aliases: null, wiki_page: null, part_of: null },
-        { id: 'bts', name: 'BTS', name_aliases: null, wiki_page: null, part_of: null },
+        { id: 'jimin', name: 'Jimin', name_aliases: null, wiki_page: null, members: [] },
+        { id: 'bts', name: 'BTS', name_aliases: null, wiki_page: null, members: [] },
       ],
       members: [
         { id: 'solo', group_id: 'jimin', canonical_id: null, groups: { name: 'Jimin' } },

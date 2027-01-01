@@ -1,66 +1,81 @@
-import { kstDayBounds, kstToUtcISO } from '@/lib/events/date'
-import type { ServiceClient } from '@/lib/supabase/service'
-import { ingestComebacks, type GroupRef, type ParsedComeback } from '../comeback-ingest'
-import { announcementYears, fetchCategoryPages, wikiPageUrl, type WikiPage } from './client'
-import { infoboxField, linkTargets, parseWikiDate, stripMarkup } from './wikitext'
+import { daysApart } from '@/lib/discs/merge'
+import { kstDayKey } from '@/lib/events/date'
+import { normalize } from '../group-match'
+import { isNamed, type WikiArtist } from './disc-pages'
+import { SAME_RELEASE_DAYS, type OurRelease } from './release-match'
+import type { ReleasePage } from './release-page'
 
-/**
- * Sorties annoncées, lues dans « Category:{année} releases ». Une page de
- * sortie est créée à l'annonce et porte artiste, titre et date exacte.
- */
-
-/** Les annonces sont en tête (tri par date de classement) : inutile de lire l'année entière. */
-const MAX_PAGES_PER_YEAR = 150
-
-/** Une entrée par artiste crédité. Date floue (« January 2027 ») → rien. */
-export function parseRelease(page: WikiPage): ParsedComeback[] {
-  const released = infoboxField(page.wikitext, 'released')
-  const artistField = infoboxField(page.wikitext, 'artist')
-  const day = released ? parseWikiDate(stripMarkup(released)) : null
-  if (!day || !artistField) return []
-
-  const [year, month, date] = day.split('-').map(Number)
-  // « Toxic Heart (NCT JNJM) » : la parenthèse ne sert qu'à distinguer les pages.
-  // Les chevrons de style (« <Love&Pop> Pt.3 ») ressemblent à du code cassé.
-  const title = (
-    stripMarkup(infoboxField(page.wikitext, 'name') ?? '') ||
-    page.title.replace(/\s*\([^)]*\)\s*$/, '')
-  ).replace(/[<>]/g, '')
-
-  return linkTargets(artistField).map((artist) => ({
-    artist,
-    title,
-    sourceUrl: wikiPageUrl(page.title),
-    startAt: kstToUtcISO(year, month - 1, date),
-    status: 'tentative' as const, // jour connu, heure absente du wiki
-    imageUrl: null,
-  }))
+export interface NewRelease {
+  artist: WikiArtist
+  title: string
+  page: ReleasePage
 }
 
-export async function scrapeWikiReleases(
-  source: { id: string },
-  groups: readonly GroupRef[],
-  supabase: ServiceClient,
-  now: Date = new Date(),
-) {
-  const fetchErrors: string[] = []
-  const all: ParsedComeback[] = []
-  let pagesFetched = 0
-  for (const year of announcementYears(now)) {
-    const { pages, error } = await fetchCategoryPages(`${year} releases`, MAX_PAGES_PER_YEAR)
-    if (error) fetchErrors.push(error)
-    pagesFetched += pages.length
-    all.push(...pages.flatMap(parseRelease))
-  }
+const MEMBER = /^(.+?)\s*\(([^)]+)\)$/
+const UNIT = /\s+[x×&]\s+/i
 
-  const nowIso = now.toISOString()
-  // Le robot passe à midi : une sortie du jour, rangée à minuit, compte encore.
-  const future = all.filter((e) => e.startAt >= kstDayBounds(nowIso).from)
-  const result = await ingestComebacks(future, source.id, groups, supabase, {
-    crossSourceDedupeDays: 3,
-  })
-  if (pagesFetched > 0) {
-    await supabase.from('sources').update({ last_scraped_at: nowIso }).eq('id', source.id)
+/**
+ * À qui va une sortie signée ainsi. Un membre sans page chez nous : chez son groupe, tant qu'il en
+ * fait partie. « Jeonghan X Joshua » : chez celui des deux.
+ */
+function ownerOf(credit: string, artists: readonly WikiArtist[]): WikiArtist | undefined {
+  const own =
+    artists.find(({ wikiPage }) => wikiPage === credit) ??
+    artists.find((artist) => isNamed(credit, artist))
+  if (own) return own
+
+  const [, name, group] = MEMBER.exec(credit) ?? []
+  const singers = name ? [name] : credit.split(UNIT)
+  if (!name && singers.length < 2) return undefined
+  return artists.find(
+    (artist) =>
+      (!group || isNamed(group, artist)) &&
+      singers.every((singer) =>
+        artist.members.some((member) => normalize(member) === normalize(singer)),
+      ),
+  )
+}
+
+/** Son titre chez cet artiste : « Dang » chez Hyunjin, « Hyunjin – Dang » chez Stray Kids. */
+export function titleAt(artist: WikiArtist, { name, artists: credits }: ReleasePage): string {
+  if (credits.some((credit) => isNamed(credit, artist))) return name
+  const member = credits
+    .map((credit) => MEMBER.exec(credit))
+    .find((credit) => credit && isNamed(credit[2], artist))
+  return `${member?.[1] ?? credits[0]} – ${name}`
+}
+
+/**
+ * Les sorties du wiki que le calendrier n'a pas. La moitié de ses pages naissent le jour même ou
+ * après : « On My Way » de Jihyo, « ALL IN » d'ITZY n'étaient jamais entrés, faute d'annonce.
+ *
+ * `ours` : les nôtres, par artiste, avec la page qu'on leur a reconnue.
+ */
+export function newReleases(
+  pages: readonly ReleasePage[],
+  artists: readonly WikiArtist[],
+  ours: ReadonlyMap<string, readonly { release: OurRelease; page: ReleasePage | null }[]>,
+): NewRelease[] {
+  const owners = new Map<string, ReturnType<typeof ownerOf>>()
+  const find = (credit: string) => {
+    if (!owners.has(credit)) owners.set(credit, ownerOf(credit, artists))
+    return owners.get(credit)
   }
-  return { parsed: all.length, future: future.length, ...result, pagesFetched, fetchErrors }
+  const found: NewRelease[] = []
+  for (const page of pages) {
+    if (page.isVariant) continue
+    const taken = new Set<string>()
+    for (const artist of page.artists.map(find)) {
+      if (!artist || taken.has(artist.id)) continue
+      taken.add(artist.id)
+      const isKnown = (ours.get(artist.id) ?? []).some(
+        ({ release, page: own }) =>
+          own === page ||
+          // Une des nôtres dont on n'a pas trouvé la page : c'est peut-être celle-ci.
+          (!own && daysApart(kstDayKey(release.start_at), page.day) <= SAME_RELEASE_DAYS),
+      )
+      if (!isKnown) found.push({ artist, title: titleAt(artist, page), page })
+    }
+  }
+  return found
 }

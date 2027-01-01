@@ -168,7 +168,7 @@ export async function placeholderTitles({ supabase, now }: HealthContext): Promi
   const until = new Date(now.getTime() + 30 * 86_400_000).toISOString()
   const { data: releases } = await supabase
     .from('events')
-    .select('title, start_at, groups!inner(name)')
+    .select('title, start_at, groups!inner(name), sources(type)')
     .eq('type', 'release')
     .eq('hidden', false)
     .gte('start_at', since)
@@ -176,8 +176,9 @@ export async function placeholderTitles({ supabase, now }: HealthContext): Promi
   // Deux formes de placeholder : « {groupe} debut » (ingest debuts) ET le
   // descripteur de format de kpopofficial, « NCT 127 7th Full Album (2026) »,
   // qui attend que le label revele le nom (retour Rudy 2026-08-22).
-  const placeholders = (releases ?? []).filter((e) =>
-    isPlaceholderRelease(e.title, (e.groups as { name: string }).name),
+  // « Winter Special Album », de NMIXX, est un vrai nom : le wiki donne le sien.
+  const placeholders = (releases ?? []).filter(
+    (e) => e.sources?.type !== 'kpop_wiki' && isPlaceholderRelease(e.title, e.groups.name),
   )
   return [
     {
@@ -218,6 +219,8 @@ export async function concertsWithoutTickets({
  * Une sortie passée, sans disque chez Apple Music ni clip dans la semaine, n'a sans
  * doute pas eu lieu à cette date : UNCHILD, annoncé le 2 septembre puis le 24, est
  * sorti le 5 novembre, et le site montrait les trois (2026-12-25).
+ *
+ * Celles de Kpop Wiki n'en sont pas : il corrige sa date, et on la suit.
  */
 export async function unfoundReleases({
   supabase,
@@ -227,7 +230,7 @@ export async function unfoundReleases({
   const ago = (days: number) => new Date(now.getTime() - days * 86_400_000).toISOString()
   const { data, error } = await supabase
     .from('events')
-    .select('group_id, title, start_at, groups!inner(name)')
+    .select('group_id, title, start_at, groups!inner(name), sources(type)')
     .eq('type', 'release')
     .eq('hidden', false)
     .is('apple_music_id', null)
@@ -240,7 +243,8 @@ export async function unfoundReleases({
     mvRows.filter(({ type }) => type === 'mv'),
     ({ group_id }) => group_id,
   )
-  const lost = data.filter(({ group_id, start_at }) => {
+  const lost = data.filter(({ group_id, start_at, sources }) => {
+    if (sources?.type === 'kpop_wiki') return false
     const day = Date.parse(start_at)
     return !clips
       .get(group_id)
@@ -297,6 +301,10 @@ type Filed = {
   groups: { name: string; artist_slug: string | null }
 }
 
+/** « JEONG EUNJI » et « Eunji ». */
+const isSamePerson = (a: string, b: string) =>
+  normalize(a).includes(normalize(b)) || normalize(b).includes(normalize(a))
+
 export function misfiledSolos(releases: readonly Filed[], artists: readonly Named[]): string[] {
   const albumOf = (r: Filed) =>
     normalize(creditOf({ title: r.title, groupName: r.groups.name }).album)
@@ -307,6 +315,8 @@ export function misfiledSolos(releases: readonly Filed[], artists: readonly Name
     const twin = releases.find(
       (other) =>
         other.group_id !== r.group_id &&
+        // « In Trouble » est bien à Jongho, d'ATEEZ, et à Suho : ils la chantent ensemble.
+        isSamePerson(singer.name, other.groups.name) &&
         kstDayKey(other.start_at) === kstDayKey(r.start_at) &&
         albumOf(other) === albumOf(r),
     )

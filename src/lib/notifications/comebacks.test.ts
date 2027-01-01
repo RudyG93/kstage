@@ -67,6 +67,34 @@ describe('buildComebackNotifications', () => {
     expect(m.payload.title).toBe('🔥 C’est sorti\u00a0: aespa — Whiplash')
   })
 
+  const songsSaid = (events: ComebackEvent[], off: string[] = []) =>
+    buildComebackNotifications(
+      [sub('u1')],
+      [follow('u1', 'g1'), follow('u1', 'g2')],
+      events,
+      new Set(),
+      NOW,
+      new Map([['u1', new Set(off)]]),
+    ).map(({ record }) => record.eventId)
+
+  it('un comeback, un message : le clip, sans l’album du même jour', () => {
+    const album = ev({ id: 'album', type: 'release', title: 'The Album', status: 'tentative' })
+    expect(songsSaid([album, ev()])).toEqual(['e1'])
+    // Qui a coupé les clips garde l'album.
+    expect(songsSaid([album, ev()], ['mv'])).toEqual(['album'])
+    // Le clip d'un autre groupe n'y change rien.
+    expect(songsSaid([album, ev({ id: 'other', groupId: 'g2', title: 'Else' })])).toEqual([
+      'album',
+      'other',
+    ])
+  })
+
+  it('une chanson à plusieurs, une fois', () => {
+    const single = (id: string, groupId: string) =>
+      ev({ id, groupId, type: 'release', title: 'Lowkey' })
+    expect(songsSaid([single('a', 'g1'), single('b', 'g2')])).toEqual(['a'])
+  })
+
   it('visuels par artiste : iconUrl/imageUrl de l’event alimentent icon/image du payload', () => {
     const [m] = buildComebackNotifications(
       [sub('u1')],

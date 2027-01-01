@@ -4,9 +4,9 @@ import type { DiscKind } from './merge'
 // titres de 220 artistes (2026-12-27).
 
 /** Une déclinaison d'un disque, pas un disque : remix, version accélérée, live, série télé…
- * « GO LIVE », de Stray Kids, est un vrai album. */
+ * « GO LIVE », de Stray Kids, est un vrai album, et « Live My Life », de HEARTSTEEL, une chanson. */
 const DERIVED =
-  /\b(?:remix+(?:es|ed)?|re:works|sped[ -]?up|slowed|instrum\w*|inst|voice memo|only audio|tv size|karaoke|acapella|(?<!\bgo )live|tour|concert|soundtrack|ost|apple music session|extended|holiday|commentary)\b/i
+  /\b(?:remix+(?:es|ed)?|re:works|sped[ -]?up|slowed|instrum\w*|inst|voice memo|only audio|tv size|karaoke|a ?capp?ella|(?<!\bgo )live(?! (?:my|your|our|it|like|for|forever|without)\b)|tour|concert|soundtrack|ost|apple music session|extended|holiday|commentary)\b/i
 const RECUT =
   /[([][^()[\]]*\b(?:edit|mix|video|side\s*[ab]|packages?)\b[^()[\]]*[)\]]|\((?:_|\+\d+db\))/i
 const FROM_A_SHOW = /[([](?:music )?from\b/i

@@ -100,6 +100,8 @@ export interface ComebackEntry {
   group: NonNullable<UpcomingEvent['groups']>
   /** « WENDY (Red Velvet) » : le groupe, ou le membre qui sort ce disque seul. */
   artist: string
+  /** Une chanson à plusieurs : les autres, dans l'ordre. */
+  others: { group: NonNullable<UpcomingEvent['groups']>; artist: string }[]
   /** Sa page : celle du comeback, sinon celle du clip. */
   href: Route | null
   mvSlug: string | null
@@ -179,6 +181,7 @@ export function buildComebackEntries(
     title: displayEventTitle(e.title, e.groups?.name, null, e.type),
     group: e.groups!,
     artist: artistOf({ ...e, groups: e.groups! }),
+    others: [],
     href: e.slug ? (eventHref(e) as Route) : null,
     mvSlug: e.type === 'mv' ? e.slug : null,
     listen: listenOf(e),
@@ -209,10 +212,24 @@ export function buildComebackEntries(
       album.isOut ||= isOut(e, 'Asia/Seoul', nowIso)
     } else entries.push(toEntry(e))
   }
-  return entries.sort(
+  return foldCollabs(entries).sort(
     (a, b) =>
       a.day.localeCompare(b.day) ||
       (a.time ?? '99').localeCompare(b.time ?? '99') ||
       a.group.name.localeCompare(b.group.name),
   )
+}
+
+/** « 2026 Winter With US », chantée par six des nôtres : une sortie, pas six. */
+function foldCollabs(entries: readonly ComebackEntry[]): ComebackEntry[] {
+  const byPage = Map.groupBy(entries, ({ id, sourceUrl, day }) =>
+    sourceUrl ? `${sourceUrl} ${day}` : id,
+  )
+  return [...byPage.values()].map(([first, ...others]) => ({
+    ...first,
+    others: others.map(({ group, artist }) => ({ group, artist })),
+    mvSlug: first.mvSlug ?? others.find(({ mvSlug }) => mvSlug)?.mvSlug ?? null,
+    isOut: first.isOut || others.some(({ isOut }) => isOut),
+    listen: first.listen ?? others.find(({ listen }) => listen)?.listen ?? null,
+  }))
 }

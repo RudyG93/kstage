@@ -15,6 +15,7 @@ export interface GroupRef {
   aliases?: readonly string[]
   /** Les groupes d'un soliste. */
   homes?: readonly string[]
+  isSolo?: boolean
   /** Leurs noms de scène. */
   members?: readonly string[]
   /** Titre de sa page sur Kpop Wiki. */

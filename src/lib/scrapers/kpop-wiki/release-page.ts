@@ -1,3 +1,4 @@
+import { isVariant } from '@/lib/discs/album-title'
 import type { DiscKind } from '@/lib/discs/merge'
 import type { WikiPage } from './client'
 import { infoboxField, linkTargets, parseWikiDate, stripMarkup } from './wikitext'
@@ -25,6 +26,8 @@ export interface ReleasePage {
   name: string
   artists: string[]
   kind: DiscKind
+  /** Un remix, un concert, une bande originale : rien de neuf au calendrier. */
+  isVariant: boolean
   /** « YYYY-MM-DD », en Corée. */
   day: string
   appleMusicId: number | null
@@ -146,9 +149,19 @@ function kindOf(wikitext: string): DiscKind {
   return /\b(?:mini|ep)\b/i.test(type) ? 'ep' : 'album'
 }
 
+/** Ce que dit la fiche quand le titre ne le dit pas : « Arirang », de BTS, « type = Remix ». */
+const VARIANT_TYPE = /\b(?:remix|instrumental|live|ost|soundtrack)\b/i
+
+/**
+ * Une chanson d'un album a aussi sa page, au même jour : les treize titres de HEART OF WOMAN
+ * seraient treize sorties, et « Heavy Serenade », la chanson, passait pour l'EP.
+ */
+const SONG = /\{\{\s*Infobox[ _]song\b/i
+
 /** `null` : pas une page de sortie, ou sans jour précis. */
 export function parseReleasePage({ title, wikitext }: WikiPage): ReleasePage | null {
   const text = withoutNotes(wikitext)
+  if (SONG.test(text)) return null
   const field = (name: string) => stripMarkup(infoboxField(text, name) ?? '')
   const day = parseWikiDate(field('released'))
   const credit = infoboxField(text, 'artist') ?? ''
@@ -163,6 +176,7 @@ export function parseReleasePage({ title, wikitext }: WikiPage): ReleasePage | n
     name,
     artists,
     kind: kindOf(text),
+    isVariant: isVariant(name) || VARIANT_TYPE.test(field('type')),
     day,
     appleMusicId: apple ? Number(apple) : null,
     titleTracks: parseTitleTracks(text),

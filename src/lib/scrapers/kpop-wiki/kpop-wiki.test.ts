@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { announcementYears } from './client'
 import { parseTourStops, tourName } from './concerts'
-import { parseRelease } from './releases'
 import { infoboxField, parseWikiTables, stripMarkup } from './wikitext'
 
 // Extraits RÉELS de kpop.fandom.com, relevés le 2026-12-23.
@@ -136,61 +135,6 @@ describe('tourName', () => {
     ['Art of Blue Blood', 'Art of Blue Blood'],
   ])('%s → %s', (title, expected) => {
     expect(tourName(title)).toBe(expected)
-  })
-})
-
-describe('parseRelease', () => {
-  const page = (title: string, fields: string) => ({
-    title,
-    wikitext: `{{Infobox album\n${fields}\n}}`,
-  })
-
-  it('lit artiste, titre et date, à minuit KST', () => {
-    const [r] = parseRelease(
-      page(
-        'Unknown Person',
-        '| name = Unknown Person\n| artist = [[IU]]\n| released = January 4, 2027',
-      ),
-    )
-    expect(r).toMatchObject({
-      artist: 'IU',
-      title: 'Unknown Person',
-      startAt: '2027-01-03T15:00:00.000Z',
-      status: 'tentative',
-      sourceUrl: 'https://kpop.fandom.com/wiki/Unknown_Person',
-    })
-  })
-
-  it('retire les chevrons de style et la parenthèse de désambiguïsation', () => {
-    expect(
-      parseRelease(
-        page(
-          "'Love&Pop' Pt.3",
-          '| name = <Love&Pop> Pt.3\n| artist = [[tripleS]]\n| released = January 27, 2027',
-        ),
-      )[0].title,
-    ).toBe('Love&Pop Pt.3')
-    expect(
-      parseRelease(
-        page(
-          'Telepathy (AEN)',
-          '| artist = [[AEN]]\n| released = January 13, 2027 {{small|(digital)}}',
-        ),
-      )[0].title,
-    ).toBe('Telepathy')
-  })
-
-  it('une collaboration donne une entrée par artiste', () => {
-    expect(
-      parseRelease(page('X', '| artist = [[A (singer)|A]] & [[B]]\n| released = May 1, 2027')).map(
-        (r) => r.artist,
-      ),
-    ).toEqual(['A (singer)', 'B'])
-  })
-
-  it('une date floue n’entre jamais au calendrier', () => {
-    expect(parseRelease(page('X', '| artist = [[RIIZE]]\n| released = 2027'))).toEqual([])
-    expect(parseRelease(page('X', '| artist = [[A]]\n| released = January 2027'))).toEqual([])
   })
 })
 

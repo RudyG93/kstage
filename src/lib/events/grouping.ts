@@ -4,8 +4,8 @@ import { displayEventTitle } from './title'
 import type { UpcomingEvent } from './queries'
 import type { Translate } from '@/lib/i18n/translate'
 
-/** `lineup` : présent si ≥ 2 groupes fusionnés. `photo_url` : portrait du membre,
- *  sur un anniversaire. */
+/** `lineup` : présent si ≥ 2 groupes fusionnés, dans un épisode ou une chanson à plusieurs.
+ *  `photo_url` : portrait du membre, sur un anniversaire. */
 export type GroupedUpcomingEvent = UpcomingEvent & {
   lineup?: UpcomingEvent[]
   /** Sur un clip : l'album ou le single sorti avec lui, le même jour. */
@@ -91,9 +91,24 @@ function foldReleases(events: readonly GroupedUpcomingEvent[]): GroupedUpcomingE
     })
 }
 
+/**
+ * « Lowkey », de PLAVE et RIIZE : une seule chanson, rangée chez chacun. La même page à la source,
+ * le même jour : une ligne, avec tous les noms.
+ */
+function foldCollabs(events: readonly GroupedUpcomingEvent[]): GroupedUpcomingEvent[] {
+  const key = (e: UpcomingEvent) =>
+    e.type === 'release' && e.source_url ? `${e.source_url}|${kstDayKey(e.start_at)}` : e.id
+  const byPage = Map.groupBy(events, key)
+  return events.flatMap((e) => {
+    const lineup = byPage.get(key(e)) ?? []
+    if (lineup.length < 2) return [e]
+    return lineup[0] === e ? [{ ...e, lineup }] : []
+  })
+}
+
 /** Ce que voit le visiteur : une ligne par épisode, une ligne par sortie. */
 export function foldEvents(events: readonly UpcomingEvent[]): GroupedUpcomingEvent[] {
-  return foldReleases(foldEpisodes(events))
+  return foldCollabs(foldReleases(foldEpisodes(events)))
 }
 
 function foldEpisodes(events: readonly UpcomingEvent[]): GroupedUpcomingEvent[] {
