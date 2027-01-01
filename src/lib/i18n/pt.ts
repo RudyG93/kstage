@@ -353,6 +353,7 @@ export const pt: Dictionary = {
   'Listed by Apple Music, {musicbrainz} and {wiki}. Without an account, the players give previews.':
     'Lista da Apple Music, do {musicbrainz} e da {wiki}. Sem conta, os players tocam trechos.',
   Career: 'Trajetória',
+  'In Korean': 'Em coreano',
   'Real name': 'Nome verdadeiro',
   Position: 'Posição',
   'No video': 'Sem vídeo',

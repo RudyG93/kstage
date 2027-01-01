@@ -1,6 +1,6 @@
 import { sharedCache } from '@/lib/cache'
 import { createPublicClient } from '@/lib/supabase/public'
-import { getAllMembers } from '@/lib/members/queries'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { normalize } from '@/lib/scrapers/group-match'
 import { fuzzyMatches, matchRank } from '@/lib/search/fuzzy'
 import { isOnlyGuess, rankGroups, resolveQuery, type Resolved } from '@/lib/search/resolve'
@@ -32,7 +32,7 @@ const byId = <T extends { id: string }>(rows: readonly T[]): T[] => [
 ]
 
 const GROUP_SELECT =
-  'id, slug, artist_slug, name, agency, image_url, color_hex, is_solo, name_aliases'
+  'id, slug, artist_slug, name, agency, image_url, color_hex, is_solo, name_aliases, other_names'
 
 /**
  * Tous les artistes, gardés en mémoire : une recherche les relit à chaque frappe, et ils ne
@@ -48,6 +48,22 @@ const searchGroupList = sharedCache(
   { revalidate: 3600, tags: ['groups'] },
 )
 
+/** Une fiche par personne, avec tous ses noms : « Karina », « Yu Ji-min », « 카리나 », « カリナ ». */
+const searchMemberList = sharedCache(
+  async () =>
+    fetchAllRows((from, to) =>
+      createPublicClient()
+        .from('members')
+        .select('id, slug, stage_name, real_name, other_names, photo_url, groups!inner(name)')
+        .is('canonical_id', null)
+        .not('slug', 'is', null)
+        .order('id')
+        .range(from, to),
+    ),
+  ['search-member-list'],
+  { revalidate: 3600, tags: ['members'] },
+)
+
 /**
  * Liste complète des groupes pour la recherche header CÔTÉ CLIENT :
  * envoyée une fois, filtrée localement à chaque frappe → « aespa » instantané,
@@ -60,7 +76,7 @@ export const allGroupsForClient = sharedCache(
     const [{ data: groups }, subs] = await Promise.all([
       supabase
         .from('groups')
-        .select('id, slug, artist_slug, name, image_url, is_solo, name_aliases'),
+        .select('id, slug, artist_slug, name, image_url, is_solo, name_aliases, other_names'),
       getYoutubeFans(),
     ])
     // Solistes : la PHOTO self-hostée vit sur le membre (le slug, lui, est
@@ -93,7 +109,7 @@ export const allGroupsForClient = sharedCache(
           // `normLite` en `[^a-z0-9]`, qui réduit « 방탄소년단 » à la chaîne
           // vide. On envoie donc la forme déjà comparable, et le client se
           // contente d'un includes().
-          aliases: (g.name_aliases ?? []).map(normalize).filter((a) => a.length > 0),
+          aliases: [...g.name_aliases, ...g.other_names].map(normalize).filter(Boolean),
         }
       })
   },
@@ -123,8 +139,8 @@ export async function searchAll(query: string, limits: SearchLimits) {
   const resolved = resolveQuery(q, all)
   const { confidence, groupIds } = resolved
   const nothing = { written: [], theirs: [] }
-  const [members, mvs, events] = await Promise.all([
-    limits.members > 0 ? findMembers(q, resolved, limits.members) : [],
+  const [people, mvs, events] = await Promise.all([
+    limits.members > 0 ? findMembers(q, resolved) : { members: [], isGuess: false },
     limits.mvs > 0 ? findMvs(q, resolved, limits.mvs) : nothing,
     limits.events > 0 ? findEvents(q, resolved) : nothing,
   ])
@@ -144,7 +160,7 @@ export async function searchAll(query: string, limits: SearchLimits) {
   const groups = isSure || (named.length === 0 && !isWritten) ? ranked : named
   return {
     groups: groups.slice(0, limits.groups),
-    members,
+    members: people.isGuess && isWritten ? [] : people.members.slice(0, limits.members),
     mvs: pick(mvs, limits.mvs),
     events: pick(events, limits.events),
   }
@@ -234,19 +250,20 @@ export interface FoundMember {
 const isActiveFirst = (a: { status: string }, b: { status: string }) =>
   Number(b.status === 'active') - Number(a.status === 'active')
 
-/** Les membres du groupe nommé, puis ceux qui portent ce nom, scène ou état civil. */
+/**
+ * Les membres du groupe nommé, puis ceux qui portent ce nom : de scène, d'état civil, ou dans un
+ * autre alphabet. `isGuess` : personne ne le porte, on a supposé une faute de frappe.
+ */
 async function findMembers(
   q: string,
   { groupIds, titleWords, confidence }: Resolved,
-  limit: number,
-): Promise<FoundMember[]> {
-  const supabase = createPublicClient()
+): Promise<{ members: FoundMember[]; isGuess: boolean }> {
   const key = normalize(q)
-  if (!key) return []
-  const [everyone, rosters, realNames] = await Promise.all([
-    getAllMembers(),
+  if (!key) return { members: [], isGuess: false }
+  const [everyone, rosters] = await Promise.all([
+    searchMemberList(),
     confidence === 'named' && groupIds.length > 0
-      ? supabase
+      ? createPublicClient()
           .from('members')
           // Une soliste est aussi de son groupe : sans sa fiche principale, « blackpink » ne
           // montrait aucun membre, et « twice » cinq sur neuf.
@@ -256,17 +273,8 @@ async function findMembers(
           .in('group_id', groupIds)
           .order('stage_name')
       : { data: [], error: null },
-    supabase
-      .from('members')
-      .select('id, slug, stage_name, photo_url, groups!inner(name)')
-      .is('canonical_id', null)
-      .not('slug', 'is', null)
-      .ilike('real_name', `%${sanitizeIlike(q)}%`)
-      .order('stage_name')
-      .limit(limit),
   ])
   if (rosters.error) throw rosters.error
-  if (realNames.error) throw realNames.error
 
   const ofGroup = rosters.data
     .filter(({ stage_name, real_name }) =>
@@ -282,28 +290,37 @@ async function findMembers(
       photo: m.photo_url ?? m.canonical?.photo_url ?? null,
       group: m.groups.name,
     }))
-  const rank = ({ stage_name }: { stage_name: string }) => matchRank(key, normalize(stage_name))
-  const alike = everyone
-    .filter(({ stage_name }) => normalize(stage_name).includes(key))
-    .sort((a, b) => rank(a) - rank(b) || a.stage_name.localeCompare(b.stage_name))
-  const named = [...alike, ...realNames.data].map((m) => ({
+  const toFound = (m: Searchable): FoundMember => ({
     id: m.id,
     slug: m.slug,
     name: m.stage_name,
     photo: m.photo_url,
-    group: m.groups?.name ?? null,
-  }))
+    group: m.groups.name,
+  })
+  const named = everyone
+    .flatMap((member) => {
+      const rank = nameRank(member, key)
+      return rank === null ? [] : [{ member, rank }]
+    })
+    .sort((a, b) => a.rank - b.rank || a.member.stage_name.localeCompare(b.member.stage_name))
+    .map(({ member }) => toFound(member))
   const found = byId([...ofGroup, ...named])
-  if (found.length > 0) return found.slice(0, limit)
-  // Rien de franc : on suppose une faute de frappe.
-  return everyone
-    .filter(({ stage_name }) => fuzzyMatches(key, normalize(stage_name)))
-    .slice(0, limit)
-    .map((m) => ({
-      id: m.id,
-      slug: m.slug,
-      name: m.stage_name,
-      photo: m.photo_url,
-      group: m.groups?.name ?? null,
-    }))
+  if (found.length > 0) return { members: found, isGuess: false }
+  return {
+    members: everyone
+      .filter(({ stage_name }) => fuzzyMatches(key, normalize(stage_name)))
+      .map(toFound),
+    isGuess: true,
+  }
+}
+
+type Searchable = Awaited<ReturnType<typeof searchMemberList>>[number]
+
+/** À ressemblance égale, le nom de scène passe devant les autres. */
+function nameRank({ stage_name, real_name, other_names }: Searchable, key: string): number | null {
+  const ranks = [stage_name, real_name ?? '', ...(other_names ?? [])].flatMap((name, i) => {
+    const text = normalize(name)
+    return text.includes(key) ? [matchRank(key, text) + (i === 0 ? 0 : 0.5)] : []
+  })
+  return ranks.length > 0 ? Math.min(...ranks) : null
 }

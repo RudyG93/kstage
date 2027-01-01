@@ -133,101 +133,6 @@ async function findDiscography(
 }
 
 /**
- * Complète `groups.name_aliases` avec les graphies officielles de l'infobox
- * (hangul, hanja, romanisation). SANS ça, un MV titré « 미완소년(未完少年)
- * 'PLUMA' MV » ne s'attribue jamais à MiiWAN : le gate `matchesGroup` ne
- * connaît que le nom latin. Fusion additive — les alias déjà saisis restent.
- */
-// Un alias sert de PRÉDICAT (matching des stages, recherche) : trop court il
-// matche tout, trop long ce n'est plus un nom, et les mots génériques d'une
-// infobox fandom (« Korean », « stage name »…) ne désignent personne.
-const ALIAS_STOPWORDS = new Set([
-  'korean',
-  'japanese',
-  'chinese',
-  'english',
-  'stage name',
-  'birth name',
-  'real name',
-  'former',
-  'aka',
-  'also known as',
-  'n/a',
-  'none',
-  'tbа',
-  'tba',
-])
-
-/**
- * Débris de syntaxe wikitext. La première version de ce garde ne testait que
- * « contient au moins une lettre » — deux fragments d'infobox sont donc passés
- * en base et y sont restés : `| katakana =` sur V8, et `에이엔 )}}` sur AEN,
- * où le NOM est bon mais traîne une fermeture de template. Ces alias servent de
- * PRÉDICAT au matching des MV et des stages : un `=` ou un `}}` n'y a rien à
- * faire, et un nom correct suivi de débris ne matchera jamais rien.
- */
-const WIKITEXT_DEBRIS = /[|={}[\]<>]/
-
-/**
- * Retire les débris en tête et en queue sans toucher au nom lui-même.
- *
- * Un brut qui contient `=` ou `|` est jeté SANS nettoyage : ces deux caractères
- * n'appartiennent jamais à un nom d'artiste, ils marquent une affectation de
- * champ d'infobox. Les nettoyer produirait un faux nom parfaitement plausible —
- * `| katakana =` devenait `katakana`, un alias que rien n'aurait ensuite
- * distingué d'un vrai.
- */
-function cleanAlias(raw: string): string {
-  if (/[=|]/.test(raw)) return ''
-  return raw
-    .trim()
-    .replace(/\s+/g, ' ')
-    .replace(/^[\s{}[\]()<>,;:·—–-]+/, '')
-    .replace(/[\s{}[\]()<>,;:·—–-]+$/, '')
-    .trim()
-}
-
-function isUsableAlias(alias: string): boolean {
-  if (alias.length < 2 || alias.length > 60) return false
-  if (ALIAS_STOPWORDS.has(alias.toLowerCase())) return false
-  // Un débris SUBSISTANT après nettoyage (au milieu du nom) le disqualifie.
-  if (WIKITEXT_DEBRIS.test(alias)) return false
-  // Au moins une lettre ou un chiffre : « — », « (?) » ne sont pas des noms.
-  return /[\p{L}\p{N}]/u.test(alias)
-}
-
-/** Exposé pour les tests : ces deux gardes décident ce qui entre en base. */
-export const __testables = { cleanAlias, isUsableAlias }
-
-async function syncGroupAliases(
-  supabase: ServiceClient,
-  groupId: string,
-  pageTitle: string,
-  current: readonly string[],
-): Promise<string[]> {
-  for (const pageid of await searchPageIds(pageTitle, 3)) {
-    const { infobox } = await fetchInfobox(pageid)
-    if (!infobox?.name || normalizeDebutName(infobox.name) !== normalizeDebutName(pageTitle))
-      continue
-    // L'infobox fandom est une donnée EXTERNE, éditée par n'importe qui : ses
-    // alias entraient bruts dans groups.name_aliases, qui sert ensuite de
-    // PRÉDICAT au matching des stages et de la recherche. Un alias vide, long
-    // ou générique y fait des dégâts silencieux — on le borne avant d'écrire.
-    const merged = [...current]
-    for (const raw of infobox.aliases) {
-      const alias = cleanAlias(raw)
-      if (!isUsableAlias(alias)) continue
-      if (!merged.some((a) => a.toLowerCase() === alias.toLowerCase())) merged.push(alias)
-    }
-    if (merged.length > current.length) {
-      await supabase.from('groups').update({ name_aliases: merged }).eq('id', groupId)
-    }
-    return merged
-  }
-  return [...current]
-}
-
-/**
  * Le nom coréen et le nom de naissance d'un soliste, s'ils manquent. « 박재범, 기린 - 'CITY
  * BREEZE' » n'était à personne, et KOPIS n'annonce IU que sous le nom de 이지은 (2026-12-31).
  */
@@ -298,13 +203,9 @@ export async function recoverMvsFromFandom(
   if (group.is_solo && !group.wiki_page)
     await supabase.from('groups').update({ wiki_page: page }).eq('id', groupId)
 
-  // Alias AVANT le scrape : c'est le gate `matchesGroup` qui décide, et il lit
-  // `name_aliases` fraîchement enrichis (hangul/hanja/roman). Pas pour un soliste
-  // au nom partagé : « 지민 » désigne aussi bien Jimin d'AOA.
+  // Avant le relevé : c'est `matchesGroup` qui décide, et il lit `name_aliases`. Ceux d'un
+  // groupe viennent de `group-status`, chaque jour.
   if (group.is_solo) await completeSoloist(supabase, groupId, group.name_aliases ?? [], scan)
-  else if (!group.name_aliases?.length) {
-    await syncGroupAliases(supabase, groupId, group.name, [])
-  }
 
   if (scan.videoIds.length === 0)
     return { ...base, page, reason: scan.reason ?? 'aucun lien MV dans la discographie' }

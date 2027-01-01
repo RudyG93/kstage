@@ -37,6 +37,7 @@ import { getUpcomingAnniversaries } from '@/lib/events/anniversaries'
 import { getRatingsForEvents } from '@/lib/events/community'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getSoloists, withSoloists } from '@/lib/follows/soloists'
+import { koreanName } from '@/lib/members/names'
 import { getMembersForGroup, getSoloMemberSlugByGroupId } from '@/lib/members/queries'
 import { eventDDay, isFutureDate, monthYear } from '@/lib/events/date'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
@@ -414,7 +415,11 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
   const links = group.links as Record<string, string> | null
   const debutYear = group.debut_date ? new Date(group.debut_date).getUTCFullYear() : null
   const staticMeta =
-    [group.agency, debutYear ? t('debut {year}', { year: debutYear }) : null]
+    [
+      koreanName(group.name_aliases),
+      group.agency,
+      debutYear ? t('debut {year}', { year: debutYear }) : null,
+    ]
       .filter(Boolean)
       .join(' · ') || null
 
@@ -441,6 +446,7 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
           '@context': 'https://schema.org',
           '@type': 'MusicGroup',
           name: group.name,
+          ...(group.name_aliases.length > 0 ? { alternateName: group.name_aliases } : {}),
           url: `${SITE_URL}/groups/${group.slug}`,
           genre: 'K-pop',
           ...(group.image_url ? { image: group.image_url } : {}),

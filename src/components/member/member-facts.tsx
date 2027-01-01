@@ -1,6 +1,7 @@
 import { localDayKey, monthYear } from '@/lib/events/date'
 import { INTL_LOCALES } from '@/lib/i18n/config'
 import { daysToBirthday, zodiacSign } from '@/lib/members/birthday'
+import { koreanName } from '@/lib/members/names'
 import { ageFromBirthday } from '@/lib/members/queries'
 import { useT } from '#i18n'
 
@@ -23,6 +24,7 @@ export function MemberFacts({
 }: {
   member: {
     real_name: string | null
+    other_names: string[] | null
     birthday: string | null
     position: string | null
     status: string
@@ -34,6 +36,8 @@ export function MemberFacts({
   const t = useT()
   const facts: Fact[] = []
 
+  const inKorean = koreanName(member.other_names)
+  if (inKorean) facts.push({ label: t('In Korean'), value: inKorean })
   if (member.real_name) facts.push({ label: t('Real name'), value: member.real_name })
   if (member.birthday && member.status === 'deceased') {
     const born = new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {

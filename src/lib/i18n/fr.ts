@@ -355,6 +355,7 @@ export const fr = {
   'Listed by Apple Music, {musicbrainz} and {wiki}. Without an account, the players give previews.':
     'Liste tirée d’Apple Music, de {musicbrainz} et de {wiki}. Sans compte, les lecteurs donnent des extraits.',
   Career: 'Parcours',
+  'In Korean': 'En coréen',
   'Real name': 'Vrai nom',
   Position: 'Rôle',
   'No video': 'Pas de vidéo',

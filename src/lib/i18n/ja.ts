@@ -353,6 +353,7 @@ export const ja: Dictionary = {
   'Listed by Apple Music, {musicbrainz} and {wiki}. Without an account, the players give previews.':
     'リストの出典：Apple Music、{musicbrainz}、{wiki}。アカウントがない場合は試聴になります。',
   Career: '経歴',
+  'In Korean': '韓国語表記',
   'Real name': '本名',
   Position: 'ポジション',
   'No video': '動画なし',

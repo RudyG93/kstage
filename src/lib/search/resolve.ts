@@ -7,9 +7,17 @@ export interface Findable {
   id: string
   slug: string
   name: string
+  /** En coréen, ou d'avant. */
   name_aliases: string[] | null
+  /** Au Japon, en Chine. */
+  other_names?: string[] | null
   agency?: string | null
 }
+
+const otherNames = ({ name_aliases, other_names }: Findable) => [
+  ...(name_aliases ?? []),
+  ...(other_names ?? []),
+]
 
 /**
  * `named` : un nom, entier ou commencé. `part` : un bout de nom, moins sûr que les mêmes mots
@@ -39,11 +47,11 @@ export function resolveQuery(query: string, groups: readonly Findable[]): Resolv
   const words = query.split(/\s+/).filter((word) => normalize(word))
   const joined = (from: number, to: number) => normalize(words.slice(from, to).join(''))
   const whole = joined(0, words.length)
-  const people = groups.map(({ id, slug, name, name_aliases }) => ({
-    id,
-    slug,
-    name: normalize(name),
-    names: [name, ...(name_aliases ?? [])].map(normalize).filter(Boolean),
+  const people = groups.map((group) => ({
+    id: group.id,
+    slug: group.slug,
+    name: normalize(group.name),
+    names: [group.name, ...otherNames(group)].map(normalize).filter(Boolean),
   }))
   const idsWhere = (test: (person: (typeof people)[number]) => boolean) =>
     people.filter(test).map(({ id }) => id)
@@ -78,8 +86,8 @@ export function resolveQuery(query: string, groups: readonly Findable[]): Resolv
     if (starting.length > 0) return answer(starting, [], 'named')
   }
 
-  // 3. Un nom entier mal écrit : « strey kids », « babymonstre ». Jamais un alias : plusieurs
-  // sont des transcriptions (« Kiseu obeu raipeu ») qui ressemblent à tout.
+  // 3. Un nom entier mal écrit : « strey kids », « babymonstre ». Jamais un alias : en coréen, à
+  // une syllabe près, « 에이비식스 » est quelqu'un d'autre.
   const misspelt = idsWhere(({ name }) => isMisspelt(whole, name))
   if (misspelt.length > 0) return answer(misspelt, [], 'guess')
 
@@ -161,7 +169,7 @@ function rankOf(group: Findable, key: string): number | null {
   const names = [
     { text: name, malus: 0 },
     { text: normalize(group.slug), malus: 0 },
-    ...(group.name_aliases ?? []).map((alias) => ({ text: normalize(alias), malus: ALIAS })),
+    ...otherNames(group).map((alias) => ({ text: normalize(alias), malus: ALIAS })),
   ]
   const ranks = names
     .filter(({ text }) => text.includes(key))

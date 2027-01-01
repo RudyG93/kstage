@@ -6,6 +6,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
 import type { Database } from '@/types/database'
 import { slugify } from '../debuts/ingest'
 import { fetchLeads, type WikiLead } from './client'
+import { foreignNames, koreanNames, personNames } from './names'
 import { infoboxField, linkTargets, parseWikiDate, parseWikiDates, stripMarkup } from './wikitext'
 
 /**
@@ -327,6 +328,8 @@ export interface GroupStatusSummary {
   renamed: string[]
   /** Fiches rattachées à la même personne dans un autre groupe. */
   linked: number
+  /** Artistes et membres dont un nom coréen ou japonais vient d'être appris. */
+  named: number
   /** Dates de naissance trouvées, et celles où le wiki ne dit pas comme nous. */
   born: string[]
   disputed: DisputedBirthday[]
@@ -337,13 +340,13 @@ export interface GroupStatusSummary {
 }
 
 const MEMBER_FIELDS =
-  'id, group_id, slug, stage_name, real_name, birthday, status, on_hiatus, canonical_id, photo_url, photo_source_key, photo_credit'
+  'id, group_id, slug, stage_name, real_name, other_names, birthday, status, on_hiatus, canonical_id, photo_url, photo_source_key, photo_credit'
 
 export async function refreshGroupStatus(supabase: ServiceClient): Promise<GroupStatusSummary> {
   const { data, error } = await supabase
     .from('groups')
     .select(
-      'id, slug, name, is_solo, debut_date, disbanded_on, on_hiatus, name_aliases, wiki_page, image_url',
+      'id, slug, name, is_solo, debut_date, disbanded_on, on_hiatus, name_aliases, other_names, wiki_page, image_url',
     )
     .limit(1000)
   if (error) throw new Error(`groupes : ${error.message}`)
@@ -367,12 +370,17 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
     joined: [],
     renamed: [],
     linked: 0,
+    named: 0,
     born: [],
     disputed: [],
     unknown: [],
     missing: groups.filter(({ id }) => !pages.has(id)).map(({ name }) => name),
   }
 
+  // « 비비 » est BIBI et ViVi : un nom déjà pris ne désignerait plus personne.
+  const taken = new Set(
+    artists.flatMap(({ name, name_aliases }) => [name, ...name_aliases].map(normalize)),
+  )
   for (const group of groups) {
     const page = pages.get(group.id)
     if (!page) continue
@@ -383,6 +391,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
       disbanded_on?: string | null
       on_hiatus?: boolean
       name_aliases?: string[]
+      other_names?: string[]
       wiki_page?: string
     } = {}
     if (page.title !== group.wiki_page) patch.wiki_page = page.title
@@ -402,11 +411,18 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
     }
     const renamed = newName(page, group.name)
     if (renamed) {
-      // L'ancien nom reste un alias : les clips et les programmes d'hier le portent.
       patch.name = renamed
-      patch.name_aliases = [...new Set([...group.name_aliases, group.name])]
       summary.renamed.push(`${group.name} → ${renamed}`)
     }
+    const learned = koreanNames(page.wikitext).filter((name) => !taken.has(normalize(name)))
+    for (const name of learned) taken.add(normalize(name))
+    // L'ancien nom reste un alias : les clips et les programmes d'hier le portent.
+    const aliases = new Set([...group.name_aliases, ...(renamed ? [group.name] : []), ...learned])
+    if (aliases.size > group.name_aliases.length) patch.name_aliases = [...aliases]
+    const foreign = foreignNames(page.wikitext)
+    if (foreign.length > 0 && String(foreign) !== String(group.other_names))
+      patch.other_names = foreign
+    if (learned.length > 0 || patch.other_names) summary.named++
     if (Object.keys(patch).length > 0) {
       const { error: failed } = await supabase.from('groups').update(patch).eq('id', group.id)
       if (failed) throw new Error(`${group.name} : ${failed.message}`)
@@ -429,7 +445,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
       if (failed) throw new Error(`${group.name} : ${failed.message}`)
       list.push(...named(ids))
     }
-    const taken = new Set(group.members.map(({ slug }) => slug))
+    const slugs = new Set(group.members.map(({ slug }) => slug))
     const arrivals = joined
       .map(({ name, onHiatus: paused, page }) => ({
         page,
@@ -440,7 +456,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
           on_hiatus: paused,
         },
       }))
-      .filter(({ row }) => !taken.has(row.slug))
+      .filter(({ row }) => !slugs.has(row.slug))
       .slice(0, group.members.length > 0 ? MAX_JOINED : undefined)
     if (arrivals.length > 0) {
       const { data: added, error: failed } = await supabase
@@ -457,7 +473,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
   }
 
   const seats = artists.flatMap((group) => seatsOf(group, pages.get(group.id)))
-  await checkBirthdays(supabase, seats, rows, summary)
+  await readProfiles(supabase, seats, rows, summary)
 
   const people = samePeople(seats, new Set(rows.flatMap(({ canonical_id }) => canonical_id ?? [])))
   for (const { id, canonicalId } of people) {
@@ -477,27 +493,54 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
   return summary
 }
 
+type ProfiledMember = Pick<
+  Database['public']['Tables']['members']['Row'],
+  'id' | 'group_id' | 'stage_name' | 'birthday' | 'other_names'
+>
+
 /**
- * Sans date de naissance, pas d'anniversaire : Manon et Sophia (KATSEYE) n'en avaient pas, la date
- * n'étant cherchée que le jour de leur ajout. Celles qui manquent le sont chaque jour. Les autres
- * sont comparées au wiki, un septième par jour : celles de Juyeon, Rora et Gunwook étaient fausses,
- * et une date plausible ne se remarque pas (2027-01-01).
+ * La page de chacun : sa date de naissance, et ses noms dans un autre alphabet. Sans date, pas
+ * d'anniversaire : Manon et Sophia (KATSEYE) n'en avaient pas, la date n'étant cherchée que le
+ * jour de leur ajout. Ce qui manque est donc cherché chaque jour. Le reste est comparé au wiki, un
+ * septième par jour : les dates de Juyeon, Rora et Gunwook étaient fausses, et une date plausible
+ * ne se remarque pas (2027-01-01).
  */
-async function checkBirthdays(
+async function readProfiles(
   supabase: ServiceClient,
-  seats: Seat[],
-  rows: { id: string; stage_name: string; birthday: string | null }[],
+  seats: readonly Seat[],
+  rows: readonly ProfiledMember[],
   summary: GroupStatusSummary,
 ): Promise<void> {
   const weekday = new Date().getUTCDay()
-  const due = seats.filter(
-    ({ id, birthday }) => !birthday || Number.parseInt(id.slice(0, 8), 16) % 7 === weekday,
-  )
-  const profiles = await fetchLeads([...new Set(due.map(({ page }) => page))])
-  for (const seat of due) {
-    const born = parseBirthdayFromWikitext(profiles.get(seat.page)?.wikitext ?? '')
-    const member = rows.find(({ id }) => id === seat.id)
-    if (!born || !member || born === seat.birthday) continue
+  const byId = new Map(rows.map((row) => [row.id, row]))
+  const due = seats.flatMap((seat) => {
+    const member = byId.get(seat.id)
+    const isMissing = !member?.birthday || member.other_names === null
+    const isItsDay = Number.parseInt(seat.id.slice(0, 8), 16) % 7 === weekday
+    return member && (isMissing || isItsDay) ? [{ seat, member }] : []
+  })
+  const profiles = await fetchLeads([...new Set(due.map(({ seat }) => seat.page))])
+  const pageOf = (seat: Seat) => profiles.get(seat.page)?.wikitext ?? ''
+
+  const renamed = due.flatMap(({ seat, member }) => {
+    const other_names = personNames(pageOf(seat))
+    const isNews = member.other_names === null || other_names.length > 0
+    if (!isNews || String(other_names) === String(member.other_names)) return []
+    const { id, group_id, stage_name } = member
+    return [{ id, group_id, stage_name, other_names }]
+  })
+  summary.named += renamed.filter(({ other_names }) => other_names.length > 0).length
+  // Par paquets : au premier passage, ils sont 1 700.
+  for (let i = 0; i < renamed.length; i += 200) {
+    const { error } = await supabase
+      .from('members')
+      .upsert(renamed.slice(i, i + 200), { onConflict: 'id' })
+    if (error) throw new Error(`autres noms : ${error.message}`)
+  }
+
+  for (const { seat, member } of due) {
+    const born = parseBirthdayFromWikitext(pageOf(seat))
+    if (!born || born === seat.birthday) continue
     if (seat.birthday) {
       // Elle a pu être corrigée à la main : on le signale, sans y toucher.
       summary.disputed.push({ id: member.id, name: member.stage_name, wiki: born })

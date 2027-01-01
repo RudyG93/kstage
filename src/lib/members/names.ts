@@ -53,3 +53,7 @@ interface NamedPerson {
   stage_name: string
   birthday: string | null
 }
+
+/** Son nom en coréen, parmi ses autres noms. Le premier est celui de la scène. */
+export const koreanName = (names: readonly string[] | null): string | undefined =>
+  names?.find((name) => /[가-힣]/.test(name))
