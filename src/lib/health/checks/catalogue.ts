@@ -10,6 +10,7 @@ import { isBesideTheClip } from '@/lib/scrapers/youtube'
 import { isPlaceholderRelease } from '@/lib/scrapers/comeback-ingest'
 import { bearsName, isNamesake, normalize } from '@/lib/scrapers/group-match'
 import { LINK_KEYS, siteOf } from '@/lib/scrapers/musicbrainz'
+import { loadFans } from '@/lib/sources/popularity'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
 
@@ -440,6 +441,45 @@ export function sharedNames({ groups }: HealthContext): HealthCheck[] {
       severity: 'warn',
       count: shared.length,
       sample: shared.slice(0, SAMPLE_MAX),
+    },
+  ]
+}
+
+/**
+ * Sans abonnés connus, un groupe passe dernier partout où les plus suivis viennent d'abord.
+ * BLACKPINK, BTS et Stray Kids ont manqué à l'accueil pendant trois jours (2027-01-02).
+ */
+export async function groupsWithoutFans({
+  supabase,
+  groups,
+  now,
+}: HealthContext): Promise<HealthCheck[]> {
+  const since = new Date(now.getTime() - 365 * 86_400_000).toISOString()
+  const [fans, stages] = await Promise.all([
+    loadFans(supabase),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('events')
+        .select('group_id')
+        .eq('type', 'music_show')
+        .eq('hidden', false)
+        .gte('start_at', since)
+        .order('id')
+        .range(from, to),
+    ),
+  ])
+  const onTv = new Set(stages.map(({ group_id }) => group_id))
+  const unranked = groups
+    .filter(({ id, is_solo }) => !is_solo && onTv.has(id) && !fans.has(id))
+    .map(({ name }) => name)
+    .sort()
+  return [
+    {
+      id: 'groups_without_fans',
+      label: 'Groupes vus à la télé, sans nombre d’abonnés',
+      severity: 'warn',
+      count: unranked.length,
+      sample: unranked.slice(0, SAMPLE_MAX),
     },
   ]
 }

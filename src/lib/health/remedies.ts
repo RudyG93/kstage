@@ -245,6 +245,10 @@ export const REMEDIES: Record<string, Remedy> = {
     kind: 'code',
     note: 'Le retirer de `groups.name_aliases` chez le groupe. Entre deux solistes : chez les deux.',
   },
+  groups_without_fans: {
+    kind: 'code',
+    note: 'Ajouter sa propre chaîne YouTube dans `sources` : celle de son label ne dit rien de lui. Si elle y est, voir `fansByGroup`.',
+  },
   hidden_solo_clips: {
     kind: 'code',
     note: 'Passer mv_kind de member à main, ou masquer si ce n’est pas un clip.',

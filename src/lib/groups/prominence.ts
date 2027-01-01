@@ -1,4 +1,4 @@
-import { fansByGroup, type ChannelRow } from '@/lib/sources/popularity'
+import { loadFans, type Person } from '@/lib/sources/popularity'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 
@@ -31,12 +31,6 @@ export function isKnown({ verified, onTv, subs, lastReleaseAt }: Presence, nowMs
   if (verified || onTv) return true
   const silent = !lastReleaseAt || nowMs - Date.parse(lastReleaseAt) > YEAR_MS
   return subs >= (silent ? KNOWN_SUBS_WHEN_SILENT : KNOWN_SUBS)
-}
-
-interface Person {
-  id: string
-  group_id: string
-  canonical_id: string | null
 }
 
 /**
@@ -110,24 +104,16 @@ export async function refreshProminence(supabase: ServiceClient): Promise<Promin
         .order('id')
         .range(from, to),
     )
-  const [stages, releases, channels, people] = await Promise.all([
+  const [stages, releases, subs, people] = await Promise.all([
     eventsOf(['music_show']),
     eventsOf(['mv', 'release']),
-    fetchAllRows<ChannelRow>((from, to) =>
-      supabase
-        .from('sources')
-        .select('group_id, channel_id, url, subscriber_count')
-        .not('group_id', 'is', null)
-        .order('id')
-        .range(from, to),
-    ),
+    loadFans(supabase),
     fetchAllRows<Person>((from, to) =>
       supabase.from('members').select('id, group_id, canonical_id').order('id').range(from, to),
     ),
   ])
 
   const onTv = new Set(stages.map(({ group_id }) => group_id))
-  const subs = fansByGroup(channels)
   const last = new Map<string, string>()
   for (const { group_id, start_at } of releases)
     if (start_at > (last.get(group_id) ?? '')) last.set(group_id, start_at)
