@@ -1,12 +1,13 @@
 // Helpers de date purs et testables. KST = UTC+9, sans DST.
 import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
+import { dateFormat } from '@/lib/i18n/formats'
 import type { Translate } from '@/lib/i18n/translate'
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000
 
 /** Décalage réel d'un fuseau IANA à un instant donné, DST compris, en ms. */
 function zoneOffsetMs(utcMs: number, timeZone: string): number {
-  const parts = new Intl.DateTimeFormat('en-US', {
+  const parts = dateFormat('en-US', {
     timeZone,
     hourCycle: 'h23',
     year: 'numeric',
@@ -104,7 +105,7 @@ export const isTimeTBA = (e: { status?: string | null; start_at?: string | null 
  * Via Intl (résout DST + offsets), contrairement à un offset fixe.
  */
 export function localDayKey(iso: string, timeZone: string): string {
-  const parts = new Intl.DateTimeFormat('en-CA', {
+  const parts = dateFormat('en-CA', {
     timeZone,
     year: 'numeric',
     month: '2-digit',
@@ -215,7 +216,7 @@ export function groupEventsByEventDay<T extends Dated>(
 }
 
 export function formatEventDate(iso: string, timezone: string) {
-  return new Intl.DateTimeFormat('en-US', {
+  return dateFormat('en-US', {
     dateStyle: 'medium',
     timeStyle: 'short',
     timeZone: timezone,
@@ -228,9 +229,7 @@ export function formatEventDate(iso: string, timezone: string) {
  * copiés à l'identique dans event-card, home/event-card et la page /mv/[slug].
  */
 export function formatKst(iso: string, locale: Locale, opts: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(INTL_LOCALES[locale], { timeZone: 'Asia/Seoul', ...opts }).format(
-    new Date(iso),
-  )
+  return dateFormat(INTL_LOCALES[locale], { timeZone: 'Asia/Seoul', ...opts }).format(new Date(iso))
 }
 
 /**
@@ -264,7 +263,7 @@ export function relativeTime(iso: string, t: Translate, nowMs = Date.now()): str
 
 /** « Jun 28 » — date courte (listes denses), fuseau paramétrable. */
 export function shortDate(iso: string, locale: Locale, timeZone = 'Asia/Seoul'): string {
-  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+  return dateFormat(INTL_LOCALES[locale], {
     month: 'short',
     day: 'numeric',
     timeZone,
@@ -273,7 +272,7 @@ export function shortDate(iso: string, locale: Locale, timeZone = 'Asia/Seoul'):
 
 /** « Thu 6:00 PM » — un rendez-vous de la semaine. */
 export function weekdayAndTime(iso: string, locale: Locale, timeZone: string): string {
-  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+  return dateFormat(INTL_LOCALES[locale], {
     weekday: 'short',
     hour: 'numeric',
     minute: '2-digit',
@@ -284,7 +283,7 @@ export function weekdayAndTime(iso: string, locale: Locale, timeZone: string): s
 /** « Jul 12, 2026 » — date complète courte (passages music-show : le jour
  * compte, et l'année distingue deux épisodes éloignés). */
 export function dayMonthYear(iso: string, locale: Locale, timeZone = 'Asia/Seoul'): string {
-  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+  return dateFormat(INTL_LOCALES[locale], {
     year: 'numeric',
     month: 'short',
     day: 'numeric',
@@ -295,7 +294,7 @@ export function dayMonthYear(iso: string, locale: Locale, timeZone = 'Asia/Seoul
 /** « Mar 2026 » — mois + année (profil « Fan since » en UTC ; cartes MV / Top
  * Rated en KST — retour de Rudy : mois-année, pas de jour ni d'apostrophe). */
 export function monthYear(iso: string, locale: Locale, timeZone = 'UTC'): string {
-  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+  return dateFormat(INTL_LOCALES[locale], {
     year: 'numeric',
     month: 'short',
     timeZone,
@@ -352,7 +351,7 @@ export function dayRange(startIso: string, endIso: string | null, locale: Locale
   if (part(startIso, 'month') !== part(endIso, 'month')) return `${start} – ${end}`
   const days = `${part(startIso, 'day')}–${part(endIso, 'day')}`
   // Par morceaux : en japonais, « 1月1日 » contient deux fois le même nombre.
-  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+  return dateFormat(INTL_LOCALES[locale], {
     month: 'short',
     day: 'numeric',
     timeZone: 'Asia/Seoul',

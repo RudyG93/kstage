@@ -140,7 +140,9 @@ describe('FollowButton', () => {
 
     await waitFor(() => {
       expect(screen.getByRole('button', { name: 'Follow' })).not.toBeDisabled()
-      expect(toastErrorMock).toHaveBeenCalledWith('Couldn’t update follow — please try again.')
+      expect(toastErrorMock).toHaveBeenCalledWith(
+        'That didn’t go through. Check your connection, then try again.',
+      )
     })
   })
 })

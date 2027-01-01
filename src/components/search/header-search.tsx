@@ -29,6 +29,12 @@ interface Mv {
   videoId: string | null
 }
 
+interface QuickAnswer {
+  members: FoundMember[]
+  mvs: Mv[]
+  events: UpcomingEvent[]
+}
+
 /**
  * Recherche live du header (desktop). Segment GROUPES filtré 100 % côté client
  * (liste servie une fois par /api/search/groups, ~150 entrées) → résultats
@@ -46,11 +52,17 @@ export function HeaderSearch() {
   const [eventResults, setEventResults] = useState<UpcomingEvent[]>([])
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
-  const timer = useRef<ReturnType<typeof setTimeout>>(null)
-  const abortRef = useRef<AbortController | null>(null)
+  // La recherche dont on attend la réponse. Entrée, un clic ou une autre lettre y met fin : sans
+  // ça, la réponse arrivait après coup et rouvrait la liste par-dessus la page ouverte.
+  const waiting = useRef<AbortController>(null)
+
+  function close() {
+    waiting.current?.abort()
+    setOpen(false)
+  }
 
   function closeAndReset() {
-    setOpen(false)
+    close()
     setQ('')
   }
 
@@ -64,7 +76,7 @@ export function HeaderSearch() {
 
   function onChange(next: string) {
     setQ(next)
-    if (timer.current) clearTimeout(timer.current)
+    waiting.current?.abort()
     const needle = next.trim()
     if (needle.length < 2) {
       setGroupResults([])
@@ -74,39 +86,32 @@ export function HeaderSearch() {
       setOpen(false)
       return
     }
-    // Groupes : filtre LOCAL instantané (charge la liste au 1er besoin).
+    waiting.current = new AbortController()
+    const { signal } = waiting.current
+    // Les groupes : la liste est dans le navigateur, la réponse est immédiate.
     void loadGroups().then((groups) => {
+      if (signal.aborted) return
       setGroupResults(filterGroups(groups, needle))
       setOpen(true)
     })
-    // MVs : fetch serveur débouncé.
-    timer.current = setTimeout(async () => {
-      abortRef.current?.abort()
-      const controller = new AbortController()
-      abortRef.current = controller
-      try {
-        const res = await fetch(`/api/search/quick?q=${encodeURIComponent(needle)}`, {
-          signal: controller.signal,
-        })
-        if (!res.ok) return
-        const data = (await res.json()) as {
-          members: FoundMember[]
-          mvs: Mv[]
-          events: UpcomingEvent[]
-        }
-        setMemberResults(data.members)
-        setEventResults(data.events)
-        setMvResults(data.mvs)
-        setOpen(true)
-      } catch {
-        // requête annulée/réseau — silencieux
-      }
+    // Le reste vient du serveur, quand la frappe s'arrête.
+    setTimeout(async () => {
+      if (signal.aborted) return
+      const data = await fetch(`/api/search/quick?q=${encodeURIComponent(needle)}`, { signal })
+        .then((res) => (res.ok ? (res.json() as Promise<QuickAnswer>) : null))
+        // Annulée, ou pas de réseau : les groupes, eux, sont là.
+        .catch(() => null)
+      if (!data || signal.aborted) return
+      setMemberResults(data.members)
+      setEventResults(data.events)
+      setMvResults(data.mvs)
+      setOpen(true)
     }, 250)
   }
 
   function submit() {
     if (!q.trim()) return
-    setOpen(false)
+    close()
     router.push(`/search?q=${encodeURIComponent(q.trim())}`)
   }
 

@@ -27,6 +27,10 @@ export function episodeHref(event: {
   return `/show/${showId}/${kstDayKey(event.start_at)}`
 }
 
+/** `/shows#inkigayo` — l'émission elle-même, quand cet épisode n'a pas encore de page. */
+export const showHref = (title: string): string =>
+  SHOW_ID_BY_TITLE[title] ? `/shows#${SHOW_ID_BY_TITLE[title]}` : '/shows'
+
 export function eventHref(event: {
   type: string
   slug: string | null

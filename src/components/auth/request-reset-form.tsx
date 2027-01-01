@@ -1,21 +1,18 @@
 'use client'
 
-import { useActionState } from 'react'
 import Link from '@/components/ui/link'
 import { Button } from '@/components/ui/button'
-import { requestPasswordReset, type AuthState } from '@/lib/auth/actions'
+import { requestPasswordReset } from '@/lib/auth/actions'
+import { useServerForm } from '@/hooks/use-server-form'
 import { inputClass } from '@/components/ui/form'
 import { useT } from '#i18n'
 
 export function RequestResetForm() {
   const t = useT()
-  const [state, formAction, pending] = useActionState<AuthState, FormData>(
-    requestPasswordReset,
-    null,
-  )
+  const { error, pending, form } = useServerForm(requestPasswordReset)
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...form} className="space-y-4">
       <div className="space-y-1.5">
         <label htmlFor="email" className="text-sm font-medium">
           {t('Email')}
@@ -30,9 +27,9 @@ export function RequestResetForm() {
         />
       </div>
 
-      {state?.error && (
+      {error && (
         <p role="alert" className="text-destructive text-sm">
-          {t(state.error)}
+          {t(error)}
         </p>
       )}
 

@@ -35,6 +35,10 @@ export const es: Dictionary = {
   'Loading…': 'Cargando…',
   'Saving…': 'Guardando…',
   'Sending…': 'Enviando…',
+  'KStage was just updated. Reload the page, then try again.':
+    'KStage acaba de actualizarse. Recarga la página y vuelve a intentarlo.',
+  'That didn’t go through. Check your connection, then try again.':
+    'No se pudo enviar. Revisa tu conexión y vuelve a intentarlo.',
   'Try again': 'Reintentar',
   'Skip to content': 'Ir al contenido',
   'Switch to light mode': 'Cambiar a modo claro',
@@ -138,6 +142,10 @@ export const es: Dictionary = {
   'Today, {date}': 'Hoy, {date}',
   '{n} event': '{n} evento',
   '{n} events': '{n} eventos',
+  Today: 'Hoy',
+  'This month could not be loaded.': 'No se pudo cargar este mes.',
+  'Nothing this month with these filters.': 'Nada este mes con estos filtros.',
+  'Show everything': 'Mostrar todo',
   'No events this month.': 'Nada este mes.',
   'No events this day.': 'Nada este día.',
   Birthdays: 'Cumpleaños',
@@ -264,7 +272,6 @@ export const es: Dictionary = {
   'Saved in this browser': 'Guardado en este navegador',
   'Create a free account to keep your groups and get reminders.':
     'Crea una cuenta gratis para conservar tus grupos y recibir avisos.',
-  'Couldn’t update follow — please try again.': 'No se pudo guardar. Inténtalo de nuevo.',
   'You can follow 60 groups without an account. Sign up to add more.':
     'Sin cuenta puedes seguir a 60 grupos. Regístrate para añadir más.',
   'Tap a heart to follow a group. Its dates join your calendar.':
@@ -412,7 +419,6 @@ export const es: Dictionary = {
     'Canciones y vídeos de {wiki}, con licencia {licence}.',
   Like: 'Me gusta',
   Unlike: 'Ya no me gusta',
-  'Couldn’t update like — please try again.': 'No se pudo guardar. Inténtalo de nuevo.',
   'Full calendar →': 'Calendario completo →',
 
   // ── Émissions musicales ────────────────────────────────────────────────────
@@ -478,8 +484,6 @@ export const es: Dictionary = {
   'Skip for now': 'Omitir por ahora',
   'See my calendar': 'Ver mi calendario',
   'Follow {n} & continue': 'Seguir a {n} y continuar',
-  'Couldn’t save your follows — please try again.':
-    'No se pudieron guardar tus grupos. Inténtalo de nuevo.',
   'Your calendar is ready': 'Tu calendario está listo',
   '{n} group followed — every comeback, MV and music show now shows up in your calendar.':
     '{n} grupo seguido: sus comebacks, MVs y programas ya están en tu calendario.',
@@ -577,6 +581,7 @@ export const es: Dictionary = {
   '{min}–{max} characters · letters, numbers and underscores.':
     'De {min} a {max} caracteres · letras, números y guiones bajos.',
   Timezone: 'Zona horaria',
+  'No agency': 'Sin agencia',
   'Automatic, from your device': 'Automática, la de tu dispositivo',
   'Times, D-days, your calendar and your reminders follow this timezone.':
     'Las horas, los D-days, tu calendario y tus avisos usan esta zona horaria.',
@@ -622,10 +627,6 @@ export const es: Dictionary = {
     '¿Cambiar la dirección? Las agendas suscritas a la anterior dejarán de actualizarse hasta que las suscribas a la nueva.',
   'New URL generated — the old one no longer works.':
     'Nueva dirección creada. La anterior ya no funciona.',
-  'Could not enable the calendar feed. Please try again.':
-    'No se pudo activar la suscripción. Inténtalo de nuevo.',
-  'Could not reset the URL. Please try again.':
-    'No se pudo cambiar la dirección. Inténtalo de nuevo.',
   'Could not copy — select the URL manually.': 'No se pudo copiar. Selecciona la dirección a mano.',
   '{type} · via KStage': '{type} · vía KStage',
 
@@ -665,8 +666,6 @@ export const es: Dictionary = {
   '{type} notifications off': 'Notificaciones desactivadas: {type}',
   On: 'Sí',
   Off: 'No',
-  'Could not save your preference. Please try again.':
-    'No se pudo guardar tu elección. Inténtalo de nuevo.',
   'Get a reminder before each drop': 'Recibe un aviso antes de cada lanzamiento',
   'Reminders are on': 'Avisos activados',
   'Turn on': 'Activar',

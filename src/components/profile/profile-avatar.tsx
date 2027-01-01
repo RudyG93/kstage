@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { Avatar } from '@/components/avatar'
 import { AvatarCropper } from '@/components/account/avatar-cropper'
 import { updateAvatar } from '@/lib/profiles/actions'
+import { reachable } from '@/lib/reachable'
 import { useT } from '#i18n'
 
 // PP du profil (owner) : cliquable → modale de recadrage, upload optimiste.
@@ -30,7 +31,7 @@ export function ProfileAvatar({
     start(async () => {
       const fd = new FormData()
       fd.append('avatar', new File([blob], 'avatar.jpg', { type: 'image/jpeg' }))
-      const res = await updateAvatar(fd)
+      const res = await reachable(updateAvatar)(fd)
       URL.revokeObjectURL(localUrl)
       if ('error' in res) {
         setCurrent(previous)

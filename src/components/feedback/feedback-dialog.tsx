@@ -1,12 +1,13 @@
 'use client'
 
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { usePathname } from 'next/navigation'
 import { BugIcon, CalendarX2Icon, FlagIcon, LightbulbIcon, MessageSquarePlus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
-import { submitFeedback, type FeedbackState } from '@/lib/feedback/actions'
+import { submitFeedback } from '@/lib/feedback/actions'
+import { useServerForm } from '@/hooks/use-server-form'
 import { BODY_MAX, BODY_MIN, type FeedbackKind } from '@/lib/feedback/kinds'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
@@ -52,22 +53,15 @@ export function FeedbackDialog({
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
   const [kind, setKind] = useState<FeedbackKind | null>(report ? 'data' : null)
-  // Contrôlé : React vide un formulaire après l'envoi, même quand il a échoué.
   const [body, setBody] = useState('')
   const length = body.trim().length
   const [withPage, setWithPage] = useState(true)
-  const lastHandled = useRef<FeedbackState>(null)
-  const [state, formAction, pending] = useActionState<FeedbackState, FormData>(submitFeedback, null)
+  const { error, pending, form } = useServerForm(submitFeedback, () => {
+    setOpen(false)
+    setBody('')
+    toast.success(t('Thank you! Every message is read.'))
+  })
   const topic = TOPICS.find((option) => option.kind === kind)
-
-  useEffect(() => {
-    if (state && state !== lastHandled.current && 'ok' in state) {
-      lastHandled.current = state
-      setOpen(false)
-      setBody('')
-      toast.success(t('Thank you! Every message is read.'))
-    }
-  }, [state, t])
 
   const TriggerIcon = report ? FlagIcon : MessageSquarePlus
 
@@ -89,7 +83,7 @@ export function FeedbackDialog({
 
       <DialogContent className="p-5">
         <DialogTitle>{t('Tell us')}</DialogTitle>
-        <form action={formAction} className="mt-4 space-y-4">
+        <form {...form} className="mt-4 space-y-4">
           <input type="hidden" name="kind" value={kind ?? ''} />
           <input type="hidden" name="page" value={withPage ? pathname : ''} />
           {/* Un piège : les robots remplissent tous les champs, les gens ne le voient pas. */}
@@ -166,9 +160,9 @@ export function FeedbackDialog({
                 </label>
               )}
 
-              {state && 'error' in state && (
+              {error && (
                 <p className="text-destructive text-sm" role="alert">
-                  {t(state.error)}
+                  {t(error)}
                 </p>
               )}
 

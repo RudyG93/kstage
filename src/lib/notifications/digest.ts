@@ -4,12 +4,14 @@
 // Deux éditions : 'daily' (fenêtre 48 h) et 'weekly' (lundi, fenêtre 7 j,
 // titre « Your k-pop week ») — le choix de l'édition vient du cron.
 
+import { birthdayLabel } from '@/lib/events/anniversaries'
 import { eventZone, localDayKey } from '@/lib/events/date'
 import { withPushSrc } from './push-url'
 import { passesConfidenceGate, coveredByComebackAlert } from './comebacks'
 import type { Translate } from '@/lib/i18n/translate'
 import { translatorFor } from '@/lib/i18n/dictionaries'
 import { INTL_LOCALES } from '@/lib/i18n/config'
+import { dateFormat } from '@/lib/i18n/formats'
 import { isInCountryOf } from '@/lib/i18n/country'
 
 export type DigestSubscription = {
@@ -65,6 +67,7 @@ const MAX_LISTED = 3
 type DigestEntry = { label: string; startAt: string; type?: string | null; status?: string | null }
 
 function labelOf({ type, groupName, title, city }: DigestEvent, t: Translate): string {
+  if (type === 'anniversary') return birthdayLabel(title, groupName)
   if (!groupName) return title
   if (type === 'concert' && city) {
     return t('{artist} in concert, {city}', { artist: groupName, city })
@@ -125,7 +128,7 @@ function dayTag(
   // Comparaison de clés YYYY-MM-DD en jours (pas d'heure → pas de DST).
   const diff = Math.round((Date.parse(eventKey) - Date.parse(todayKey)) / 86_400_000)
   if (diff === 1) return t('tomorrow')
-  return new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
+  return dateFormat(INTL_LOCALES[t.locale], {
     weekday: 'short',
     timeZone: zone,
   }).format(new Date(e.startAt))

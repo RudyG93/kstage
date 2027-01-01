@@ -2,7 +2,10 @@
 import { render, screen, fireEvent, act } from '@testing-library/react'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/u/mina',
+  useRouter: () => ({ refresh: vi.fn() }),
+}))
 
 import { ProfilePicker, type PickerItem } from './profile-picker'
 

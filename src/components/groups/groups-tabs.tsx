@@ -1,12 +1,13 @@
 'use client'
 
-import { useDeferredValue, useMemo, useState, type ReactNode } from 'react'
+import { useDeferredValue, useMemo, type ReactNode } from 'react'
 import { Search } from 'lucide-react'
 import { GroupCard } from '@/components/groups/group-card'
 import { GroupsGrid, type GroupGridItem } from '@/components/groups/groups-grid'
 import { SpotlightLine } from '@/components/group/spotlight-line'
 import { GroupSort } from '@/components/home/group-sort'
 import { useAliases } from '@/components/search/use-aliases'
+import { useKeptState } from '@/hooks/use-kept-state'
 import type { SpotlightNews } from '@/lib/groups/spotlight'
 import { findByName } from '@/lib/search/by-name'
 import { Button } from '@/components/ui/button'
@@ -46,12 +47,12 @@ export function GroupsTabs({
   myGroups: ReactNode
 }) {
   const t = useT()
-  const [tab, setTab] = useState<TabKey>(initialTab)
-  const [query, setQuery] = useState('')
+  const [tab, setTab] = useKeptState<TabKey>('tab', initialTab)
+  const [query, setQuery] = useKeptState('query', '')
   const needle = useDeferredValue(query).trim()
   const aliases = useAliases(needle !== '')
   const { items, discreet, spotlight } = tabs[tab]
-  const [showsDiscreet, setShowsDiscreet] = useState(false)
+  const [showsDiscreet, setShowsDiscreet] = useKeptState('lesser-known', false)
   const followed = useMemo(() => new Set(followedIds), [followedIds])
 
   // Les deux onglets à la fois : on cherche un nom, sans savoir s'il est « solo ».
@@ -115,7 +116,13 @@ export function GroupsTabs({
             {t('No group matches “{query}”.', { query: query.trim() })}
           </p>
         ) : (
-          <GroupsGrid key={needle} items={found} timeZone={timeZone} followedIds={followed} />
+          <GroupsGrid
+            key={needle}
+            name={needle}
+            items={found}
+            timeZone={timeZone}
+            followedIds={followed}
+          />
         )
       ) : (
         <>
@@ -168,7 +175,13 @@ export function GroupsTabs({
               </h2>
               <GroupSort value={sort} />
             </div>
-            <GroupsGrid key={tab} items={items} timeZone={timeZone} followedIds={followed} />
+            <GroupsGrid
+              key={tab}
+              name={tab}
+              items={items}
+              timeZone={timeZone}
+              followedIds={followed}
+            />
           </section>
 
           {discreet.length > 0 &&
@@ -177,7 +190,13 @@ export function GroupsTabs({
                 <h2 className="text-sm font-semibold">
                   {t('Lesser-known artists ({n})', { n: discreet.length })}
                 </h2>
-                <GroupsGrid key={tab} items={discreet} timeZone={timeZone} followedIds={followed} />
+                <GroupsGrid
+                  key={tab}
+                  name={`${tab}, lesser-known`}
+                  items={discreet}
+                  timeZone={timeZone}
+                  followedIds={followed}
+                />
               </section>
             ) : (
               <Button

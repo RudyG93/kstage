@@ -104,6 +104,16 @@ function annivTitle(stageName: string, age: number | null): string {
   return age && age > 0 ? `${stageName} — ${age}` : `${stageName} — birthday`
 }
 
+/**
+ * Dans une notification ou l'agenda du téléphone, rien n'écrit « Anniversaire » à côté :
+ * « aespa — Karina — 27 » ne disait pas de quoi il s'agit. « 🎂 Karina (aespa) — 27 ».
+ */
+export function birthdayLabel(title: string, group: string | null | undefined): string {
+  const [name, age] = title.split(' — ')
+  const who = group && group !== name ? `${name} (${group})` : name
+  return /^\d+$/.test(age) ? `🎂 ${who} — ${age}` : `🎂 ${who}`
+}
+
 function birthdayEvent(
   m: Person,
   g: AnnivGroup,

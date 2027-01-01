@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { AuthLink } from '@/components/auth/auth-link'
 import { Button } from '@/components/ui/button'
 import { toggleFollow } from '@/lib/follows/actions'
+import { reachable } from '@/lib/reachable'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 import type { Translate } from '@/lib/i18n/translate'
@@ -74,16 +75,10 @@ export function FollowButton({
   function onClick() {
     startTransition(async () => {
       setOptimistic(!optimistic)
-      try {
-        const result = await toggleFollow(groupId, optimistic)
-        if ('error' in result) toast.error(t(result.error))
-        else if (!optimistic && result.guestTotal === 1) announceGuestFollow(t)
-      } catch {
-        // useOptimistic se réinitialise seul en fin de transition — sans ce
-        // catch l'échec (réseau, RLS) était totalement silencieux : l'user
-        // croyait que son clic n'avait rien fait.
-        toast.error(t('Couldn’t update follow — please try again.'))
-      }
+      // Refusé : `useOptimistic` remet le cœur comme avant, encore faut-il dire pourquoi.
+      const result = await reachable(toggleFollow)(groupId, optimistic)
+      if ('error' in result) toast.error(t(result.error))
+      else if (!optimistic && result.guestTotal === 1) announceGuestFollow(t)
     })
   }
 

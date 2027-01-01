@@ -64,6 +64,8 @@ export function detectMvVersion(
     if (!descriptor) return { kind: 'other_version', memberId: null }
     if (PERFORMANCE_RE.test(descriptor)) return { kind: 'performance', memberId: null }
     const desc = normalize(descriptor)
+    // « (IU ver.) », chez IU : une autre version, pas le solo d'un membre.
+    if (groupName && desc === normalize(groupName)) return { kind: 'other_version', memberId: null }
     for (const m of members) {
       if (desc === normalize(m.stage_name)) return { kind: 'member', memberId: m.id }
     }

@@ -14,6 +14,7 @@ import { cn } from '@/lib/utils'
 import { Poster, videoPosterImage, type PosterImage } from './poster'
 import { useT } from '#i18n'
 import { INTL_LOCALES } from '@/lib/i18n/config'
+import { dateFormat } from '@/lib/i18n/formats'
 
 /** Le teaser d'abord : c'est l'image de CETTE sortie. */
 export function comebackImage(
@@ -61,7 +62,7 @@ export function ComebackPoster({
   const title = displayEventTitle(event.title, group?.name, null, event.type)
   const page = event.slug ? (eventHref(event) as Route) : null
   // La date nomme le même jour que le D-day : cf. eventZone.
-  const date = new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
+  const date = dateFormat(INTL_LOCALES[t.locale], {
     timeZone: eventZone(event, timeZone),
     weekday: 'long',
     month: 'long',

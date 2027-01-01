@@ -92,7 +92,19 @@ Puis ses traductions dans les six fichiers de `src/lib/i18n/` (`fr.ts`, `es.ts`,
 
 Les polices ne couvrent que l'alphabet latin : ailleurs, l'appareil prend la sienne (`--font-cjk` dans `globals.css`). Jamais une police « UI » de Windows : ses kana sont écrasés.
 
-## 5. Avant de pousser
+## 5. Un écran qui tient le coup
+
+| Pour…                                       | Utilise                                                  | Sinon                                                                |
+| ------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------- |
+| une recherche, un filtre, une liste dépliée | `useKeptState`, à la place de `useState`                 | tout repart de zéro au bouton retour                                 |
+| une liste de plus d'une trentaine de lignes | `useGrowingList`                                         | chaque ligne pèse, même celles que personne ne voit                  |
+| un formulaire                               | `useServerForm(action)`                                  | React le vide quand le serveur refuse                                |
+| une action au clic                          | `reachable(action)(…)`, puis lire `error`                | sans réseau, toute la page devient l'écran d'erreur                  |
+| une date, un nombre, un pays                | `events/date.ts`, sinon `dateFormat` (`i18n/formats.ts`) | un format neuf à chaque fois : le calendrier y passait deux secondes |
+
+Les contrats `fast-screens` et `reachable-actions` le vérifient.
+
+## 6. Avant de pousser
 
 ```bash
 npm run typecheck && npm run lint && npm run knip && npm run test
@@ -100,18 +112,18 @@ npm run typecheck && npm run lint && npm run knip && npm run test
 
 `knip` signale les fichiers, exports et dépendances que plus rien n'utilise. Une branche par sujet, une PR vers `main`, puis vérifier que la CI est verte.
 
-## 6. Exercices sur le vrai code
+## 7. Exercices sur le vrai code
 
 Du plus simple au plus formateur. Une branche et une PR chacun ; fais-les **sans** demander la solution d'abord.
 
 1. **Déconnexion locale** (15 min) — `signOut` dans `lib/auth/actions.ts` déconnecte tous les appareils. Trouve dans la doc Supabase l'option `scope` et limite-la à l'appareil courant.
 2. **Ajouter un contrôle** (30 min) — dans `lib/health/checks/members.ts`, compte les membres actifs sans date de naissance, puis ajoute la fonction à la liste `CHECKS`.
-3. **Le dernier avertissement ESLint** (1 h) — `calendar-filters.tsx`, dépendance `fetchMonth`. Comprends pourquoi l'ajouter naïvement relancerait l'effet, puis corrige.
+3. **Changer de mois en glissant** (1 h 30) — sur téléphone, glisser la grille vers la gauche passe au mois suivant. `components/calendar/calendar-month.tsx`, `openMonth`. Piège à trouver : ne pas gêner le défilement vertical.
 4. **`FollowButton`** (2 h) — quatre apparences = quatre blocs JSX presque identiques. Ramène-les à un seul rendu piloté par un tableau de styles. Les tests e2e te protègent.
 5. **`search/page.tsx`** (2 h) — une fonction de 290 lignes. Sors une section par type de résultat dans `components/search/`.
 6. **Retour après connexion, filtres compris** (2 h) — `AuthLink` (`components/auth/auth-link.tsx`) retient la page mais pas ses paramètres : depuis `/calendar?month=2027-01`, on revient sur le mois en cours. Ajoute-les avec `useSearchParams`. Piège à trouver : ce que Next exige autour de ce hook. À lire avant : `lib/auth/next-path.ts`, qui bloque les redirections vers un autre site.
 
-## 7. Dette connue
+## 8. Dette connue
 
 Fonctions encore trop longues, par ordre d'intérêt : `createFromPayload` (`scrapers/debuts/ingest.ts`), `refreshMemberPhotos` (`images/refresh.ts`), `GET` de `scrape-music-shows`, `scrapeGroup` (`scrapers/youtube.ts`). **Ne pas y toucher avant le 10 janvier 2027** : les scrapers de shows viennent d'être corrigés et doivent d'abord faire leurs preuves à la reprise des émissions.
 

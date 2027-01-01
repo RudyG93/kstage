@@ -41,17 +41,21 @@ test.describe('auth golden path', () => {
     if (await firstFollow.count()) await firstFollow.click()
     await expect(page.getByRole('button', { name: 'Unfollow', exact: true }).first()).toBeVisible()
 
-    // Filtres de type : chips CLIENT de la page Calendar (refonte 2026-07-12 —
-    // plus d'URL-driven : boutons aria-pressed, bascule instantanée, l'URL ne
-    // porte plus les filtres).
+    // Les filtres de type : la bascule se fait dans le navigateur, sans redemander la page.
+    // L'adresse les retient, pour les retrouver en revenant d'un événement.
     await page.goto('/calendar')
+    const asked: string[] = []
+    page.on('request', (request) => {
+      const url = new URL(request.url())
+      const isPrefetch = request.headers()['next-router-prefetch'] !== undefined
+      if (url.pathname === '/calendar' && !isPrefetch) asked.push(url.href)
+    })
 
-    // 1er filtre : "MV" → chip pressée, URL inchangée (pas de ?type=).
     const mvChip = page.getByRole('button', { name: 'MV', exact: true })
     await mvChip.scrollIntoViewIfNeeded()
     await mvChip.click()
     await expect(mvChip).toHaveAttribute('aria-pressed', 'true')
-    await expect(page).not.toHaveURL(/[?&]type=/)
+    await expect(page).toHaveURL(/[?&]type=mv$/)
 
     // 2e filtre : "Release" s'ajoute (multi-toggle).
     const releaseChip = page.getByRole('button', { name: 'Release', exact: true })
@@ -63,6 +67,7 @@ test.describe('auth golden path', () => {
     await mvChip.click()
     await expect(mvChip).toHaveAttribute('aria-pressed', 'false')
     await expect(releaseChip).toHaveAttribute('aria-pressed', 'true')
+    expect(asked).toEqual([])
 
     // La home connectée affiche la sidebar "My groups" (preuve d'état connecté
     // + au moins un groupe suivi → l'empty-state a disparu).

@@ -6,6 +6,7 @@ import type { Numbers, Store } from '@/lib/discs/stores'
 import { normalize } from '@/lib/scrapers/group-match'
 import { byRelease } from './grouping'
 import { eventHref } from './href'
+import { fromIndex, toIndex, type YearMonth } from './month'
 import {
   artistOf,
   creditOf,
@@ -18,6 +19,7 @@ import {
 import { displayEventTitle } from './title'
 import type { UpcomingEvent } from './queries'
 import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
+import { dateFormat } from '@/lib/i18n/formats'
 
 // Pages « comebacks de {mois} » : adresses, voisins, et fusion album + MV. Pur.
 
@@ -36,18 +38,10 @@ const MONTHS = [
   'december',
 ] as const
 
-export interface YearMonth {
-  year: number
-  month: number // 1-12
-}
-
 /** Premier mois couvert de façon sérieuse par nos sources de sorties. */
 const FIRST_MONTH: YearMonth = { year: 2026, month: 1 }
 /** Au-delà, trop peu d'annonces pour faire une page utile. */
 const MONTHS_AHEAD = 3
-
-const toIndex = ({ year, month }: YearMonth) => year * 12 + month - 1
-const fromIndex = (i: number): YearMonth => ({ year: Math.floor(i / 12), month: (i % 12) + 1 })
 
 function currentMonth(now: Date): YearMonth {
   const [year, month] = kstDayKey(now.toISOString()).split('-').map(Number)
@@ -66,7 +60,7 @@ export function currentMonthPath(): Route {
 
 /** « December 2026 », « décembre 2026 ». */
 export function monthLabel({ year, month }: YearMonth, locale: Locale): string {
-  return new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+  return dateFormat(INTL_LOCALES[locale], {
     month: 'long',
     year: 'numeric',
     timeZone: 'UTC',

@@ -106,7 +106,7 @@ describe('buildCalendarFeed', () => {
     expect(ics).toContain('UID:anniv-bday-g1-Karina-2026@kstage')
     expect(ics).toContain('DTSTART;VALUE=DATE:20260712')
     expect(ics).toContain('DTEND;VALUE=DATE:20260713')
-    expect(ics).toContain('SUMMARY:aespa — Karina — 26')
+    expect(ics).toContain('SUMMARY:🎂 Karina (aespa) — 26')
   })
 
   it('feed vide : VCALENDAR valide', () => {

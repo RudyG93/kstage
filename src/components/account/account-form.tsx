@@ -1,11 +1,13 @@
 'use client'
 
-import { useActionState, useState, useTransition } from 'react'
+import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Avatar } from '@/components/avatar'
 import { Button } from '@/components/ui/button'
 import { AvatarCropper } from './avatar-cropper'
-import { updateProfile, updateAvatar, type ProfileState } from '@/lib/profiles/actions'
+import { updateProfile, updateAvatar } from '@/lib/profiles/actions'
+import { useServerForm } from '@/hooks/use-server-form'
+import { reachable } from '@/lib/reachable'
 import { USERNAME_MIN, USERNAME_MAX } from '@/lib/profiles/validation'
 import { FormError, inputClass } from '@/components/ui/form'
 import { useT } from '#i18n'
@@ -28,9 +30,7 @@ export function AccountForm({
 }) {
   const t = useT()
   const router = useRouter()
-  const [state, formAction, pending] = useActionState<ProfileState, FormData>(updateProfile, null)
-  const usernameError = state !== null && 'error' in state ? state.error : null
-  const ok = state !== null && 'ok' in state
+  const { isDone, error, pending, form } = useServerForm(updateProfile)
 
   const [currentAvatar, setCurrentAvatar] = useState<string | null>(avatarUrl)
   const [avatarError, setAvatarError] = useState<PlainMessage | null>(null)
@@ -45,7 +45,7 @@ export function AccountForm({
     startAvatar(async () => {
       const fd = new FormData()
       fd.append('avatar', new File([blob], 'avatar.jpg', { type: 'image/jpeg' }))
-      const res = await updateAvatar(fd)
+      const res = await reachable(updateAvatar)(fd)
       URL.revokeObjectURL(localUrl)
       if ('error' in res) {
         setCurrentAvatar(previous) // revert
@@ -77,7 +77,7 @@ export function AccountForm({
 
       {avatarError && <FormError>{t(avatarError)}</FormError>}
 
-      <form action={formAction} className="border-border space-y-5 border-t pt-6">
+      <form {...form} className="border-border space-y-5 border-t pt-6">
         <div className="space-y-1.5">
           <label htmlFor="username" className="text-sm font-medium">
             {t('Username')}
@@ -91,7 +91,7 @@ export function AccountForm({
             maxLength={USERNAME_MAX}
             defaultValue={username}
             placeholder="your_handle"
-            aria-invalid={usernameError !== null || undefined}
+            aria-invalid={error !== null || undefined}
             className={inputClass}
           />
           <p className="text-muted-foreground text-xs">
@@ -137,8 +137,8 @@ export function AccountForm({
           />
         </div>
 
-        {usernameError && <FormError>{t(usernameError)}</FormError>}
-        {ok && (
+        {error && <FormError>{t(error)}</FormError>}
+        {isDone && (
           <p role="status" className="text-teal text-sm">
             {t('Changes saved.')}
           </p>

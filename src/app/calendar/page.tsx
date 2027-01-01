@@ -19,20 +19,12 @@ import { slugsOf } from '@/lib/events/grouping'
 import { getGroupsCached } from '@/lib/groups/queries'
 import { SaveGroupsPrompt } from '@/components/home/save-groups-prompt'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
-import { kstDayKey, isFutureDate } from '@/lib/events/date'
+import { isFutureDate, localDayKey } from '@/lib/events/date'
+import { parseMonthKey } from '@/lib/events/month'
 import { currentMonthPath } from '@/lib/events/comeback-months'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { TrackView } from '@/components/analytics/track-view'
 import { getT } from '@/lib/i18n/server'
-
-function parseMonth(raw?: string): { year: number; month: number } {
-  if (raw && /^\d{4}-\d{2}$/.test(raw)) {
-    const [y, m] = raw.split('-').map(Number)
-    if (m >= 1 && m <= 12) return { year: y, month: m }
-  }
-  const [y, m] = kstDayKey(new Date().toISOString()).split('-').map(Number)
-  return { year: y, month: m }
-}
 
 export async function generateMetadata() {
   const t = await getT()
@@ -43,10 +35,6 @@ export async function generateMetadata() {
   }
 }
 
-// Filtrage 100 % CLIENT (2026-07-12, retour Rudy « chaque coche = navigation
-// lente ») : le serveur charge le mois ENTIER non filtré (events + anniv +
-// slots, ~50-130 rows) ; groupes/types se filtrent en mémoire dans
-// CalendarFilterProvider. L'URL ne porte plus que ?month (+ ?day deep-link).
 /** « Subscribe your groups » avec un compte, sinon l'invitation à en créer un. */
 async function CalendarFeedRail() {
   const [{ user }, followed] = await Promise.all([getViewer(), getFollowedGroupIds()])
@@ -61,21 +49,18 @@ async function CalendarFeedRail() {
 export default async function CalendarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ month?: string; day?: string; group?: string; src?: string }>
+  searchParams: Promise<{ month?: string; src?: string }>
 }) {
   const t = await getT()
-  const sp = await searchParams
-  const { year, month } = parseMonth(sp.month)
-
-  // Le fuseau conditionne la FENÊTRE du mois (cf. getCalendarMonthEvents) :
-  // il doit être résolu avant. getViewerTimeZone est mémoïsé par requête, il
-  // ne coûte rien de le sortir du Promise.all.
-  const timeZone = await getViewerTimeZone()
+  const [sp, timeZone] = await Promise.all([searchParams, getViewerTimeZone()])
+  // Le soir du 31 janvier à Paris, il est déjà le 1er février à Séoul : ce mois-ci, c'est le sien.
+  const today = localDayKey(new Date().toISOString(), timeZone)
+  const month = parseMonthKey(sp.month) ?? parseMonthKey(today.slice(0, 7))!
   const [groups, followedIds, events] = await Promise.all([
     getGroupsCached(),
     getFollowedGroupIds(),
     // Assemblage partagé avec /api/calendar/month (nav de mois client).
-    getCalendarMonthEvents(year, month, timeZone),
+    getCalendarMonthEvents(month.year, month.month, timeZone),
   ])
   const followedSlugs = groups.filter((g) => followedIds.has(g.id)).map((g) => g.slug)
 
@@ -90,11 +75,10 @@ export default async function CalendarPage({
   return (
     <CalendarFilterProvider
       events={events}
-      initialMonth={{ year, month }}
+      initialMonth={month}
       followedSlugs={followedSlugs}
       // Rien ne sort au nom d'une telle sous-unité : la filtrer viderait le mois.
       allGroups={groups.filter((g) => !g.part_of).map((g) => ({ slug: g.slug, name: g.name }))}
-      initialSlugs={sp.group ? sp.group.split(',').filter(Boolean) : undefined}
       timeZone={timeZone}
     >
       {followedSlugs.length > 0 && (
@@ -135,7 +119,7 @@ export default async function CalendarPage({
                 {t('Concerts by country')}
               </Link>
             </nav>
-            <CalendarEvents timeZone={timeZone} />
+            <CalendarEvents />
           </div>
           {/* Rail contextuel : « Just announced » = events futurs
               triés par date de DÉTECTION — la fraîcheur, que la grille (triée

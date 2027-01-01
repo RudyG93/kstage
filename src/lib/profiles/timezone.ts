@@ -1,16 +1,17 @@
 import { cache } from 'react'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
+import { userAgent } from 'next/server'
 import { getViewer } from '@/lib/supabase/viewer'
+import { dateFormat } from '@/lib/i18n/formats'
 
-// KST = référence historique du fandom + fallback quand on ne connaît pas encore
-// le fuseau du viewer (1er rendu anonyme avant que le cookie soit posé).
+/** L'heure de référence, quand on ne sait rien du visiteur. */
 const DEFAULT_TIME_ZONE = 'Asia/Seoul'
 
 /** Valide un identifiant IANA (rejette une valeur cookie/DB corrompue). */
 export function isValidTimeZone(tz: unknown): tz is string {
   if (typeof tz !== 'string' || !tz) return false
   try {
-    new Intl.DateTimeFormat('en', { timeZone: tz })
+    dateFormat('en', { timeZone: tz })
     return true
   } catch {
     return false
@@ -18,15 +19,26 @@ export function isValidTimeZone(tz: unknown): tz is string {
 }
 
 /**
- * Fuseau du viewer, résolu une fois par requête (mémoïsé) : celui choisi dans ses
- * réglages → celui du navigateur (cookie `tz`, posé par TimezoneCookie) → défaut
- * KST. Sert le D-day, le regroupement par jour et le calendrier côté serveur ;
- * l'heure PRIMAIRE reste gérée par LocalTime (fuseau navigateur, post-hydratation).
+ * L'heure de l'appareil : son cookie (posé par `TimezoneCookie`), sinon celle que Vercel déduit
+ * de l'adresse du visiteur. Sans elle, la première page partait à l'heure de Séoul, puis se
+ * redemandait tout entière. Un moteur de recherche, lui, n'habite nulle part.
+ */
+export const getDeviceTimeZone = cache(async (): Promise<string> => {
+  const known = (await cookies()).get('tz')?.value
+  if (isValidTimeZone(known)) return known
+  const visitor = await headers()
+  const guessed = visitor.get('x-vercel-ip-timezone')
+  const isRobot = userAgent({ headers: visitor }).isBot
+  return !isRobot && isValidTimeZone(guessed) ? guessed : DEFAULT_TIME_ZONE
+})
+
+/**
+ * L'heure du visiteur, une fois par requête : celle de ses réglages, sinon celle de son appareil.
+ * Sert le jour J, le rangement par jour et le calendrier ; l'heure écrite en grand reste celle
+ * du navigateur (`LocalTime`).
  */
 export const getViewerTimeZone = cache(async (): Promise<string> => {
   const { profile } = await getViewer()
   const chosen = profile?.settings?.time_zone
-  if (isValidTimeZone(chosen)) return chosen
-  const cookieTz = (await cookies()).get('tz')?.value
-  return isValidTimeZone(cookieTz) ? cookieTz : DEFAULT_TIME_ZONE
+  return isValidTimeZone(chosen) ? chosen : getDeviceTimeZone()
 })

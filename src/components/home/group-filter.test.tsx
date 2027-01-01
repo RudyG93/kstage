@@ -6,6 +6,7 @@ import { GroupFilter } from '@/components/home/group-filter'
 import { translatorFor } from '@/lib/i18n/dictionaries'
 
 vi.mock('#i18n', () => ({ useT: () => translatorFor('fr') }))
+vi.mock('next/navigation', () => import('../../../tests/helpers/live-address'))
 beforeEach(() => vi.stubGlobal('fetch', async () => Response.json({ events: [] })))
 afterEach(() => {
   cleanup()

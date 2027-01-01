@@ -1,18 +1,28 @@
 'use client'
 
-import { useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import { flushSync } from 'react-dom'
+import { useKeptState } from '@/hooks/use-kept-state'
 import { useT } from '#i18n'
 
 /**
  * La suite d'une liste, à déplier et à REPLIER. Le bouton reste sous la liste ;
  * au repli, il revient sous les yeux au lieu de laisser le visiteur plus bas.
  */
-export function Expandable({ more, children }: { more: string; children: ReactNode }) {
+export function Expandable({
+  name,
+  more,
+  children,
+}: {
+  /** Une page a plusieurs listes : chacune se retrouve ouverte au retour. */
+  name: string
+  more: string
+  children: ReactNode
+}) {
   const t = useT()
   const id = useId()
   const button = useRef<HTMLButtonElement>(null)
-  const [isOpen, setIsOpen] = useState(false)
+  const [isOpen, setIsOpen] = useKeptState(name, false)
 
   function toggle() {
     flushSync(() => setIsOpen(!isOpen))

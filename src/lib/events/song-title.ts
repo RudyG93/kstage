@@ -93,6 +93,8 @@ function segments(text: string, groupName?: string | null): string[] {
   // « Lovey Dovey :: 내 여자친구는 상남자 OST Part.2 » aussi.
   // Pas « Say I Love You (The Matchmakers OST Part.3) », où la série est entre parenthèses.
   t = t.replace(/\s(?:[lI]|::)\s(?=(?:[^()]|\([^()]*\))*\bOST\b)/, ' | ')
+  // « [지리산 OST | MV ] Part.8 태연 - 나의 작은 정원 » : une étiquette, barre comprise.
+  t = t.replace(/^\s*\[[^[\]]*\bOST\b[^[\]]*\]\s*(?:Part\.?\s*\d+\s*)?(?=\S)/i, '')
   return t.split('|').map((part) => part.trim())
 }
 

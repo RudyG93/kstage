@@ -21,13 +21,22 @@ export function sanitizeIlike(q: string): string {
     .slice(0, 80)
 }
 
-/** « Séoul » se cherche aussi « Seoul » : les villes sont écrites en anglais. */
-function spellingsOf(words: string): string[] {
+/** Entre deux mots : une espace, comme tapée, ou n'importe quoi. */
+type Gap = ' ' | '%'
+
+/**
+ * Les motifs à chercher dans un titre. « Séoul » se cherche aussi « Seoul » : les villes sont
+ * écrites en anglais. Avec « % », « hyunjin dang » trouve « Hyunjin – Dang ».
+ */
+function patternsOf(words: string, gap: Gap): string[] {
   const plain = words
     .normalize('NFD')
     .replace(/\p{M}+/gu, '')
     .normalize('NFC')
-  return [...new Set([words, plain])].map(sanitizeIlike).filter((text) => text.length >= 2)
+  return [...new Set([words, plain])]
+    .map(sanitizeIlike)
+    .filter((text) => text.length >= 2)
+    .map((text) => `%${text.replace(/\s+/g, gap)}%`)
 }
 
 const byId = <T extends { id: string }>(rows: readonly T[]): T[] => [
@@ -177,12 +186,19 @@ async function find(q: string, limits: SearchLimits, asked?: Asked) {
     text = withoutLinks(q.split(/\s+/)).join(' ')
   }
   const nothing = { written: [], theirs: [] }
-  const [people, mvs, releases, events] = await Promise.all([
+  const inTitles = (gap: Gap) =>
+    Promise.all([
+      limits.mvs > 0 ? findMvs(text, resolved, limits.mvs, gap) : nothing,
+      limits.releases > 0 ? findReleases(text, resolved, gap) : nothing,
+      limits.events > 0 ? findEvents(text, resolved, gap, asked) : nothing,
+    ])
+  const [people, exactly] = await Promise.all([
     limits.members > 0 ? findMembers(q, resolved) : { members: [], isGuess: false },
-    limits.mvs > 0 ? findMvs(text, resolved, limits.mvs) : nothing,
-    limits.releases > 0 ? findReleases(text, resolved) : nothing,
-    limits.events > 0 ? findEvents(text, resolved, asked) : nothing,
+    inTitles(' '),
   ])
+  // Deuxième lecture seulement si rien ne répond : « love me » trouverait sinon « Beloved Summer ».
+  const isEmpty = exactly.every(({ written, theirs }) => written.length + theirs.length === 0)
+  const [mvs, releases, events] = isEmpty && /\S\s+\S/.test(text) ? await inTitles('%') : exactly
 
   // « séoul » ressemble à Seulgi, mais c'est la ville : une faute de frappe ne se suppose que
   // si les mots ne sont écrits nulle part.
@@ -213,7 +229,7 @@ const isTooShort = (q: string, { confidence, groupIds }: Resolved) =>
 const MV_SELECT =
   'id, slug, title, singers, type, start_at, source_url, groups!inner(name, slug, artist_slug)'
 
-async function findMvs(q: string, resolved: Resolved, limit: number) {
+async function findMvs(q: string, resolved: Resolved, limit: number, gap: Gap) {
   const mvs = () =>
     createPublicClient()
       .from('events')
@@ -225,7 +241,7 @@ async function findMvs(q: string, resolved: Resolved, limit: number) {
       .limit(limit)
   const written = isTooShort(q, resolved)
     ? []
-    : spellingsOf(q).map((words) => mvs().ilike('title', `%${words}%`))
+    : patternsOf(q, gap).map((pattern) => mvs().ilike('title', pattern))
   const { groupIds, titleWords } = resolved
   const theirs = titleWords.reduce(
     (query, word) => query.ilike('title', `%${sanitizeIlike(word)}%`),
@@ -251,7 +267,7 @@ function soonFirst<T extends Dated>(rows: readonly T[]): T[] {
 }
 
 /** Les sorties, sans limite d'âge : elles ont leur page. « Lemonade » n'en trouvait aucune. */
-async function findReleases(q: string, resolved: Resolved) {
+async function findReleases(q: string, resolved: Resolved, gap: Gap) {
   const releases = () =>
     createPublicClient()
       .from('events')
@@ -262,7 +278,7 @@ async function findReleases(q: string, resolved: Resolved) {
       .limit(POOL)
   const written = isTooShort(q, resolved)
     ? []
-    : spellingsOf(q).map((words) => releases().ilike('title', `%${words}%`))
+    : patternsOf(q, gap).map((pattern) => releases().ilike('title', pattern))
   const { groupIds, titleWords } = resolved
   const theirs = titleWords.reduce(
     (query, word) => query.ilike('title', `%${sanitizeIlike(word)}%`),
@@ -273,7 +289,7 @@ async function findReleases(q: string, resolved: Resolved) {
 }
 
 /** Les émissions et les concerts : ce qui vient, et le mois passé. */
-async function findEvents(q: string, resolved: Resolved, concerts?: Asked) {
+async function findEvents(q: string, resolved: Resolved, gap: Gap, concerts?: Asked) {
   const events = () => {
     const dated = createPublicClient()
       .from('events')
@@ -289,7 +305,7 @@ async function findEvents(q: string, resolved: Resolved, concerts?: Asked) {
   const written = isTooShort(q, resolved)
     ? []
     : q
-      ? spellingsOf(q).map((words) => events().ilike('title', `%${words}%`))
+      ? patternsOf(q, gap).map((pattern) => events().ilike('title', pattern))
       : // « concert japon » : toutes celles du pays.
         [events()]
   const { groupIds, titleWords } = resolved

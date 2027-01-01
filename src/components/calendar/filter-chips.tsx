@@ -17,7 +17,7 @@ import { useT } from '#i18n'
 // de la sidebar (Reset / My groups), retour Rudy.
 export function FilterChips() {
   const t = useT()
-  const { activeTypes, toggleType, events } = useCalendarFilters()
+  const { activeTypes, toggleType, events, status } = useCalendarFilters()
 
   // min-h-6 : cible ≥ 24px (WCAG 2.5.8 AA) — le conteneur overflow-x-auto
   // clipperait une extension ::after (.tap-target), on garantit par la hauteur.
@@ -71,9 +71,11 @@ export function FilterChips() {
             </button>
           )
         })}
-        <span className="label-data-inline text-faint tabular my-auto ml-auto shrink-0 text-[11px]">
-          {t.count(events.length, '{n} event', '{n} events')}
-        </span>
+        {status === 'ready' && (
+          <span className="label-data-inline text-faint tabular my-auto ml-auto shrink-0 text-[11px]">
+            {t.count(events.length, '{n} event', '{n} events')}
+          </span>
+        )}
       </div>
     </div>
   )

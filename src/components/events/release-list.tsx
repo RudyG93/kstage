@@ -10,6 +10,7 @@ import { KIND_LABELS } from '@/lib/discs/kinds'
 import type { ComebackEntry } from '@/lib/events/comeback-months'
 import { groupHref } from '@/lib/events/href'
 import { INTL_LOCALES } from '@/lib/i18n/config'
+import { dateFormat } from '@/lib/i18n/formats'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
@@ -30,7 +31,7 @@ export function ReleaseList({
   return [...byDay].map(([day, rows]) => (
     <section key={day} className="space-y-1.5">
       <h3 className="text-muted-foreground text-sm font-semibold">
-        {new Intl.DateTimeFormat(INTL_LOCALES[locale], {
+        {dateFormat(INTL_LOCALES[locale], {
           weekday: 'long',
           month: 'long',
           day: 'numeric',

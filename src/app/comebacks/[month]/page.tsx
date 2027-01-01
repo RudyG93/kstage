@@ -15,8 +15,8 @@ import {
   neighbours,
   parseMonthSlug,
   type ComebackEntry,
-  type YearMonth,
 } from '@/lib/events/comeback-months'
+import type { YearMonth } from '@/lib/events/month'
 import { getKindsBetween } from '@/lib/comebacks/queries'
 import { kstDayKey } from '@/lib/events/date'
 import { getEventsForMonth } from '@/lib/events/queries'

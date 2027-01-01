@@ -96,6 +96,8 @@ export interface KnownGroup {
   debut_date: string | null
   /** Sa page, déjà reconnue un autre jour. */
   wiki_page?: string | null
+  /** Son nom coréen, entre autres. */
+  name_aliases?: string[]
   members: {
     id: string
     stage_name: string
@@ -116,7 +118,8 @@ const DEBUT_TOLERANCE_MS = 45 * 86_400_000
 /**
  * La page parle-t-elle de CE groupe ? Deux VVS se sont séparés en 2026, un de
  * filles et un de garçons : le nom ne suffit pas. Il faut la même date de débuts,
- * ou la moitié des membres.
+ * ou la moitié des membres. À défaut des deux, le même nom coréen : n Moi, ajouté avant
+ * l'annonce de ses débuts, restait sans date et sans membres (2027-01-02).
  */
 export function isSameGroup(page: WikiLead, group: KnownGroup): boolean {
   if (!isGroupPage(page)) return false
@@ -127,6 +130,10 @@ export function isSameGroup(page: WikiLead, group: KnownGroup): boolean {
     debuts.some((date) => Math.abs(Date.parse(date) - Date.parse(debut)) < DEBUT_TOLERANCE_MS)
   )
     return true
+  if (!debut && members.length === 0) {
+    const korean = koreanNames(page.wikitext).map(normalize)
+    return (group.name_aliases ?? []).some((alias) => korean.includes(normalize(alias)))
+  }
   const listed = (['current', 'inactive', 'former'] as const).flatMap((field) =>
     membersIn(page.wikitext, field),
   )

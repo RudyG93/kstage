@@ -36,6 +36,10 @@ export const ko: Dictionary = {
   'Loading…': '불러오는 중…',
   'Saving…': '저장 중…',
   'Sending…': '보내는 중…',
+  'KStage was just updated. Reload the page, then try again.':
+    'KStage가 방금 업데이트됐어요. 페이지를 새로 고친 뒤 다시 시도해 주세요.',
+  'That didn’t go through. Check your connection, then try again.':
+    '전송되지 않았어요. 연결을 확인한 뒤 다시 시도해 주세요.',
   'Try again': '다시 시도',
   'Skip to content': '본문으로 이동',
   'Switch to light mode': '라이트 모드로 전환',
@@ -138,6 +142,10 @@ export const ko: Dictionary = {
   'Today, {date}': '오늘, {date}',
   '{n} event': '일정 {n}개',
   '{n} events': '일정 {n}개',
+  Today: '오늘',
+  'This month could not be loaded.': '이 달을 불러오지 못했어요.',
+  'Nothing this month with these filters.': '이 필터로는 이 달에 일정이 없어요.',
+  'Show everything': '모두 보기',
   'No events this month.': '이번 달에는 일정이 없어요.',
   'No events this day.': '이날은 일정이 없어요.',
   Birthdays: '생일',
@@ -264,7 +272,6 @@ export const ko: Dictionary = {
   'Saved in this browser': '이 브라우저에 저장됨',
   'Create a free account to keep your groups and get reminders.':
     '무료 계정을 만들면 그룹을 저장하고 알림을 받을 수 있어요.',
-  'Couldn’t update follow — please try again.': '저장하지 못했어요. 다시 시도해 주세요.',
   'You can follow 60 groups without an account. Sign up to add more.':
     '계정 없이는 60팀까지 팔로우할 수 있어요. 더 추가하려면 가입하세요.',
   'Tap a heart to follow a group. Its dates join your calendar.':
@@ -411,7 +418,6 @@ export const ko: Dictionary = {
     '수록곡과 영상 출처: {wiki}, {licence} 라이선스.',
   Like: '좋아요',
   Unlike: '좋아요 취소',
-  'Couldn’t update like — please try again.': '저장하지 못했어요. 다시 시도해 주세요.',
   'Full calendar →': '전체 캘린더 →',
 
   // ── Émissions musicales ────────────────────────────────────────────────────
@@ -476,8 +482,6 @@ export const ko: Dictionary = {
   'Skip for now': '건너뛰기',
   'See my calendar': '내 캘린더 보기',
   'Follow {n} & continue': '{n}팀 팔로우하고 계속',
-  'Couldn’t save your follows — please try again.':
-    '팔로우를 저장하지 못했어요. 다시 시도해 주세요.',
   'Your calendar is ready': '캘린더가 준비됐어요',
   '{n} group followed — every comeback, MV and music show now shows up in your calendar.':
     '{n}팀 팔로우 완료. 컴백, 뮤비, 음악방송 일정이 캘린더에 들어왔어요.',
@@ -570,6 +574,7 @@ export const ko: Dictionary = {
   'PNG, JPEG or WebP, up to 2 MB · saved instantly.': 'PNG, JPEG, WebP, 최대 2MB · 바로 저장돼요.',
   '{min}–{max} characters · letters, numbers and underscores.': '{min}~{max}자 · 영문, 숫자, 밑줄.',
   Timezone: '시간대',
+  'No agency': '무소속',
   'Automatic, from your device': '자동 (기기 시간대)',
   'Times, D-days, your calendar and your reminders follow this timezone.':
     '시간, D-day, 캘린더, 알림이 이 시간대를 따라요.',
@@ -614,9 +619,6 @@ export const ko: Dictionary = {
     '주소를 바꿀까요? 이전 주소를 구독한 캘린더는 새 주소로 다시 구독할 때까지 업데이트되지 않아요.',
   'New URL generated — the old one no longer works.':
     '새 주소를 만들었어요. 이전 주소는 더 이상 쓸 수 없어요.',
-  'Could not enable the calendar feed. Please try again.':
-    '캘린더 구독을 켜지 못했어요. 다시 시도해 주세요.',
-  'Could not reset the URL. Please try again.': '주소를 바꾸지 못했어요. 다시 시도해 주세요.',
   'Could not copy — select the URL manually.': '복사하지 못했어요. 주소를 직접 선택해 주세요.',
   '{type} · via KStage': '{type} · KStage',
 
@@ -656,8 +658,6 @@ export const ko: Dictionary = {
   '{type} notifications off': '{type} 알림 꺼짐',
   On: '켬',
   Off: '끔',
-  'Could not save your preference. Please try again.':
-    '설정을 저장하지 못했어요. 다시 시도해 주세요.',
   'Get a reminder before each drop': '발매 전에 알림 받기',
   'Reminders are on': '알림이 켜져 있어요',
   'Turn on': '켜기',

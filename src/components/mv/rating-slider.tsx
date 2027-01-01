@@ -5,6 +5,7 @@ import { Slider } from '@base-ui/react/slider'
 import { toast } from 'sonner'
 import { AuthLink } from '@/components/auth/auth-link'
 import { rateEvent } from '@/lib/events/rating-actions'
+import { reachable } from '@/lib/reachable'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
@@ -35,7 +36,7 @@ export function RatingSlider({ eventId, slug, initialScore, isAuthed }: Props) {
       fd.set('eventId', eventId)
       fd.set('slug', slug)
       fd.set('score', String(value))
-      const res = await rateEvent(null, fd)
+      const res = await reachable(rateEvent)(null, fd)
       if (res && 'error' in res) toast.error(t(res.error))
       else {
         setSavedScore(value)

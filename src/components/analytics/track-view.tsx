@@ -1,14 +1,13 @@
 'use client'
 
-// Event « vue » déclenché au MONTAGE CLIENT effectif — jamais en side-effect
-// RSC : le prefetch des <Link> re-rend les RSC sans visite réelle et
-// gonflerait la north-star. Ref-guard : le double-invoke des effects en dev
-// (StrictMode) n'envoie qu'une fois.
-
-import { useEffect, useRef } from 'react'
+import { useEffect, useEffectEvent, useRef } from 'react'
 import { sendProductEvent } from '@/lib/analytics/beacon'
 import type { ProductEvent } from '@/lib/analytics/events'
 
+/**
+ * Une page vue, notée quand elle s'affiche vraiment : le serveur, lui, dessine aussi les pages
+ * chargées d'avance, que personne n'ouvrira. Une seule fois par visite.
+ */
 export function TrackView({
   event,
   props,
@@ -17,13 +16,12 @@ export function TrackView({
   props?: Record<string, string>
 }) {
   const sent = useRef(false)
+  const send = useEffectEvent(() => sendProductEvent(event, props))
   useEffect(() => {
+    // En développement, React rejoue chaque effet.
     if (sent.current) return
     sent.current = true
-    sendProductEvent(event, props)
-    // props volontairement hors deps : un event de vue s'envoie une seule
-    // fois par montage, pas à chaque re-render du parent.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [event])
+    send()
+  }, [])
   return null
 }

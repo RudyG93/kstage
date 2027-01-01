@@ -29,6 +29,7 @@ import {
   getVideosWithoutMv,
 } from '@/lib/events/queries'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
+import { agencyLabel } from '@/lib/groups/agency'
 import { groupBannerSrc } from '@/lib/groups/banner'
 import { getT } from '@/lib/i18n/server'
 import { getCareerPath } from '@/lib/members/queries'
@@ -44,6 +45,7 @@ import type { ArtistGroup, Member } from './types'
  * n'a qu'une page, et la grille de BLACKPINK y mène.
  */
 export async function SoloView({ member, group }: { member: Member; group: ArtistGroup }) {
+  const t = await getT()
   // Sa photo dit mieux qui c'est que l’image de sa fiche, si la bannière manque.
   const banner = groupBannerSrc({ ...group, image_url: member.photo_url ?? group.image_url })
   return (
@@ -51,7 +53,7 @@ export async function SoloView({ member, group }: { member: Member; group: Artis
       <ArtistHero
         name={member.stage_name}
         image={banner}
-        meta={group.agency}
+        meta={agencyLabel(group.agency, t)}
         tags={
           <Suspense fallback={null}>
             <HomeGroups member={member} />

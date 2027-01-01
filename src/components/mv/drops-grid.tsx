@@ -1,12 +1,15 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
+import { toast } from 'sonner'
 import { MIN_RATINGS_SHOWN } from '@/lib/events/labels'
 import { MvCard } from '@/components/group/mv-card'
+import { useKeptState } from '@/hooks/use-kept-state'
 import { cn } from '@/lib/utils'
 import type { MvEvent } from '@/lib/events/queries'
 import type { EventRating } from '@/lib/events/community'
 import { loadMoreDrops } from '@/lib/events/drops-actions'
+import { isRefused, reachable } from '@/lib/reachable'
 import { useT } from '#i18n'
 
 // Grille Latest drops CONTRÔLÉE : les pills All|Following et new|top
@@ -34,16 +37,17 @@ export function DropsGrid({
   timeZone: string
 }) {
   const t = useT()
-  const [feed, setFeed] = useState(initialFeed)
-  const [sort, setSort] = useState(initialSort)
-  // Pages chargées à la demande : la grille servait 30 clips sur 3 173 sans
-  // aucun moyen d'aller plus loin.
-  const [extra, setExtra] = useState<MvEvent[]>([])
-  const [extraRatings, setExtraRatings] = useState<Record<string, EventRating>>({})
-  const [cursor, setCursor] = useState(initialCursor)
+  const [feed, setFeed] = useKeptState('feed', initialFeed)
+  const [sort, setSort] = useKeptState('sort', initialSort)
+  // Les pages suivantes, chargées à la demande.
+  const [extra, setExtra] = useKeptState('more', {
+    rows: [] as MvEvent[],
+    ratings: {} as Record<string, EventRating>,
+    cursor: initialCursor,
+  })
   const [loading, setLoading] = useState(false)
 
-  const allRatings = useMemo(() => ({ ...ratings, ...extraRatings }), [ratings, extraRatings])
+  const allRatings = { ...ratings, ...extra.ratings }
 
   // Le tri « top » ne voit QUE les pages chargées — il n'y a pas de classement
   // global côté client. Il ne doit donc au moins pas mentir sur la note : même
@@ -53,34 +57,27 @@ export function DropsGrid({
     const r = allRatings[id]
     return r && r.count >= MIN_RATINGS_SHOWN ? r.avg : -1
   }
-  const grid = useMemo(() => {
-    const source = feed === 'following' ? following : [...all, ...extra]
-    if (sort === 'new') return source
-    return [...source].sort((a, b) => noted(b.id) - noted(a.id))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [all, extra, following, allRatings, feed, sort])
+  const source = feed === 'following' ? following : [...all, ...extra.rows]
+  const grid = sort === 'new' ? source : source.toSorted((a, b) => noted(b.id) - noted(a.id))
 
   // Aucun clip chargé n'atteint le seuil : la pill « top » n'aurait rien à
   // classer. On ne propose pas une commande sans effet.
-  const canSortByTop = useMemo(
-    () => [...all, ...extra, ...following].some((m) => noted(m.id) >= 0),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [all, extra, following, allRatings],
-  )
+  const canSortByTop = [...all, ...extra.rows, ...following].some((m) => noted(m.id) >= 0)
 
   async function onLoadMore() {
-    if (!cursor || loading) return
+    if (!extra.cursor || loading) return
     setLoading(true)
-    try {
-      const page = await loadMoreDrops(cursor)
-      setExtra((prev) => [...prev, ...page.rows])
-      setExtraRatings((prev) => ({ ...prev, ...page.ratings }))
-      setCursor(page.nextCursor)
-    } catch {
-      // Réseau : on garde le curseur, un second clic retente la même page.
-    } finally {
-      setLoading(false)
+    const page = await reachable(loadMoreDrops)(extra.cursor)
+    // On garde le curseur : un second clic redemande la même page.
+    if (isRefused(page)) toast.error(t(page.error))
+    else {
+      setExtra({
+        rows: [...extra.rows, ...page.rows],
+        ratings: { ...extra.ratings, ...page.ratings },
+        cursor: page.nextCursor,
+      })
     }
+    setLoading(false)
   }
 
   const pill = (active: boolean) =>
@@ -155,7 +152,7 @@ export function DropsGrid({
       )}
       {/* Uniquement sur « All » : le flux Following arrive complet du serveur,
           un bouton y promettrait une suite qui n'existe pas. */}
-      {feed === 'all' && cursor && (
+      {feed === 'all' && extra.cursor && (
         <div className="pt-1">
           <button
             type="button"

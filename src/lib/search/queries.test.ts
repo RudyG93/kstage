@@ -43,7 +43,10 @@ vi.mock('@/lib/supabase/public', () => ({
           query
         ),
         ilike: (column: string, pattern: string) => {
-          const words = new RegExp(pattern.slice(1, -1).replaceAll('_', '.'), 'i')
+          const words = new RegExp(
+            pattern.slice(1, -1).replaceAll('_', '.').replaceAll('%', '.*'),
+            'i',
+          )
           rows = rows.filter((r) => words.test(String(r[column])))
           return query
         },
@@ -224,6 +227,18 @@ describe('searchAll', () => {
       event('ticket', 'bp', 'mv', "BLACKPINK 'Golden Ticket' M/V", inDays(-5)),
     )
     expect((await search('golden ticket')).mvs).toEqual(['ticket'])
+  })
+
+  /** « hyunjin dang » ne trouvait pas « Hyunjin – Dang », rangé chez Stray Kids (2027-01-02). */
+  it('le solo d’un membre se trouve par son nom et le titre, sans la ponctuation', async () => {
+    tables.rows.events.push(
+      event('mantra', 'bp', 'release', 'Jennie – Mantra', inDays(-30)),
+      event('tilt', 'apink', 'mv', "IRENE & SEULGI 'TILT' MV", inDays(-40)),
+    )
+    expect(await search('jennie mantra')).toMatchObject({ releases: ['mantra'] })
+    expect(await search('seulgi tilt')).toMatchObject({ mvs: ['tilt'] })
+    // Les mots tapés d'abord : rien d'approchant s'ils sont écrits quelque part.
+    expect(await search('deadline')).toMatchObject({ releases: ['deadline'] })
   })
 
   it('« blackpink go » nomme le groupe, même si personne ne s’appelle ainsi', async () => {

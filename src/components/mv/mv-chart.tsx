@@ -1,9 +1,9 @@
 'use client'
 
-import { useState } from 'react'
 import Image from 'next/image'
 import Link from '@/components/ui/link'
 import { Panel, PanelHeader } from '@/components/ui/panel'
+import { useKeptState } from '@/hooks/use-kept-state'
 import { displaySongTitle } from '@/lib/events/title'
 import { monthYear } from '@/lib/events/date'
 import { faceCrop } from '@/lib/images/cloudinary'
@@ -56,7 +56,8 @@ export function MvChart({
   const t = useT()
   // Défaut : Month dès qu'il porte un vrai chart (≥ 3 entrées), sinon All-time
   // — un chart d'1 item fait vide, un chart vide fait cassé.
-  const [active, setActive] = useState<TopRatedPeriod>(
+  const [active, setActive] = useKeptState<TopRatedPeriod>(
+    'top rated',
     periods.month.length >= 3 ? 'month' : 'alltime',
   )
   // Rien noté du tout → pas de panneau (un sélecteur sans données ferait faux).

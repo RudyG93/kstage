@@ -1,7 +1,8 @@
 'use client'
 
-import { useActionState, useEffect, useId, useRef, useState } from 'react'
-import { postComment, type CommentState } from '@/lib/comments/actions'
+import { useEffect, useId, useRef, useState } from 'react'
+import { useServerForm } from '@/hooks/use-server-form'
+import { postComment } from '@/lib/comments/actions'
 import { BODY_MAX } from '@/lib/comments/validation'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
@@ -39,8 +40,6 @@ export function CommentCompose({
   placeholder,
 }: Props) {
   const t = useT()
-  const [state, formAction, pending] = useActionState<CommentState, FormData>(postComment, null)
-  const formRef = useRef<HTMLFormElement>(null)
   const taRef = useRef<HTMLTextAreaElement>(null)
   const [chars, setChars] = useState(0)
   // Le composer occupait ~200 px de haut sur mobile pour un champ vide, en
@@ -48,22 +47,13 @@ export function CommentCompose({
   // c'est ce que font YouTube et Instagram, et ça rend la discussion visible
   // sans faire défiler.
   const [expanded, setExpanded] = useState(Boolean(focusOnMount))
-  const lastHandledState = useRef<CommentState>(null)
   const fieldId = useId()
 
-  // Post-submit reset : on déclenche depuis l'effet seulement quand le `state`
-  // change vers un nouveau succès, et on guard avec un ref pour ne pas re-fire
-  // sur les renders suivants. `react-hooks/set-state-in-effect` lint accepte
-  // ce pattern guard-once.
-  useEffect(() => {
-    if (state && state !== lastHandledState.current && 'ok' in state && state.ok) {
-      lastHandledState.current = state
-      formRef.current?.reset()
-      setChars(0)
-      setExpanded(false)
-      onCancel?.()
-    }
-  }, [state, onCancel])
+  const { isDone, error, pending, form } = useServerForm(postComment, () => {
+    setChars(0)
+    setExpanded(false)
+    onCancel?.()
+  })
 
   useEffect(() => {
     if (focusOnMount) taRef.current?.focus()
@@ -71,7 +61,7 @@ export function CommentCompose({
 
   const tooLong = chars > BODY_MAX
   return (
-    <form ref={formRef} action={formAction} className="space-y-2">
+    <form {...form} className="space-y-2">
       <input type="hidden" name="eventId" value={eventId} />
       <input type="hidden" name="episodeId" value={episodeId} />
       <input type="hidden" name="slug" value={slug} />
@@ -144,15 +134,15 @@ export function CommentCompose({
       <p aria-live="polite" className="sr-only">
         {pending
           ? t('Posting your comment')
-          : state && 'ok' in state
+          : isDone
             ? parentId
               ? t('Reply posted')
               : t('Comment posted')
             : ''}
       </p>
-      {state && 'error' in state && (
+      {error && (
         <p className="text-destructive text-xs" role="alert">
-          {t(state.error)}
+          {t(error)}
         </p>
       )}
     </form>

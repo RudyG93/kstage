@@ -31,26 +31,16 @@ async function newPasswordError(password: string): Promise<PlainMessage | null> 
 }
 
 export type AuthState = { error: PlainMessage } | null
-/**
- * Connexion et inscription : React vide un formulaire dès que son action se
- * termine, même sur une erreur. On renvoie donc ce qui avait été saisi — jamais
- * le mot de passe — pour ne pas faire tout retaper.
- */
-export type AuthFormState = {
-  error: PlainMessage
-  values: { email: string; username?: string }
-} | null
 // Pour les actions qui restent sur la même page au succès (pas de redirect).
 export type AuthResult = { error: PlainMessage } | { ok: true } | null
 
 // Supabase accepte de 6 à 10 chiffres ; le nombre de cases, lui, est `OTP_LENGTH`.
 const OTP_RE = /^\d{6,10}$/
 
-export async function signIn(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const identifier = String(formData.get('email') ?? '').trim()
   const password = String(formData.get('password') ?? '')
-  const refuse = (error: PlainMessage): AuthFormState => ({ error, values: { email: identifier } })
-  if (!identifier || !password) return refuse('Enter your email/username and password.')
+  if (!identifier || !password) return { error: 'Enter your email/username and password.' }
 
   // Email = contient '@'. Sinon username → on résout l'email via service-role
   // (profiles.username citext, puis getUserById). Lookup server-only : pas de
@@ -63,34 +53,29 @@ export async function signIn(_prev: AuthFormState, formData: FormData): Promise<
       .select('id')
       .eq('username', identifier)
       .maybeSingle()
-    if (!profile) return refuse('Invalid email/username or password.')
+    if (!profile) return { error: 'Invalid email/username or password.' }
     const { data: userRes, error: adminErr } = await admin.auth.admin.getUserById(profile.id)
-    if (adminErr || !userRes.user?.email) return refuse('Invalid email/username or password.')
+    if (adminErr || !userRes.user?.email) return { error: 'Invalid email/username or password.' }
     email = userRes.user.email
   }
 
   const supabase = await createClient()
   const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-  if (error) return refuse('Invalid email/username or password.')
+  if (error) return { error: 'Invalid email/username or password.' }
   await claimGuestFollows(supabase, data.user.id)
 
   redirect(safeNextPath(formData.get('next')) ?? '/')
 }
 
-export async function signUp(_prev: AuthFormState, formData: FormData): Promise<AuthFormState> {
+export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const email = String(formData.get('email') ?? '').trim()
   const password = String(formData.get('password') ?? '')
   const typedUsername = String(formData.get('username') ?? '')
-  const refuse = (error: PlainMessage): AuthFormState => ({
-    error,
-    values: { email, username: typedUsername },
-  })
-
   const valid = validateSignup({ email, username: typedUsername, password })
-  if ('error' in valid) return refuse(valid.error)
+  if ('error' in valid) return { error: valid.error }
   const { username } = valid
   const passwordError = await newPasswordError(password)
-  if (passwordError) return refuse(passwordError)
+  if (passwordError) return { error: passwordError }
 
   const supabase = await createClient()
 
@@ -102,7 +87,7 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
     .select('id')
     .eq('username', username)
     .maybeSingle()
-  if (taken) return refuse('That username is already taken.')
+  if (taken) return { error: 'That username is already taken.' }
 
   const { data, error } = await supabase.auth.signUp({
     email,
@@ -113,9 +98,9 @@ export async function signUp(_prev: AuthFormState, formData: FormData): Promise<
   })
   // Seul motif qu'on détaille : il parle du mot de passe, pas du compte.
   if (error?.code === 'weak_password')
-    return refuse('This password is too weak. Please choose a longer one.')
+    return { error: 'This password is too weak. Please choose a longer one.' }
   // Message générique : pas de fuite « email déjà utilisé » (anti-énumération).
-  if (error) return refuse('Could not create the account. Try a different email or username.')
+  if (error) return { error: 'Could not create the account. Try a different email or username.' }
 
   await trackEvent('signup_started', { anonId: await analyticsAnonId() })
   const next = safeNextPath(formData.get('next'))

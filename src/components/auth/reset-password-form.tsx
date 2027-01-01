@@ -1,11 +1,13 @@
 'use client'
 
-import { useActionState, useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { OtpInput } from './otp-input'
 import { PasswordInput } from './password-input'
-import { resetPassword, resendRecoveryOtp, type AuthState } from '@/lib/auth/actions'
+import { resetPassword, resendRecoveryOtp } from '@/lib/auth/actions'
+import { useServerForm } from '@/hooks/use-server-form'
+import { reachable } from '@/lib/reachable'
 import { PASSWORD_MIN, OTP_LENGTH } from '@/lib/auth/validation'
 import { useT } from '#i18n'
 
@@ -13,9 +15,9 @@ const RESEND_COOLDOWN = 60
 
 export function ResetPasswordForm({ email }: { email: string }) {
   const t = useT()
-  const [state, formAction, pending] = useActionState<AuthState, FormData>(resetPassword, null)
+  const { error, pending, form } = useServerForm(resetPassword)
   const [cooldown, setCooldown] = useState(0)
-  const resending = useRef(false)
+  const [resending, setResending] = useState(false)
 
   useEffect(() => {
     if (cooldown <= 0) return
@@ -24,10 +26,10 @@ export function ResetPasswordForm({ email }: { email: string }) {
   }, [cooldown])
 
   async function resend() {
-    if (cooldown > 0 || resending.current) return
-    resending.current = true
-    const res = await resendRecoveryOtp(email)
-    resending.current = false
+    if (cooldown > 0 || resending) return
+    setResending(true)
+    const res = await reachable(resendRecoveryOtp)(email)
+    setResending(false)
     if ('error' in res) {
       toast.error(t(res.error))
       return
@@ -37,12 +39,12 @@ export function ResetPasswordForm({ email }: { email: string }) {
   }
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form {...form} className="space-y-4">
       <input type="hidden" name="email" value={email} />
 
       <div className="space-y-1.5">
         <span className="block text-center text-sm font-medium">{t('Verification code')}</span>
-        <OtpInput length={OTP_LENGTH} name="token" disabled={pending} invalid={!!state?.error} />
+        <OtpInput length={OTP_LENGTH} name="token" disabled={pending} invalid={error !== null} />
       </div>
 
       <div className="space-y-1.5">
@@ -61,9 +63,9 @@ export function ResetPasswordForm({ email }: { email: string }) {
         </p>
       </div>
 
-      {state?.error && (
+      {error && (
         <p role="alert" className="text-destructive text-center text-sm">
-          {t(state.error)}
+          {t(error)}
         </p>
       )}
 
@@ -74,7 +76,7 @@ export function ResetPasswordForm({ email }: { email: string }) {
       <button
         type="button"
         onClick={resend}
-        disabled={cooldown > 0}
+        disabled={cooldown > 0 || resending}
         className="text-muted-foreground hover:text-foreground w-full text-center text-sm underline underline-offset-4 disabled:no-underline disabled:opacity-60"
       >
         {cooldown > 0 ? t('Resend code in {n}s', { n: cooldown }) : t('Resend code')}

@@ -4,21 +4,23 @@ import { useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
 import { useCalendarFilters } from '@/components/calendar/calendar-filters'
 import { useAliases } from '@/components/search/use-aliases'
+import { useGrowingList } from '@/hooks/use-growing-list'
+import { useHydrated } from '@/hooks/use-hydrated'
 import { findByName } from '@/lib/search/by-name'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
-// Filtre multi-groupes du calendrier : recherche + checkboxes + actions
-// (My groups / Reset). CONTRÔLÉ par CalendarFilterProvider depuis 2026-07-12 —
-// plus aucun param d'URL ni navigation : la coche filtre en mémoire,
-// instantanément (retour Rudy « le tri par URL est lent »). La persistance
-// localStorage vit dans le provider — et la LISTE des groupes aussi
-// (audit perf 2026-08-20 : passée en props aux 2 montages, elle partait 2×
-// dans le flight RSC).
+/**
+ * Les groupes du calendrier : chercher, cocher, tout remettre. L'état vit dans
+ * `CalendarFilterProvider`, partagé par les deux endroits qui montrent ce filtre.
+ */
 export function GroupFilter() {
   const t = useT()
-  const { selectedSlugs, toggleSlug, reset, selectMyGroups, followedSlugs, allGroups } =
-    useCalendarFilters()
+  const calendar = useCalendarFilters()
+  const { toggleSlug, reset, selectMyGroups, followedSlugs, allGroups } = calendar
+  // La colonne de gauche arrive après le reste : React la branche quand le choix mémorisé a déjà
+  // remplacé celui du serveur. Elle répond d'abord comme lui, sinon le HTML ne correspond plus.
+  const selectedSlugs = useHydrated() ? calendar.selectedSlugs : calendar.serverSlugs
   const [q, setQ] = useState('')
   // Les siens en tête : « Filtrer (3) » s'ouvrait sur une liste où rien n'était coché. L'ordre
   // se décide une fois, pour qu'aucune ligne ne saute sous le doigt.
@@ -31,6 +33,9 @@ export function GroupFilter() {
       : allGroups
     return found.toSorted((a, b) => Number(first.has(b.slug)) - Number(first.has(a.slug)))
   }, [allGroups, aliases, first, q])
+
+  // 500 groupes : à eux seuls, ils faisaient les deux cinquièmes de la page du calendrier.
+  const { count, sentinel } = useGrowingList('groups to filter', { step: 40, list: q })
 
   // Liste inline (retour Rudy 2026-07-03) : plus de menu déroulant — le filtre
   // vit à plat dans la sidebar (recherche + checkboxes + actions visibles).
@@ -48,7 +53,7 @@ export function GroupFilter() {
         {filtered.length === 0 ? (
           <li className="text-muted-foreground px-1 py-2 text-xs">{t('No match.')}</li>
         ) : (
-          filtered.map((g) => {
+          filtered.slice(0, count).map((g) => {
             const checked = selectedSlugs.has(g.slug)
             return (
               <li key={g.slug}>
@@ -75,6 +80,7 @@ export function GroupFilter() {
             )
           })
         )}
+        {filtered.length > count && <li ref={sentinel} aria-hidden className="h-6" />}
       </ul>
       <div className="flex gap-2 border-t pt-2">
         <button

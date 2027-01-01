@@ -116,6 +116,11 @@ describe('les titres arrivés avec les clips des années 2010', () => {
     ['BTS', 'BTS (방탄소년단) ‘Heartbeat (BTS WORLD OST)’ MV', 'Heartbeat'],
     ['Bang Ye Dam', '방예담 (BANG YEDAM) - 홀로 (스터디그룹 OST) [Music Video]', '홀로'],
     ['Heize', '[MV] Heize(헤이즈) _ Midnight(이 밤)', 'Midnight'],
+    [
+      'Taeyeon',
+      '[지리산 OST | MV ] Part.8 태연 - 나의 작은 정원(Little Garden) (Official)',
+      'Little Garden',
+    ],
   ])('%s : %s', (group, title, song) => {
     expect(displaySongTitle(title, group)).toBe(song)
   })

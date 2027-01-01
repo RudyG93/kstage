@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { NotificationsOptIn } from '@/components/notifications/notifications-opt-in'
 import { followMany } from '@/lib/follows/actions'
+import { reachable } from '@/lib/reachable'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { cn } from '@/lib/utils'
 import { useAliases } from '@/components/search/use-aliases'
@@ -61,17 +62,9 @@ export function OnboardingGrid({
   function go(follow: boolean) {
     startTransition(async () => {
       if (follow && selected.size > 0) {
-        try {
-          const result = await followMany([...selected])
-          if ('error' in result) {
-            toast.error(t(result.error))
-            return
-          }
-        } catch {
-          // Un throw non-catché dans startTransition remonte à l'error
-          // boundary — écran d'erreur plein au moment le plus critique du
-          // funnel (juste après signup). L'user garde sa sélection et réessaie.
-          toast.error(t('Couldn’t save your follows — please try again.'))
+        const result = await reachable(followMany)([...selected])
+        if ('error' in result) {
+          toast.error(t(result.error))
           return
         }
         if (isGuest) {

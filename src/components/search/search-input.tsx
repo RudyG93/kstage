@@ -24,14 +24,39 @@ export function SearchInput() {
   const searchParams = useSearchParams()
   const answered = searchParams.get('q') ?? ''
   const [value, setValue] = useState(answered)
+  // Les recherches d'ici dont la réponse n'est pas encore arrivée. Une adresse qui n'en vient pas
+  // (recherche de l'en-tête, bouton Recherche, retour) décide de ce que dit le champ.
+  const [sent, setSent] = useState<readonly string[]>([])
+  const [shown, setShown] = useState(answered)
+  if (shown !== answered) {
+    const own = sent.lastIndexOf(answered)
+    setShown(answered)
+    setSent(own < 0 ? [] : sent.slice(own + 1))
+    if (own < 0) setValue(answered)
+  }
   const [groups, setGroups] = useState<InstantGroup[]>([])
   const [, startTransition] = useTransition()
   const inputRef = useRef<HTMLInputElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(null)
 
   useEffect(() => {
-    inputRef.current?.focus()
+    // Seulement pour taper : au retour d'un résultat, le clavier s'ouvrait et la page remontait.
+    const input = inputRef.current
+    if (input && !input.value) input.focus()
     void loadGroups().then(setGroups)
+  }, [])
+
+  // La recherche qui attendait la fin de la frappe ramenait ici qui venait d'ouvrir un résultat.
+  useEffect(() => {
+    const forget = () => clearTimeout(timer.current ?? undefined)
+    const onClick = ({ target }: MouseEvent) => {
+      if (target instanceof Element && target.closest('a')) forget()
+    }
+    document.addEventListener('click', onClick)
+    return () => {
+      forget()
+      document.removeEventListener('click', onClick)
+    }
   }, [])
 
   function commit(next: string) {
@@ -39,6 +64,7 @@ export function SearchInput() {
     if (next.trim()) params.set('q', next.trim())
     else params.delete('q')
     const qs = params.toString()
+    setSent([...sent, next.trim()])
     startTransition(() => {
       router.replace(qs ? `/search?${qs}` : '/search', { scroll: false })
     })
@@ -46,7 +72,7 @@ export function SearchInput() {
 
   function onChange(next: string) {
     setValue(next)
-    if (timer.current) clearTimeout(timer.current)
+    clearTimeout(timer.current ?? undefined)
     timer.current = setTimeout(() => commit(next), 250)
   }
 
@@ -78,6 +104,7 @@ export function SearchInput() {
             aria-label={t('Clear search')}
             onClick={() => {
               setValue('')
+              clearTimeout(timer.current ?? undefined)
               commit('')
               inputRef.current?.focus()
             }}
