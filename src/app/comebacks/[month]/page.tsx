@@ -5,7 +5,7 @@ import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { DateCredit } from '@/components/events/date-credit'
-import { ReleaseList } from '@/components/events/release-list'
+import { MonthReleases } from '@/components/events/month-releases'
 import { EmptyState } from '@/components/ui/empty-state'
 import { Unbroken } from '@/components/ui/unbroken'
 import {
@@ -20,6 +20,7 @@ import {
 import { getKindsBetween } from '@/lib/comebacks/queries'
 import { kstDayKey } from '@/lib/events/date'
 import { getEventsForMonth } from '@/lib/events/queries'
+import { getFollowedReach } from '@/lib/follows/soloists'
 import { useT } from '#i18n'
 import { getDiscsBetween } from '@/lib/discs/queries'
 import { getT } from '@/lib/i18n/server'
@@ -82,14 +83,12 @@ export default async function ComebackMonthPage({
   const target = parseMonthSlug((await params).month, now)
   if (!target) notFound()
 
-  const entries = await loadEntries(target.year, target.month)
+  const [entries, followed] = await Promise.all([
+    loadEntries(target.year, target.month),
+    getFollowedReach(),
+  ])
+  const mine = entries.filter(({ singers }) => singers.some(({ id }) => followed.has(id)))
   const { previous, next } = neighbours(target, now)
-  // Mois en cours : ce qui arrive d'abord, puis ce qui est sorti, du plus récent
-  // au plus ancien.
-  const today = kstDayKey(now.toISOString())
-  const upcoming = entries.filter((e) => e.day >= today)
-  const released = entries.filter((e) => e.day < today)
-  const split = upcoming.length > 0 && released.length > 0
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-6">
@@ -125,10 +124,13 @@ export default async function ComebackMonthPage({
           action={{ label: t('Browse groups'), href: '/groups' }}
         />
       )}
-      {split && <h2 className="text-base font-bold">{t('Coming up')}</h2>}
-      <ReleaseList entries={upcoming} />
-      {split && <h2 className="pt-3 text-base font-bold">{t('Already out')}</h2>}
-      <ReleaseList entries={split ? released.toReversed() : released} isPast />
+      {entries.length > 0 && (
+        <MonthReleases
+          entries={entries}
+          today={kstDayKey(now.toISOString())}
+          mine={followed.size > 0 ? mine.map(({ id }) => id) : null}
+        />
+      )}
 
       {entries.length > 8 && <MonthPager previous={previous} next={next} />}
       {entries.length > 0 && <DateCredit of="releases" />}

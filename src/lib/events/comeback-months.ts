@@ -109,7 +109,7 @@ export interface ComebackEntry {
   group: Filed['groups']
   /** « WENDY (Red Velvet) » : le groupe, ou le membre qui sort ce disque seul. Une chanson à
    *  plusieurs les dit tous. */
-  singers: { group: Filed['groups']; name: string }[]
+  singers: { id: string; group: Filed['groups']; name: string }[]
   /** Un album ne s'attend pas comme un single. */
   kind: DiscKind | null
   /** Sa page : celle du comeback, sinon celle du clip. */
@@ -196,6 +196,7 @@ export function buildComebackEntries(
       title: displayEventTitle(e.title, e.groups.name, null, e.type),
       group: e.groups,
       singers: lineup.map((one) => ({
+        id: one.group_id,
         group: one.groups,
         name: lineup.length > 1 ? nameInLineup(one) : artistOf(one),
       })),

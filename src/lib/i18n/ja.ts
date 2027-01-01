@@ -92,6 +92,7 @@ export const ja: Dictionary = {
   'Watch teaser': 'ティザーを見る',
   'Your week': '今週の予定',
   'This week, all groups': '今週の予定（全グループ）',
+  'Nothing from your groups this month.': '今月、フォロー中のグループのリリースはありません。',
   'Nothing in the next seven days.': 'これから7日間の予定はありません。',
   'After that': 'その後の予定',
   'Fresh drops': '新着MV',

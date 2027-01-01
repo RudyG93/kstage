@@ -91,6 +91,7 @@ export const id: Dictionary = {
   'Watch teaser': 'Tonton teaser',
   'Your week': 'Minggu kamu',
   'This week, all groups': 'Minggu ini, semua grup',
+  'Nothing from your groups this month.': 'Tidak ada apa-apa dari grupmu bulan ini.',
   'Nothing in the next seven days.': 'Tidak ada apa-apa dalam tujuh hari ke depan.',
   'After that': 'Setelah itu',
   'Fresh drops': 'MV baru',
