@@ -91,6 +91,7 @@ export const pt: Dictionary = {
   'Watch teaser': 'Ver o teaser',
   'Your week': 'Sua semana',
   'This week, all groups': 'Esta semana, todos os grupos',
+  'Nothing from your groups this month.': 'Nada dos seus grupos este mês.',
   'Nothing in the next seven days.': 'Nada nos próximos sete dias.',
   'After that': 'Mais adiante',
   'Fresh drops': 'MVs novos',

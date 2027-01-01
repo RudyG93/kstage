@@ -92,6 +92,7 @@ export const fr = {
   'Watch teaser': 'Voir le teaser',
   'Your week': 'Ta semaine',
   'This week, all groups': 'Cette semaine, tous les groupes',
+  'Nothing from your groups this month.': 'Rien de tes groupes ce mois-ci.',
   'Nothing in the next seven days.': 'Rien dans les sept prochains jours.',
   'After that': 'Ensuite',
   'Fresh drops': 'Nouveaux clips',

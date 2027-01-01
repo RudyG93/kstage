@@ -25,6 +25,7 @@
 **Branche** : `feat/vers-les-comebacks` (#313).
 
 - **Discographie** : un disque qui a sa page comeback y mène (titres, teasers, clips, passages, victoires). Jusqu'ici, passée la date, plus rien n'y conduisait depuis la page de l'artiste. Rapprochement au titre, à trois jours près : « Superstar » le single et « Superstar » l'EP ont chacun la leur (`discs/comebacks`, testé).
+- **« Mes groupes » sur `/comebacks/[mois]`** (#320), comme sur les concerts : la liste d'un mois est passée d'une vingtaine de sorties à une soixantaine. Solistes de mes groupes compris.
 - **Pages `/comebacks/[mois]`** : chaque ligne dit Single, EP ou Album. Avec les singles surprises, un grand retour se perdait dans la liste.
 - **Affiche** (#319) : sans clip ni teaser, la page du solo d'un membre montre son portrait, et plus la photo du groupe. L'image se charge tout de suite : elle attendait comme une image de bas de page.
 - **Membres au nom sans parenthèse** (#316) : « Slow It Down » de Felix, « Echoes Between Us » de Renjun, « Thursday » de Hendery, « Legend » de Xiaoting… treize sorties de 2026 restaient dehors, le wiki ne disant pas de quel groupe ils sont. Le robot des membres retient leur page (`members.wiki_page`, migration 0111).

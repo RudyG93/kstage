@@ -3,6 +3,7 @@
 import { useId, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { ConcertRows } from '@/components/concerts/concert-rows'
+import { MineToggle } from '@/components/ui/mine-toggle'
 import { Panel } from '@/components/ui/panel'
 import type { ConcertMonth } from '@/lib/events/concert-rows'
 import { cn } from '@/lib/utils'
@@ -24,7 +25,6 @@ export function ConcertMonths({
   /** Adresses des artistes suivis par le visiteur. */
   mine: readonly string[]
 }) {
-  const t = useT()
   const [isMine, setIsMine] = useState(false)
   const followed = new Set(mine)
   const shown = isMine
@@ -38,12 +38,7 @@ export function ConcertMonths({
   const total = shown.reduce((sum, { rows }) => sum + rows.length, 0)
   return (
     <>
-      {mine.length > 0 && (
-        <div className="flex gap-1.5" role="radiogroup" aria-label={t('Feed filter')}>
-          <Choice isChosen={!isMine} onChoose={() => setIsMine(false)} label={t('All groups')} />
-          <Choice isChosen={isMine} onChoose={() => setIsMine(true)} label={t('My groups')} />
-        </div>
-      )}
+      {mine.length > 0 && <MineToggle isMine={isMine} onChange={setIsMine} />}
       {shown.map((month, i) => (
         <Month
           key={`${month.label}-${isMine}`}
@@ -52,33 +47,6 @@ export function ConcertMonths({
         />
       ))}
     </>
-  )
-}
-
-function Choice({
-  isChosen,
-  onChoose,
-  label,
-}: {
-  isChosen: boolean
-  onChoose: () => void
-  label: string
-}) {
-  return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={isChosen}
-      onClick={onChoose}
-      className={cn(
-        'min-h-9 cursor-pointer rounded-md px-3 text-sm font-medium transition-colors',
-        isChosen
-          ? 'bg-foreground text-background'
-          : 'bg-secondary text-muted-foreground hover:text-foreground',
-      )}
-    >
-      {label}
-    </button>
   )
 }
 

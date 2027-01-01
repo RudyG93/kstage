@@ -92,6 +92,7 @@ export const ko: Dictionary = {
   'Watch teaser': '티저 보기',
   'Your week': '이번 주 일정',
   'This week, all groups': '이번 주, 모든 그룹',
+  'Nothing from your groups this month.': '이번 달에는 내 그룹의 소식이 없어요.',
   'Nothing in the next seven days.': '앞으로 7일 동안 일정이 없어요.',
   'After that': '그 이후',
   'Fresh drops': '새로 나온 뮤비',
