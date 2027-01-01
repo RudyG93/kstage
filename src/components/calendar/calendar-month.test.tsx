@@ -78,6 +78,26 @@ describe('CalendarMonth', () => {
     expect(screen.getByLabelText(/Jun 18, 0 events/)).toBeInTheDocument()
   })
 
+  /** Un tiers des concerts durent plusieurs soirs : le second, le calendrier était vide. */
+  it('marque chaque soir d’un concert, et ne l’écrit qu’une fois dans la liste', async () => {
+    const concert = makeEvent({
+      id: 'seoul',
+      type: 'concert',
+      title: 'Seoul — Run It',
+      start_at: '2026-06-18T15:00:00Z', // du 19 au 21 juin, à Séoul
+      end_at: '2026-06-20T15:00:00Z',
+    })
+    render(<CalendarMonth year={2026} month={6} events={[concert]} timeZone="Europe/Paris" />)
+    for (const day of [19, 20, 21]) screen.getByLabelText(`Jun ${day}, 1 event`)
+    screen.getByLabelText('Jun 18, 0 events')
+    screen.getByLabelText('Jun 22, 0 events')
+    expect(screen.getAllByText('Seoul — Run It')).toHaveLength(1)
+
+    await userEvent.click(screen.getByLabelText('Jun 21, 1 event'))
+    expect(screen.getAllByText('Seoul — Run It')).toHaveLength(1)
+    expect(screen.queryByText('No events this day.')).not.toBeInTheDocument()
+  })
+
   it('place les sorties avant les anniversaires, réunis sur une ligne', () => {
     const at = '2026-06-16T15:00:00Z'
     const events = [

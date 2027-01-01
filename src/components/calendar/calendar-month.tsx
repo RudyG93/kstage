@@ -86,6 +86,16 @@ function DayPanel({ events, timeZone }: { events: readonly UpcomingEvent[]; time
   )
 }
 
+/** Un concert de trois soirs a trois cases dans la grille, et une seule ligne dans la liste. */
+function onceEach(days: readonly { key: string; dayEvents: UpcomingEvent[] }[]) {
+  const listed = new Set<string>()
+  return days.flatMap(({ key, dayEvents }) => {
+    const rest = dayEvents.filter(({ id }) => !listed.has(id))
+    for (const { id } of rest) listed.add(id)
+    return rest.length > 0 ? [{ key, dayEvents: rest }] : []
+  })
+}
+
 // Calendrier Data Desk : pager panneau ‹ JUL 2026 ›, cellules 44px
 // rounded-[7px] à dots 4px, jours hors-mois faint, listes denses par jour
 // sous la grille (QueueRow + countdown inline pour les events du soir).
@@ -159,9 +169,12 @@ export function CalendarMonth({
 
   // Listes par jour : le jour sélectionné seul, sinon tous les jours à venir du
   // mois (aujourd'hui inclus) — ou tout le mois s'il est déjà passé.
-  const dayKeys = [...byDay.keys()].sort()
+  const dayKeys = [...byDay.keys()].filter((k) => k.startsWith(monthPrefix)).sort()
   const upcomingKeys = dayKeys.filter((k) => k >= todayKey)
-  const listedKeys = selectedKey ? [selectedKey] : upcomingKeys.length > 0 ? upcomingKeys : dayKeys
+  const eventsOn = (key: string) => ({ key, dayEvents: byDay.get(key) ?? [] })
+  const listedDays = selectedKey
+    ? [eventsOn(selectedKey)]
+    : onceEach((upcomingKeys.length > 0 ? upcomingKeys : dayKeys).map(eventsOn))
 
   const dayTitle = (key: string) => {
     const label = new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
@@ -298,13 +311,12 @@ export function CalendarMonth({
         </div>
       </Panel>
 
-      {listedKeys.length === 0 ? (
+      {listedDays.length === 0 ? (
         <div className="text-muted-foreground rounded-lg border border-dashed px-6 py-12 text-center text-sm">
           {t('No events this month.')}
         </div>
       ) : (
-        listedKeys.map((key, i) => {
-          const dayEvents = byDay.get(key) ?? []
+        listedDays.map(({ key, dayEvents }, i) => {
           if (dayEvents.length === 0) {
             return (
               <div key={key} className="space-y-1.5">

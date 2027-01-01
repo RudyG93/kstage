@@ -189,18 +189,29 @@ export function isOut(event: Dated, timeZone: string, nowIso = new Date().toISOS
   return (event.type === 'release' || event.type === 'mv') && !isAhead(event, timeZone, nowIso)
 }
 
+/** Les jours où il a lieu. Un concert de trois soirs en a trois, tout le reste un seul. */
+export function eventDays(event: Dated, timeZone: string): string[] {
+  const days = [eventDayKey(event, timeZone)]
+  const last = event.type === 'concert' && event.end_at ? kstDayKey(event.end_at) : days[0]
+  while (days.at(-1)! < last) days.push(dayAfter(days.at(-1)!))
+  return days
+}
+
+const dayAfter = (day: string): string =>
+  new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10)
+
 /** Regroupe des events par jour, dates pures (anniversaires, sorties sans heure) comprises. */
-export function groupEventsByEventDay<
-  T extends { start_at: string; type?: string | null; status?: string | null },
->(events: readonly T[], timeZone: string): Map<string, T[]> {
-  const map = new Map<string, T[]>()
+export function groupEventsByEventDay<T extends Dated>(
+  events: readonly T[],
+  timeZone: string,
+): Map<string, T[]> {
+  const byDay = new Map<string, T[]>()
   for (const event of events) {
-    const key = eventDayKey(event, timeZone)
-    const bucket = map.get(key)
-    if (bucket) bucket.push(event)
-    else map.set(key, [event])
+    for (const day of eventDays(event, timeZone)) {
+      byDay.set(day, [...(byDay.get(day) ?? []), event])
+    }
   }
-  return map
+  return byDay
 }
 
 export function formatEventDate(iso: string, timezone: string) {

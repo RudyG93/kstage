@@ -12,7 +12,14 @@ import { createPublicClient } from '@/lib/supabase/public'
 import { pickNearest } from './nearest'
 import { createClient } from '@/lib/supabase/server'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
-import { getMonthRangeInZone, isAhead, kstDayBounds, kstDayKey, localDayKey } from './date'
+import {
+  eventDays,
+  getMonthRangeInZone,
+  isAhead,
+  kstDayBounds,
+  kstDayKey,
+  localDayKey,
+} from './date'
 import type { Database } from '@/types/database'
 
 type EventType = Database['public']['Enums']['event_type']
@@ -108,20 +115,27 @@ export async function getEventsForMonth({
 }: {
   year: number
   month: number
-  /** Fuseau qui DESSINE la grille : la fenêtre doit être la sienne, pas KST. */
+  /** Fuseau qui DESSINE la grille : les jours sont les siens. */
   timeZone?: string
   types?: readonly EventType[]
   /** Le calendrier les charge, puis ne les montre qu'à ceux qui les suivent. */
   withDiscreet?: boolean
 }) {
   const supabase = createPublicClient()
-  const { startISO, endISO } = getMonthRangeInZone(year, month, timeZone)
+  // Le mois commence deux fois : à Séoul pour une date sans heure, chez le visiteur pour le
+  // reste. Et un concert commencé le 31 joue encore le 1er.
+  const ranges = [timeZone, 'Asia/Seoul'].map((zone) => getMonthRangeInZone(year, month, zone))
+  const [start] = ranges.map(({ startISO }) => startISO).sort()
+  const end = ranges
+    .map(({ endISO }) => endISO)
+    .sort()
+    .at(-1)!
   let query = supabase
     .from('events')
     .select(EVENT_SELECT)
     .eq('hidden', false)
-    .gte('start_at', startISO)
-    .lt('start_at', endISO)
+    .or(`start_at.gte.${start},and(type.eq.concert,end_at.gte.${start})`)
+    .lt('start_at', end)
     .or(isMainOrNonMv)
     .order('start_at', { ascending: true })
 
@@ -130,7 +144,8 @@ export async function getEventsForMonth({
 
   const { data, error } = await query
   if (error) throw error
-  return data ?? []
+  const prefix = `${year}-${String(month).padStart(2, '0')}-`
+  return data.filter((event) => eventDays(event, timeZone).some((day) => day.startsWith(prefix)))
 }
 
 export async function getUpcomingEventCountsByGroup(
