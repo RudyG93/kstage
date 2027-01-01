@@ -49,6 +49,8 @@ export function buildCalendarFeed(input: {
   anniversaries: readonly UpcomingEvent[]
   siteUrl: string
   t: Translate
+  /** Le nom de l'agenda. Par défaut, celui d'un abonnement à ses groupes. */
+  name?: string
 }): string {
   const { t } = input
   const icsEvents: IcsEvent[] = []
@@ -129,5 +131,5 @@ export function buildCalendarFeed(input: {
   }
 
   // Ordre d'entrée conservé (queries triées par start_at) → sortie déterministe.
-  return buildIcsCalendar(icsEvents, { calName: `KStage — ${t('My groups')}` })
+  return buildIcsCalendar(icsEvents, { calName: input.name ?? `KStage — ${t('My groups')}` })
 }

@@ -80,7 +80,7 @@ export const pt: Dictionary = {
   '1y ago': 'há 1 ano',
   '{n}y ago': 'há {n} anos',
   '{date}, {time} your time ({kst} KST)': '{date}, {time} no seu horário ({kst} KST)',
-  '{time} your time ({kst} KST)': '{time} no seu horário ({kst} KST)',
+  '{date}, {kst} KST': '{date}, {kst} KST',
 
   // ── Accueil ────────────────────────────────────────────────────────────────
   'KStage — your k-pop calendar': 'KStage — seu calendário de K-pop',
@@ -621,6 +621,7 @@ export const pt: Dictionary = {
   'Calendar feed URL': 'Endereço da agenda',
   'Copy feed URL': 'Copiar o endereço',
   'Feed URL copied': 'Endereço copiado',
+  'Add to calendar': 'Adicionar à agenda',
   'Add to Apple Calendar': 'Adicionar ao Calendário da Apple',
   'Add to Google Calendar': 'Adicionar ao Google Agenda',
   'Or paste the URL manually — Google Calendar: Settings → Add calendar → From URL. Apple Calendar: File → New Calendar Subscription.':

@@ -82,7 +82,7 @@ export const ko: Dictionary = {
   '1y ago': '1년 전',
   '{n}y ago': '{n}년 전',
   '{date}, {time} your time ({kst} KST)': '{date} {time} (한국 시간 {kst})',
-  '{time} your time ({kst} KST)': '{time} (한국 시간 {kst})',
+  '{date}, {kst} KST': '{date} {kst} (한국 시간)',
 
   // ── Accueil ────────────────────────────────────────────────────────────────
   'KStage — your k-pop calendar': 'KStage — 나만의 K-POP 캘린더',
@@ -615,6 +615,7 @@ export const ko: Dictionary = {
   'Calendar feed URL': '구독 주소',
   'Copy feed URL': '주소 복사',
   'Feed URL copied': '주소를 복사했어요',
+  'Add to calendar': '캘린더에 추가',
   'Add to Apple Calendar': 'Apple 캘린더에 추가',
   'Add to Google Calendar': 'Google 캘린더에 추가',
   'Or paste the URL manually — Google Calendar: Settings → Add calendar → From URL. Apple Calendar: File → New Calendar Subscription.':

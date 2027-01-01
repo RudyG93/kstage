@@ -4,6 +4,19 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Un comeback dans son agenda, et une seule horloge
+
+**Branche** : `feat/ajouter-a-lagenda` (#334).
+
+- **« Ajouter à l'agenda »** sur la page d'un comeback à venir, sans compte : `/comeback/…/calendar.ics`, une seule date. Un iPhone propose tout de suite de l'ajouter. L'abonnement à tous ses groupes reste dans les réglages.
+- **Noms officiels** : seize groupes s'écrivaient à notre façon au milieu des autres. « Blackpink », « Seventeen », « Le Sserafim » deviennent BLACKPINK, SEVENTEEN, LE SSERAFIM, comme aespa ou BABYMONSTER l'étaient déjà. Corrigé en base.
+
+| Erreur                                                                          | Cause                                                                                              | Garde-fou                                                                                               |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Un compte réglé sur Paris, ouvert à Tokyo, lisait « 4 janvier, 0:30 » pour le 5 | La date suivait les réglages, l'heure suivait l'appareil (`LocalTime`, calculé dans le navigateur) | `dateAndTime` et `timeOfDay`, même horloge pour les deux ; `LocalTime` supprimé. Contrat `visitor-time` |
+| À Tokyo et à Séoul : « 18:00 chez toi (18:00 KST) »                             | L'heure était toujours dite deux fois                                                              | Une seule quand c'est la même. Même contrat                                                             |
+| Un tiret à la place de l'heure, le temps que la page réponde                    | Le serveur laissait le navigateur la calculer                                                      | Il connaît l'heure du visiteur depuis le lot « où l'on en était » : il l'écrit lui-même                 |
+
 ## 2027-01-02 — Les boutons Instagram, X, TikTok et YouTube mènent au bon compte
 
 **Branche** : `feat/liens-officiels` (#333).

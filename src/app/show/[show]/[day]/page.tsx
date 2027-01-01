@@ -11,7 +11,7 @@ import { getViewer } from '@/lib/supabase/viewer'
 import { getCommentsForTarget } from '@/lib/comments/queries'
 import { COMMUNITY_OPEN } from '@/lib/features'
 import { buildCommentThreads, sortThreads } from '@/lib/comments/tree'
-import { isFutureDate, kstDayBounds, kstTime24h } from '@/lib/events/date'
+import { dateAndTime, isFutureDate, kstDayBounds } from '@/lib/events/date'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
 import { faceCrop } from '@/lib/images/cloudinary'
@@ -20,7 +20,6 @@ import { WinnerBanner } from '@/components/show/winner-banner'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { Skeleton } from '@/components/ui/skeleton'
 import { CommentSection } from '@/components/mv/comments/comment-section'
-import { LocalTime } from '@/components/local-time'
 import { groupHref } from '@/lib/events/href'
 import { INTL_LOCALES } from '@/lib/i18n/config'
 import { dateFormat } from '@/lib/i18n/formats'
@@ -352,8 +351,9 @@ export default async function ShowEpisodePage({
   const path = `/show/${descriptor.id}/${episode.kst_day}`
   // Le jour va avec l'heure du visiteur : Inkigayo, le dimanche à 15 h 40 à Séoul, passe le
   // samedi soir à Los Angeles.
+  const timeZone = await getViewerTimeZone()
   const dateLabel = dateFormat(INTL_LOCALES[t.locale], {
-    timeZone: await getViewerTimeZone(),
+    timeZone,
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -385,11 +385,7 @@ export default async function ShowEpisodePage({
             {label}
           </h1>
           <p className="text-muted-foreground mt-0.5 text-[11px] font-medium">
-            {dateLabel} ·{' '}
-            {t.rich('{time} your time ({kst} KST)', {
-              time: <LocalTime iso={episode.start_at} withZone={false} fallback="—" />,
-              kst: kstTime24h(episode.start_at),
-            })}
+            {dateAndTime(episode.start_at, dateLabel, timeZone, t)}
           </p>
         </div>
       </header>

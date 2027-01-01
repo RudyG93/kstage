@@ -1,23 +1,22 @@
 import { Fragment } from 'react'
 import type { Route } from 'next'
-import { Play } from 'lucide-react'
+import { CalendarPlus, Play } from 'lucide-react'
 import { comebackImage } from '@/components/events/comeback-poster'
 import { ListenLink } from '@/components/events/listen-link'
 import { Poster, videoPosterImage } from '@/components/events/poster'
 import { SourceLink } from '@/components/events/source-link'
 import { FollowButton } from '@/components/follow-button'
 import { Countdown } from '@/components/home/countdown'
-import { LocalTime } from '@/components/local-time'
 import Link from '@/components/ui/link'
 import type { ComebackStory, Release } from '@/lib/comebacks/queries'
 import { KIND_LABELS } from '@/lib/discs/kinds'
 import {
+  dateAndTime,
   dayMonthYear,
   eventDDay,
   eventZone,
   isEventToday,
   isTimeTBA,
-  kstTime24h,
 } from '@/lib/events/date'
 import { isDebut } from '@/lib/events/hero'
 import { groupHref } from '@/lib/events/href'
@@ -122,11 +121,7 @@ export function ComebackHero({
                 ? t('Out {date}', { date })
                 : timeUnknown
                   ? date
-                  : t.rich('{date}, {time} your time ({kst} KST)', {
-                      date,
-                      time: <LocalTime iso={release.start_at} withZone={false} fallback="—" />,
-                      kst: kstTime24h(release.start_at),
-                    })}
+                  : dateAndTime(release.start_at, date, timeZone, t)}
             </span>
             <SourceLink url={release.source_url} className="tap-target" />
           </p>
@@ -149,6 +144,15 @@ export function ComebackHero({
               <ListenLink href={story.listen.appleMusic} service="Apple Music" title={title} />
               <ListenLink href={story.listen.spotify} service="Spotify" title={title} />
             </>
+          )}
+          {!isOut && (
+            <a
+              href={`/comeback/${release.slug}/calendar.ics`}
+              className="border-foreground/40 hover:border-foreground focus-visible:ring-ring/60 inline-flex min-h-9 items-center gap-1.5 rounded-full border px-4 text-xs font-semibold outline-none focus-visible:ring-2"
+            >
+              <CalendarPlus className="size-3.5" aria-hidden />
+              {t('Add to calendar')}
+            </a>
           )}
           <FollowButton groupId={release.group_id} initialFollowing={isFollowing} pill />
         </div>

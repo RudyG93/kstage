@@ -1,10 +1,9 @@
 import type { Route } from 'next'
 import { Play } from 'lucide-react'
 import { FollowButton } from '@/components/follow-button'
-import { LocalTime } from '@/components/local-time'
 import { Countdown } from '@/components/home/countdown'
 import Link from '@/components/ui/link'
-import { eventDDay, eventZone, isEventToday, isTimeTBA, kstTime24h } from '@/lib/events/date'
+import { dateAndTime, eventDDay, eventZone, isEventToday, isTimeTBA } from '@/lib/events/date'
 import { isDebut } from '@/lib/events/hero'
 import { eventHref, groupHref } from '@/lib/events/href'
 import { artistOf } from '@/lib/events/listen'
@@ -119,13 +118,7 @@ export function ComebackPoster({
             )}
           </h2>
           <p className="text-muted-foreground text-sm">
-            {timeUnknown
-              ? date
-              : t.rich('{date}, {time} your time ({kst} KST)', {
-                  date,
-                  time: <LocalTime iso={event.start_at} withZone={false} fallback="—" />,
-                  kst: kstTime24h(event.start_at),
-                })}
+            {timeUnknown ? date : dateAndTime(event.start_at, date, timeZone, t)}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
