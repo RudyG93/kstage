@@ -508,7 +508,7 @@ Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-aud
 - **« Infobox song » n'est pas une sortie** : chaque titre d'un album a sa page, au jour de l'album. HEART OF WOMAN en a treize, et « Heavy Serenade », la chanson, prenait la place de l'EP de NMIXX. `parseReleasePage` les écarte.
 - **Ni remix, ni version anglaise, ni bande originale, ni concert** : `isVariant`, au titre ou au champ `type` de la fiche.
 - **Dans le doute, rien** : si l'une de nos sorties, à trois jours près, n'a pas trouvé sa page, c'est peut-être celle-là.
-- **À qui** : l'artiste, sinon le groupe du membre (« Hyunjin – Dang », chez Stray Kids), s'il en fait encore partie. « Ace (VAV) » n'est pas A.C.E : un groupe entre parenthèses doit être un des siens.
+- **À qui** : l'artiste, sinon le groupe du membre (« Hyunjin – Dang », chez Stray Kids), s'il en fait encore partie. « Ace (VAV) » n'est pas A.C.E : un groupe entre parenthèses doit être un des siens. Sans parenthèse (« Renjun », « Felix »), c'est `members.wiki_page`, la page que cite son groupe, relevée chaque jour par le robot des membres : « E.Ji » seul n'est pas celle de Triple iz.
 - **L'heure n'y est jamais** : `tentative`, à minuit. Si le wiki change le jour d'une sortie qu'il nous a donnée, on suit.
 
 - **Très régulières** : 483 albums sur 487 ont leur liste de titres, et la phrase « with "X" serving as the album's title track » donne le morceau principal. Une ligne sur mille a un guillemet oublié.

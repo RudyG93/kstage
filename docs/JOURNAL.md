@@ -10,6 +10,8 @@
 
 - **Discographie** : un disque qui a sa page comeback y mène (titres, teasers, clips, passages, victoires). Jusqu'ici, passée la date, plus rien n'y conduisait depuis la page de l'artiste. Rapprochement au titre, à trois jours près : « Superstar » le single et « Superstar » l'EP ont chacun la leur (`discs/comebacks`, testé).
 - **Pages `/comebacks/[mois]`** : chaque ligne dit Single, EP ou Album. Avec les singles surprises, un grand retour se perdait dans la liste.
+- **Membres au nom sans parenthèse** (#316) : « Slow It Down » de Felix, « Echoes Between Us » de Renjun, « Thursday » de Hendery, « Legend » de Xiaoting… treize sorties de 2026 restaient dehors, le wiki ne disant pas de quel groupe ils sont. Le robot des membres retient leur page (`members.wiki_page`, migration 0111).
+- **Un clip et son disque de même titre** (#316) tiennent sur une ligne de `/comebacks/[mois]` jusqu'à dix jours d'écart : « ICONIC BY MISTAKE » et « SODA SODA » y étaient deux fois. Le titre passe avant le jour (`isSameSong`). 22 cas en 2026.
 - **Sorties en solo** (#315) : « Dang » de Hyunjin est rangé chez Stray Kids, faute de page solo ; la page de Hyunjin n'en disait rien. Elle le montre, et la page comeback mène à lui plutôt qu'au groupe. Une trentaine de membres concernés en 2026.
 - **Titres** (#315) : sur téléphone, « Comebacks K-pop » était coupé à « K- ». Le mot reste entier (`Unbroken`).
 - **Une chanson à plusieurs** (#314) : sa page nomme tous ceux qui la chantent. Et la liste du mois écrivait « LE SSERAFIM x ILLIT x KATSEYE » deux fois de suite : Kpop Official met toute l'affiche dans le titre de chacun, et la ligne recopiait ce titre. Chacun y est sous son nom (`nameInLineup`) ; le test lit la ligne.

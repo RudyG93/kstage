@@ -10,6 +10,7 @@ import {
   artistOf,
   creditOf,
   isSameRelease,
+  isSameSong,
   listenLinks,
   nameInLineup,
   type ListenLinks,
@@ -171,8 +172,8 @@ export const listenLinksOf = (
   )
 
 /**
- * Une ligne par sortie : l'album et son clip, parus le même jour ou à un jour
- * près, n'en font qu'une (le titre de l'album, avec un lien vers le clip).
+ * Une ligne par sortie : l'album et son clip, parus à un jour près ou sous le même
+ * titre, n'en font qu'une (le titre de l'album, avec un lien vers le clip).
  */
 export function buildComebackEntries(
   events: readonly UpcomingEvent[],
@@ -213,14 +214,16 @@ export function buildComebackEntries(
   const clips: ComebackEntry[] = []
   for (const clip of withGroup) {
     if (clip.type !== 'mv') continue
-    const album = releases.find(
-      ({ entry, lineup }) =>
-        entry.mvSlug === null &&
-        lineup.some(
-          (release) =>
-            release.groups.slug === clip.groups.slug && isSameRelease(clip, release, clip.groups),
-        ),
-    )?.entry
+    const findBy = (isTheirs: typeof isSameRelease) =>
+      releases.find(
+        ({ entry, lineup }) =>
+          entry.mvSlug === null &&
+          lineup.some(
+            (release) =>
+              release.groups.slug === clip.groups.slug && isTheirs(clip, release, clip.groups),
+          ),
+      )?.entry
+    const album = findBy(isSameSong) ?? findBy(isSameRelease)
     if (album) {
       album.mvSlug = clip.slug
       // Le clip est en ligne : la sortie aussi, même si personne n'en a donné l'heure.

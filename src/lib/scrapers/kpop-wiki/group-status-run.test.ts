@@ -184,6 +184,23 @@ it('une fiction donne des personnages : IRION n’est pas tripleS', async () => 
   expect(await refreshGroupStatus(fakeDb({ groups, members }))).toMatchObject({ linked: 0 })
 })
 
+// « Slow It Down » est signé « [[Felix]] » : sans sa page, rien ne disait que c'est le nôtre.
+it('retient la page de chaque membre, telle que son groupe la cite', async () => {
+  page('NCT DREAM', { debut: 'August 24, 2016', current: '* [[Renjun]]\n* [[Mark Lee|Mark]]' })
+  const members = [
+    member('renjun', 'nct', 'RENJUN'),
+    member('mark', 'nct', 'Mark', { wiki_page: 'Mark (NCT)' }),
+    member('someone', 'nct', 'Someone', { wiki_page: 'Someone' }),
+  ]
+  await refreshGroupStatus(fakeDb({ groups: [group('nct', 'NCT DREAM', '2016-08-24')], members }))
+  expect(members.map((one) => (one as { wiki_page?: string }).wiki_page)).toEqual([
+    'Renjun',
+    'Mark Lee',
+    // Parti : sa dernière page connue reste.
+    'Someone',
+  ])
+})
+
 /** « 카리나 » ne trouvait personne, et « 에이비식스브랜뉴보이즈 » n'était le nom de personne. */
 it('apprend les noms coréens et japonais, sauf celui d’un autre', async () => {
   page('aespa', {

@@ -94,6 +94,22 @@ const namesSinger = (videoTitle: string, singer: string): boolean =>
   })
 
 const DAY_MS = 86_400_000
+const daysBetween = (a: { start_at: string }, b: { start_at: string }) =>
+  Math.abs(Date.parse(kstDayKey(a.start_at)) - Date.parse(kstDayKey(b.start_at))) / DAY_MS
+
+/**
+ * Le même titre, à dix jours près : « SODA SODA », le clip, est sorti deux jours avant le disque,
+ * et celui de « Doshite » une semaine après.
+ */
+export function isSameSong(
+  clip: { title: string; start_at: string },
+  release: { title: string; start_at: string },
+  group: { name: string },
+): boolean {
+  const song = normalize(displayEventTitle(clip.title, group.name, null, 'mv'))
+  const { album } = creditOf({ title: release.title, groupName: group.name })
+  return song !== '' && song === normalize(album) && daysBetween(clip, release) <= 10
+}
 
 /**
  * Un clip et une sortie du même groupe, à un jour près, sont le même rendez-vous. Sauf le solo
@@ -104,8 +120,7 @@ export function isSameRelease(
   release: { title: string; start_at: string },
   group: { name: string; artist_slug: string | null },
 ): boolean {
-  const apart = Date.parse(kstDayKey(clip.start_at)) - Date.parse(kstDayKey(release.start_at))
-  if (Math.abs(apart) > DAY_MS) return false
+  if (daysBetween(clip, release) > 1) return false
   const singer = singerOf(release.title, group)
   return !singer?.isMember || namesSinger(clip.title, singer.name)
 }

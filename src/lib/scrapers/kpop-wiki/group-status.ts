@@ -340,7 +340,7 @@ export interface GroupStatusSummary {
 }
 
 const MEMBER_FIELDS =
-  'id, group_id, slug, stage_name, real_name, other_names, birthday, status, on_hiatus, canonical_id, photo_url, photo_source_key, photo_credit'
+  'id, group_id, slug, stage_name, real_name, other_names, wiki_page, birthday, status, on_hiatus, canonical_id, photo_url, photo_source_key, photo_credit'
 
 export async function refreshGroupStatus(supabase: ServiceClient): Promise<GroupStatusSummary> {
   const { data, error } = await supabase
@@ -473,6 +473,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
   }
 
   const seats = artists.flatMap((group) => seatsOf(group, pages.get(group.id)))
+  await savePages(supabase, seats, rows)
   await readProfiles(supabase, seats, rows, summary)
 
   const people = samePeople(seats, new Set(rows.flatMap(({ canonical_id }) => canonical_id ?? [])))
@@ -497,6 +498,28 @@ type ProfiledMember = Pick<
   Database['public']['Tables']['members']['Row'],
   'id' | 'group_id' | 'stage_name' | 'birthday' | 'other_names'
 >
+
+/** Une sortie en solo cite cette page : « Renjun », ou « Hyunjin (Stray Kids) ». */
+async function savePages(
+  supabase: ServiceClient,
+  seats: readonly Seat[],
+  rows: readonly Pick<
+    Database['public']['Tables']['members']['Row'],
+    'id' | 'group_id' | 'stage_name' | 'wiki_page'
+  >[],
+): Promise<void> {
+  const pageOf = new Map(seats.map(({ id, page }) => [id, page]))
+  const moved = rows.flatMap(({ id, group_id, stage_name, wiki_page }) => {
+    const page = pageOf.get(id)
+    return page && page !== wiki_page ? [{ id, group_id, stage_name, wiki_page: page }] : []
+  })
+  for (let i = 0; i < moved.length; i += 200) {
+    const { error } = await supabase
+      .from('members')
+      .upsert(moved.slice(i, i + 200), { onConflict: 'id' })
+    if (error) throw new Error(`pages des membres : ${error.message}`)
+  }
+}
 
 /**
  * La page de chacun : sa date de naissance, et ses noms dans un autre alphabet. Sans date, pas

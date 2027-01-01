@@ -1,4 +1,5 @@
 import { kstDayKey } from '@/lib/events/date'
+import { singerOf } from '@/lib/events/listen'
 import { buildEventSlug, generateUniqueSlug, slugify } from '@/lib/events/slug'
 import { displayEventTitle } from '@/lib/events/title'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
@@ -11,7 +12,7 @@ import { fetchCategoryPages, wikiPageUrl, type WikiPage } from './kpop-wiki/clie
 import { ourArtists } from './kpop-wiki/disc-pages'
 import { pageOf } from './kpop-wiki/release-match'
 import { parseReleasePage } from './kpop-wiki/release-page'
-import { newReleases, titleAt, type NewRelease } from './kpop-wiki/releases'
+import { newReleases, type NewRelease } from './kpop-wiki/releases'
 import { fetchSnippets, fetchVideosAsUploads, scrapeGroup } from './youtube'
 
 /** Les pages /comeback commencent là où nos sources de sorties sont sérieuses. */
@@ -145,7 +146,11 @@ export async function refreshReleasePages(
   }
 
   for (const { release, artist, page } of found) {
-    const isRenamed = shouldUpgradeTitle(release.title, page.name, artist.names[0])
+    const [groupName] = artist.names
+    const isRenamed = shouldUpgradeTitle(release.title, page.name, groupName)
+    // Le disque d'un membre garde son nom : « Wendy – 4th Mini Album » → « Wendy – Gleam Hour ».
+    const singer = singerOf(release.title, { name: groupName, artist_slug: null })
+    const title = singer?.isMember ? `${singer.name} – ${page.name}` : page.name
     // Le jour ne vient du wiki que pour les sorties qu'il nous a données, et tant que personne
     // n'en sait l'heure.
     const isMoved =
@@ -153,7 +158,6 @@ export async function refreshReleasePages(
       release.status === 'tentative' &&
       kstDayKey(release.start_at) !== page.day
     if (!isRenamed && !isMoved) continue
-    const title = titleAt(artist, page)
     const { error } = await supabase
       .from('events')
       .update({

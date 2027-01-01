@@ -7,6 +7,7 @@ import type { ReleasePage } from './release-page'
 
 export interface NewRelease {
   artist: WikiArtist
+  /** « Hyunjin – Dang » quand elle est rangée chez son groupe. */
   title: string
   page: ReleasePage
 }
@@ -14,35 +15,35 @@ export interface NewRelease {
 const MEMBER = /^(.+?)\s*\(([^)]+)\)$/
 const UNIT = /\s+[x×&]\s+/i
 
+interface Owner {
+  artist: WikiArtist
+  /** Le membre qui signe, quand sa sortie est rangée chez son groupe. */
+  singer: string | null
+}
+
 /**
  * À qui va une sortie signée ainsi. Un membre sans page chez nous : chez son groupe, tant qu'il en
- * fait partie. « Jeonghan X Joshua » : chez celui des deux.
+ * fait partie. « Renjun », sans parenthèse, est la page que cite NCT DREAM.
  */
-function ownerOf(credit: string, artists: readonly WikiArtist[]): WikiArtist | undefined {
+function ownerOf(credit: string, artists: readonly WikiArtist[]): Owner | undefined {
   const own =
     artists.find(({ wikiPage }) => wikiPage === credit) ??
     artists.find((artist) => isNamed(credit, artist))
-  if (own) return own
+  if (own) return { artist: own, singer: null }
 
   const [, name, group] = MEMBER.exec(credit) ?? []
+  // « Jeonghan X Joshua » : chez celui des deux.
   const singers = name ? [name] : credit.split(UNIT)
-  if (!name && singers.length < 2) return undefined
-  return artists.find(
-    (artist) =>
-      (!group || isNamed(group, artist)) &&
-      singers.every((singer) =>
-        artist.members.some((member) => normalize(member) === normalize(singer)),
-      ),
-  )
-}
-
-/** Son titre chez cet artiste : « Dang » chez Hyunjin, « Hyunjin – Dang » chez Stray Kids. */
-export function titleAt(artist: WikiArtist, { name, artists: credits }: ReleasePage): string {
-  if (credits.some((credit) => isNamed(credit, artist))) return name
-  const member = credits
-    .map((credit) => MEMBER.exec(credit))
-    .find((credit) => credit && isNamed(credit[2], artist))
-  return `${member?.[1] ?? credits[0]} – ${name}`
+  const home =
+    artists.find(({ members }) => members.some(({ wikiPage }) => wikiPage === credit)) ??
+    artists.find(
+      (artist) =>
+        (group ? isNamed(group, artist) : singers.length > 1) &&
+        singers.every((singer) =>
+          artist.members.some((member) => normalize(member.name) === normalize(singer)),
+        ),
+    )
+  return home && { artist: home, singer: name ?? credit }
 }
 
 /**
@@ -56,7 +57,7 @@ export function newReleases(
   artists: readonly WikiArtist[],
   ours: ReadonlyMap<string, readonly { release: OurRelease; page: ReleasePage | null }[]>,
 ): NewRelease[] {
-  const owners = new Map<string, ReturnType<typeof ownerOf>>()
+  const owners = new Map<string, Owner | undefined>()
   const find = (credit: string) => {
     if (!owners.has(credit)) owners.set(credit, ownerOf(credit, artists))
     return owners.get(credit)
@@ -65,8 +66,9 @@ export function newReleases(
   for (const page of pages) {
     if (page.isVariant) continue
     const taken = new Set<string>()
-    for (const artist of page.artists.map(find)) {
-      if (!artist || taken.has(artist.id)) continue
+    for (const owner of page.artists.map(find)) {
+      if (!owner || taken.has(owner.artist.id)) continue
+      const { artist, singer } = owner
       taken.add(artist.id)
       const isKnown = (ours.get(artist.id) ?? []).some(
         ({ release, page: own }) =>
@@ -74,7 +76,8 @@ export function newReleases(
           // Une des nôtres dont on n'a pas trouvé la page : c'est peut-être celle-ci.
           (!own && daysApart(kstDayKey(release.start_at), page.day) <= SAME_RELEASE_DAYS),
       )
-      if (!isKnown) found.push({ artist, title: titleAt(artist, page), page })
+      const title = singer ? `${singer} – ${page.name}` : page.name
+      if (!isKnown) found.push({ artist, title, page })
     }
   }
   return found

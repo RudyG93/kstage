@@ -104,6 +104,24 @@ describe('buildComebackEntries', () => {
     expect(rows[0].mvSlug).toBe('riize-nocturne')
     expect(rows[0].singers.map(({ name }) => name)).toEqual(['ONF', 'RIIZE'])
   })
+  // « ICONIC BY MISTAKE » était deux fois dans la liste de juin : le clip, puis le single.
+  it('le clip du même titre, deux jours avant le disque, est sur sa ligne', () => {
+    const clip = (title: string, start_at: string) =>
+      event({ id: 'mv', type: 'mv', slug: 'x', title, start_at })
+    const lines = (...events: UpcomingEvent[]) =>
+      buildComebackEntries(events).map(({ id, mvSlug }) => [id, mvSlug])
+    const disc = event({ id: 'album' })
+    expect(lines(clip("ONF 'Nocturne' MV", '2027-01-08T09:00:00Z'), disc)).toEqual([['album', 'x']])
+    // Un autre titre, ou une autre époque : deux lignes.
+    expect(lines(clip("ONF 'Sunrise' MV", '2027-01-08T09:00:00Z'), disc)).toHaveLength(2)
+    expect(lines(clip("ONF 'Nocturne' MV", '2026-12-28T09:00:00Z'), disc)).toHaveLength(2)
+    // Le titre passe avant le jour : l'autre disque sort pourtant le même soir que le clip.
+    const other = event({ id: 'other', title: 'Sunrise', start_at: '2027-01-07T15:00:00Z' })
+    expect(lines(clip("ONF 'Nocturne' MV", '2027-01-08T09:00:00Z'), other, disc)).toEqual([
+      ['other', null],
+      ['album', 'x'],
+    ])
+  })
   it('garde un clip sans album, et deux groupes le même jour', () => {
     const rows = buildComebackEntries([
       event({ id: 'a' }),
