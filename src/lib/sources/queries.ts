@@ -1,24 +1,11 @@
 import { sharedCache } from '@/lib/cache'
-import { fetchAllRows } from '@/lib/supabase/paginate'
 import { createPublicClient } from '@/lib/supabase/public'
-import { fansByGroup, type ChannelRow } from './popularity'
+import { loadFans } from './popularity'
 
 const getFanPairsCached = sharedCache(
-  async (): Promise<[string, number][]> => {
-    const supabase = createPublicClient()
-    const rows = await fetchAllRows<ChannelRow>((from, to) =>
-      supabase
-        .from('sources')
-        .select('group_id, channel_id, url, subscriber_count')
-        .not('subscriber_count', 'is', null)
-        .not('group_id', 'is', null)
-        .order('id')
-        .range(from, to),
-    )
-    return [...fansByGroup(rows)]
-  },
+  async (): Promise<[string, number][]> => [...(await loadFans(createPublicClient()))],
   ['youtube-fans-by-group'],
-  { revalidate: 3600, tags: ['groups'] },
+  { revalidate: 3600, tags: ['groups', 'members'] },
 )
 
 /** « Les plus connus d'abord » : accueil, recherche, page Groupes. */

@@ -71,6 +71,7 @@ const CHECKS: readonly Check[] = [
   catalogue.soloistsWithoutWikiPage,
   catalogue.clipsOfNamesakes,
   catalogue.sharedNames,
+  catalogue.groupsWithoutFans,
   system.recentScrapeErrors,
   members.duplicatePersons,
   system.pushLoopDead,

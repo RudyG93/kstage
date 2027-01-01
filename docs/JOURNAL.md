@@ -4,6 +4,16 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — BLACKPINK, BTS et Stray Kids absents de l'accueil
+
+**Branche** : `fix/les-plus-connus` (#322).
+
+**Trouvé** en cherchant « rize » : la recherche proposait Rie avant RIIZE.
+
+| Erreur                                                                                                                                                                                                                                          | Cause                                                                                                                                                                                                                                                                                      | Garde-fou                                                                                                                                                                                                                            |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Depuis le 30 décembre, 53 groupes, dont les plus grands, passaient derniers partout où les plus suivis viennent d'abord : accueil d'un nouveau visiteur, page Groupes, recherche, ordre de passage des robots. StelLive en était devenu discret | Une chaîne YouTube partagée par plusieurs artistes est prise pour celle d'un label, et ne compte pas. Ce jour-là, les solistes ont été reliés à la chaîne de leur groupe (`636e859`) : celle de BLACKPINK est devenue « partagée » avec Jisoo et Lisa, et ses 102 millions d'abonnés, zéro | Partagée avec ses seuls membres, elle est au groupe (`fansByGroup`). Un test part des chaînes et lit l'accueil. Contrôle quotidien `groups_without_fans` : un groupe vu à la télé sans nombre d'abonnés se voit dans `/admin/robots` |
+
 ## 2027-01-02 — Un clip dit qui le chante
 
 **Branche** : `feat/clips-signes` (#321).

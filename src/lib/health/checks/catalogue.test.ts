@@ -5,8 +5,14 @@ import type { HealthContext } from './context'
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
 
-const { concertsWithoutTickets, linksToAnotherSite, misfiledSolos, sharedNames, unfoundReleases } =
-  await import('./catalogue')
+const {
+  concertsWithoutTickets,
+  groupsWithoutFans,
+  linksToAnotherSite,
+  misfiledSolos,
+  sharedNames,
+  unfoundReleases,
+} = await import('./catalogue')
 
 it('sharedNames : un autre nom n’est qu’à un seul artiste', () => {
   const artist = (name: string, name_aliases: string[], part_of: string | null = null) => ({
@@ -27,6 +33,40 @@ it('sharedNames : un autre nom n’est qu’à un seul artiste', () => {
   ]
   const [check] = sharedNames({ groups } as unknown as HealthContext)
   expect(check.sample).toEqual(['기현 : MONSTA X, Kihyun', 'Mark : Mark Lee, Mark'])
+})
+
+it('groupsWithoutFans : vu à la télé, mais seulement la chaîne de son label', async () => {
+  const now = new Date('2027-01-02T00:00:00Z')
+  const stage = (id: string, group_id: string, start_at: string) => ({
+    id,
+    group_id,
+    type: 'music_show',
+    hidden: false,
+    start_at,
+  })
+  const source = (id: string, group_id: string, url: string) => ({
+    id,
+    group_id,
+    url,
+    channel_id: null,
+    subscriber_count: 1_000_000,
+  })
+  const supabase = fakeDb({
+    events: [
+      stage('1', 'exo', '2026-02-01T00:00:00Z'),
+      stage('2', 'riize', '2026-02-01T00:00:00Z'),
+      stage('3', 'ancien', '2024-02-01T00:00:00Z'),
+    ],
+    sources: [
+      source('1', 'exo', '@SMTOWN'),
+      source('2', 'riize', '@SMTOWN'),
+      source('3', 'riize', '@RIIZE_official'),
+    ],
+    members: [],
+  })
+  const groups = ['exo', 'riize', 'ancien'].map((id) => ({ id, name: id, is_solo: false }))
+  const [check] = await groupsWithoutFans({ supabase, groups, now } as unknown as HealthContext)
+  expect(check.sample).toEqual(['exo'])
 })
 
 describe('unfoundReleases : une sortie qui n’a pas eu lieu', () => {
