@@ -1,9 +1,9 @@
 import { sharedCache } from '@/lib/cache'
 import { createPublicClient } from '@/lib/supabase/public'
-import { loadFans } from './popularity'
+import { loadRanking } from './popularity'
 
 const getFanPairsCached = sharedCache(
-  async (): Promise<[string, number][]> => [...(await loadFans(createPublicClient()))],
+  async (): Promise<[string, number][]> => [...(await loadRanking(createPublicClient()))],
   ['youtube-fans-by-group'],
   { revalidate: 3600, tags: ['groups', 'members'] },
 )
