@@ -33,6 +33,7 @@
 - **Suivre une émission**, comme on suit un groupe.
 - **Des noms connus encore absents**, vus dans les classements ou en tournée : Super Junior, NiziU, 2PM, TVXQ, GOT7, WINNER. BIGBANG et I.O.I ont été ajoutés le 1er janvier : pour les suivants, même recette (`JOURNAL.md`).
 - **Plus de pages comeback** : seules les sorties annoncées par nos sources en ont une, 316 pour 2026. Kpop Wiki en connaît davantage pour nos artistes ; les ajouter remplirait aussi les mois passés de `/comebacks`.
+- **Dates des clips remis en ligne** : un clip prend le jour de sa mise en ligne. Stone Music a remis les siens en 2018, YG les plus vieux en 2009 : « Dream Girls » d'I.O.I, de 2016, serait de juin 2018. Corrigé à la main pour BIGBANG et I.O.I. Le wiki donne la date du disque, mais une réédition y a aussi la sienne (« Monster ») : pas de règle simple.
 - **Clips en solo** : un clip de Wendy rangé chez Red Velvet n'affiche que « Red Velvet » dans `/mvs`. Les sorties, elles, nomment déjà le membre (`artistOf`).
 - **« Pas celle-ci »** : un bouton pour écarter une vignette de clip, au lieu de la liste `NOT_THEM` dans le code.
 - **Clés Supabase nouvelle génération** (`sb_publishable_…`, `sb_secret_…`) à la place des anciennes.
