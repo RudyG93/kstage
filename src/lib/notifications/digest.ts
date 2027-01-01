@@ -4,6 +4,7 @@
 // Deux éditions : 'daily' (fenêtre 48 h) et 'weekly' (lundi, fenêtre 7 j,
 // titre « Your k-pop week ») — le choix de l'édition vient du cron.
 
+import { birthdayLabel } from '@/lib/events/anniversaries'
 import { eventZone, localDayKey } from '@/lib/events/date'
 import { withPushSrc } from './push-url'
 import { passesConfidenceGate, coveredByComebackAlert } from './comebacks'
@@ -65,6 +66,7 @@ const MAX_LISTED = 3
 type DigestEntry = { label: string; startAt: string; type?: string | null; status?: string | null }
 
 function labelOf({ type, groupName, title, city }: DigestEvent, t: Translate): string {
+  if (type === 'anniversary') return birthdayLabel(title, groupName)
   if (!groupName) return title
   if (type === 'concert' && city) {
     return t('{artist} in concert, {city}', { artist: groupName, city })

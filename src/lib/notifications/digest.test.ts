@@ -352,7 +352,7 @@ describe('buildDigest', () => {
     const disabled = new Map([['u1', new Set(['anniversary'])]])
     const messages = daily([sub('u1'), sub('u2')], follows, events, disabled)
     expect(messages.map((m) => m.subscription.userId)).toEqual(['u2'])
-    expect(messages[0].payload.title).toBe('aespa — Karina — 27 · today')
+    expect(messages[0].payload.title).toBe('🎂 Karina (aespa) — 27 · today')
   })
 
   /** Ils n'y étaient pas du tout : une date à l'autre bout du monde n'intéresse personne. */

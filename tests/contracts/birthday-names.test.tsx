@@ -41,6 +41,6 @@ describe.each([
     const t = translatorFor('fr')
     const ics = buildCalendarFeed({ events: [], anniversaries: [event], siteUrl: 'https://x', t })
     const summary = /SUMMARY:(.*)/.exec(ics)![1].trim()
-    expect(summary).toBe(home.is_solo ? title : `${home.name} — ${title}`)
+    expect(summary).toBe(`🎂 ${home.is_solo ? title : title.replace(' — ', ` (${home.name}) — `)}`)
   })
 })

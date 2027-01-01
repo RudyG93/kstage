@@ -7,6 +7,7 @@
 // lignes portent chacune leur stage YouTube et restent individuelles (miroir
 // exact du feed in-app, assumé).
 
+import { birthdayLabel } from '@/lib/events/anniversaries'
 import { isTimeTBA, kstDayKey } from '@/lib/events/date'
 import { artistOf, nameInLineup } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
@@ -41,11 +42,6 @@ const wholeDays = (day: string, last = day) => ({
 
 function absoluteUrl(href: string, siteUrl: string): string {
   return href.startsWith('/') ? `${siteUrl}${href}` : href
-}
-
-/** « aespa — Karina — 27 », mais « Jennie — 31 » : une soliste EST son groupe. */
-function withGroup(title: string, group: string | undefined): string {
-  return !group || title.startsWith(`${group} — `) ? title : `${group} — ${title}`
 }
 
 export function buildCalendarFeed(input: {
@@ -124,7 +120,7 @@ export function buildCalendarFeed(input: {
       // L'id généré (anniv-bday-…) n'a pas l'année → on l'ajoute, sinon
       // l'occurrence 2027 réutiliserait l'UID 2026.
       uid: `${a.id}-${day.slice(0, 4)}@kstage`,
-      summary: withGroup(a.title, a.groups?.name),
+      summary: birthdayLabel(a.title, a.groups?.name),
       ...wholeDays(day),
       description: t('{type} · via KStage', { type: t('Birthday') }),
       url: absoluteUrl(eventHref(a), input.siteUrl),
