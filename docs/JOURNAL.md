@@ -4,6 +4,19 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — La fiche d'un membre dit qui il est
+
+**Branche** : `feat/fiches-des-membres` (#335).
+
+Sur 1 565 fiches, 1 102 n'avaient pas de vrai nom, et 1 341 aucun compte. La page de chacun sur le wiki les donne, et le robot l'ouvrait déjà pour sa date de naissance : il les lit maintenant au passage. Au premier passage, environ 700 vrais noms et 700 comptes Instagram, X ou TikTok de plus.
+
+- On ne fait qu'ajouter : ce qui est déjà là ne bouge pas.
+- Seulement pour qui est encore dans son groupe. Qui a quitté le métier est laissé tranquille.
+- La recherche y gagne : « Yu Jimin » trouve Karina.
+- Le robot pose au plus 200 questions à TikTok et SoundCloud par passage : la suite attend le lendemain.
+
+**Vérifié** : la lecture, sur les 1 523 pages du wiki, avant d'écrire : 1 427 vrais noms, douze refusés pour un tiret long (corrigé), aucun faux.
+
 ## 2027-01-02 — Un comeback dans son agenda, et une seule horloge
 
 **Branche** : `feat/ajouter-a-lagenda` (#334).

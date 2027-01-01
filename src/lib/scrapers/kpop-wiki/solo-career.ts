@@ -66,7 +66,10 @@ export function namesOf(title: string, wikitext: string): string[] {
  */
 export function birthNameOf(wikitext: string): string | null {
   const field = infoboxField(wikitext, 'birth_name')?.replace(/<!--[\s\S]*?(?:-->|$)/g, '')
-  const [name] = stripMarkup(field ?? '').split(/\s*[(（/]/)
+  // « Kim Sung–min » : un tiret de machine à écrire.
+  const [name] = stripMarkup(field ?? '')
+    .replace(/–/g, '-')
+    .split(/\s*[(（/]/)
   return /^\p{Script=Latin}[\p{Script=Latin}\s.'’"-]+$/u.test(name) ? name.trim() : null
 }
 

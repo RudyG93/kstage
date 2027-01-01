@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeDb } from '../../../../tests/helpers/fake-db'
 import { refreshAbout } from './about'
+import { accountChecker } from './accounts'
 
 type Row = {
   id: string
@@ -24,7 +25,7 @@ const artist = (row: Row, fields: Record<string, string>, isOver = false) => ({
 /** Le résumé, et ce que la base contient ensuite. */
 async function run(...artists: ReturnType<typeof artist>[]) {
   const rows = artists.map(({ wikitext: _w, isOver: _o, ...row }) => row)
-  const summary = await refreshAbout(fakeDb({ groups: rows }), artists)
+  const summary = await refreshAbout(fakeDb({ groups: rows }), artists, accountChecker())
   return { summary, rows }
 }
 

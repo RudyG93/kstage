@@ -12,7 +12,9 @@ import {
   type DisputedDate,
   type KnownArtist,
 } from './about'
+import { accountChecker, newAccounts, type CheckAccount } from './accounts'
 import { fetchLeads, type WikiLead } from './client'
+import { birthNameOf } from './solo-career'
 import { foreignNames, koreanNames, personNames } from './names'
 import { infoboxField, linkTargets, parseWikiDate, parseWikiDates, stripMarkup } from './wikitext'
 
@@ -338,6 +340,8 @@ export interface GroupStatusSummary extends AboutSummary {
   linked: number
   /** Artistes et membres dont un nom coréen ou japonais vient d'être appris. */
   named: number
+  /** Membres dont la fiche a gagné un vrai nom, ou un compte. */
+  completed: number
   /** Dates de naissance trouvées, et celles où le wiki ne dit pas comme nous. */
   born: string[]
   disputed: DisputedDate[]
@@ -348,7 +352,7 @@ export interface GroupStatusSummary extends AboutSummary {
 }
 
 const MEMBER_FIELDS =
-  'id, group_id, slug, stage_name, real_name, other_names, wiki_page, birthday, status, on_hiatus, canonical_id, photo_url, photo_source_key, photo_credit'
+  'id, group_id, slug, stage_name, real_name, other_names, wiki_page, birthday, status, on_hiatus, canonical_id, photo_url, photo_source_key, photo_credit, links'
 
 export async function refreshGroupStatus(supabase: ServiceClient): Promise<GroupStatusSummary> {
   const { data, error } = await supabase
@@ -379,6 +383,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
     renamed: [],
     linked: 0,
     named: 0,
+    completed: 0,
     born: [],
     disputed: [],
     ...NOTHING_NEW,
@@ -493,11 +498,12 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
     const wikitext = ownPages.get(soloist.page)?.wikitext
     if (wikitext) known.push({ ...soloist, wikitext, isOver: soloist.disbanded_on !== null })
   }
-  Object.assign(summary, await refreshAbout(supabase, known))
+  const check = accountChecker()
+  Object.assign(summary, await refreshAbout(supabase, known, check))
 
   const seats = artists.flatMap((group) => seatsOf(group, pages.get(group.id)))
   await savePages(supabase, seats, rows)
-  await readProfiles(supabase, seats, rows, summary)
+  await readProfiles(supabase, seats, rows, summary, check)
 
   const people = samePeople(seats, new Set(rows.flatMap(({ canonical_id }) => canonical_id ?? [])))
   for (const { id, canonicalId } of people) {
@@ -519,8 +525,29 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
 
 type ProfiledMember = Pick<
   Database['public']['Tables']['members']['Row'],
-  'id' | 'group_id' | 'stage_name' | 'birthday' | 'other_names'
+  | 'id'
+  | 'group_id'
+  | 'stage_name'
+  | 'birthday'
+  | 'other_names'
+  | 'real_name'
+  | 'links'
+  | 'status'
+  | 'canonical_id'
 >
+
+/** Par paquets : au premier passage, ils sont 1 700. Chaque ligne porte les mêmes colonnes. */
+async function saveMembers(
+  supabase: ServiceClient,
+  rows: readonly Database['public']['Tables']['members']['Insert'][],
+): Promise<void> {
+  for (let i = 0; i < rows.length; i += 200) {
+    const { error } = await supabase
+      .from('members')
+      .upsert(rows.slice(i, i + 200), { onConflict: 'id' })
+    if (error) throw new Error(`fiches des membres : ${error.message}`)
+  }
+}
 
 /** Une sortie en solo cite cette page : « Renjun », ou « Hyunjin (Stray Kids) ». */
 async function savePages(
@@ -536,12 +563,7 @@ async function savePages(
     const page = pageOf.get(id)
     return page && page !== wiki_page ? [{ id, group_id, stage_name, wiki_page: page }] : []
   })
-  for (let i = 0; i < moved.length; i += 200) {
-    const { error } = await supabase
-      .from('members')
-      .upsert(moved.slice(i, i + 200), { onConflict: 'id' })
-    if (error) throw new Error(`pages des membres : ${error.message}`)
-  }
+  await saveMembers(supabase, moved)
 }
 
 /**
@@ -556,6 +578,7 @@ async function readProfiles(
   seats: readonly Seat[],
   rows: readonly ProfiledMember[],
   summary: GroupStatusSummary,
+  check: CheckAccount,
 ): Promise<void> {
   const weekday = new Date().getUTCDay()
   const byId = new Map(rows.map((row) => [row.id, row]))
@@ -576,13 +599,8 @@ async function readProfiles(
     return [{ id, group_id, stage_name, other_names }]
   })
   summary.named += renamed.filter(({ other_names }) => other_names.length > 0).length
-  // Par paquets : au premier passage, ils sont 1 700.
-  for (let i = 0; i < renamed.length; i += 200) {
-    const { error } = await supabase
-      .from('members')
-      .upsert(renamed.slice(i, i + 200), { onConflict: 'id' })
-    if (error) throw new Error(`autres noms : ${error.message}`)
-  }
+  await saveMembers(supabase, renamed)
+  await completeMembers(supabase, due, pageOf, summary, check)
 
   for (const { seat, member } of due) {
     const born = parseBirthdayFromWikitext(pageOf(seat))
@@ -597,6 +615,46 @@ async function readProfiles(
     seat.birthday = member.birthday = born
     summary.born.push(member.stage_name)
   }
+}
+
+/**
+ * Son vrai nom et ses comptes, sur la fiche qui a sa page. Deux tiers des membres n'avaient ni l'un
+ * ni l'autre (2027-01-02). Qui a quitté le métier est laissé tranquille.
+ */
+async function completeMembers(
+  supabase: ServiceClient,
+  due: readonly { seat: Seat; member: ProfiledMember }[],
+  pageOf: (seat: Seat) => string,
+  summary: GroupStatusSummary,
+  check: CheckAccount,
+): Promise<void> {
+  const shown = due.filter(
+    ({ seat, member }) =>
+      !seat.isSoloist && member.canonical_id === null && member.status === 'active',
+  )
+  const completed = new Set<string>()
+  const named = shown.flatMap(({ seat, member: { id, group_id, stage_name, real_name } }) => {
+    const found = real_name ? null : birthNameOf(pageOf(seat))
+    if (found) completed.add(id)
+    return found ? [{ id, group_id, stage_name, real_name: found }] : []
+  })
+  await saveMembers(supabase, named)
+
+  const linked = []
+  for (const { seat, member } of shown) {
+    const { id, group_id, stage_name, links } = member
+    const accounts = await newAccounts({ wikitext: pageOf(seat), links }, false, check)
+    if (accounts.length === 0) continue
+    completed.add(id)
+    linked.push({
+      id,
+      group_id,
+      stage_name,
+      links: { ...(links as Record<string, string> | null), ...Object.fromEntries(accounts) },
+    })
+  }
+  await saveMembers(supabase, linked)
+  summary.completed = completed.size
 }
 
 type Profile = Pick<

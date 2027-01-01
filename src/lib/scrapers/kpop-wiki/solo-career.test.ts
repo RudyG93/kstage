@@ -60,6 +60,7 @@ describe('la carrière en solo d’un membre', () => {
     ['Lee Ji-eun (이지은)', 'Lee Ji-eun'],
     ['Jun So-mi (전소미) {{small|(Korean)}}', 'Jun So-mi'],
     ['Lù Hán (鹿晗)', 'Lù Hán'],
+    ['Lee Ye–dam (이예담)', 'Lee Ye-dam'],
     ['<!--{{Birth date and age|?|?|?}}-->', null],
     ['', null],
   ])('son nom de naissance : « %s »', (field, name) => {
