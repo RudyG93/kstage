@@ -15,6 +15,8 @@
 | « EVERLASTING » d'Evan, et les sorties annoncées de Wonho, JAYN, Gaho, Mark… n'arrivaient plus | Le wiki écrit « Evan (born 2001) », « Wonho (singer) ». Depuis le 30 décembre, pour ne plus confondre deux Hyunjin, la parenthèse devait être un de leurs groupes | Le titre de sa page sur le wiki désigne l'artiste, avant tout le reste. Essayé sur les 1 662 dernières pages : 30 retrouvent leur artiste, aucune n'en change. Tests |
 | Rien ne le montrait                                                                            | Une tournée sans artiste était oubliée en silence                                                                                                                 | Le robot liste ceux qu'il n'a pas reconnus (`strangers`, dans `scrape_log`)                                                                                          |
 
+**Base** : 33 dates que ni le wiki ni KOPIS ne connaissent, chacune confirmée par l'artiste, la salle ou la billetterie : D.O. (cinq villes), Wonho aux États-Unis (dix), Evan, NouerA en Europe (cinq), et KARD, CRAVITY, NOWZ, OMEGA X, LATENCY, FIFTY FIFTY, hrtz.wav, 82MAJOR en Asie. Un second soir pour AKMU à Taipei et à Hong Kong, et pour BOYNEXTDOOR à Hong Kong.
+
 ## 2027-01-01 — Une émission qui n'existait pas, et 89 billets oubliés
 
 **Branche** : `fix/emissions-grille-officielle`.
