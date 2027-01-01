@@ -72,7 +72,7 @@ Ils tournent chaque jour, à l'heure de `vercel.json`. `/admin/robots` dit lesqu
 | Clips, clips manquants, chaînes       | YouTube Data API                                                                                   |
 | Sorties et concerts, nouveaux groupes | kpopofficial.com, Kpop Wiki (CC BY-SA, crédit obligatoire), Wikipedia, KOPIS (mention obligatoire) |
 | Liens d'écoute, discographies         | Apple Music, MusicBrainz, Kpop Wiki                                                                |
-| Programmes et épisodes des émissions  | liveshowupdates (carrd), sites des diffuseurs, puis leurs chaînes YouTube                          |
+| Programmes et épisodes des émissions  | liveshowupdates (carrd), grille de MBC, sites des diffuseurs, leurs chaînes YouTube, Wikipedia     |
 | Images                                | YouTube, Kpop Wiki, Wikimedia Commons                                                              |
 | Sauvegarde, notifications             | —                                                                                                  |
 

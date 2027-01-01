@@ -6,10 +6,10 @@
  *   2. Post → extrait `# NNNN 회 인기가요 출연자 #` marker + ligne suivante
  *      avec lineup comma-separated.
  *
- * Heure : Sunday 15:25 KST (fixe, cf. types.ts).
+ * Pas d'heure : celle du créneau habituel (`types.ts`).
  */
 
-import { kstDateTimeToIso } from '../slots'
+import { usualStartIso } from '../slots'
 import type { ParsedLineup, SourceScraper } from '../types'
 import { fetchSbsBoardLatestPost, resolveBroadcastYear } from './sbs-board'
 
@@ -54,9 +54,9 @@ export async function fetchInkigayo(): Promise<ParsedLineup[]> {
   const artistsRaw = parseInkigayoPostLineup(postMarkdown)
   if (artistsRaw.length === 0) return []
 
-  const { month, day } = meta.monthDay ?? {}
   const startAtIso =
-    month && day ? kstDateTimeToIso(resolveBroadcastYear(meta), month, day, 15, 25) : null
+    meta.monthDay &&
+    usualStartIso('inkigayo', { year: resolveBroadcastYear(meta), ...meta.monthDay })
   // Pendant une pause, le dernier message est celui d'avant : sans sa date, on ne devine pas.
   if (!startAtIso) throw new Error('programme sans date')
 

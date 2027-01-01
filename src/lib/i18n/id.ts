@@ -161,6 +161,7 @@ export const id: Dictionary = {
   'Concerts by country': 'Konser per negara',
   'Just announced': 'Baru diumumkan',
   'Lineup TBA': 'Lineup menyusul',
+  'To be confirmed': 'Belum dikonfirmasi',
   'Next episodes': 'Episode berikutnya',
   '{n} artist announced': '{n} artis diumumkan',
   '{n} artists announced': '{n} artis diumumkan',

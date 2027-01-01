@@ -163,6 +163,7 @@ export const fr = {
   'Concerts by country': 'Concerts par pays',
   'Just announced': 'Tout juste annoncé',
   'Lineup TBA': 'Programme à venir',
+  'To be confirmed': 'À confirmer',
   'Next episodes': 'Prochains épisodes',
   '{n} artist announced': '{n} artiste annoncé',
   '{n} artists announced': '{n} artistes annoncés',

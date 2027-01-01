@@ -387,6 +387,8 @@ Trois défauts distincts trouvés sur le SEUL épisode M Countdown EP.936 (09/07
 
 **Garde générale** : `dropPreempted` écarte tout lineup daté d'un jour de `show_preemptions`. La page Mnet ne porte aucune date : c'est sa seule protection.
 
+**L'alerte de la veille regarde la date** (2027-01-01) : elle se taisait dès qu'un programme de l'émission était lu, même vieux de deux semaines. Celui du 19 décembre a couvert le faux Music Core du 2 janvier (`showsWithoutLineup`).
+
 **Leçon** : « 200 et 0 résultat » n'est pas un succès. Une source doit prouver que la page est la bonne avant de dire qu'elle est vide.
 
 ### 3.27 — Un nom court est dans tous les mots (corrigé 2026-12-24)
@@ -668,18 +670,30 @@ ORDER BY start_at DESC LIMIT 20;
 
 Étape 7 du MVP enfin clos. Architecture multi-source avec primary `liveshowupdates.carrd.co` (fan-aggregator) + 5 fallbacks officiels par broadcaster.
 
-### Créneaux KST verrouillés
+### Créneaux habituels (heure de Séoul)
 
-| Show          | Day | Time KST | Broadcaster |
-| ------------- | --- | -------- | ----------- |
-| The Show      | Tue | 18:00    | SBS Fun-E   |
-| Show Champion | Wed | 17:00    | MBC M       |
-| M Countdown   | Thu | 18:00    | Mnet        |
-| Music Bank    | Fri | 17:00    | KBS 2TV     |
-| Music Core    | Sat | 15:15    | MBC         |
-| Inkigayo      | Sun | 15:25    | SBS         |
+| Émission      | Jour     | Heure | Chaîne    |
+| ------------- | -------- | ----- | --------- |
+| The Show      | mardi    | 18:00 | SBS Fun-E |
+| Show Champion | mercredi | 17:00 | MBC M     |
+| M Countdown   | jeudi    | 18:00 | Mnet      |
+| Music Bank    | vendredi | 17:15 | KBS 2TV   |
+| Music Core    | samedi   | 15:20 | MBC       |
+| Inkigayo      | dimanche | 15:20 | SBS       |
 
-Cf. `src/lib/scrapers/music-shows/types.ts:SHOW_DESCRIPTORS`.
+Un seul endroit : `SHOW_DESCRIPTORS`. Ce n'est qu'une habitude : Music Core a commencé à 14 h 35 le 19 septembre 2026, à 15 h 05 le 20 juin, et Inkigayo bouge jusqu'à un quart d'heure d'une semaine à l'autre.
+
+### Une émission a-t-elle lieu, et à quelle heure ? (2027-01-01)
+
+Le calendrier suppose une émission par semaine. Trois sources le corrigent, à chaque passage de `scrape-music-shows` et d'`aired-shows`.
+
+- **La grille de MBC** (`broadcast-grid.ts`), pour Music Core et Show Champion. `control.imbc.com/Schedule/TV?sDate=AAAAMMJJ&sType=ALL` et `…/MBCPlus?sDate=…&sType=P_music` rendent du JSON, sans clé ni `robots.txt`, une dizaine de jours à l'avance. Présente : l'épisode est confirmé, à son heure. Absente : il est annulé, avec son programme. **Pendant ses pauses, Show Champion se rediffuse à la même heure** : un numéro déjà passé (« 쇼 챔피언 619회 ») n'est pas une émission. MBC réserve ses droits sur sa grille : on n'en garde que ce fait, avec le lien. MBC M n'affiche qu'un mois en arrière.
+- **Wikipedia** (`parseOffAirDays`) : une semaine sans émission porte `{{n/a}}` à la place du numéro. La pause de M Countdown, neuf jeudis, y était dès le 29 octobre 2026.
+- **La rubrique « NOTICES » du carrd** (`parseNotices`) : la seule à prévenir pour Music Bank. Texte libre, avec des fautes : une date qui ne tombe pas le bon jour est ignorée, une date de reprise aussi.
+
+La grille et les avis de SBS font foi. Wikipedia et le carrd cèdent devant un programme daté. Sans rien de tout cela la veille au soir, le calendrier dit « À confirmer ».
+
+**Pas de grille pour les autres** : KBS et SBS refusent les robots, Mnet n'en publie pas de lisible.
 
 ### Architecture aggregator
 
@@ -875,15 +889,26 @@ Kpop Wiki ne connaît pas toutes les tournées. Un concert ajouté à la main n'
 - **Mention obligatoire** en bas des pages de concerts, sous peine de couper la clé (`date-credit.tsx`).
 - **Une clé refusée répond 200** avec `<errmsg>`. La clé est dans l'adresse : ne jamais écrire une adresse dans un journal.
 
-### La billetterie : cherchée à la main (2026-12-26)
+### La billetterie : cherchée à la main (2027-01-01)
 
-Aucun robot. `events.ticket_url` se remplit dans Admin → Contenu → « Concerts proches sans billets » (`setTicketUrl`), un lien par tournée et par pays.
+Aucun robot. `events.ticket_url` se remplit dans Admin → Contenu → « Concerts proches sans billets » (`setTicketUrl`), un lien par tournée et par pays. **Une date ajoutée à la main se cherche avec ses billets** ; le contrôle `concerts_without_tickets` signale celles du mois qui n'en ont pas.
 
-- **Hors d'Asie** : la page Live Nation d'un artiste (`livenation.lat/en/<artiste>-tickets-adp…`) liste toutes ses dates avec leurs liens. AEG Presents et AXS pour le reste. Dates d'Asie : `kpops.co` relie chaque ville à sa billetterie officielle.
+Où chercher, du plus rentable au moins :
+
+- **La page de l'organisateur**, qui donne toute une tournée d'un coup : `gaonproduction.com/tours`, `modone2025.com/tour`, `envolprod.com/en/<artiste>`, `jnbglobal.net`, `the-boxlive.com.au`, et la page Live Nation de l'artiste (`livenation.lat/en/<artiste>-tickets-adp…`).
+- **Taïwan** : `tixcraft.com/activity`, Ticket Plus, KKTIX, `kham.com.tw`. La page `insidetaipei.com/whats-on/` donne le lien exact de chaque concert.
+- **Hong Kong et Macao** : les salles (`asiaworld-expo.com`, `galaxymacau.com/ticketing/event-list/`, `studiocity-macau.com/en/events`).
+- **Singapour, Malaisie, Thaïlande** : `ticketmaster.sg/activity`, `klconcert.com`, `thaiticketmajor.com/concert/`.
+- **Japon** : le site japonais de l'artiste (`shinee.jp`, `nct-jp.net`, `smtown-official.jp`…). Il donne les préventes, puis toutes les billetteries, des mois avant Lawson.
+- **Amérique, Europe** : la recherche de Ticketmaster ; `kpopconcertseurope.com/concerts`. AEG Presents et AXS pour le reste.
+
+Ce qu'il faut savoir :
+
+- **Ouvrir chaque page.** Tixcraft et Ticketmaster Singapour renvoient à l'accueil quand la vente n'est pas encore en ligne, et `tapyourtickets.com` donne des liens morts.
+- **Pas encore en vente, c'est courant** : au 1er janvier 2027, la plupart des concerts d'avril à juin.
 - **De faux sites de tournée existent** (`runitparis.com`, commande par WhatsApp). Seulement la salle, l'organisateur ou la billetterie.
-
+- **Robots écartés** : le registre des spectacles de Taïwan ne connaît pas la K-pop ; Live Nation Asie a une liste lisible, mais ses conditions réservent les pages à un usage personnel ; les pages de Ticket Plus se construisent dans le navigateur.
 - **Lawson Ticket ne répond pas à notre serveur** : 15 s puis 60 s d'attente, deux passages sur deux (2026-12-25 et 26), alors que son `robots.txt` permet `/search`. On n'insiste pas. Le robot, écrit le 25, est retiré.
-- **La bonne page est souvent celle de la tournée**, sur le site japonais de l'artiste : elle donne les préventes, puis toutes les billetteries. Elle existe dès l'annonce, des mois avant Lawson.
 - Beaucoup de tournées n'ont **jamais** de vente générale (ATEEZ : fan-club et WOWOW seulement).
 - Les liens `l-tike.com/search/?lcd=84231` posés le 25 restent bons : un code par concert.
 - **e+** (`eplus.jp`) : `robots.txt` interdit `/sf/search`. Un lien vers sa page d'artiste, lui, ne pose pas de problème.

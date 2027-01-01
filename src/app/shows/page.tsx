@@ -7,7 +7,7 @@ import { createClient } from '@/lib/supabase/server'
 import { Expandable } from '@/components/ui/expandable'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
-import { formatKst, isOlderThanDays } from '@/lib/events/date'
+import { formatKst, isFutureDate, isOlderThanDays } from '@/lib/events/date'
 import { SITE_URL } from '@/lib/site'
 import { ShowWinsBlock } from '@/components/rails/recap-blocks'
 import { NextEpisodes } from '@/components/show/next-episodes'
@@ -67,6 +67,8 @@ export default async function ShowsPage() {
 
   const byShow = new Map<string, NonNullable<typeof data>>()
   for (const row of data ?? []) {
+    // Les prochains sont en haut de la page, avec leur programme.
+    if (isFutureDate(row.start_at)) continue
     if (!row.winner_name && offAir.has(`${row.show_title}|${row.kst_day}`)) continue
     const list = byShow.get(row.show_title)
     if (list) list.push(row)

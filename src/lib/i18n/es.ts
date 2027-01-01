@@ -161,6 +161,7 @@ export const es: Dictionary = {
   'Concerts by country': 'Conciertos por país',
   'Just announced': 'Recién anunciado',
   'Lineup TBA': 'Lineup por anunciar',
+  'To be confirmed': 'Por confirmar',
   'Next episodes': 'Próximos episodios',
   '{n} artist announced': '{n} artista anunciado',
   '{n} artists announced': '{n} artistas anunciados',

@@ -1,4 +1,5 @@
 // Catalogue : MV manquants ou suspects, titres provisoires, agences.
+import { getToursWithoutTickets } from '@/lib/admin/tickets'
 import { activityStatus } from '@/lib/groups/activity'
 import { kstDayKey } from '@/lib/events/date'
 import { creditOf, singerOf } from '@/lib/events/listen'
@@ -187,6 +188,28 @@ export async function placeholderTitles({ supabase, now }: HealthContext): Promi
       sample: placeholders
         .slice(0, SAMPLE_MAX)
         .map((e) => `${e.title} — ${e.start_at.slice(0, 10)}`),
+    },
+  ]
+}
+
+/**
+ * À un mois d'un concert, la vente est ouverte : sans lien, c'est qu'on ne l'a pas cherché. Une
+ * centaine de dates ajoutées à la main le 26 décembre 2026 sont restées ainsi une semaine.
+ */
+export async function concertsWithoutTickets({
+  supabase,
+  now,
+}: HealthContext): Promise<HealthCheck[]> {
+  const tours = await getToursWithoutTickets({ supabase, now: now.getTime(), aheadDays: 30 })
+  return [
+    {
+      id: 'concerts_without_tickets',
+      label: 'Concerts dans le mois, sans billets',
+      severity: 'warn',
+      count: tours.reduce((total, tour) => total + tour.eventIds.length, 0),
+      sample: tours
+        .slice(0, SAMPLE_MAX)
+        .map((t) => `${t.name} : ${t.cities.join(', ')}, ${kstDayKey(t.firstDate)}`),
     },
   ]
 }

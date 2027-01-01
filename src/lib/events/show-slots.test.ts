@@ -3,8 +3,8 @@ import { generateShowSlots, isSyntheticSlot, nextEpisodes } from './show-slots'
 
 // Semaine réelle du 13 au 19 juillet 2026 (lundi→dimanche KST) :
 // (The Show, mardi, n'est plus hebdo → aucun slot) · Show Champion mer 17:00 = 08:00Z ·
-// M Countdown jeu 18:00 = 09:00Z · Music Bank ven 17:00 = 08:00Z ·
-// Music Core sam 15:15 = 06:15Z · Inkigayo dim 15:25 = 06:25Z.
+// M Countdown jeu 18:00 = 09:00Z · Music Bank ven 17:15 = 08:15Z ·
+// Music Core sam 15:20 = 06:20Z · Inkigayo dim 15:20 = 06:20Z.
 const FROM = '2026-07-13T00:00:00.000Z'
 const TO = '2026-07-20T00:00:00.000Z'
 // now AVANT la fenêtre : le clamp interne « jamais dans le passé » ne mord pas.
@@ -21,8 +21,13 @@ describe('generateShowSlots', () => {
       'Music Core',
       'Inkigayo',
     ])
-    expect(slots[0].start_at).toBe('2026-07-15T08:00:00.000Z') // Show Champion mer 17:00 KST
-    expect(slots[3].start_at).toBe('2026-07-18T06:15:00.000Z') // Music Core sam 15:15 KST
+    expect(slots.map((s) => s.start_at.slice(5, 16))).toEqual([
+      '07-15T08:00',
+      '07-16T09:00',
+      '07-17T08:15',
+      '07-18T06:20',
+      '07-19T06:20',
+    ])
     expect(slots.every((s) => s.type === 'music_show' && s.status === 'tentative')).toBe(true)
     expect(slots.every(isSyntheticSlot)).toBe(true)
   })
@@ -50,13 +55,34 @@ describe('generateShowSlots', () => {
       fromIso: FROM,
       toIso: TO,
       existing: [],
-      preempted: [{ show_title: 'Inkigayo', kst_day: '2026-07-19' }],
+      schedule: { off: [{ show_title: 'Inkigayo', kst_day: '2026-07-19' }], episodes: [] },
       nowMs: NOW,
     })
     expect(slots).toHaveLength(4)
     expect(slots.some((s) => s.title === 'Inkigayo')).toBe(false)
     // Un autre show du même jour ou le même show un autre jour n'est pas affecté.
     expect(slots.some((s) => s.title === 'Music Core')).toBe(true)
+  })
+
+  it('l’heure de la grille officielle passe devant l’heure habituelle', () => {
+    const [slot] = generateShowSlots({
+      fromIso: '2026-09-18T15:00:00.000Z',
+      toIso: '2026-09-19T15:00:00.000Z',
+      existing: [],
+      // Le 19 septembre 2026, Music Core est passé à 14 h 35.
+      schedule: {
+        off: [],
+        episodes: [
+          { show_title: 'Music Core', kst_day: '2026-09-19', start_at: '2026-09-19T05:35:00Z' },
+        ],
+      },
+      nowMs: NOW,
+    })
+    expect(slot).toMatchObject({
+      title: 'Music Core',
+      start_at: '2026-09-19T05:35:00.000Z',
+      status: 'confirmed',
+    })
   })
 
   it('respecte la borne basse : pas de slot avant fromIso (pas de fausse histoire)', () => {
@@ -110,12 +136,15 @@ describe('nextEpisodes', () => {
 
   it('saute les semaines annulées et le signale', () => {
     const next = nextEpisodes(
-      [
-        ...off('M Countdown', '2026-12-24', '2026-12-31'),
-        ...off('Music Bank', '2026-12-25', '2027-01-01'),
-        ...off('Inkigayo', '2026-12-27', '2027-01-03'),
-        ...off('Show Champion', '2026-12-30'),
-      ],
+      {
+        off: [
+          ...off('M Countdown', '2026-12-24', '2026-12-31'),
+          ...off('Music Bank', '2026-12-25', '2027-01-01'),
+          ...off('Inkigayo', '2026-12-27', '2027-01-03'),
+          ...off('Show Champion', '2026-12-30'),
+        ],
+        episodes: [],
+      },
       now,
     )
     expect(next.map((e) => [e.showId, e.startAt.slice(0, 10), e.onBreak])).toEqual([
@@ -129,9 +158,27 @@ describe('nextEpisodes', () => {
 
   it('une émission en cours reste la prochaine', () => {
     const live = Date.parse('2026-10-22T10:00:00Z') // 19 h à Séoul, M Countdown depuis 18 h
-    expect(nextEpisodes([], live)[0]).toMatchObject({
+    expect(nextEpisodes({ off: [], episodes: [] }, live)[0]).toMatchObject({
       showId: 'm-countdown',
       startAt: '2026-10-22T09:00:00.000Z',
+    })
+  })
+
+  it('un retour confirmé par le diffuseur n’est plus « au plus tôt »', () => {
+    const next = nextEpisodes(
+      {
+        off: off('Music Core', '2026-12-26', '2027-01-02'),
+        episodes: [
+          { show_title: 'Music Core', kst_day: '2027-01-09', start_at: '2027-01-09T06:20:00Z' },
+        ],
+      },
+      now,
+    )
+    expect(next.find((e) => e.showId === 'music-core')).toEqual({
+      showId: 'music-core',
+      startAt: '2027-01-09T06:20:00.000Z',
+      status: 'confirmed',
+      onBreak: false,
     })
   })
 })

@@ -163,6 +163,7 @@ export const ja: Dictionary = {
   'Concerts by country': '国別コンサート',
   'Just announced': '新しく発表',
   'Lineup TBA': '出演者未発表',
+  'To be confirmed': '放送未確認',
   'Next episodes': '次の放送',
   '{n} artist announced': '出演者{n}組発表',
   '{n} artists announced': '出演者{n}組発表',

@@ -6,7 +6,7 @@
 
 - **Reprise des émissions** (Music Bank le 8, Inkigayo le 10) : la source carrd doit suffire seule. Dans `scrape_log`, `music_shows`, `fallbacks_used` ne doit plus contenir les cinq émissions.
 - **KBS et SBS** : leur `robots.txt` refuse les robots, et on les lit encore en secours. À retirer dès que le carrd a tenu deux semaines.
-- **Billets de concerts** : nouvelle recherche à la main vers le 12. Le lien suit la date quand elle bouge.
+- **Billets de concerts** : nouvelle recherche à la main vers le 12, pour les ventes qui auront ouvert (XLOV à Melbourne ce jour-là). 61 dates sans lien au 1er janvier, presque toutes pas encore en vente. FLARE U à Singapour, le 23 : la page de la billetterie est morte.
 - **Artistes sans page** : recompter ceux qui n'ont ni page Apple (31 au 27/12) ni lien Spotify, une fois tous relus chez MusicBrainz.
 - **Mesurer** : clics sur « Choisir ses groupes », calendriers ouverts sans compte, abonnés aux notifications (`/admin/stats`).
 - **Lectures ratées** : `comeback-ingest.ts`, `youtube.ts` et `aired-lineups.ts` ignorent l'erreur quand la lecture de l'existant échoue, et continuent comme si la base était vide. La clé unique évite les doublons, mais le passage devrait s'arrêter.
@@ -28,7 +28,6 @@
 ## Idées gardées
 
 - **Relecture des langues** par des natifs. Et `/ja/…`, `/fr/…` dans les adresses, pour que Google propose une page par langue.
-- **Pauses des émissions** : seul Inkigayo est automatique, les autres se saisissent dans `show_preemptions`.
 - **Fiches des membres** : lieu de naissance, taille, nom coréen (Wikidata, licence libre).
 - **`cacheComponents`** de Next : des pages servies plus près du visiteur. Gros lot, une page à la fois, en vérifiant que les pages inexistantes répondent toujours 404.
 - **Suivre une émission**, comme on suit un groupe.

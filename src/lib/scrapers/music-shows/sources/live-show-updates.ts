@@ -17,7 +17,14 @@
  * champs, lineups multi-paragraphe pour Inkigayo).
  */
 
-import type { ParsedLineup, ShowId, SourceScraper } from '../types'
+import { kstDayKey } from '@/lib/events/date'
+import {
+  SHOW_DESCRIPTORS,
+  type Break,
+  type ParsedLineup,
+  type ShowId,
+  type SourceScraper,
+} from '../types'
 import { fetchViaJina } from '../jina-fetch'
 
 // Clé d'IDENTITÉ (row `sources`, unique(group,type,start,source_url)) : ne pas
@@ -290,6 +297,45 @@ async function fetchAllLineups(now: Date = new Date()): Promise<ParsedLineup[]> 
     )
   }
   return withStartAt(parseLineups(markdown), now)
+}
+
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
+const NOTICE_DATE_RE = new RegExp(
+  `\\b(${MONTHS.join('|')})[a-z]*\\.?\\s*(\\d{1,2})(?:st|nd|rd|th)?\\b`,
+  'gi',
+)
+
+/**
+ * Les pauses de sa rubrique « NOTICES » : « Music Bank won't be airing next week and the flowing
+ * dates: Dec 11th, Dec 18th, Dec 25th and Jan1st ». Une date de reprise n'est pas une pause : on
+ * s'arrête à « return », « back » ou « until ».
+ */
+export function parseNotices(markdown: string, now: Date): Break[] {
+  const start = markdown.search(/^## .*NOTICES/m)
+  if (start === -1) return []
+  const end = markdown.indexOf('[Back]', start)
+  return markdown
+    .slice(start, end === -1 ? undefined : end)
+    .split('⋆⋅☆⋅⋆')
+    .flatMap((notice) => {
+      const [, title = '', text = ''] = /\*\*([^*]+)\*\*([^]*)/.exec(notice) ?? []
+      const show = SHOW_DESCRIPTORS.find((s) => s.id === detectShow(title))
+      if (!show || !/won.?t|not air|no show|break/i.test(text)) return []
+      const [announced] = text
+        .replace(/\([^)]*\)/g, ' ')
+        .split(/\b(?:return|resum|back|until|till)/i)
+      return [...announced.matchAll(NOTICE_DATE_RE)].flatMap(([, month, day]) => {
+        const date = `${MONTHS.indexOf(month.toLowerCase()) + 1}/${day}`
+        const noon = buildStartAtIso(date, '12:00pm', now)
+        return noon
+          ? [{ showTitle: show.displayName, kstDay: kstDayKey(noon), sourceUrl: FETCH_URL }]
+          : []
+      })
+    })
+}
+
+export async function fetchNotices(now: Date): Promise<Break[]> {
+  return parseNotices(await fetchViaJina(FETCH_URL), now)
 }
 
 export const liveShowUpdatesSource: SourceScraper = {

@@ -4,10 +4,12 @@ import { join } from 'node:path'
 import { cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ComebackPoster } from '@/components/events/comeback-poster'
+import { QueueRow } from '@/components/events/queue-row'
 import { UpcomingPanel } from '@/components/events/upcoming-panel'
 import { GroupCard } from '@/components/groups/group-card'
 import { foldEvents } from '@/lib/events/grouping'
 import type { UpcomingEvent } from '@/lib/events/queries'
+import { generateShowSlots } from '@/lib/events/show-slots'
 
 vi.mock('@/lib/follows/actions', () => ({ toggleFollow: vi.fn() }))
 
@@ -101,5 +103,40 @@ describe('un groupe qui débute ne fait pas un « comeback »', () => {
       ).container.textContent
     expect(tile(true)).toContain('Debut D-14')
     expect(tile(false)).toContain('Comeback D-14')
+  })
+})
+
+/**
+ * Le 1er janvier 2027, à moins d'un jour, Music Core était encore « à venir » : il n'avait pas
+ * lieu. Un jour habituel n'est pas une annonce. On lit la ligne du calendrier.
+ */
+describe('une émission sans programme', () => {
+  const day = '2027-01-08' // Music Bank, un vendredi, 17 h 15 à Séoul
+  const rowAt = (nowIso: string, isConfirmed = false) => {
+    vi.setSystemTime(nowIso)
+    const [slot] = generateShowSlots({
+      toIso: `${day}T15:00:00Z`,
+      existing: [],
+      schedule: {
+        off: [{ show_title: 'M Countdown', kst_day: '2027-01-07' }],
+        episodes: isConfirmed
+          ? [{ show_title: 'Music Bank', kst_day: day, start_at: `${day}T07:45:00Z` }]
+          : [],
+      },
+    })
+    const text = render(<QueueRow event={slot} timeZone="Asia/Tokyo" />).container.textContent
+    cleanup()
+    return text
+  }
+
+  it('est à venir jusqu’à la veille au soir, puis à confirmer', () => {
+    expect(rowAt('2027-01-07T11:00:00Z')).toContain('Lineup TBA')
+    expect(rowAt('2027-01-07T15:30:00Z')).toContain('To be confirmed')
+  })
+
+  it('reste à venir si le diffuseur l’a confirmée, à son heure à lui', () => {
+    const text = rowAt('2027-01-07T15:30:00Z', true)
+    expect(text).toContain('Lineup TBA')
+    expect(text).toContain('16:45 KST')
   })
 })
