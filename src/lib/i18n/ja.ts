@@ -40,6 +40,9 @@ export const ja: Dictionary = {
     'KStageが更新されました。ページを再読み込みして、もう一度お試しください。',
   'That didn’t go through. Check your connection, then try again.':
     '送信できませんでした。接続を確認して、もう一度お試しください。',
+  'No connection, so this is the page from {when}.':
+    '接続できないため、{when}のページを表示しています。',
+  'No connection. What you see may be out of date.': 'オフラインです。表示が古い可能性があります。',
   'Try again': 'もう一度試す',
   'Skip to content': '本文へ移動',
   'Switch to light mode': 'ライトモードにする',

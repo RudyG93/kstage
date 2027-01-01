@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="theme-color" content="#0B0D12" />
+    <title>KStage</title>
+    <style>
+      :root {
+        color-scheme: dark;
+      }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: grid;
+        place-content: center;
+        justify-items: center;
+        gap: 14px;
+        padding: 24px;
+        box-sizing: border-box;
+        background: #0b0d12;
+        color: #e8eaf2;
+        font:
+          15px/1.55 system-ui,
+          sans-serif;
+        text-align: center;
+      }
+      .logo {
+        width: 56px;
+        height: 56px;
+        max-width: none;
+        display: grid;
+        place-content: center;
+        border-radius: 14px;
+        background: #7d7aff;
+        color: #0b0d12;
+        font-size: 30px;
+        font-weight: 800;
+      }
+      h1 {
+        margin: 6px 0 0;
+        font-size: 24px;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0;
+        max-width: 34ch;
+        color: #9aa0b4;
+      }
+      div {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 10px;
+      }
+      a,
+      button {
+        min-height: 44px;
+        padding: 0 18px;
+        display: inline-flex;
+        align-items: center;
+        border: 1px solid #2a2e3b;
+        border-radius: 10px;
+        background: none;
+        color: inherit;
+        font: inherit;
+        font-weight: 600;
+        text-decoration: none;
+        cursor: pointer;
+      }
+      button {
+        border-color: transparent;
+        background: #7d7aff;
+        color: #0b0d12;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="logo" aria-hidden="true">K</p>
+    <h1 data-text="0">No connection</h1>
+    <p data-text="1">
+      This page needs the network. Your home page and your calendar are still here.
+    </p>
+    <div>
+      <button type="button" data-text="2" onclick="location.reload()">Try again</button>
+      <a href="/calendar" data-text="3">Calendar</a>
+    </div>
+    <script>
+      // Une page seule, sans le reste du site : elle doit s'ouvrir quand rien d'autre ne répond.
+      const TEXTS = {
+        fr: [
+          'Pas de réseau',
+          'Cette page a besoin du réseau. Ton accueil et ton calendrier, eux, sont toujours là.',
+          'Réessayer',
+          'Calendrier',
+        ],
+        es: [
+          'Sin conexión',
+          'Esta página necesita conexión. Tu inicio y tu calendario siguen aquí.',
+          'Reintentar',
+          'Calendario',
+        ],
+        pt: [
+          'Sem conexão',
+          'Esta página precisa de internet. Seu início e seu calendário continuam aqui.',
+          'Tentar de novo',
+          'Calendário',
+        ],
+        id: [
+          'Tidak ada koneksi',
+          'Halaman ini butuh internet. Beranda dan kalendermu tetap ada di sini.',
+          'Coba lagi',
+          'Kalender',
+        ],
+        ja: [
+          'オフラインです',
+          'このページにはネット接続が必要です。ホームとカレンダーは、このまま見られます。',
+          'もう一度試す',
+          'カレンダー',
+        ],
+        ko: [
+          '연결이 없어요',
+          '이 페이지는 인터넷이 필요해요. 홈과 캘린더는 그대로 볼 수 있어요.',
+          '다시 시도',
+          '캘린더',
+        ],
+      }
+      const chosen =
+        /(?:^|; )locale=(\w+)/.exec(document.cookie)?.[1] ?? navigator.language.slice(0, 2)
+      if (TEXTS[chosen]) {
+        document.documentElement.lang = chosen
+        for (const el of document.querySelectorAll('[data-text]'))
+          el.textContent = TEXTS[chosen][el.dataset.text]
+      }
+      addEventListener('online', () => location.reload())
+    </script>
+  </body>
+</html>

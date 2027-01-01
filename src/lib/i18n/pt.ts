@@ -39,6 +39,9 @@ export const pt: Dictionary = {
     'O KStage acabou de ser atualizado. Recarregue a página e tente de novo.',
   'That didn’t go through. Check your connection, then try again.':
     'Não deu certo. Verifique sua conexão e tente de novo.',
+  'No connection, so this is the page from {when}.': 'Sem conexão: esta é a página de {when}.',
+  'No connection. What you see may be out of date.':
+    'Sem conexão. O que você vê pode estar desatualizado.',
   'Try again': 'Tentar de novo',
   'Skip to content': 'Ir para o conteúdo',
   'Switch to light mode': 'Mudar para o modo claro',

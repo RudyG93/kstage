@@ -33,6 +33,7 @@ _Relevé le 2026-12-23._
 - **Supabase** : PostgreSQL, comptes, fichiers, règles d'accès (RLS) sur toutes les tables.
 - **Vercel** : hébergement et tâches planifiées (`vercel.json`), à Paris comme la base.
 - **Notifications** : Web Push, avec un service worker écrit à la main (`public/sw.js`). Sur iPhone, il faut d'abord installer le site sur l'écran d'accueil.
+- **Sans réseau** : le même fichier garde l'accueil et le calendrier de l'appli installée. Le reste mène à `public/offline.html`.
 - **Tests** : Vitest pour la logique, Playwright pour les parcours, `tests/contracts/` pour les règles que tout le code doit suivre, `knip` pour les fichiers et exports qui ne servent plus.
 
 ## 3. Les données

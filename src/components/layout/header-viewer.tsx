@@ -2,6 +2,7 @@ import Link from '@/components/ui/link'
 import { BellIcon } from 'lucide-react'
 import { AuthMenu } from '@/components/auth/auth-menu'
 import { RememberTimeZone } from '@/components/layout/remember-time-zone'
+import { SavedPages } from '@/components/layout/saved-pages'
 import { getViewer } from '@/lib/supabase/viewer'
 import { getT } from '@/lib/i18n/server'
 
@@ -17,6 +18,7 @@ export async function HeaderViewer() {
   return (
     <>
       {user && <RememberTimeZone known={profile?.settings?.device_time_zone ?? null} />}
+      <SavedPages viewer={user?.id ?? 'guest'} />
       {user && (
         <Link
           href="/account#notifications"

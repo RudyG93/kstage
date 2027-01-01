@@ -1,5 +1,6 @@
 import { deletePushSubscription, savePushSubscription } from './actions'
 import { sendProductEvent } from '@/lib/analytics/beacon'
+import { isInstalled } from '@/lib/installed'
 
 const VAPID_PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
 
@@ -24,11 +25,7 @@ export function pushSupported(): boolean {
 
 /** iOS hors standalone : le seul cas qui n'a pas d'API et doit être expliqué. */
 export function iosNeedsInstall(): boolean {
-  const isIos = /iphone|ipad|ipod/i.test(navigator.userAgent)
-  const standalone =
-    ('standalone' in navigator && Boolean((navigator as { standalone?: boolean }).standalone)) ||
-    window.matchMedia('(display-mode: standalone)').matches
-  return isIos && !standalone
+  return /iphone|ipad|ipod/i.test(navigator.userAgent) && !isInstalled()
 }
 
 export async function getExistingSubscription(): Promise<PushSubscription | null> {

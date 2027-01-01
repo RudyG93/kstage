@@ -39,6 +39,10 @@ export const id: Dictionary = {
     'KStage baru saja diperbarui. Muat ulang halaman, lalu coba lagi.',
   'That didn’t go through. Check your connection, then try again.':
     'Belum terkirim. Periksa koneksimu, lalu coba lagi.',
+  'No connection, so this is the page from {when}.':
+    'Tidak ada koneksi, jadi ini halaman dari {when}.',
+  'No connection. What you see may be out of date.':
+    'Tidak ada koneksi. Yang kamu lihat mungkin sudah lama.',
   'Try again': 'Coba lagi',
   'Skip to content': 'Langsung ke konten',
   'Switch to light mode': 'Ganti ke mode terang',
