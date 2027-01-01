@@ -7,6 +7,7 @@ import { recordTeasers } from '@/lib/scrapers/teaser-ingest'
 import type { Teaser } from '@/lib/scrapers/teasers'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { linkLabelChannels } from '@/lib/sources/label-channels'
+import { linkOwnPages } from '@/lib/sources/own-links'
 import { linkSoloChannels } from '@/lib/sources/solo-channels'
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -133,6 +134,12 @@ export async function GET(req: Request) {
     return null
   })
 
+  // Après la lecture : elle vient de compter les abonnés de chaque chaîne.
+  const ownPages = await linkOwnPages(supabase).catch((e: unknown) => {
+    console.error(String(e))
+    return null
+  })
+
   // Sorties annoncées par les teasers, sans requête YouTube de plus.
   const announced = await recordTeasers(supabase, teasers).catch((e: unknown) => {
     console.error(String(e))
@@ -183,6 +190,7 @@ export async function GET(req: Request) {
       teasers: announced,
       labelChannels,
       soloChannels,
+      ownPages,
     },
   })
   if (status === 'error') {

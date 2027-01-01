@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Person } from './owners'
-import { fansByGroup } from './popularity'
+import { fansByGroup, fansForRanking } from './popularity'
 
 const channel = (group_id: string, channel_id: string, subscriber_count: number) => ({
   group_id,
@@ -89,5 +89,49 @@ describe('fansByGroup', () => {
       [member('ateez', 'az-mingi', 'mingi'), member('mingi', 'mingi'), member('xikers', 'minjae')],
     )
     expect(fans.size).toBe(0)
+  })
+})
+
+describe('fansForRanking', () => {
+  const people = [
+    member('bts', 'bts-jk', 'jk'),
+    member('bts', 'bts-v', 'v'),
+    member('bts', 'bts-jin'),
+    member('bts', 'bts-rm'),
+    member('jk', 'jk'),
+    member('v', 'v'),
+    member('twice', 'momo'),
+    member('twice', 'sana'),
+    member('twice', 'jihyo'),
+    member('twice', 'tz'),
+    member('misamo', 'misamo-momo', 'momo'),
+    member('misamo', 'misamo-sana', 'sana'),
+    member('iu', 'iu'),
+    member('inconnu', 'inconnu'),
+  ]
+  const fans = new Map([
+    ['bts', 88],
+    ['twice', 20],
+    ['iu', 11],
+    ['v', 30],
+  ])
+
+  it('un soliste a au moins sa part de la chaîne de son groupe', () => {
+    const ranked = fansForRanking(fans, people)
+    expect(ranked.get('jk')).toBe(22)
+    // Sa chaîne, quand elle compte plus.
+    expect(ranked.get('v')).toBe(30)
+    expect(fansForRanking(new Map([...fans, ['v', 1]]), people).get('v')).toBe(22)
+    // Trois de TWICE ont trois parts ; ici, deux sur quatre.
+    expect(ranked.get('misamo')).toBe(10)
+    expect(ranked.has('inconnu')).toBe(false)
+    expect([...ranked].sort(([, a], [, b]) => b - a).map(([id]) => id)).toEqual([
+      'bts',
+      'v',
+      'jk',
+      'twice',
+      'iu',
+      'misamo',
+    ])
   })
 })

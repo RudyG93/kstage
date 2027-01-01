@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { Database } from '@/types/database'
-import { channelOwners, type Channel, type Person } from './owners'
+import { channelOwners, teamsOf, type Channel, type Person } from './owners'
 
 interface ChannelRow extends Channel {
   subscriber_count: number | null
@@ -25,8 +25,30 @@ export function fansByGroup(
   return fans
 }
 
-/** Le même compte, lu en base. */
-export async function loadFans(supabase: SupabaseClient<Database>): Promise<Map<string, number>> {
+/**
+ * Le même compte, pour classer : chacun a au moins sa part de la chaîne de son groupe. Jung Kook, V
+ * ou Nayeon n'en ont pas à eux, comme 131 solistes sur 217 : ils fermaient la liste « populaires ».
+ * Jennie n'avait que sa chaîne VEVO, et 27 000 abonnés. Un septième de BTS, un quart de
+ * BLACKPINK : l'ordre qu'un fan attend.
+ */
+export function fansForRanking(
+  fans: ReadonlyMap<string, number>,
+  people: readonly Person[],
+): Map<string, number> {
+  const teams = teamsOf(people)
+  const ranked = new Map(fans)
+  for (const [artist, team] of teams) {
+    for (const [group, count] of fans) {
+      const all = teams.get(group)
+      if (!all || group === artist) continue
+      const share = (count * [...team].filter((person) => all.has(person)).length) / all.size
+      if (share > (ranked.get(artist) ?? 0)) ranked.set(artist, Math.round(share))
+    }
+  }
+  return ranked
+}
+
+async function loadCounts(supabase: SupabaseClient<Database>) {
   const [channels, people] = await Promise.all([
     fetchAllRows<ChannelRow>((from, to) =>
       supabase
@@ -39,7 +61,17 @@ export async function loadFans(supabase: SupabaseClient<Database>): Promise<Map<
     ),
     loadPeople(supabase),
   ])
-  return fansByGroup(channels, people)
+  return { fans: fansByGroup(channels, people), people }
+}
+
+/** Les abonnés de chacun, sur sa chaîne. */
+export const loadFans = async (supabase: SupabaseClient<Database>) =>
+  (await loadCounts(supabase)).fans
+
+/** De quoi classer tout le monde, du plus suivi au moins suivi. */
+export async function loadRanking(supabase: SupabaseClient<Database>) {
+  const { fans, people } = await loadCounts(supabase)
+  return fansForRanking(fans, people)
 }
 
 export const loadPeople = (supabase: SupabaseClient<Database>): Promise<Person[]> =>

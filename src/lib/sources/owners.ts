@@ -11,6 +11,15 @@ export interface Person {
   canonical_id: string | null
 }
 
+/** Qui compose chaque artiste : une personne y est toujours sous sa fiche principale. */
+export function teamsOf(people: readonly Person[]): Map<string, Set<string>> {
+  const teams = new Map<string, Set<string>>()
+  for (const { id, group_id, canonical_id } of people) {
+    teams.set(group_id, (teams.get(group_id) ?? new Set()).add(canonical_id ?? id))
+  }
+  return teams
+}
+
 const keyOf = ({ channel_id, url }: Channel) => channel_id ?? (url ?? '').toLowerCase()
 
 /**
@@ -25,10 +34,7 @@ export function channelOwners(
   sources: readonly Channel[],
   people: readonly Person[],
 ): (channel: Channel) => string | undefined {
-  const teams = new Map<string, Set<string>>()
-  for (const { id, group_id, canonical_id } of people) {
-    teams.set(group_id, (teams.get(group_id) ?? new Set()).add(canonical_id ?? id))
-  }
+  const teams = teamsOf(people)
   const isPartOf = (other: string, group: string) => {
     const team = teams.get(other)
     return team !== undefined && [...team].every((person) => teams.get(group)?.has(person))

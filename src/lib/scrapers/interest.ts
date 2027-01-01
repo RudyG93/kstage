@@ -1,4 +1,4 @@
-import { loadFans } from '@/lib/sources/popularity'
+import { loadRanking } from '@/lib/sources/popularity'
 import type { ServiceClient } from '@/lib/supabase/service'
 
 type WithId = { id: string }
@@ -8,7 +8,7 @@ export async function byInterest(
   supabase: ServiceClient,
 ): Promise<(a: WithId, b: WithId) => number> {
   const [fans, follows] = await Promise.all([
-    loadFans(supabase),
+    loadRanking(supabase),
     supabase.rpc('group_follow_counts'),
   ])
   const followers = new Map((follows.data ?? []).map((row) => [row.group_id, row.follows]))

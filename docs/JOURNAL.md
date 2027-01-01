@@ -4,6 +4,14 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Les solistes connus d'abord, et l'icône YouTube de Rosé
+
+**Branche** : `feat/solistes-connus` (#326).
+
+- **Classement** : 131 solistes sur 217 n'ont pas de chaîne à eux. Jung Kook, V, Nayeon ou Baekhyun fermaient donc la liste « Populaires », après des inconnus. Chacun a maintenant au moins sa part de la chaîne de son groupe : un septième de BTS, un neuvième de TWICE (`fansForRanking`). Relu sur les 449 artistes : BLACKPINK, BTS, IU, Jackson Wang, G-Dragon… Vaut aussi pour la recherche, l'accueil et l'ordre de passage des robots. Les groupes « discrets » se décident toujours sur leur propre chaîne.
+- **Lien YouTube** : 161 pages n'en avaient pas, Rosé, DAY6 ou Kep1er compris, alors que le robot lit leur chaîne. MusicBrainz, d'où viennent les liens, ne la connaît pas. Le robot la pose lui-même (`linkOwnPages`).
+- **Chaînes ajoutées** : celles de Jennie (18,8 millions, on n'avait que sa chaîne VEVO), de Baekhyun et de Taeyong.
+
 ## 2027-01-02 — À qui est une chaîne YouTube : une seule règle
 
 **Branche** : `fix/une-seule-regle` (#325).
