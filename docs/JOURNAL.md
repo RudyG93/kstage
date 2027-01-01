@@ -4,6 +4,17 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Les grandes tables, lues en entier
+
+**Branche** : `fix/liens-a-son-nom` (#327).
+
+| Erreur                                                                                                                                                      | Cause                                                              | Garde-fou                                                                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Le robot des débuts allait cesser de trouver des débuts dans deux ou trois semaines : 942 candidats en base, lus d'un bloc, et Supabase n'en rend que mille | Une lecture sans pages, sur une table qui grandit                  | `fetchAllRows`. Les chaînes YouTube (693) aussi, lues à six endroits : un seul, `loadChannels`                        |
+| Le plan du site et quatre robots lisaient par pages, mais sans ordre : une ligne peut alors revenir deux fois, et une autre manquer. Aucun cas relevé       | Chacun avait sa boucle, d'avant la règle écrite dans `paginate.ts` | Contrat `pages` : aucune lecture par pages sans ordre. Le plan du site garde celui de la veille si une lecture échoue |
+
+**Aussi** : un lien YouTube n'est posé que si la chaîne porte le nom de l'artiste. Celle de LOONA n'a que Heejin comme lectrice chez nous, et celle d'INB100, que Chen.
+
 ## 2027-01-02 — Les solistes connus d'abord, et l'icône YouTube de Rosé
 
 **Branche** : `feat/solistes-connus` (#326).

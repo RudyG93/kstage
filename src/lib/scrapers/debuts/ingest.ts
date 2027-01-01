@@ -32,6 +32,7 @@ import { fetchMemberBirthday } from './fandom-birthdays'
 import { fetchWikipediaDebutNames, normalizeDebutName } from './wikipedia-debuts'
 import { discoverChannelsForGroup, seedAndBackfillChannel } from '@/lib/scrapers/channel-discovery'
 import { scrapeGroup } from '@/lib/scrapers/youtube'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 import { KNOWN_SUBS } from '@/lib/groups/prominence'
@@ -527,16 +528,14 @@ export async function createFromPayload(
       .is('canonical_id', null)
     if (groupMembers && groupMembers.length > 0) {
       // Tout le reste du roster, paginé (cap PostgREST 1000 rows).
-      const others: PersonEvidence[] = []
-      for (let from = 0; ; from += 1000) {
-        const { data: page } = await supabase
+      const others = await fetchAllRows<PersonEvidence>((from, to) =>
+        supabase
           .from('members')
           .select('id, stage_name, real_name, birthday, canonical_id, group_id')
           .neq('group_id', groupId)
-          .range(from, from + 999)
-        others.push(...(page ?? []))
-        if (!page || page.length < 1000) break
-      }
+          .order('id')
+          .range(from, to),
+      )
       for (const m of groupMembers) {
         const target = findCanonicalMatch(m, others)
         if (!target) continue
@@ -863,8 +862,11 @@ export async function ingestDebuts(
   }
   result.scanned = members.length
 
-  const { data: known } = await supabase.from('debut_candidates').select('fandom_pageid')
-  const knownIds = new Set((known ?? []).map((k) => k.fandom_pageid))
+  // 942 au 2 janvier. Au-delà de mille, les oubliés auraient repris la place des nouveaux.
+  const known = await fetchAllRows((from, to) =>
+    supabase.from('debut_candidates').select('fandom_pageid').order('id').range(from, to),
+  )
+  const knownIds = new Set(known.map((k) => k.fandom_pageid))
   const fresh = members.filter((m) => !knownIds.has(m.pageid))
   result.newPages = fresh.length
 

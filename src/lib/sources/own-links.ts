@@ -1,6 +1,7 @@
+import { normalize } from '@/lib/scrapers/group-match'
 import type { ServiceClient } from '@/lib/supabase/service'
+import { loadChannels, loadPeople } from './channels'
 import { channelOwners, type Channel, type Person } from './owners'
-import { loadPeople } from './popularity'
 
 interface Artist {
   id: string
@@ -14,6 +15,10 @@ interface Source extends Channel {
 
 const linksOf = ({ links }: Artist) => (links ?? {}) as Record<string, string>
 
+/** « @jennierubyjane » porte son nom. Pas « @loonatheworld », où Heejin a chanté avant ARTMS. */
+const bearsHisName = (url: string, name: string) =>
+  normalize(/@([^/?]+)/.exec(url)?.[1] ?? '').includes(normalize(name))
+
 /**
  * Ceux dont on lit la chaîne sans que leur page y mène : Rosé, DAY6, Kep1er. MusicBrainz, d'où
  * viennent les autres liens, ne la connaît pas.
@@ -26,9 +31,9 @@ export function missingOwnLinks<T extends Artist>(
   const ownerOf = channelOwners(sources, people)
   const own = Map.groupBy(sources, ownerOf)
   return artists.flatMap((artist) => {
-    const [first] = (own.get(artist.id) ?? []).toSorted(
-      (a, b) => (b.subscriber_count ?? 0) - (a.subscriber_count ?? 0),
-    )
+    const [first] = (own.get(artist.id) ?? [])
+      .filter(({ url }) => bearsHisName(url, artist.name))
+      .toSorted((a, b) => (b.subscriber_count ?? 0) - (a.subscriber_count ?? 0))
     return first && !linksOf(artist).youtube ? [{ artist, url: first.url }] : []
   })
 }
@@ -37,14 +42,10 @@ export function missingOwnLinks<T extends Artist>(
 export async function linkOwnPages(supabase: ServiceClient): Promise<string[]> {
   const [artists, sources, people] = await Promise.all([
     supabase.from('groups').select('id, name, links').throwOnError(),
-    supabase
-      .from('sources')
-      .select('group_id, channel_id, url, subscriber_count')
-      .eq('type', 'youtube_api')
-      .throwOnError(),
+    loadChannels(supabase),
     loadPeople(supabase),
   ])
-  const missing = missingOwnLinks(artists.data, sources.data, people)
+  const missing = missingOwnLinks(artists.data, sources, people)
   for (const { artist, url } of missing) {
     await supabase
       .from('groups')

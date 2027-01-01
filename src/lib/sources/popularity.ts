@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { Database } from '@/types/database'
+import { loadChannels, loadPeople } from './channels'
 import { channelOwners, teamsOf, type Channel, type Person } from './owners'
 
 interface ChannelRow extends Channel {
@@ -49,18 +49,7 @@ export function fansForRanking(
 }
 
 async function loadCounts(supabase: SupabaseClient<Database>) {
-  const [channels, people] = await Promise.all([
-    fetchAllRows<ChannelRow>((from, to) =>
-      supabase
-        .from('sources')
-        .select('group_id, channel_id, url, subscriber_count')
-        // Sans compte encore, la ligne dit tout de même qui lit cette chaîne.
-        .not('group_id', 'is', null)
-        .order('id')
-        .range(from, to),
-    ),
-    loadPeople(supabase),
-  ])
+  const [channels, people] = await Promise.all([loadChannels(supabase), loadPeople(supabase)])
   return { fans: fansByGroup(channels, people), people }
 }
 
@@ -73,8 +62,3 @@ export async function loadRanking(supabase: SupabaseClient<Database>) {
   const { fans, people } = await loadCounts(supabase)
   return fansForRanking(fans, people)
 }
-
-export const loadPeople = (supabase: SupabaseClient<Database>): Promise<Person[]> =>
-  fetchAllRows<Person>((from, to) =>
-    supabase.from('members').select('id, group_id, canonical_id').order('id').range(from, to),
-  )

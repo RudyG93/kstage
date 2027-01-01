@@ -1,7 +1,7 @@
 import type { ServiceClient } from '@/lib/supabase/service'
 import { normalize } from '@/lib/scrapers/group-match'
 import { channelOwners } from '@/lib/sources/owners'
-import { loadPeople } from '@/lib/sources/popularity'
+import { loadChannels, loadPeople } from '@/lib/sources/channels'
 import { findOnFandom, type FandomInfobox } from './fandom'
 import { deezerFans, verifyYouTubeHandle } from './ingest'
 
@@ -36,7 +36,7 @@ export async function rateLineupArtists(
   youtubeKey: string,
 ): Promise<{ read: string[]; recognized: string[]; errors: string[] }> {
   const result = { read: [] as string[], recognized: [] as string[], errors: [] as string[] }
-  const [{ data: rows }, { data: groups }, { data: sources }, people] = await Promise.all([
+  const [{ data: rows }, { data: groups }, channels, people] = await Promise.all([
     supabase
       .from('lineup_unmatched')
       .select('name_norm, display_name, audience')
@@ -44,10 +44,10 @@ export async function rateLineupArtists(
       .order('last_seen', { ascending: false })
       .limit(500),
     supabase.from('groups').select('id, name, is_solo, name_aliases').is('part_of', null),
-    supabase.from('sources').select('channel_id, group_id').eq('type', 'youtube_api'),
+    loadChannels(supabase),
     loadPeople(supabase),
   ])
-  const channelOwner = channelOwners(sources ?? [], people)
+  const channelOwner = channelOwners(channels, people)
   const ownerOf = (channelId: string, kind: FandomInfobox['kind']) => {
     const id = channelOwner({ group_id: null, channel_id: channelId })
     const owner = groups?.find((g) => g.id === id)

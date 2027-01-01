@@ -1,5 +1,6 @@
 import { loadHomeGroups } from '@/lib/members/homes'
 import type { ServiceClient } from '@/lib/supabase/service'
+import { loadChannels } from './channels'
 import { agenciesOf } from './label-channels'
 
 interface Artist {
@@ -82,12 +83,11 @@ export async function linkSoloChannels(supabase: ServiceClient): Promise<string[
   const [homes, artists, sources] = await Promise.all([
     loadHomeGroups(supabase),
     supabase.from('groups').select('id, name, agency, is_solo, links').is('part_of', null),
-    supabase.from('sources').select('group_id, channel_id, url').eq('type', 'youtube_api'),
+    loadChannels(supabase),
   ])
-  const error = artists.error ?? sources.error
-  if (error) throw new Error(`chaînes des solistes : ${error.message}`)
+  if (artists.error) throw new Error(`chaînes des solistes : ${artists.error.message}`)
 
-  const missing = missingSoloChannels(artists.data ?? [], homes, sources.data ?? [])
+  const missing = missingSoloChannels(artists.data, homes, sources)
   if (missing.length === 0) return []
   const { error: failed } = await supabase.from('sources').insert(missing)
   if (failed) throw new Error(`chaînes des solistes : ${failed.message}`)

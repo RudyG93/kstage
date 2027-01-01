@@ -18,6 +18,7 @@ const group = (slug: string, name: string, artist_slug: string | null = null) =>
 it('les plus suivis d’abord : BLACKPINK en tête, même quand Rosé partage sa chaîne', async () => {
   const source = (id: string, group_id: string, url: string, subscriber_count: number) => ({
     id,
+    type: 'youtube_api',
     group_id,
     url,
     channel_id: null,

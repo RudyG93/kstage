@@ -20,6 +20,8 @@ it('la page d’un artiste mène à sa chaîne, pas à celle de son groupe ni de
       artist('Jennie', { instagram: 'https://www.instagram.com/jennierubyjane' }),
       artist('Lee Know'),
       artist('Stray Kids'),
+      artist('Heejin'),
+      artist('Chen'),
       artist('NMIXX'),
     ],
     [
@@ -32,6 +34,9 @@ it('la page d’un artiste mène à sa chaîne, pas à celle de son groupe ni de
       reads('Lee Know', 'StrayKids', 26_100_000),
       reads('Stray Kids', 'JYPEntertainment', 32_400_000),
       reads('NMIXX', 'JYPEntertainment', 32_400_000),
+      // Nous n'avons ni LOONA ni d'autre artiste d'INB100 : ces chaînes n'ont qu'un lecteur.
+      reads('Heejin', 'loonatheworld', 1_880_000),
+      reads('Chen', 'inb100_official', 311_000),
     ],
     [
       { id: 'bp-jennie', group_id: 'Blackpink', canonical_id: 'jennie' },
