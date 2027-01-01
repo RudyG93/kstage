@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
+import { fakeDb } from '../../../../tests/helpers/fake-db'
 import type { HealthContext } from './context'
-import { findDuplicatePersonCandidates, peopleHiddenBySolo, type MemberRow } from './members'
+import {
+  disputedBirthdays,
+  findDuplicatePersonCandidates,
+  peopleHiddenBySolo,
+  type MemberRow,
+} from './members'
 
 const base: Omit<MemberRow, 'id' | 'slug' | 'stage_name' | 'group_id' | 'group_name'> = {
   real_name: null,
@@ -138,4 +144,35 @@ describe('peopleHiddenBySolo', () => {
     expect(check).toMatchObject({ count: 1, sample: ['Lee Know (Stray Kids)'] })
     expect(peopleHiddenBySolo(context('https://x/lk.webp'))[0].count).toBe(0)
   })
+})
+
+it('disputedBirthdays : celle de Gunwook, jusqu’à ce qu’elle soit corrigée', async () => {
+  const supabase = fakeDb({
+    scrape_log: [
+      {
+        source: 'group_status',
+        started_at: '2027-01-01T03:29:00Z',
+        details: {
+          disputed: [
+            { id: 'gunwook', name: 'Gunwook', wiki: '2005-01-10' },
+            { id: 'juyeon', name: 'Juyeon', wiki: '1998-01-15' },
+          ],
+        },
+      },
+    ],
+  })
+  const row = (id: string, stage_name: string, birthday: string) => ({
+    ...base,
+    id,
+    stage_name,
+    birthday,
+    group_id: 'g',
+  })
+  const [check] = await disputedBirthdays({
+    supabase,
+    now: new Date('2027-01-02T00:00:00Z'),
+    members: [row('gunwook', 'Gunwook', '2005-10-01'), row('juyeon', 'Juyeon', '1998-01-15')],
+    groupById: new Map([['g', { name: 'ZEROBASEONE' }]]),
+  } as unknown as HealthContext)
+  expect(check.sample).toEqual(['Gunwook (ZEROBASEONE) : 2005-10-01, 2005-01-10 au wiki'])
 })

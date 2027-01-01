@@ -4,6 +4,25 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-01 — Des dates de naissance fausses, et Taeyeon jamais lue
+
+**Branche** : `fix/pages-des-solistes`.
+
+**Trouvé** en vérifiant la nuit du robot « Clips manquants ». Les clips attendus sont revenus (17 : « How We Live », « BABYBOO », « Umm... Life »…), les 31 doublons sont rangés et le restent, les concerts aussi. Mais sept artistes finissaient encore en « page introuvable », sans qu'on sache lesquels.
+
+| Erreur                                                                                                       | Cause                                                                                                                                                                                       | Garde-fou                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Taeyeon, Crush, Gaho, Doha, YENA, Youjoung : discographie jamais lue                                         | « Taeyeon » mène à neuf personnes. Le robot s'en sortait avec le groupe d'origine, et le leur n'est pas chez nous. Il trouvait la bonne page, puis relisait celle des homonymes par son nom | La page se reconnaît au compte Instagram ou à la date de naissance, et son adresse est gardée. Essayé sur les 223 solistes : tous trouvés. Contrôle `soloists_without_wiki_page`     |
+| YENA née le 22 mai (c'est la Yena d'APRIL), Gunwook le 1er octobre, Juyeon, Rora, Wow… : seize dates fausses | Écrites avant que Kpop Wiki ne serve de source, et jamais comparées depuis                                                                                                                  | Le robot compare chaque date au wiki, un septième par jour, et signale un désaccord. Contrôle `disputed_birthdays`. Neuf des seize vérifiées sur une autre source : le wiki a raison |
+| Une centaine de membres sans anniversaire, dont Manon et Sophia (KATSEYE)                                    | La date n'était cherchée que le jour de l'ajout. Si la page n'existait pas encore, plus jamais                                                                                              | Cherchée chaque jour tant qu'elle manque. Test                                                                                                                                       |
+| Une même personne aurait eu deux anniversaires (YoungJun chez NND, Youn Young Jun chez hrtz.wav)             | On ne reconnaissait que le même nom et la même date                                                                                                                                         | Deux fiches rattachées ne comptent qu'une fois. Test                                                                                                                                 |
+| « Isn't She Lovely? » de NAZE s'appelait « DREAM STAGE »                                                     | Les petits crochets japonais ｢｣ n'étaient pas lus comme des guillemets                                                                                                                      | Ils le sont. Test                                                                                                                                                                    |
+| Deux « 쿠키 영상 », des scènes en plus, rangées comme des clips (Highlight, iii)                             | Le mot n'était pas dans la liste de ce qui n'est pas un clip                                                                                                                                | Il y est. Test                                                                                                                                                                       |
+
+**« Young & Free » de Mark** est déjà sur le site, chez Xiumin : un clip n'a qu'un artiste.
+
+**Base** : les seize dates, l'adresse des pages de solistes, les deux vidéos masquées, un titre.
+
 ## 2026-12-31 — Les clips de la nuit, relus un par un
 
 **Branche** : `fix/noms-de-chansons`.
@@ -22,7 +41,7 @@
 
 **Robot « Clips manquants »** : tout le monde est passé, un passage par jour au lieu de trois.
 
-**Base** : 52 titres corrigés, dix vidéos masquées (six doublons, une émission, un medley, des coulisses, un extrait), quatre rangées en autres versions.
+**Base** : 54 titres corrigés, douze vidéos masquées (doublons, émission, medley, coulisses, extraits), quatre rangées en autres versions.
 
 ## 2026-12-30 — Un millier de clips que le site n'avait pas
 

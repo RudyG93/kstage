@@ -433,7 +433,7 @@ Cette méthode a évité l'erreur du PR-B initial où on avait choisi `@theunite
 
 ### La page d'un soliste sur Kpop Wiki (2026-12-28)
 
-`recover-mvs` lit la discographie de l'artiste sur Kpop Wiki. « Jimin » y est une page d'homonymes : le robot cherche « Jimin (BTS) », d'après le groupe où se trouve sa fiche de membre. Sans groupe d'origine en base (Mark, Paul Kim, Dayoung, Kyu), l'adresse se donne dans `groups.wiki_page`. Un nom de scène à part (« Agust D » pour Suga) se met dans `name_aliases`, sinon ses clips sont refusés.
+`recover-mvs` lit la discographie de l'artiste sur Kpop Wiki. « Jimin » y est une page d'homonymes : le robot cherche « Jimin (BTS) », d'après le groupe où se trouve sa fiche de membre. Sans groupe d'origine en base (Taeyeon, Crush), la page se reconnaît au compte Instagram ou à la date de naissance. Son adresse est gardée dans `groups.wiki_page`, et sert aux robots des disques et des sorties. Un nom de scène à part (« Agust D » pour Suga) se met dans `name_aliases`, sinon ses clips sont refusés.
 
 ### Tous les clips d'un artiste, d'après Kpop Wiki (2026-12-30)
 

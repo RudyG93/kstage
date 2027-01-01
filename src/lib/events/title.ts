@@ -206,13 +206,13 @@ export function displaySongTitle(title: string, groupName?: string | null): stri
 }
 
 /**
- * « 𝐘𝐨𝐮 » s'écrit You, et « ） » ferme comme « ) ». « 【MV】 » est une étiquette en tête, une
+ * « 𝐘𝐨𝐮 » s'écrit You, « ） » ferme comme « ) », « ｢ » ouvre comme « 「 ». « 【MV】 » est une étiquette en tête, une
  * parenthèse ailleurs. « "군주 OST Part.1" (…) - 남자라 울지 못했어 » cite la série, pas la chanson.
  */
 function plain(title: string): string {
   return title
     .normalize('NFC')
-    .replace(/[\u{1D400}-\u{1D7FF}［］（）]/gu, (letter) => letter.normalize('NFKC'))
+    .replace(/[\u{1D400}-\u{1D7FF}［］（）｢｣]/gu, (letter) => letter.normalize('NFKC'))
     .replace(/^\s*【([^】]*)】/, '[$1]')
     .replace(/【([^】]*)】/g, '($1)')
     .replace(/["“][^"”]*\bOST\b[^"”]*["”]\s*(?:\([^()]*\))?\s*-\s+(?=\S)/, '- ')

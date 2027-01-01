@@ -298,6 +298,12 @@ async function findPages(groups: readonly KnownGroup[]): Promise<Map<string, Wik
   return own
 }
 
+export interface DisputedBirthday {
+  id: string
+  name: string
+  wiki: string
+}
+
 export interface GroupStatusSummary {
   checked: number
   found: number
@@ -310,6 +316,9 @@ export interface GroupStatusSummary {
   renamed: string[]
   /** Fiches rattachées à la même personne dans un autre groupe. */
   linked: number
+  /** Dates de naissance trouvées, et celles où le wiki ne dit pas comme nous. */
+  born: string[]
+  disputed: DisputedBirthday[]
   /** À rapprocher à la main : nos noms que le wiki n'a pas. */
   unknown: string[]
   /** Groupes sans page reconnue : souvent une date de débuts fausse chez nous. */
@@ -347,11 +356,12 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
     joined: [],
     renamed: [],
     linked: 0,
+    born: [],
+    disputed: [],
     unknown: [],
     missing: groups.filter(({ id }) => !pages.has(id)).map(({ name }) => name),
   }
 
-  const newcomers: { member: (typeof rows)[number]; page: string }[] = []
   for (const group of groups) {
     const page = pages.get(group.id)
     if (!page) continue
@@ -431,31 +441,14 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
       // celle d'Aura est la même personne.
       rows.push(...added)
       group.members.push(...added)
-      for (const member of added) {
-        const page = arrivals.find(({ row }) => row.slug === member.slug)?.page
-        if (page) newcomers.push({ member, page })
-      }
       summary.joined.push(...added.map(({ stage_name }) => `${stage_name} (${group.name})`))
     }
   }
 
-  // Sans date de naissance, pas d'anniversaire : ShiOn et sept autres n'en avaient pas.
-  const profiles = await fetchLeads([...new Set(newcomers.map(({ page }) => page))])
-  for (const { member, page } of newcomers) {
-    const birthday = parseBirthdayFromWikitext(profiles.get(page)?.wikitext ?? '')
-    if (!birthday) continue
-    const { error: failed } = await supabase
-      .from('members')
-      .update({ birthday })
-      .eq('id', member.id)
-    if (failed) throw new Error(`anniversaire de ${member.stage_name} : ${failed.message}`)
-    member.birthday = birthday
-  }
+  const seats = artists.flatMap((group) => seatsOf(group, pages.get(group.id)))
+  await checkBirthdays(supabase, seats, rows, summary)
 
-  const people = samePeople(
-    artists.flatMap((group) => seatsOf(group, pages.get(group.id))),
-    new Set(rows.flatMap(({ canonical_id }) => canonical_id ?? [])),
-  )
+  const people = samePeople(seats, new Set(rows.flatMap(({ canonical_id }) => canonical_id ?? [])))
   for (const { id, canonicalId } of people) {
     const { error: failed } = await supabase
       .from('members')
@@ -471,6 +464,39 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
       await supabase.from('members').update(patch).eq('id', canonicalId)
   }
   return summary
+}
+
+/**
+ * Sans date de naissance, pas d'anniversaire : Manon et Sophia (KATSEYE) n'en avaient pas, la date
+ * n'étant cherchée que le jour de leur ajout. Celles qui manquent le sont chaque jour. Les autres
+ * sont comparées au wiki, un septième par jour : celles de Juyeon, Rora et Gunwook étaient fausses,
+ * et une date plausible ne se remarque pas (2027-01-01).
+ */
+async function checkBirthdays(
+  supabase: ServiceClient,
+  seats: Seat[],
+  rows: { id: string; stage_name: string; birthday: string | null }[],
+  summary: GroupStatusSummary,
+): Promise<void> {
+  const weekday = new Date().getUTCDay()
+  const due = seats.filter(
+    ({ id, birthday }) => !birthday || Number.parseInt(id.slice(0, 8), 16) % 7 === weekday,
+  )
+  const profiles = await fetchLeads([...new Set(due.map(({ page }) => page))])
+  for (const seat of due) {
+    const born = parseBirthdayFromWikitext(profiles.get(seat.page)?.wikitext ?? '')
+    const member = rows.find(({ id }) => id === seat.id)
+    if (!born || !member || born === seat.birthday) continue
+    if (seat.birthday) {
+      // Elle a pu être corrigée à la main : on le signale, sans y toucher.
+      summary.disputed.push({ id: member.id, name: member.stage_name, wiki: born })
+      continue
+    }
+    const { error } = await supabase.from('members').update({ birthday: born }).eq('id', member.id)
+    if (error) throw new Error(`anniversaire de ${member.stage_name} : ${error.message}`)
+    seat.birthday = member.birthday = born
+    summary.born.push(member.stage_name)
+  }
 }
 
 type Profile = Pick<
@@ -491,6 +517,7 @@ function inherited(kept: Profile | undefined, other: Profile | undefined): Parti
 
 type SeatedGroup = Pick<KnownGroup, 'name' | 'debut_date'> & {
   is_solo: boolean
+  wiki_page: string | null
   image_url: string | null
   members: (KnownGroup['members'][number] & { canonical_id: string | null })[]
 }
@@ -508,7 +535,7 @@ function seatsOf(group: SeatedGroup, page: WikiLead | undefined): Seat[] {
   if (group.is_solo) {
     // Sans image, sa page n'est pas publiée : l'y renvoyer la ferait disparaître.
     if (!group.image_url) return []
-    return group.members.slice(0, 1).map((member) => seat(member, group.name))
+    return group.members.slice(0, 1).map((member) => seat(member, group.wiki_page ?? group.name))
   }
   // Une fiction donne des personnages : « [[Kaede|Karin]] » d'IRION joue Karin.
   if (!page || /\bfictional\b/i.test(page.wikitext)) return []

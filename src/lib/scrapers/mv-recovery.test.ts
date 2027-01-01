@@ -78,7 +78,11 @@ describe('la page d’un soliste', () => {
         })
       if (query.get('list') === 'prefixsearch')
         return Response.json({
-          query: { prefixsearch: [{ title: 'Jimin (15&)' }, { title: 'Jimin (BTS)' }] },
+          query: {
+            prefixsearch: ['Jimin (15&)', 'Jimin (BTS)', 'Jimin (singer)'].map((title) => ({
+              title,
+            })),
+          },
         })
       return Response.json({})
     })
@@ -111,6 +115,36 @@ describe('la page d’un soliste', () => {
     expect(alone.reason).toBe('page fandom introuvable')
     const told = await recoverMvsFromFandom(db({ id: 'x', wiki_page: 'Jimin (BTS)' }), 'x', 'clé')
     expect(told.page).toBe('Jimin (BTS)')
+  })
+
+  // « Taeyeon » mène à neuf personnes, et son groupe n'est pas chez nous : jamais lue (2027-01-01).
+  it('à défaut de groupe, c’est celle du même compte ou de la même naissance', async () => {
+    WIKI['Jimin (singer)'] =
+      '{{Infobox\n| birth_date = {{Birth date and age|1991|1|8}}\n| sns = {{Instagram|jiminbaby_18}}\n}}\n==Discography==\n* [[Hey]]'
+    stubWiki()
+    const solo = (birthday: string | null, instagram?: string) =>
+      fakeDb({
+        groups: [
+          {
+            id: 'x',
+            slug: 'x',
+            name: 'Jimin',
+            wiki_page: null,
+            is_solo: true,
+            links: { instagram },
+          },
+        ],
+        members: [{ id: 'x-solo', group_id: 'x', birthday, real_name: 'Shin Jimin' }],
+      })
+    const born = solo('1991-01-08')
+    expect((await recoverMvsFromFandom(born, 'x', 'clé')).page).toBe('Jimin (singer)')
+    // Son adresse est gardée : les robots des disques et des sorties s'en servent.
+    const { data } = await born.from('groups').select('wiki_page')
+    expect(data?.[0].wiki_page).toBe('Jimin (singer)')
+
+    const known = solo(null, 'https://www.instagram.com/Jiminbaby_18/')
+    expect((await recoverMvsFromFandom(known, 'x', 'clé')).page).toBe('Jimin (singer)')
+    expect((await recoverMvsFromFandom(solo('1995-10-13'), 'x', 'clé')).page).toBeNull()
   })
 
   // « 박재범, 기린 - 'CITY BREEZE' » n'était à personne, et KOPIS dit « 이지은 » pour IU.

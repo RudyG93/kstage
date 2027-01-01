@@ -28,6 +28,7 @@ interface AnnivGroup {
   discreet?: boolean
 }
 interface AnnivMember {
+  id?: string
   group_id: string
   slug: string | null
   stage_name: string
@@ -48,18 +49,22 @@ const normName = (s: string) =>
 // + solo Lisa…). Même personne → un seul anniversaire (retour de Rudy). Dédup
 // par (nom normalisé + birthday), en PRÉFÉRANT la row du groupe non-solo
 // (« Hwasa — 30 » est plus parlant que le « 30 » nu du groupe solo), puis celle de
-// son groupe d'origine : Kaede est de tripleS avant d'être de Moon ou d'Aria.
+// son groupe d'origine : Kaede est de tripleS avant d'être de Moon ou d'Aria. Une fiche
+// rattachée à une autre est la même personne, même sous un autre nom : YoungJun chez NND
+// est « Youn Young Jun » chez hrtz.wav.
 function dedupePersons(members: AnnivMember[], groupById: Map<string, AnnivGroup>): AnnivMember[] {
-  const best = new Map<string, AnnivMember>()
   const rank = (m: AnnivMember) => (groupById.get(m.group_id)?.is_solo ? 2 : m.canonical_id ? 1 : 0)
-  for (const m of members) {
-    if (!m.birthday) continue
-    if (!groupById.has(m.group_id)) continue
-    const key = `${normName(m.stage_name)}|${m.birthday}`
-    const cur = best.get(key)
-    if (!cur || rank(m) < rank(cur)) best.set(key, m)
+  const bestBy = (rows: readonly AnnivMember[], keyOf: (m: AnnivMember) => string) => {
+    const best = new Map<string, AnnivMember>()
+    for (const m of rows) {
+      const cur = best.get(keyOf(m))
+      if (!cur || rank(m) < rank(cur)) best.set(keyOf(m), m)
+    }
+    return [...best.values()]
   }
-  return [...best.values()]
+  const known = members.filter((m) => m.birthday && groupById.has(m.group_id))
+  const byName = (m: AnnivMember) => `${normName(m.stage_name)}|${m.birthday}`
+  return bestBy(bestBy(known, byName), (m) => m.canonical_id ?? m.id ?? byName(m))
 }
 
 function parseMonthDay(dateStr: string): { month: number; day: number } | null {
@@ -184,7 +189,7 @@ export async function fetchActiveMembersWithBirthday(
   return fetchAllRows<AnnivMember>((from, to) => {
     const q = supabase
       .from('members')
-      .select('group_id, slug, stage_name, birthday, photo_url, canonical_id')
+      .select('id, group_id, slug, stage_name, birthday, photo_url, canonical_id')
       .eq('status', 'active')
       .not('birthday', 'is', null)
     return (groupIds === null ? q : q.in('group_id', groupIds))

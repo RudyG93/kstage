@@ -1,6 +1,9 @@
 import { PAGE_NOT_FOUND, scanFandomDiscography, type DiscographyScan } from './fandom-discography'
 import { fetchInfobox, searchPageIds, searchTitles } from './debuts/fandom'
+import { parseBirthdayFromWikitext } from './debuts/fandom-birthdays'
 import { normalizeDebutName } from './debuts/wikipedia-debuts'
+import { fetchLeads } from './kpop-wiki/client'
+import { instagramOf } from './kpop-wiki/solo-career'
 import { fetchVideosAsUploads, scrapeGroup } from './youtube'
 import type { ServiceClient } from '@/lib/supabase/service'
 
@@ -43,9 +46,23 @@ interface Artist {
   is_solo: boolean
 }
 
-/** Les groupes d'origine d'un soliste : leur fiche de membre mène à la sienne. */
-async function homeGroupsOf(supabase: ServiceClient, soloistId: string): Promise<string[]> {
-  const { data: own } = await supabase.from('members').select('id').eq('group_id', soloistId)
+/** Ce qui distingue un soliste de ses homonymes. */
+interface Identity {
+  /** Ses groupes d'origine : leur fiche de membre mène à la sienne. */
+  homes: string[]
+  birthday: string | null
+  instagram: string | null
+}
+
+async function identityOf(
+  supabase: ServiceClient,
+  soloistId: string,
+  links: unknown,
+): Promise<Identity> {
+  const { data: own } = await supabase
+    .from('members')
+    .select('id, birthday')
+    .eq('group_id', soloistId)
   const { data } = await supabase
     .from('members')
     .select('groups!inner(name)')
@@ -53,7 +70,26 @@ async function homeGroupsOf(supabase: ServiceClient, soloistId: string): Promise
       'canonical_id',
       (own ?? []).map(({ id }) => id),
     )
-  return (data ?? []).map(({ groups }) => groups.name)
+  return {
+    homes: (data ?? []).map(({ groups }) => groups.name),
+    birthday: own?.[0]?.birthday ?? null,
+    instagram: handleOf((links as { instagram?: string } | null)?.instagram),
+  }
+}
+const handleOf = (url: string | null | undefined) =>
+  /instagram\.com\/([\w.]+)/i.exec(url ?? '')?.[1].toLowerCase() ?? null
+
+/** « Taeyeon » mène à neuf personnes : la nôtre est née le même jour, ou a le même compte. */
+async function findByIdentity(
+  titles: readonly string[],
+  { birthday, instagram }: Identity,
+): Promise<string | undefined> {
+  const leads = await fetchLeads(titles.filter((title) => !title.includes('/')).slice(0, 20))
+  const pages = [...leads.values()]
+  const his =
+    pages.find(({ wikitext }) => instagram && handleOf(instagramOf(wikitext)) === instagram) ??
+    pages.find(({ wikitext }) => birthday && parseBirthdayFromWikitext(wikitext) === birthday)
+  return his?.title
 }
 
 /**
@@ -63,12 +99,12 @@ async function homeGroupsOf(supabase: ServiceClient, soloistId: string): Promise
  */
 async function findDiscography(
   artist: Artist,
-  homeGroups: readonly string[],
+  who: Identity | null,
 ): Promise<{ page: string; scan: DiscographyScan } | null> {
   const titles = artist.wiki_page ? [artist.wiki_page] : []
-  if (homeGroups.length > 0) {
-    const homes = new Set(homeGroups.map(normalizeDebutName))
-    const found = await searchTitles(`${artist.name} (`)
+  const found = who && !artist.wiki_page ? await searchTitles(`${artist.name} (`) : []
+  if (who) {
+    const homes = new Set(who.homes.map(normalizeDebutName))
     titles.push(
       ...found.filter((title) => {
         const [, name, group] = /^(.*) \(([^)]*)\)$/.exec(title) ?? []
@@ -84,6 +120,8 @@ async function findDiscography(
     const scan = await scanFandomDiscography(page)
     if (scan.reason !== PAGE_NOT_FOUND) return { page, scan }
   }
+  const his = who && found.length > 0 ? await findByIdentity(found, who) : undefined
+  if (his) return { page: his, scan: await scanFandomDiscography(his) }
   for (const pageid of await searchPageIds(artist.name, 5)) {
     const { infobox } = await fetchInfobox(pageid)
     if (!infobox?.name || normalizeDebutName(infobox.name) !== normalizeDebutName(artist.name))
@@ -228,7 +266,7 @@ export async function recoverMvsFromFandom(
 ): Promise<MvRecoveryResult> {
   const { data: group } = await supabase
     .from('groups')
-    .select('id, slug, name, name_aliases, wiki_page, is_solo')
+    .select('id, slug, name, name_aliases, wiki_page, is_solo, links')
     .eq('id', groupId)
     .single()
   if (!group)
@@ -252,10 +290,13 @@ export async function recoverMvsFromFandom(
     refused: [],
   }
 
-  const homeGroups = group.is_solo ? await homeGroupsOf(supabase, groupId) : []
-  const found = await findDiscography(group, homeGroups)
+  const who = group.is_solo ? await identityOf(supabase, groupId, group.links) : null
+  const found = await findDiscography(group, who)
   if (!found) return { ...base, page: null, reason: PAGE_NOT_FOUND }
   const { page, scan } = found
+  // Une fois trouvée, son adresse sert aussi aux robots des disques et des sorties.
+  if (group.is_solo && !group.wiki_page)
+    await supabase.from('groups').update({ wiki_page: page }).eq('id', groupId)
 
   // Alias AVANT le scrape : c'est le gate `matchesGroup` qui décide, et il lit
   // `name_aliases` fraîchement enrichis (hangul/hanja/roman). Pas pour un soliste

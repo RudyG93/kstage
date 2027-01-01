@@ -322,6 +322,7 @@ describe('isClipOf : vrais titres du 2026-12-30', () => {
   it.each([
     ['un teaser', 'SHINee', 'SHINee – 8/1発売シングル「Sunny Side」ティザー'],
     ['les coulisses', 'Handong', '【韩东】［𝑮𝒓𝒂𝒚 𝒁𝒐𝒏𝒆］🎬 𝑴𝑽 𝑻𝒆𝒂𝒔𝒆𝒓'],
+    ['une scène en plus', 'iii', "'𝑾𝒂𝒊𝑻' MV 쿠키 영상🍪 #iii #아이아이아이"],
     ['une intro', 'NewJeans', "NewJeans (뉴진스) 'Hype Boy' Official MV (Intro)"],
     ['une scène', 'CIX', "CIX (씨아이엑스) - 'Color' LIVE STAGE"],
     ['un fan qui recopie', 'IU', 'MV IU 아이유 - FLU [1080p HD Eng Sub CC]'],

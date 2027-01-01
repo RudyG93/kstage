@@ -92,6 +92,18 @@ describe('generateAnniversaries', () => {
     expect(res[0].groups.slug).toBe('mamamoo')
   })
 
+  it('une seule personne sous deux noms : YYJ, chez NND et chez hrtz.wav', () => {
+    const res = generateAnniversaries(
+      [group({ id: 'nnd', name: 'NND' }), group({ id: 'hrtz', name: 'hrtz.wav' })],
+      [
+        { ...member('nnd', 'YoungJun', '2000-03-21'), id: 'a', canonical_id: 'b' },
+        { ...member('hrtz', 'Youn Young Jun', '2000-03-21'), id: 'b' },
+      ],
+      { todayKey: '2027-03-10', days: 30 },
+    )
+    expect(res.map(({ title }) => title)).toEqual(['Youn Young Jun — 27'])
+  })
+
   it('Kaede est de tripleS, quel que soit le nombre de ses sous-unités', () => {
     const kaede = member('triples', 'Kaede', '2005-12-20')
     const inUnit = (id: string) => ({ ...member(id, 'Kaede', '2005-12-20'), canonical_id: 'k' })

@@ -1,9 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fakeDb } from '../../../../tests/helpers/fake-db'
 import {
   isSameGroup,
   memberChanges,
   newName,
   readStatus,
+  refreshGroupStatus,
   type KnownGroup,
   type MemberChanges,
 } from './group-status'
@@ -192,5 +194,75 @@ describe('memberChanges', () => {
   })
   it('un groupe séparé garde son line-up : tous y sont « former »', () => {
     expect(memberChanges(VVS_GIRLS, group('VVS', null, ['Lena', 'Rana']))).toEqual(NONE)
+  })
+})
+
+describe('les dates de naissance', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.useRealTimers()
+  })
+
+  const WIKI: Record<string, string> = {
+    KATSEYE:
+      '{{Infobox_musical_artist\n| name = KATSEYE\n| debut = June 28, 2024\n| current = * [[Manon]]\n* [[Lara]]\n* [[Megan (KATSEYE)|Megan]]\n}}',
+    Manon: '{{Infobox\n| birth_date = {{Birth date and age|2002|6|26}}\n}}',
+    Lara: '{{Infobox\n| birth_date = {{Birth date and age|2005|11|3}}\n}}',
+    'Megan (KATSEYE)': '{{Infobox\n| birth_date = {{Birth date and age|2006|2|10}}\n}}',
+  }
+
+  it('trouve celles qui manquent, signale celles qui diffèrent, sans y toucher', async () => {
+    vi.stubGlobal('fetch', async (address: string) => {
+      const titles = new URL(address).searchParams.get('titles')?.split('|') ?? []
+      const pages = titles.map((title) =>
+        WIKI[title]
+          ? { title, revisions: [{ slots: { main: { content: WIKI[title] } } }] }
+          : { title, missing: true },
+      )
+      return Response.json({ query: { pages } })
+    })
+    vi.useFakeTimers({ now: new Date('2027-01-04T03:00:00Z'), toFake: ['Date'] }) // un lundi
+    const seat = (id: string, stage_name: string, birthday: string | null) => ({
+      id,
+      group_id: 'katseye',
+      slug: `katseye-${stage_name.toLowerCase()}`,
+      stage_name,
+      birthday,
+      real_name: null,
+      status: 'active',
+      on_hiatus: false,
+      canonical_id: null,
+    })
+    const db = fakeDb({
+      groups: [
+        {
+          id: 'katseye',
+          slug: 'katseye',
+          name: 'KATSEYE',
+          is_solo: false,
+          debut_date: '2024-06-28',
+          disbanded_on: null,
+          on_hiatus: false,
+          name_aliases: [],
+          wiki_page: 'KATSEYE',
+          image_url: 'x',
+        },
+      ],
+      members: [
+        seat('00000000-m', 'Manon', null),
+        seat('00000001-l', 'Lara', '2005-03-11'),
+        // Son tour est un autre jour.
+        seat('00000002-g', 'Megan', '2006-10-02'),
+      ],
+    })
+    const { born, disputed } = await refreshGroupStatus(db)
+    expect(born).toEqual(['Manon'])
+    expect(disputed).toEqual([{ id: '00000001-l', name: 'Lara', wiki: '2005-11-03' }])
+    const { data } = await db.from('members').select('birthday')
+    expect(data?.map(({ birthday }) => birthday)).toEqual([
+      '2002-06-26',
+      '2005-03-11',
+      '2006-10-02',
+    ])
   })
 })
