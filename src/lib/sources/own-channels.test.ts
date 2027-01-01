@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { missingSoloChannels } from './solo-channels'
+import { missingOwnChannels } from './own-channels'
 
 const artist = (id: string, agency: string, links: Record<string, string> | null = null) => ({
   id,
@@ -34,17 +34,31 @@ const SOURCES = [
 ]
 
 it('relie un soliste à sa chaîne, et à celles de son groupe s’ils ont la même agence', () => {
-  const missing = missingSoloChannels(ARTISTS, HOMES, SOURCES)
+  const missing = missingOwnChannels(ARTISTS, HOMES, SOURCES)
   expect(missing.map(({ name, channel_id }) => [name, channel_id])).toEqual([
     ['Moon Byul — YouTube', null],
     ['Moon Byul — Mamamoo', 'MAMAMOO'],
   ])
   // Au passage suivant, plus rien à ajouter.
-  expect(missingSoloChannels(ARTISTS, HOMES, [...SOURCES, ...missing])).toEqual([])
+  expect(missingOwnChannels(ARTISTS, HOMES, [...SOURCES, ...missing])).toEqual([])
 })
 
 it('reconnaît sa chaîne écrite par son numéro', () => {
   const soloist = artist('Hwasa', '', { youtube: 'https://www.youtube.com/channel/UCiM8arBZ' })
   const known = on('Hwasa', 'official_hwasa', 'UCiM8arBZ')
-  expect(missingSoloChannels([soloist], new Map(), [known])).toEqual([])
+  expect(missingOwnChannels([soloist], new Map(), [known])).toEqual([])
+})
+
+it('un groupe reçoit la sienne, s’il n’en a pas', () => {
+  const group = (id: string, youtube: string) => ({
+    ...artist(id, 'Woollim Entertainment', { youtube: `https://www.youtube.com/@${youtube}` }),
+    is_solo: false,
+  })
+  const missing = missingOwnChannels(
+    // DRIPPIN n'avait que la chaîne de son label. Celle de BTS est lue : le lien, lui, est faux.
+    [group('DRIPPIN', 'DRIPPIN'), group('BTS', 'BTSjapanofficial')],
+    new Map(),
+    [on('DRIPPIN', 'woolliment'), on('BTS', 'BTS'), on('BTS', 'HYBELABELS')],
+  )
+  expect(missing.map(({ url }) => url)).toEqual(['https://www.youtube.com/@DRIPPIN'])
 })

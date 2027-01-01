@@ -4,6 +4,22 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Les boutons Instagram, X, TikTok et YouTube mènent au bon compte
+
+**Branche** : `feat/liens-officiels` (#333).
+
+**Comment** : les mêmes 508 fiches du wiki, comparées cette fois aux liens de nos pages. Une quarantaine de comptes ouverts un par un dans un navigateur, comme un visiteur.
+
+| Erreur                                                                                                                                                        | Cause                                                                                                        | Garde-fou                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Le bouton YouTube de TXT menait à « T.X.T. », un groupe de rock de 1985. Ceux de BTS et TWICE, à leur chaîne japonaise                                        | MusicBrainz donne plusieurs chaînes, et on gardait la première                                               | `own-links.ts` : un lien vers une chaîne que nous ne lisons pas cède la place à celle que nous lisons. Test                                     |
+| X : THE BOYZ menait à un compte de fan ; TikTok : GIRLSET, au compte d'un chat. i-dle, fromis_9, iKON, ONF, OH MY GIRL, TAEMIN, NOWZ : des comptes abandonnés | Un artiste change de comptes avec son agence, et l'ancien nom est libre. Nos liens n'étaient lus qu'une fois | `group_status` les relit chaque jour ; un changement d'agence les remplace. Tests. Les 38 d'aujourd'hui sont corrigés, chacun ouvert et vérifié |
+| L'Instagram de TWICE, le X d'ILLIT, STAYC, Kep1er, XLOV et d'une douzaine d'autres étaient les comptes japonais                                               | Même cause : le premier venu                                                                                 | Le compte international d'abord, le japonais s'il est seul. Test                                                                                |
+| 451 comptes manquaient : 129 TikTok, 94 X, 81 Weverse, 46 YouTube…                                                                                            | MusicBrainz ne les connaît pas                                                                               | Même passage. TikTok et SoundCloud disent si le compte existe : sinon, pas d'ajout                                                              |
+| La nouvelle chaîne de VIVIZ et celle de DRIPPIN n'étaient pas lues : leurs prochains clips auraient manqué                                                    | Seuls les solistes recevaient la chaîne de leurs liens                                                       | `own-channels.ts`, groupes compris. Test                                                                                                        |
+
+**Pas contrôlé** : les comptes Instagram, X, Facebook et Weverse ajoutés par le robot. On croit le wiki, qui dit comme nous 96 fois sur 100.
+
 ## 2027-01-02 — L'agence, le fandom et les débuts suivent le wiki
 
 **Branche** : `fix/agences-et-fandoms` (#332).

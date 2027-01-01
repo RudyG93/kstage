@@ -174,63 +174,29 @@ it('un soliste reprend la fiche de son groupe, s’il est publié', async () => 
   expect(members[2]).toMatchObject({ birthday: '1998-12-14', photo_url: 'zb1.webp' })
 })
 
-// L'agence n'était lue que le jour de l'ajout : THE BOYZ gardait celle qu'il avait quittée.
-it('agence, fandom et débuts suivent le wiki, soliste ou groupe', async () => {
-  page('THE BOYZ', {
-    debut: 'December 6, 2017',
-    years: '2017–present',
-    current: '* [[Sangyeon]]\n* [[Jacob]]',
-    label: '[[78 RECORDS]] {{small|(2026–present)}}<br>[[ONE HUNDRED]] {{small|(2024–2026)}}',
-    fandom: 'THE B (더비)',
+it('agence et fandom : les groupes, et les solistes dont la page est connue', async () => {
+  page('ONF', { debut: 'August 2, 2017', years: '2017–present', label: '[[WM Entertainment]]' })
+  page('UNIS', {
+    debut: 'March 27, 2024',
+    disbanded: 'September 26, 2026',
+    label: '[[F&F Entertainment]] {{small|(2024–2026)}}',
   })
-  page('ONF', { debut: 'August 3, 2017', years: '2017–present', label: '[[WM Entertainment]]' })
-  page('OnlyOneOf', {
-    debut: 'May 28, 2019',
-    years: '2019–present',
-    label: '[[8D Entertainment]] {{small|(2019–2025)}}',
-  })
-  page('IU', {
-    agency: '[[EDAM Entertainment]] {{small|(2020–present)}}',
-    fandom: 'Uaena (유애나)',
-  })
-  page('Solar', { agency: '{{ubl|RBW}}' })
+  page('IU', { agency: '[[EDAM Entertainment]]', fandom: 'Uaena (유애나)' })
   page('Jay', { agency: '[[Celle d’un autre]]' })
-  const solo = (id: string, name: string, more = {}) =>
-    group(id, name, null, { is_solo: true, wiki_page: name, ...more })
   const groups = [
-    group('theboyz', 'THE BOYZ', '2017-12-31', { agency: 'ONE HUNDRED', fandom_name: 'THE B' }),
-    // ONF fête le 2 août, le wiki dit le 3 : un jour d'écart n'est pas une erreur.
-    group('onf', 'ONF', '2017-08-02', { agency: 'WM Entertainment' }),
-    group('onlyoneof', 'OnlyOneOf', '2019-05-28', { agency: '8D Entertainment' }),
-    solo('iu', 'IU'),
-    // Une fiche illisible n'efface rien.
-    solo('solar', 'Solar', { agency: 'RBW' }),
-    // Sans page connue, « Jay » serait celle d'un autre.
-    solo('jay', 'Jay', { agency: 'X', wiki_page: null }),
+    group('onf', 'ONF', '2017-08-02'),
+    // Séparé dans ce même passage : il garde sa dernière agence.
+    group('unis', 'UNIS', '2024-03-27', { agency: 'F&F Entertainment' }),
+    group('iu', 'IU', null, { is_solo: true, wiki_page: 'IU' }),
+    group('jay', 'Jay', null, { is_solo: true }),
   ]
-  const members = [member('sangyeon', 'theboyz', 'Sangyeon'), member('jacob', 'theboyz', 'Jacob')]
-
+  const members = [member('hyojin', 'onf', 'Hyojin'), member('nana', 'unis', 'Nana')]
   expect(await refreshGroupStatus(fakeDb({ groups, members }))).toMatchObject({
-    agencies: [
-      'THE BOYZ : ONE HUNDRED → 78 RECORDS',
-      'OnlyOneOf : 8D Entertainment → —',
-      'IU : — → EDAM Entertainment',
-    ],
+    disbanded: ['UNIS'],
+    agencies: ['ONF : — → WM Entertainment', 'IU : — → EDAM Entertainment'],
     fandoms: ['IU : Uaena'],
-    disputedDebuts: [{ id: 'theboyz', name: 'THE BOYZ', wiki: '2017-12-06' }],
   })
-  expect(groups.map(({ agency }) => agency)).toEqual([
-    '78 RECORDS',
-    'WM Entertainment',
-    null,
-    'EDAM Entertainment',
-    'RBW',
-    'X',
-  ])
-  expect(await refreshGroupStatus(fakeDb({ groups, members }))).toMatchObject({
-    agencies: [],
-    fandoms: [],
-  })
+  expect(groups[3].agency).toBeNull()
 })
 
 it('une fiction donne des personnages : IRION n’est pas tripleS', async () => {

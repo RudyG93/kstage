@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { normalize } from '@/lib/scrapers/group-match'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { Database } from '@/types/database'
 import type { Person } from './owners'
@@ -14,6 +15,27 @@ export const loadChannels = (supabase: SupabaseClient<Database>) =>
       .order('id')
       .range(from, to),
   )
+
+const sameUrl = (url: string) =>
+  url
+    .toLowerCase()
+    .replace(/^https?:\/\/(?:www\.)?/, '')
+    .replace(/\/+$/, '')
+
+/** Cette adresse mène-t-elle à l'une de ces chaînes, écrite par son nom ou par son numéro ? */
+export const leadsTo = (
+  url: string,
+  channels: readonly { url: string; channel_id: string | null }[],
+): boolean =>
+  channels.some(
+    (channel) =>
+      sameUrl(channel.url) === sameUrl(url) ||
+      (channel.channel_id !== null && url.includes(channel.channel_id)),
+  )
+
+/** « @jennierubyjane » porte son nom. Pas « @loonatheworld », où Heejin a chanté avant ARTMS. */
+export const bearsHisName = (url: string, name: string): boolean =>
+  normalize(/@([^/?]+)/.exec(url)?.[1] ?? '').includes(normalize(name))
 
 /** Qui est dans quel groupe. */
 export const loadPeople = (supabase: SupabaseClient<Database>): Promise<Person[]> =>

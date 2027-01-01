@@ -1,6 +1,6 @@
 import { loadHomeGroups } from '@/lib/members/homes'
 import type { ServiceClient } from '@/lib/supabase/service'
-import { loadChannels } from './channels'
+import { bearsHisName, leadsTo, loadChannels } from './channels'
 import { agenciesOf } from './label-channels'
 
 interface Artist {
@@ -23,18 +23,16 @@ interface Channel {
   group_id: string
 }
 
-const sameUrl = (url: string) =>
-  url
-    .toLowerCase()
-    .replace(/^https?:\/\/(?:www\.)?/, '')
-    .replace(/\/+$/, '')
-
 /**
- * Les chaînes où sortent les clips d'un soliste : la sienne, et celles de son groupe tant qu'ils
- * ont la même agence. « Hertz » de Moon Byul est sur la chaîne de Mamamoo ; Wonho, lui, a
- * quitté Starship. Sans elles, sa page montrait ses anciens clips et n'aurait pas eu les suivants.
+ * Les chaînes où sortent les clips d'un artiste, et que personne ne lit encore : la sienne, et pour
+ * un soliste celles de son groupe tant qu'ils ont la même agence. « Hertz » de Moon Byul est sur
+ * la chaîne de Mamamoo ; Wonho, lui, a quitté Starship. Sans elles, sa page montrait ses anciens
+ * clips et n'aurait pas eu les suivants.
+ *
+ * Un groupe ne reçoit que la sienne, s'il n'en a aucune à son nom : DRIPPIN n'avait que celle de son
+ * label.
  */
-export function missingSoloChannels(
+export function missingOwnChannels(
   artists: readonly Artist[],
   homes: ReadonlyMap<string, readonly { id: string }[]>,
   sources: readonly Source[],
@@ -44,15 +42,11 @@ export function missingSoloChannels(
   const lower = (artist: Artist) => agenciesOf(artist).map((agency) => agency.toLowerCase())
 
   return artists.flatMap((artist): Channel[] => {
-    if (!artist.is_solo) return []
     const known = sourcesOf.get(artist.id) ?? []
-    const isKnown = ({ url, channel_id }: Pick<Source, 'url' | 'channel_id'>) =>
-      known.some(
-        (source) =>
-          sameUrl(source.url) === sameUrl(url) ||
-          (channel_id !== null && source.channel_id === channel_id) ||
-          (source.channel_id !== null && url.includes(source.channel_id)),
-      )
+    const link = (artist.links as { youtube?: string } | null)?.youtube
+    const own = link ? [{ url: link, channel_id: null, from: 'YouTube' }] : []
+    const hasOwn = known.some(({ url }) => bearsHisName(url, artist.name))
+
     const agencies = new Set(lower(artist))
     const ofHisGroups = (homes.get(artist.id) ?? [])
       .flatMap(({ id }) => byId.get(id) ?? [])
@@ -64,8 +58,10 @@ export function missingSoloChannels(
           from: home.name,
         })),
       )
-    const own = (artist.links as { youtube?: string } | null)?.youtube
-    const all = [...(own ? [{ url: own, channel_id: null, from: 'YouTube' }] : []), ...ofHisGroups]
+    const all = artist.is_solo ? [...own, ...ofHisGroups] : hasOwn ? [] : own
+    const isKnown = ({ url, channel_id }: Pick<Source, 'url' | 'channel_id'>) =>
+      leadsTo(url, known) ||
+      (channel_id !== null && known.some((source) => source.channel_id === channel_id))
     // Deux de ses groupes peuvent partager la chaîne de l'agence.
     const added = new Map(all.filter((c) => !isKnown(c)).map((c) => [c.channel_id ?? c.url, c]))
     return [...added.values()].map(({ url, channel_id, from }) => ({
@@ -78,18 +74,18 @@ export function missingSoloChannels(
   })
 }
 
-/** Relie chaque soliste à ses chaînes. Renvoie ce qui a été ajouté. */
-export async function linkSoloChannels(supabase: ServiceClient): Promise<string[]> {
+/** Relie chaque artiste à ses chaînes. Renvoie ce qui a été ajouté. */
+export async function linkOwnChannels(supabase: ServiceClient): Promise<string[]> {
   const [homes, artists, sources] = await Promise.all([
     loadHomeGroups(supabase),
     supabase.from('groups').select('id, name, agency, is_solo, links').is('part_of', null),
     loadChannels(supabase),
   ])
-  if (artists.error) throw new Error(`chaînes des solistes : ${artists.error.message}`)
+  if (artists.error) throw new Error(`chaînes des artistes : ${artists.error.message}`)
 
-  const missing = missingSoloChannels(artists.data, homes, sources)
+  const missing = missingOwnChannels(artists.data, homes, sources)
   if (missing.length === 0) return []
   const { error: failed } = await supabase.from('sources').insert(missing)
-  if (failed) throw new Error(`chaînes des solistes : ${failed.message}`)
+  if (failed) throw new Error(`chaînes des artistes : ${failed.message}`)
   return missing.map(({ name }) => name)
 }

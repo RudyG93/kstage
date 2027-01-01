@@ -1,8 +1,10 @@
 import { stripMarkup } from './wikitext'
 
 /**
- * L'agence et le nom du fandom, lus dans une fiche. Les deux champs gardent tout l'historique, une
- * ligne par nom : « [[YG Entertainment]] {{small|(2011–2023)}} ». Pur.
+ * Ce qu'une fiche dit de l'artiste lui-même : son agence, le nom de ses fans, ses comptes. Pur.
+ *
+ * Les champs `label`, `agency` et `fandom` gardent tout l'historique, une ligne par nom :
+ * « [[YG Entertainment]] {{small|(2011–2023)}} ».
  */
 
 interface Named {
@@ -100,4 +102,80 @@ export function parseFandom(raw: string): { name: string; isSure: boolean } | nu
   // « JayEffect / JWalkerz » : deux noms sur une ligne.
   const name = fandom?.name.split(/\s*(?:&bull;|•|\s\/\s)\s*/)[0]
   return name ? { name, isSure: all.length > 1 } : null
+}
+
+const at = (site: string) => (id: string) => `https://${site}/${id}`
+const twitter = { key: 'twitter', url: at('twitter.com') }
+const youtube = {
+  key: 'youtube',
+  url: (id: string) =>
+    /^UC[\w-]{22}$/.test(id)
+      ? `https://www.youtube.com/channel/${id}`
+      : `https://www.youtube.com/@${id}`,
+}
+/** Modèle du wiki → clé de `groups.links`, et adresse. */
+const SITES: Record<string, { key: string; url: (id: string) => string }> = {
+  instagram: { key: 'instagram', url: at('www.instagram.com') },
+  twitter,
+  x: twitter,
+  tiktok: { key: 'tiktok', url: (id) => `https://www.tiktok.com/@${id.toLowerCase()}` },
+  facebook: { key: 'facebook', url: at('www.facebook.com') },
+  weverse: { key: 'weverse', url: at('weverse.io') },
+  soundcloud: { key: 'soundcloud', url: at('soundcloud.com') },
+  youtube,
+  'youtube@': youtube,
+}
+
+/** « {{X|officl_theboyz}}{{Sup|(Official)}} », ou « '''JP:''' » en tête d'une liste. */
+const ACCOUNT =
+  /'''\s*([A-Za-z. ]{2,20}?)\s*:?\s*'''|\{\{\s*([A-Za-z@]+)\s*\|\s*@?([^{}|]+?)\s*(?:\|[^{}]*)?\}\}((?:\s*(?:\{\{\s*(?:sup|small)\s*\|[^{}]*\}\}|<(?:sup|small)>[^<]*<\/(?:sup|small)>))*)/gi
+
+export interface Account {
+  /** Le sien : le coréen avant les autres, l'officiel avant le personnel. */
+  url: string
+  /** Ceux qui peuvent le représenter : l'officiel, celui des membres, le personnel d'un soliste. */
+  ids: string[]
+  /** Les autres : le japonais, le second, celui de l'équipe. */
+  others: string[]
+}
+
+/**
+ * Ses comptes, par site. « (second) » est celui que VIVIZ a ouvert en changeant d'agence. Un
+ * compte japonais ne compte que s'il est seul : le bouton Instagram de TWICE y menait.
+ */
+export function parseAccounts(raw: string): Map<string, Account> {
+  const found: { site: string; id: string; url: string; rank: number }[] = []
+  let market = ''
+  // « {{small|'''Japan:'''}} » est un pays, pas un compte.
+  const field = raw.replace(/\{\{small\|('''[^{}]*)\}\}/gi, '$1')
+  for (const [, country, template, id, note] of field.matchAll(ACCOUNT)) {
+    if (country) market = country
+    const known = SITES[template?.toLowerCase()]
+    if (!known || !/^[\p{L}\p{N}._-]+$/u.test(id)) continue
+    const isHome = market === '' || KOREA.test(market)
+    const isTheirs = !/\((?:staff|fan|sec\.|side)/i.test(note)
+    const isMain = /\((?:off|main|prim|current|second)/i.test(note)
+    const rank = isHome && isTheirs ? 2 + Number(isMain) * 2 + Number(!note) : Number(isHome)
+    found.push({ site: known.key, id: id.toLowerCase(), url: known.url(id), rank })
+  }
+  return new Map(
+    [...Map.groupBy(found, ({ site }) => site)].map(([site, all]) => {
+      const [own, others] = [all.filter(({ rank }) => rank > 1), all.filter(({ rank }) => rank < 2)]
+      const [best] = all.toSorted((a, b) => b.rank - a.rank)
+      return [
+        site,
+        { url: best.url, ids: own.map(({ id }) => id), others: others.map(({ id }) => id) },
+      ]
+    }),
+  )
+}
+
+/** « https://www.tiktok.com/@aespa_official?lang=fr » → « aespa_official ». */
+export function accountId(url: string): string {
+  const { pathname, searchParams } = new URL(url)
+  const parts = decodeURIComponent(pathname).split('/').filter(Boolean)
+  // « facebook.com/people/Nom/6156… », « facebook.com/profile.php?id=6157… ».
+  const id =
+    searchParams.get('id') ?? (/^(?:people|pages)$/.test(parts[0]) ? parts.at(-1) : parts[0])
+  return (id ?? '').replace(/^@/, '').toLowerCase()
 }

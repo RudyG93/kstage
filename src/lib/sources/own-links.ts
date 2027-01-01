@@ -1,6 +1,5 @@
-import { normalize } from '@/lib/scrapers/group-match'
 import type { ServiceClient } from '@/lib/supabase/service'
-import { loadChannels, loadPeople } from './channels'
+import { bearsHisName, leadsTo, loadChannels, loadPeople } from './channels'
 import { channelOwners, type Channel, type Person } from './owners'
 
 interface Artist {
@@ -15,13 +14,10 @@ interface Source extends Channel {
 
 const linksOf = ({ links }: Artist) => (links ?? {}) as Record<string, string>
 
-/** « @jennierubyjane » porte son nom. Pas « @loonatheworld », où Heejin a chanté avant ARTMS. */
-const bearsHisName = (url: string, name: string) =>
-  normalize(/@([^/?]+)/.exec(url)?.[1] ?? '').includes(normalize(name))
-
 /**
- * Ceux dont on lit la chaîne sans que leur page y mène : Rosé, DAY6, Kep1er. MusicBrainz, d'où
- * viennent les autres liens, ne la connaît pas.
+ * Ceux dont on lit la chaîne sans que leur page y mène. MusicBrainz, d'où viennent ces liens, ne la
+ * connaît pas (Rosé, DAY6), ou en donne une autre : BTS et TWICE menaient à leur chaîne japonaise,
+ * TXT à un groupe de rock de 1985 (2027-01-02).
  */
 export function missingOwnLinks<T extends Artist>(
   artists: readonly T[],
@@ -30,11 +26,14 @@ export function missingOwnLinks<T extends Artist>(
 ): { artist: T; url: string }[] {
   const ownerOf = channelOwners(sources, people)
   const own = Map.groupBy(sources, ownerOf)
+  const readFor = Map.groupBy(sources, ({ group_id }) => group_id)
   return artists.flatMap((artist) => {
     const [first] = (own.get(artist.id) ?? [])
       .filter(({ url }) => bearsHisName(url, artist.name))
       .toSorted((a, b) => (b.subscriber_count ?? 0) - (a.subscriber_count ?? 0))
-    return first && !linksOf(artist).youtube ? [{ artist, url: first.url }] : []
+    const link = linksOf(artist).youtube
+    const isHis = link && leadsTo(link, readFor.get(artist.id) ?? [])
+    return first && !isHis ? [{ artist, url: first.url }] : []
   })
 }
 
