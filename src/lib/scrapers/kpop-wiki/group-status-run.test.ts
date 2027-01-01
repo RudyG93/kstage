@@ -38,12 +38,13 @@ const member = (id: string, group_id: string, stage_name: string, more = {}) => 
   group_id,
   slug: id,
   stage_name,
-  real_name: null,
+  real_name: null as string | null,
   birthday: null as string | null,
   status: 'active',
   on_hiatus: false,
   canonical_id: null as string | null,
   photo_url: null as string | null,
+  links: null as Record<string, string> | null,
   ...more,
 })
 
@@ -199,6 +200,43 @@ it('agence et fandom : les groupes, et les solistes dont la page est connue', as
   expect(groups[3].agency).toBeNull()
 })
 
+// Deux tiers des membres n'avaient ni vrai nom ni compte sur leur page.
+it('la fiche d’un membre gagne son vrai nom et ses comptes, sauf s’il a quitté le métier', async () => {
+  const profile = (name: string, birth_name: string, sns: string) =>
+    page(name, { birth_name, sns, birth_date: '{{Birth date and age|2000|4|11}}' })
+  page('aespa', {
+    debut: 'November 17, 2020',
+    years: '2020–present',
+    current: '* [[Karina (aespa)|Karina]]\n* [[Winter (aespa)|Winter]]',
+    former: '* [[Une ancienne]]',
+  })
+  profile('Karina (aespa)', 'Yu Ji-min (유지민)', '{{Instagram|katarinabluu}}')
+  profile('Winter (aespa)', 'Kim Min-jeong', '{{Instagram|imwinter}}')
+  profile('Une ancienne', 'Park Ji-a', '{{Instagram|vie_privee}}')
+  const groups = [group('aespa', 'aespa', '2020-11-17')]
+  const links = { instagram: 'https://www.instagram.com/imwinter/' }
+  const known = { birthday: '2000-04-11', other_names: [] as string[] }
+  const members = [
+    member('00000001-k', 'aespa', 'Karina', known),
+    // Ce qu'on sait déjà ne bouge pas.
+    member('00000002-w', 'aespa', 'Winter', { ...known, real_name: 'Kim Minjeong', links }),
+    member('00000003-a', 'aespa', 'Une ancienne', { ...known, status: 'former' }),
+  ]
+  const passes = []
+  // Un septième des fiches par jour : en une semaine, toutes sont relues.
+  for (const day of ['04', '05', '06', '07', '08', '09', '10']) {
+    vi.setSystemTime(`2027-01-${day}T03:00:00Z`)
+    passes.push((await refreshGroupStatus(fakeDb({ groups, members }))).completed)
+  }
+  vi.useRealTimers()
+  expect(passes.reduce((sum, n) => sum + n)).toBe(1)
+  expect(members.map(({ real_name, links }) => [real_name, links])).toEqual([
+    ['Yu Ji-min', { instagram: 'https://www.instagram.com/katarinabluu' }],
+    ['Kim Minjeong', links],
+    [null, null],
+  ])
+})
+
 it('une fiction donne des personnages : IRION n’est pas tripleS', async () => {
   page('tripleS', { debut: 'February 13, 2023', years: '2023–present', current: '* [[Kaede]]' })
   page('IRION', {
@@ -250,7 +288,7 @@ it('apprend les noms coréens et japonais, sauf celui d’un autre', async () =>
   ]
   const members = [
     member('karina', 'aespa', 'Karina', { other_names: null }),
-    member('winter', 'aespa', 'Winter', { other_names: ['윈터'] }),
+    member('00000002-w', 'aespa', 'Winter', { other_names: ['윈터'] }),
   ]
   const first = await refreshGroupStatus(fakeDb({ groups, members }))
   expect(first.named).toBe(2)
