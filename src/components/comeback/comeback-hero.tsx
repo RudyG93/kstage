@@ -47,6 +47,8 @@ export function ComebackHero({
   const { groups: group } = release
   const title = displayEventTitle(release.title, group.name, null, 'release')
   const singers = [release, ...story.partners]
+  const [soloist, ...otherSoloists] = story.soloists
+  const ownHref = soloist && otherSoloists.length === 0 ? `/artists/${soloist.slug}` : null
   const clip = story.clips[0]
   const watchUrl = story.wikiClip && `https://www.youtube.com/watch?v=${story.wikiClip.id}`
   const teaser = story.teasers.at(-1)
@@ -75,7 +77,7 @@ export function ComebackHero({
           <Fragment key={singer.id}>
             {i > 0 && ', '}
             <Link
-              href={groupHref(singer.groups) as Route}
+              href={((i === 0 && ownHref) || groupHref(singer.groups)) as Route}
               className="underline-offset-4 hover:underline"
             >
               {singers.length > 1 ? nameInLineup(singer) : artistOf(release)}

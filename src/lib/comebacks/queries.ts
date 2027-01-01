@@ -4,6 +4,7 @@ import type { DiscKind } from '@/lib/discs/merge'
 import { getDiscsBetween } from '@/lib/discs/queries'
 import { listenLinksOf } from '@/lib/events/comeback-months'
 import { kstDayKey } from '@/lib/events/date'
+import { isSungBy } from '@/lib/events/listen'
 import { STAGE_SELECT, type MvEvent } from '@/lib/events/queries'
 import { createPublicClient } from '@/lib/supabase/public'
 import {
@@ -64,58 +65,64 @@ export const getStory = cache(async (release: Release) => {
   const { group_id, start_at } = release
   const day = kstDayKey(start_at)
   const dayKey = (days: number) => around(`${day}T00:00:00Z`, days).slice(0, 10)
-  const [notes, clips, stages, wins, siblings, partners, discs, visitor] = await Promise.all([
-    getNotes([release.id]),
-    supabase
-      .from('events')
-      .select(
-        'id, slug, title, type, start_at, source_url, image_url, mv_kind, groups!inner(slug, artist_slug, name, color_hex, image_url)',
-      )
-      .eq('group_id', group_id)
-      .eq('type', 'mv')
-      .in('mv_kind', ['main', 'member'])
-      .eq('hidden', false)
-      .gte('start_at', around(start_at, -SONG_DAYS))
-      .lte('start_at', around(start_at, SONG_DAYS))
-      .order('start_at', { ascending: false }),
-    supabase
-      .from('events')
-      .select(`${STAGE_SELECT}, stage_title`)
-      .eq('group_id', group_id)
-      .eq('type', 'music_show')
-      .eq('hidden', false)
-      .or('lineup_state.is.null,lineup_state.neq.unconfirmed')
-      .gte('start_at', around(start_at, -DAYS_BEFORE))
-      .lte('start_at', around(start_at, NAMED_DAYS))
-      .order('start_at', { ascending: true }),
-    supabase
-      .from('show_episodes')
-      .select('show_title, kst_day, episode_number, winner_song, winner_nth')
-      .eq('winner_group_id', group_id)
-      .gte('kst_day', dayKey(-DAYS_BEFORE))
-      .lte('kst_day', dayKey(NAMED_DAYS))
-      .order('kst_day', { ascending: true }),
-    supabase
-      .from('events')
-      .select('id, slug, title, start_at, release_pages(title_tracks, tracks)')
-      .eq('group_id', group_id)
-      .eq('type', 'release')
-      .eq('hidden', false)
-      .not('slug', 'is', null)
-      .order('start_at', { ascending: true }),
-    // « Lowkey » est de PLAVE et de RIIZE : la même page à la source, rangée chez chacun.
-    supabase
-      .from('events')
-      .select('id, title, groups!inner(slug, artist_slug, name)')
-      .eq('type', 'release')
-      .eq('source_url', release.source_url ?? '')
-      .eq('hidden', false)
-      .neq('group_id', group_id)
-      .order('id'),
-    getDiscsBetween(dayKey(-3), dayKey(3), group_id),
-    headers(),
-  ])
-  for (const { error } of [clips, stages, wins, siblings, partners]) if (error) throw error
+  const [notes, clips, stages, wins, siblings, partners, members, discs, visitor] =
+    await Promise.all([
+      getNotes([release.id]),
+      supabase
+        .from('events')
+        .select(
+          'id, slug, title, type, start_at, source_url, image_url, mv_kind, groups!inner(slug, artist_slug, name, color_hex, image_url)',
+        )
+        .eq('group_id', group_id)
+        .eq('type', 'mv')
+        .in('mv_kind', ['main', 'member'])
+        .eq('hidden', false)
+        .gte('start_at', around(start_at, -SONG_DAYS))
+        .lte('start_at', around(start_at, SONG_DAYS))
+        .order('start_at', { ascending: false }),
+      supabase
+        .from('events')
+        .select(`${STAGE_SELECT}, stage_title`)
+        .eq('group_id', group_id)
+        .eq('type', 'music_show')
+        .eq('hidden', false)
+        .or('lineup_state.is.null,lineup_state.neq.unconfirmed')
+        .gte('start_at', around(start_at, -DAYS_BEFORE))
+        .lte('start_at', around(start_at, NAMED_DAYS))
+        .order('start_at', { ascending: true }),
+      supabase
+        .from('show_episodes')
+        .select('show_title, kst_day, episode_number, winner_song, winner_nth')
+        .eq('winner_group_id', group_id)
+        .gte('kst_day', dayKey(-DAYS_BEFORE))
+        .lte('kst_day', dayKey(NAMED_DAYS))
+        .order('kst_day', { ascending: true }),
+      supabase
+        .from('events')
+        .select('id, slug, title, start_at, release_pages(title_tracks, tracks)')
+        .eq('group_id', group_id)
+        .eq('type', 'release')
+        .eq('hidden', false)
+        .not('slug', 'is', null)
+        .order('start_at', { ascending: true }),
+      // « Lowkey » est de PLAVE et de RIIZE : la même page à la source, rangée chez chacun.
+      supabase
+        .from('events')
+        .select('id, title, groups!inner(slug, artist_slug, name)')
+        .eq('type', 'release')
+        .eq('source_url', release.source_url ?? '')
+        .eq('hidden', false)
+        .neq('group_id', group_id)
+        .order('id'),
+      supabase
+        .from('members')
+        .select('slug, stage_name, other_names')
+        .eq('group_id', group_id)
+        .eq('status', 'active'),
+      getDiscsBetween(dayKey(-3), dayKey(3), group_id),
+      headers(),
+    ])
+  for (const { error } of [clips, stages, wins, siblings, partners, members]) if (error) throw error
 
   const others = siblings.data ?? []
   const at = others.findIndex(({ id }) => id === release.id)
@@ -146,6 +153,10 @@ export const getStory = cache(async (release: Release) => {
     }),
     notes: own,
     partners: partners.data ?? [],
+    // « Dang » est chez Stray Kids, mais c'est Hyunjin qu'on veut voir.
+    soloists: (members.data ?? []).filter(({ stage_name, other_names }) =>
+      isSungBy([stage_name, ...(other_names ?? [])], release.title, release.groups),
+    ),
     listen: listenLinksOf(release, discs, visitor.get('x-vercel-ip-country')),
     previous: others[at - 1] ?? null,
     next: next ?? null,

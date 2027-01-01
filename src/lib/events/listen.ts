@@ -1,5 +1,5 @@
 import { appleAlbumOf, type Numbers } from '@/lib/discs/stores'
-import { normalize } from '@/lib/scrapers/group-match'
+import { bearsName, normalize } from '@/lib/scrapers/group-match'
 import { spotifySearch } from '@/lib/spotify'
 import { kstDayKey } from './date'
 import { displayEventTitle } from './title'
@@ -57,6 +57,18 @@ export function artistOf({
   const singer = type === 'release' ? singerOf(title, group) : null
   if (!singer) return group.name
   return singer.isMember ? `${singer.name} (${group.name})` : singer.name
+}
+
+/** Ce membre la chante, seul ou à deux : « Jeonghan X Joshua – DREAMSCAPE » est à chacun. */
+export function isSungBy(
+  names: readonly string[],
+  title: string,
+  group: { name: string; artist_slug: string | null },
+): boolean {
+  const singer = singerOf(title, group)
+  return (
+    Boolean(singer?.isMember) && singer!.name.split(COLLAB).some((one) => bearsName(names, one))
+  )
 }
 
 /**

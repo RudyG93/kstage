@@ -9,6 +9,7 @@ import { songTitleKey } from '@/lib/scrapers/song-key'
 import { sharedCache } from '@/lib/cache'
 import { COMMUNITY_OPEN } from '@/lib/features'
 import { createPublicClient } from '@/lib/supabase/public'
+import { isSungBy } from './listen'
 import { pickNearest } from './nearest'
 import { createClient } from '@/lib/supabase/server'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
@@ -406,6 +407,24 @@ export async function getMemberMvs(
   return data
     .filter((mv) => mv.member_id === member.id || isOwnClip(mv.title, member.stage_name))
     .slice(0, limit)
+}
+
+/** Les sorties qu'un membre signe, rangées chez son groupe tant qu'il n'a pas sa page. */
+export async function getSoloReleases(
+  member: { stage_name: string; other_names: string[] | null },
+  group: { id: string; name: string; artist_slug: string | null },
+) {
+  const { data, error } = await createPublicClient()
+    .from('events')
+    .select('id, slug, type, title, start_at, status, release_pages(kind)')
+    .eq('group_id', group.id)
+    .eq('type', 'release')
+    .eq('hidden', false)
+    .not('slug', 'is', null)
+    .order('start_at', { ascending: false })
+  if (error) throw error
+  const names = [member.stage_name, ...(member.other_names ?? [])]
+  return data.filter(({ title }) => isSungBy(names, title, group))
 }
 
 /**

@@ -1155,7 +1155,15 @@ export type Database = {
           videos?: Json
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: 'release_pages_event_id_fkey'
+            columns: ['event_id']
+            isOneToOne: true
+            referencedRelation: 'events'
+            referencedColumns: ['id']
+          },
+        ]
       }
       wiki_discs: {
         Row: {

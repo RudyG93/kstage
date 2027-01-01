@@ -229,6 +229,7 @@ export const id: Dictionary = {
   'Straight from Spotify': 'Langsung di Spotify',
   'Search {title} on Spotify': 'Cari {title} di Spotify',
   'Listen to {title} on {service}': 'Dengarkan {title} di {service}',
+  'Solo releases': 'Rilisan solo',
   'Track list and videos of {title}': 'Daftar lagu dan video {title}',
   'Tour dates ({n})': 'Tanggal tur ({n})',
   'All concerts': 'Semua konser',

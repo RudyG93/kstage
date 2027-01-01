@@ -229,6 +229,7 @@ export const ko: Dictionary = {
   'Straight from Spotify': 'Spotify에서 재생',
   'Search {title} on Spotify': 'Spotify에서 {title} 검색',
   'Listen to {title} on {service}': '{service}에서 {title} 듣기',
+  'Solo releases': '솔로 발매',
   'Track list and videos of {title}': '{title} 수록곡과 영상',
   'Tour dates ({n})': '투어 일정 ({n})',
   'All concerts': '모든 콘서트',

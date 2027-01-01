@@ -6,6 +6,7 @@ import { ConcertMonths } from '@/components/concerts/concert-months'
 import { CountrySelect } from '@/components/concerts/country-select'
 import { DateCredit } from '@/components/events/date-credit'
 import { EmptyState } from '@/components/ui/empty-state'
+import { Unbroken } from '@/components/ui/unbroken'
 import { toConcertMonths } from '@/lib/events/concert-rows'
 import type { Concert, Country } from '@/lib/events/concerts'
 import { groupHref } from '@/lib/events/href'
@@ -40,9 +41,13 @@ export function ConcertsView({
     <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-6">
       <header className="space-y-1">
         <h1 className="font-heading text-2xl font-bold tracking-tight text-balance">
-          {country
-            ? t('K-pop concerts in {country}', { country: countryName(country.name, t.locale) })
-            : t('K-pop concerts')}
+          <Unbroken
+            text={
+              country
+                ? t('K-pop concerts in {country}', { country: countryName(country.name, t.locale) })
+                : t('K-pop concerts')
+            }
+          />
         </h1>
         <p className="text-muted-foreground text-sm">
           {concerts.length === 0
