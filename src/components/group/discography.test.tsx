@@ -39,6 +39,18 @@ describe('la discographie', () => {
     expect(players()).toEqual([])
   })
 
+  it('sept disques : tous montrés. Huit : cinq, et un bouton qui vaut le coup', () => {
+    const titles = (count: number) => {
+      cleanup()
+      render(
+        <Discography artist={EXO} discs={Array.from({ length: count }, (_, i) => disc(i + 1))} />,
+      )
+      return screen.queryByRole('button', { name: /Toutes les sorties/ })?.textContent ?? null
+    }
+    expect(titles(7)).toBeNull()
+    expect(titles(8)).toBe('Toutes les sorties (8)')
+  })
+
   it('sans page Spotify, il s’écoute chez Apple Music', () => {
     render(<Discography artist={EXO} discs={[disc(1, { spotifyId: null })]} />)
     click(/Disque 1/)

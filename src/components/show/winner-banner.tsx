@@ -31,7 +31,7 @@ export function WinnerBanner({
   nth: number | null
   groupSlug: string | null
   /** Cible reelle d'un soliste : /groups/<slug> redirige (cf. groupHref). */
-  groupArtistSlug?: string | null
+  groupArtistSlug: string | null
   groupImage: string | null
 }) {
   const t = useT()

@@ -106,9 +106,9 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
   const timeZone = await getViewerTimeZone()
   const [dbEvents, stagesRes, mvsRes, performances, career, anniversaries, concerts, discs] =
     await Promise.all([
-      getUpcomingEvents({ groupSlug: group.slug, limit: 20 }),
-      getGroupStages(group.slug),
-      getGroupMvs(group.slug, 48),
+      getUpcomingEvents({ groupIds: [group.id], limit: 20 }),
+      getGroupStages(group.id),
+      getGroupMvs(group.id, 48),
       getVideosWithoutMv(group.id),
       getCareerPath(member.id),
       // La page groupe fusionne les anniversaires depuis toujours ; la vue solo,

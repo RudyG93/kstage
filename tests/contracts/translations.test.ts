@@ -34,6 +34,11 @@ describe('écritures', () => {
 
 // TypeScript vérifie que chaque langue a les mêmes textes que le français.
 describe('textes du site', () => {
+  it('aucun titre de page n’ajoute le nom du site : la mise en page s’en charge', () => {
+    // « Clip introuvable · KStage · KStage » (2027-01-01).
+    expect(Object.keys(fr).filter((text) => text.endsWith('· KStage'))).toEqual([])
+  })
+
   it('ne garde aucun texte que le site n’affiche plus', () => {
     // « 15 characters » est écrit avec une constante dans le code : on cherche
     // alors ce qui suit le nombre.

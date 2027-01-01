@@ -4,7 +4,7 @@ import { episodeHref, eventHref, isExternalHref } from './href'
 const base = {
   slug: null as string | null,
   stage_url: null as string | null,
-  groups: { slug: 'aespa' },
+  groups: { slug: 'aespa', artist_slug: null },
 }
 
 describe('eventHref', () => {
@@ -92,10 +92,8 @@ describe('eventHref', () => {
     ).toBe('/groups/aespa')
   })
 
-  it('falls back to /groups/ when no group slug', () => {
-    expect(eventHref({ type: 'release', slug: null, stage_url: null, groups: null })).toBe(
-      '/groups/',
-    )
+  it('sans groupe, la liste des groupes', () => {
+    expect(eventHref({ type: 'release', slug: null, groups: null })).toBe('/groups')
   })
 })
 

@@ -9,6 +9,8 @@ import { groupOfDuo, judge, mentions, showName, type Act } from './recognize'
 const DAYS_AHEAD = 186
 /** Plus long, ce n'est pas un concert mais une série : « The entry to Jazz », deux ans. */
 const MAX_NIGHTS = 14
+/** Au-delà, ce n'est plus une fiche qui manque : c'est KOPIS qui est en panne. */
+const MAX_UNREAD = 5
 const DAY_MS = 86_400_000
 
 type EventInsert = Database['public']['Tables']['events']['Insert']
@@ -25,6 +27,8 @@ export interface KopisResult {
   tickets: string[]
   /** Un nom à nous, sans preuve que ce soit lui. Jamais publié. */
   doubtful: string[]
+  /** Concerts dont la fiche n'a pas répondu. Ils restent comme ils étaient, jusqu'à demain. */
+  unread: string[]
 }
 
 /** Jour civil → minuit KST, la convention des « dates pures » (cf. `eventZone`). */
@@ -82,13 +86,19 @@ export async function scrapeKopis(
   // Hoshi et Woozi ont chacun leur page : leur concert à deux compte une fois, chez Seventeen.
   const listings = new Map<string, Listing>()
   const doubtful: string[] = []
+  const unread: Show[] = []
   for (const show of shows) {
     const nights = (Date.parse(show.lastDay) - Date.parse(show.firstDay)) / DAY_MS + 1
     const city = koreanCity(show.title, show.area, show.venue)
     if (!city || show.lastDay < today || !(nights <= MAX_NIGHTS)) continue
     const named = acts.filter((act) => mentions(show.title, act))
     if (named.length === 0) continue
-    const detail = await fetchDetail(key, show.id)
+    const detail = await fetchDetail(key, show.id).catch(() => null)
+    if (!detail) {
+      unread.push(show)
+      if (unread.length > MAX_UNREAD) throw new Error(`KOPIS : ${unread.length} fiches muettes`)
+      continue
+    }
     for (const act of named) {
       if (judge(show.title, act, detail) === 'yes') {
         const owner = act.is_solo ? (groupOfDuo(show.title, acts) ?? act) : act
@@ -99,9 +109,21 @@ export async function scrapeKopis(
     }
   }
 
-  const synced = await syncListings(supabase, source.id, [...listings.values()], dayToIso(today))
+  const synced = await syncListings(
+    supabase,
+    source.id,
+    [...listings.values()],
+    new Set(unread.map(({ id }) => showPageUrl(id))),
+    dayToIso(today),
+  )
   await supabase.from('sources').update({ last_scraped_at: now.toISOString() }).eq('id', source.id)
-  return { shows: shows.length, matched: listings.size, doubtful, ...synced }
+  return {
+    shows: shows.length,
+    matched: listings.size,
+    doubtful,
+    unread: unread.map(({ title }) => title),
+    ...synced,
+  }
 }
 
 /**
@@ -115,6 +137,8 @@ async function syncListings(
   supabase: ServiceClient,
   sourceId: string,
   listings: readonly Listing[],
+  /** Fiches sans réponse : ne rien en conclure. */
+  unread: ReadonlySet<string>,
   todayIso: string,
 ) {
   const { data: known, error } = await supabase
@@ -184,7 +208,7 @@ async function syncListings(
   }
 
   for (const event of own.values()) {
-    if (kept.has(event.id) || event.hidden) continue
+    if (kept.has(event.id) || event.hidden || unread.has(event.source_url ?? '')) continue
     await update(event.id, { hidden: true })
     result.hidden++
   }

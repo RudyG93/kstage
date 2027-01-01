@@ -1,6 +1,13 @@
-import { describe, it, expect } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
-import { parseComebacks, matchGroup, matchGroups, type GroupRef } from './kpopofficial'
+import { fakeDb } from '../../../tests/helpers/fake-db'
+import {
+  parseComebacks,
+  matchGroup,
+  matchGroups,
+  scrapeComebacks,
+  type GroupRef,
+} from './kpopofficial'
 
 const GROUPS: GroupRef[] = [
   { id: 'g-aespa', slug: 'aespa', name: 'aespa' },
@@ -84,6 +91,47 @@ describe('parseComebacks — passage d’année', () => {
       date: 'January 11, 2027 · Monday · 6 PM KST',
     })
     expect(parseComebacks(page, 2026)[0].startAt).toBe('2027-01-11T09:00:00.000Z')
+  })
+})
+
+describe('la page générale, quand le mois n’a pas encore la sienne', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const page = (date: string, title: string, href: string) =>
+    item({ title, href: `https://kpopofficial.com/${href}/`, artist: 'ILLIT', date })
+
+  it('la sortie reçoit son heure ; ni les mois passés, ni les concerts n’entrent', async () => {
+    const html = [
+      page('January 11, 2027', 'ILLIT 6th Mini Album – NOCTURNE (2027)', 'album/illit-nocturne'),
+      page(
+        'January 11, 2027 · Monday · 6 PM KST',
+        'ILLIT 6th Mini Album – NOCTURNE (2027)',
+        'album/illit-nocturne',
+      ),
+      page('October 26, 2026', 'ILLIT 5th Mini Album – BREAK EVEN (2026)', 'album/illit-break'),
+      page('January 20, 2027 · Wednesday', 'ILLIT World Tour – Tokyo', 'event/illit-tokyo'),
+    ].join('')
+    vi.stubGlobal('fetch', async (url: string) =>
+      url.endsWith('/kpop-comebacks/') ? new Response(html) : new Response('', { status: 404 }),
+    )
+    const events = [
+      {
+        id: 'e1',
+        group_id: 'g-illit',
+        type: 'release',
+        source_url: 'https://kpopofficial.com/album/illit-nocturne/',
+        title: 'ILLIT 6th Mini Album – NOCTURNE (2027)',
+        start_at: '2027-01-10T15:00:00+00:00',
+        status: 'tentative',
+        hidden: false,
+      },
+    ]
+    const db = fakeDb({ events, sources: [{ id: 'kpopofficial' }] })
+    vi.setSystemTime(new Date('2027-01-01T03:30:00Z'))
+    const run = await scrapeComebacks({ id: 'kpopofficial' }, GROUPS, db)
+    vi.useRealTimers()
+    expect(run).toMatchObject({ pagesFetched: 1, parsed: 1, upgraded: 1, inserted: 0 })
+    expect(events).toHaveLength(1)
+    expect(events[0]).toMatchObject({ start_at: '2027-01-11T09:00:00.000Z', status: 'confirmed' })
   })
 })
 

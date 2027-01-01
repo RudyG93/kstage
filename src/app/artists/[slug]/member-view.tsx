@@ -36,7 +36,8 @@ export async function MemberView({ member, group }: { member: Member; group: Art
     <div className="space-y-6 px-4 md:px-0">
       <MemberHero
         name={member.stage_name}
-        photo={member.photo_url ?? group.image_url}
+        // Parti, il n'est pas sur la photo du groupe : son initiale vaut mieux.
+        photo={member.photo_url ?? (member.status === 'active' ? group.image_url : null)}
         color={group.color_hex ?? '#7d7aff'}
         group={{ name: group.name, href: groupHref(group) as Route, image: group.image_url }}
         status={[status && t(status), departure(member.former_reason, t)]
@@ -71,9 +72,9 @@ async function MemberBody({ member, group }: { member: Member; group: ArtistGrou
     getViewerTimeZone(),
     getMembersForGroup(group.id),
     getMemberMvs(member, group.id),
-    getUpcomingEvents({ groupSlug: group.slug, limit: 5 }),
-    getGroupStages(group.slug, 4),
-    getGroupMvs(group.slug, 6),
+    getUpcomingEvents({ groupIds: [group.id], limit: 5 }),
+    getGroupStages(group.id, 4),
+    getGroupMvs(group.id, 6),
     getCareerPath(member.id),
   ])
   const active = roster.filter((other) => other.status === 'active')

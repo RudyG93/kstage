@@ -7,10 +7,10 @@ import { Expandable } from '@/components/ui/expandable'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import type { ShownDisc } from '@/lib/discs/merge'
 import { parseSpotifyArtistId } from '@/lib/spotify'
-import { cn } from '@/lib/utils'
+import { cn, shownFirst } from '@/lib/utils'
 import { useT } from '#i18n'
 
-const SHOWN = 5
+const FEW = 5
 const KINDS = { album: 'Album', ep: 'EP', single: 'Single' } as const
 
 interface Player {
@@ -40,6 +40,7 @@ export function Discography({
   if (discs.length === 0) return null
 
   const toggle = (key: string) => () => setPlaying(playing === key ? null : key)
+  const shown = shownFirst(discs.length, FEW)
   const rows = (some: readonly ShownDisc[]) => (
     <ul className="divide-y">
       {some.map((disc) => (
@@ -69,10 +70,10 @@ export function Discography({
           />
         </div>
       )}
-      {rows(discs.slice(0, SHOWN))}
-      {discs.length > SHOWN && (
+      {rows(discs.slice(0, shown))}
+      {discs.length > shown && (
         <Expandable more={t('All releases ({n})', { n: discs.length })}>
-          {rows(discs.slice(SHOWN))}
+          {rows(discs.slice(shown))}
         </Expandable>
       )}
       <p className="text-muted-foreground border-t px-3 py-2 text-[11px]">

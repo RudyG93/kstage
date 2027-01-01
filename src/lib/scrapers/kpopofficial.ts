@@ -1,6 +1,6 @@
 import * as cheerio from 'cheerio'
 import type { Database } from '@/types/database'
-import { kstToUtcISO } from '@/lib/events/date'
+import { kstDayBounds, kstToUtcISO } from '@/lib/events/date'
 import { ingestComebacks, type GroupRef, type ParsedComeback } from './comeback-ingest'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
@@ -16,6 +16,8 @@ interface ScrapeResult {
   matched: number
   inserted: number
   skipped: number
+  /** Sorties déjà connues qui ont reçu leur heure, leur nom ou une nouvelle date. */
+  upgraded: number
   // Observabilité : un `continue` silencieux sur !res.ok masquait la mort
   // de la source (404, changement de domaine). On remonte tout à la route.
   pagesTried: number
@@ -120,17 +122,17 @@ function parseDate(
   return { startAt: kstToUtcISO(year, monthIndex, day, hour, minute), status: 'confirmed' }
 }
 
-/** Parse pur d'une page mensuelle kpopofficial. Tolérant : ignore les entrées incomplètes. */
+/** Parse pur d'une page de kpopofficial. Tolérant : ignore les entrées incomplètes. */
 export function parseComebacks(html: string, fallbackYear: number): ParsedComeback[] {
   const $ = cheerio.load(html)
-  const out: ParsedComeback[] = []
-  const seen = new Set<string>()
+  const found = new Map<string, ParsedComeback>()
 
   for (const li of $('li.gspbgrid_item').toArray()) {
     const link = $(li).find('a.gspbgrid_item_link').first()
     const title = link.attr('title')?.trim()
     const sourceUrl = link.attr('href')?.trim()
-    if (!title || !sourceUrl || seen.has(sourceUrl)) continue
+    // La page générale liste aussi des concerts (`/event/…`) et les pages des autres mois.
+    if (!title || !sourceUrl?.includes('/album/')) continue
 
     const metas = $(li)
       .find('span.gspb_meta_value')
@@ -156,25 +158,46 @@ export function parseComebacks(html: string, fallbackYear: number): ParsedComeba
       console.warn(`kpopofficial: date illisible pour "${title}": "${dateMeta}"`)
       continue
     }
+    // La même sortie revient d'un onglet à l'autre, parfois sans son heure : on garde la
+    // première, sauf si une autre est plus précise.
+    const known = found.get(sourceUrl)
+    if (known && (known.status === 'confirmed' || parsed.status === 'tentative')) continue
 
     const img = $(li).find('img').first()
     const imageUrl = img.attr('data-orig-file') || img.attr('src') || null
-
-    seen.add(sourceUrl)
-    out.push({ artist, title, sourceUrl, startAt: parsed.startAt, status: parsed.status, imageUrl })
+    found.set(sourceUrl, {
+      artist,
+      title,
+      sourceUrl,
+      startAt: parsed.startAt,
+      status: parsed.status,
+      imageUrl,
+    })
   }
 
-  return out
+  return [...found.values()]
 }
 
-// Pages à scraper : mois courant + mois suivant (le mois suivant peut ne pas exister encore → 404 ignoré).
-function monthPages(now: Date): { url: string; year: number }[] {
-  return [0, 1].map((offset) => {
+/** Tout ce qui est annoncé, quel que soit le mois. */
+const UPCOMING_URL = 'https://kpopofficial.com/kpop-comebacks/'
+
+/**
+ * La page générale d'abord. Celle d'un mois n'est parfois créée qu'après le 1er : le 1er janvier
+ * 2027, ni janvier ni février n'existaient, et ONF n'a pas reçu son heure, pourtant annoncée.
+ */
+function pagesToRead(now: Date): { url: string; year: number; onlyAhead: boolean }[] {
+  const months = [0, 1].map((offset) => {
     const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1))
     const year = d.getUTCFullYear()
     const slug = MONTH_SLUGS[d.getUTCMonth()]
-    return { url: `https://kpopofficial.com/kpop-comeback-schedule-${slug}-${year}/`, year }
+    return {
+      url: `https://kpopofficial.com/kpop-comeback-schedule-${slug}-${year}/`,
+      year,
+      onlyAhead: false,
+    }
   })
+  // Elle montre aussi les sorties des mois passés : les pages des mois les ont déjà données.
+  return [{ url: UPCOMING_URL, year: now.getUTCFullYear(), onlyAhead: true }, ...months]
 }
 
 export async function scrapeComebacks(
@@ -186,26 +209,29 @@ export async function scrapeComebacks(
   let matched = 0
   let inserted = 0
   let skipped = 0
+  let upgraded = 0
   let pagesTried = 0
   let pagesFetched = 0
   let parsed = 0
   const fetchErrors: string[] = []
+  const today = kstDayBounds(now.toISOString()).from
 
-  for (const page of monthPages(now)) {
+  for (const page of pagesToRead(now)) {
     pagesTried++
     const res = await fetch(page.url, {
       headers: { 'user-agent': USER_AGENT },
     })
     if (!res.ok) {
-      // Le mois suivant peut légitimement ne pas exister encore (404) ; la
-      // route fait le tri : 0 page OK sur le run = error (HTTP 500).
+      // Un mois peut ne pas avoir encore sa page (404) ; la route fait le tri :
+      // aucune page lue, c'est une panne.
       fetchErrors.push(`${page.url} → HTTP ${res.status}`)
       continue
     }
     pagesFetched++
 
-    const html = await res.text()
-    const entries = parseComebacks(html, page.year)
+    const entries = parseComebacks(await res.text(), page.year).filter(
+      ({ startAt }) => !page.onlyAhead || startAt >= today,
+    )
     parsed += entries.length
     const r = await ingestComebacks(entries, source.id, groups, supabase, {
       crossSourceDedupeDays: 3,
@@ -213,6 +239,7 @@ export async function scrapeComebacks(
     matched += r.matched
     inserted += r.inserted
     skipped += r.skipped
+    upgraded += r.upgraded
   }
 
   // SCRAPING.md §1 : last_scraped_at = dernier run AYANT RÉCOLTÉ quelque chose
@@ -225,5 +252,5 @@ export async function scrapeComebacks(
       .eq('id', source.id)
   }
 
-  return { matched, inserted, skipped, pagesTried, pagesFetched, parsed, fetchErrors }
+  return { matched, inserted, skipped, upgraded, pagesTried, pagesFetched, parsed, fetchErrors }
 }

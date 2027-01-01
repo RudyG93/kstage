@@ -34,8 +34,9 @@ interface AnnivMember {
   stage_name: string
   birthday: string | null
   photo_url: string | null
-  /** Rempli : la fiche d'une personne qui a la sienne ailleurs. */
+  /** Rempli : la fiche d'une personne qui a la sienne ailleurs, et l'adresse de celle-ci. */
   canonical_id?: string | null
+  canonical?: { slug: string | null } | null
 }
 
 const normName = (s: string) =>
@@ -106,7 +107,8 @@ function birthdayEvent(
   return {
     id,
     group_id: g.id,
-    slug: m.slug, // celui du membre : la ligne mène à sa page (cf. eventHref)
+    // Sa page à lui (cf. `eventHref`), et droit à la bonne quand il en a une en solo.
+    slug: m.canonical?.slug ?? m.slug,
     title: annivTitle(m.stage_name, birthYear ? on.year - birthYear : null),
     photo_url: m.photo_url,
     type: 'anniversary',
@@ -189,7 +191,9 @@ export async function fetchActiveMembersWithBirthday(
   return fetchAllRows<AnnivMember>((from, to) => {
     const q = supabase
       .from('members')
-      .select('id, group_id, slug, stage_name, birthday, photo_url, canonical_id')
+      .select(
+        'id, group_id, slug, stage_name, birthday, photo_url, canonical_id, canonical:canonical_id(slug)',
+      )
       .eq('status', 'active')
       .not('birthday', 'is', null)
     return (groupIds === null ? q : q.in('group_id', groupIds))

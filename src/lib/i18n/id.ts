@@ -286,7 +286,7 @@ export const id: Dictionary = {
   '{name} — upcoming events, MVs and profile on KStage.':
     '{name}: jadwal mendatang, MV, dan profil di KStage.',
   '{name} on KStage.': '{name} di KStage.',
-  'Artist not found · KStage': 'Artis tidak ditemukan · KStage',
+  'Artist not found': 'Artis tidak ditemukan',
   '{n} member': '{n} member',
   '{n} members': '{n} member',
   'debut {year}': 'debut {year}',
@@ -371,7 +371,6 @@ export const id: Dictionary = {
   'No music videos from your groups yet.': 'Belum ada MV dari grupmu.',
   'No music videos tracked yet.': 'Belum ada MV.',
   'Load more': 'Lihat lagi',
-  'MV not found · KStage': 'MV tidak ditemukan · KStage',
   'MV not found': 'MV tidak ditemukan',
   'This music video doesn’t exist or has been removed.': 'MV ini tidak ada atau sudah dihapus.',
   '← Back to KStage': '← Kembali ke KStage',

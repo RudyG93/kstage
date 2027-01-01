@@ -24,8 +24,8 @@ import { recoverMvsFromFandom } from './mv-recovery'
 /** Le cron s'arrête à 300 secondes, et une page en demande une quinzaine. */
 const TIME_BUDGET_MS = 225_000
 
-/** Des chansons pour enfants, à huit ans : sa discographie n'est pas celle d'une soliste. */
-const NOT_SOLOISTS = new Set(['Yujin (LATENCY)'])
+/** Yujin : des chansons pour enfants, à huit ans. Seungri : Rudy n'en veut pas (2027-01-01). */
+const NOT_SOLOISTS = new Set(['Yujin (LATENCY)', 'Seungri'])
 
 /** La place d'une personne dans un groupe. La même personne peut en avoir plusieurs. */
 interface Seat {

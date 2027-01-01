@@ -288,7 +288,7 @@ export const fr = {
   '{name} — upcoming events, MVs and profile on KStage.':
     '{name} : dates à venir, clips et profil sur KStage.',
   '{name} on KStage.': '{name} sur KStage.',
-  'Artist not found · KStage': 'Artiste introuvable · KStage',
+  'Artist not found': 'Artiste introuvable',
   '{n} member': '{n} membre',
   '{n} members': '{n} membres',
   'debut {year}': 'débuts en {year}',
@@ -373,7 +373,6 @@ export const fr = {
   'No music videos from your groups yet.': 'Aucun clip de tes groupes pour l’instant.',
   'No music videos tracked yet.': 'Aucun clip pour l’instant.',
   'Load more': 'Afficher la suite',
-  'MV not found · KStage': 'Clip introuvable · KStage',
   'MV not found': 'Clip introuvable',
   'This music video doesn’t exist or has been removed.': 'Ce clip n’existe pas ou a été retiré.',
   '← Back to KStage': '← Retour à KStage',

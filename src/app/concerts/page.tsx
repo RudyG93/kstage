@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { ConcertsView } from '@/components/concerts/concerts-view'
 import { countriesOf, getUpcomingConcerts } from '@/lib/events/concerts'
+import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getT } from '@/lib/i18n/server'
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -15,6 +16,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ConcertsPage() {
-  const concerts = await getUpcomingConcerts()
-  return <ConcertsView concerts={concerts} countries={countriesOf(concerts)} country={null} />
+  const [concerts, followedIds] = await Promise.all([getUpcomingConcerts(), getFollowedGroupIds()])
+  return (
+    <ConcertsView
+      concerts={concerts}
+      countries={countriesOf(concerts)}
+      country={null}
+      followedIds={followedIds}
+    />
+  )
 }

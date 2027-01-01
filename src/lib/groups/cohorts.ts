@@ -10,13 +10,14 @@ import { createPublicClient } from '@/lib/supabase/public'
 export interface CohortGroup {
   id: string
   slug: string
+  artist_slug: string | null
   name: string
   image_url: string | null
   is_solo: boolean
   debut_date: string
 }
 
-const FIELDS = 'id, slug, name, image_url, is_solo, debut_date'
+const FIELDS = 'id, slug, artist_slug, name, image_url, is_solo, debut_date'
 /** En dessous, le bloc ne vaut pas la place qu'il prend. */
 const MIN_PEERS = 3
 

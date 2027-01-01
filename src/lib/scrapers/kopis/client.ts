@@ -14,6 +14,8 @@ const WINDOW_DAYS = 31
 const PAGE_SIZE = 100
 const MAX_PAGES = 10
 const PAUSE_MS = 150
+/** Le 1er janvier 2027, une seule réponse « 400 » a coûté tout le passage du jour. */
+const RETRY_AFTER_MS = [1_000, 5_000]
 const DAY_MS = 86_400_000
 
 export interface Show {
@@ -79,15 +81,30 @@ function parseDetail(xml: string): ShowDetail {
   }
 }
 
-async function ask(path: string, key: string, params: Record<string, string> = {}) {
+const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** `what` : ce qu'on demandait, pour le journal. L'adresse, elle, porte la clé. */
+async function ask(
+  path: string,
+  key: string,
+  what: string,
+  params: Record<string, string> = {},
+): Promise<string> {
   const query = new URLSearchParams({ service: key, ...params })
-  const res = await fetch(`${API}${path}?${query}`, {
-    headers: { 'user-agent': USER_AGENT },
-    signal: AbortSignal.timeout(20_000),
-  })
-  if (!res.ok) throw new Error(`KOPIS répond ${res.status}`)
-  await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
-  return res.text()
+  for (let attempt = 0; ; attempt++) {
+    const res = await fetch(`${API}${path}?${query}`, {
+      headers: { 'user-agent': USER_AGENT },
+      signal: AbortSignal.timeout(20_000),
+    }).catch(() => null)
+    if (res?.ok) {
+      await pause(PAUSE_MS)
+      return res.text()
+    }
+    if (attempt === RETRY_AFTER_MS.length) {
+      throw new Error(`KOPIS ${res ? `répond ${res.status}` : 'ne répond pas'} (${what})`)
+    }
+    await pause(RETRY_AFTER_MS[attempt])
+  }
 }
 
 const compactDay = (ms: number) => new Date(ms).toISOString().slice(0, 10).replaceAll('-', '')
@@ -97,11 +114,13 @@ export async function fetchShows(key: string, fromDay: string, days: number): Pr
   const shows = new Map<string, Show>()
   const start = Date.parse(fromDay)
   for (let day = 0; day < days; day += WINDOW_DAYS) {
+    const stdate = compactDay(start + day * DAY_MS)
+    const eddate = compactDay(start + (day + WINDOW_DAYS - 1) * DAY_MS)
     for (let page = 1; page <= MAX_PAGES; page++) {
       const batch = parseShows(
-        await ask('', key, {
-          stdate: compactDay(start + day * DAY_MS),
-          eddate: compactDay(start + (day + WINDOW_DAYS - 1) * DAY_MS),
+        await ask('', key, `liste du ${stdate} au ${eddate}, page ${page}`, {
+          stdate,
+          eddate,
           cpage: String(page),
           rows: String(PAGE_SIZE),
           shcate: GENRE,
@@ -115,7 +134,7 @@ export async function fetchShows(key: string, fromDay: string, days: number): Pr
 }
 
 export async function fetchDetail(key: string, id: string): Promise<ShowDetail> {
-  return parseDetail(await ask(`/${id}`, key))
+  return parseDetail(await ask(`/${id}`, key, `fiche ${id}`))
 }
 
 /** La page de l'annonce, pour qui veut vérifier. */

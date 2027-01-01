@@ -19,6 +19,7 @@ import { createPublicClient } from '@/lib/supabase/public'
 export interface PromotingGroup {
   id: string
   slug: string
+  artist_slug: string | null
   name: string
   image_url: string | null
   is_solo: boolean
@@ -43,7 +44,7 @@ export const getPromotingGroupsCached = sharedCache(
     for (let from = 0; ; from += PAGE) {
       const { data } = await supabase
         .from('events')
-        .select('group_id, groups!inner(id, slug, name, image_url, is_solo)')
+        .select('group_id, groups!inner(id, slug, artist_slug, name, image_url, is_solo)')
         .eq('type', 'music_show')
         .eq('hidden', false)
         .gte('start_at', since)

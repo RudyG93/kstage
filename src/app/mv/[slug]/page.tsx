@@ -63,7 +63,7 @@ export async function generateMetadata({
   const t = await getT()
   const { slug } = await params
   const event = await loadMv(slug)
-  if (!event) return { title: t('MV not found · KStage') }
+  if (!event) return { title: t('MV not found') }
   const group = event.groups
   const title = displaySongTitle(event.title, group?.name)
   // Pas la description YouTube : elle est faite de liens et de hashtags, c'est
@@ -85,8 +85,8 @@ export async function generateMetadata({
 
 // Catalogue du groupe (rail droit desktop + grille mobile) : fetch UNIQUE
 // partagé entre les deux sections streamées — cache() dédoublonne par args.
-const getRailData = cache(async (groupSlug: string, excludeId: string) => {
-  const { rows: groupMvs } = await getGroupMvs(groupSlug, 9)
+const getRailData = cache(async (groupId: string, excludeId: string) => {
+  const { rows: groupMvs } = await getGroupMvs(groupId, 9)
   const railMvs = groupMvs.filter((m) => m.id !== excludeId)
   const ratings = await getRatingsForEvents(railMvs.map((m) => m.id))
   return { railMvs, ratings }
@@ -94,18 +94,20 @@ const getRailData = cache(async (groupSlug: string, excludeId: string) => {
 
 /** Rail droit streamé — catalogue du groupe, repli SidebarRight si vide. */
 async function MvRail({
+  groupId,
   groupSlug,
   groupArtistSlug,
   groupName,
   excludeId,
 }: {
+  groupId: string
   groupSlug: string
   groupArtistSlug: string | null
   groupName: string
   excludeId: string
 }) {
   const [{ railMvs, ratings }, timeZone] = await Promise.all([
-    getRailData(groupSlug, excludeId),
+    getRailData(groupId, excludeId),
     getViewerTimeZone(),
   ])
   // Repli sans catalogue : JAMAIS l'ancien SidebarRight — ses blocs émettent
@@ -174,7 +176,7 @@ async function MvBody({
       getCommentsForEvent(event.id, viewerId),
       getViewerTimeZone(),
       group?.slug
-        ? getRailData(group.slug, event.id)
+        ? getRailData(event.group_id, event.id)
         : Promise.resolve({
             railMvs: [],
             ratings: new Map<string, { avg: number; count: number }>(),
@@ -405,6 +407,7 @@ export default async function MvPage({
       right={
         group?.slug ? (
           <MvRail
+            groupId={event.group_id}
             groupSlug={group.slug}
             groupArtistSlug={group.artist_slug}
             groupName={group.name}

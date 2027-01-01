@@ -197,6 +197,9 @@ export function parseReleases(wikitext: string, year: number): ParsedComeback[] 
   return out
 }
 
+/** Jusqu'à fin février, la page d'une année peut ne pas être encore écrite. */
+const isYoung = (year: number, now: Date) => now.getTime() < Date.UTC(year, 2, 1)
+
 export interface WikipediaScrapeResult {
   parsed: number
   future: number
@@ -204,6 +207,8 @@ export interface WikipediaScrapeResult {
   inserted: number
   skipped: number
   pagesFetched: number
+  /** Années dont Wikipédia n'a pas encore écrit la page. Ce n'est pas une panne. */
+  notWritten: number[]
   fetchErrors: string[]
 }
 
@@ -215,6 +220,7 @@ export async function scrapeWikipediaReleases(
   now: Date = new Date(),
 ): Promise<WikipediaScrapeResult> {
   const fetchErrors: string[] = []
+  const notWritten: number[] = []
   const all: ParsedComeback[] = []
   let pagesFetched = 0
 
@@ -222,8 +228,11 @@ export async function scrapeWikipediaReleases(
     const res = await fetch(wikitextUrl(year), {
       headers: { 'user-agent': USER_AGENT },
     })
+    if (res.status === 404 && isYoung(year, now)) {
+      notWritten.push(year)
+      continue
+    }
     if (!res.ok) {
-      // La page de l'année suivante peut ne pas exister encore (404).
       fetchErrors.push(`${wikitextUrl(year)} → HTTP ${res.status}`)
       continue
     }
@@ -238,6 +247,7 @@ export async function scrapeWikipediaReleases(
       inserted: 0,
       skipped: 0,
       pagesFetched,
+      notWritten,
       fetchErrors,
     }
   }
@@ -255,5 +265,5 @@ export async function scrapeWikipediaReleases(
     .update({ last_scraped_at: new Date().toISOString() })
     .eq('id', source.id)
 
-  return { parsed: all.length, future: future.length, ...r, pagesFetched, fetchErrors }
+  return { parsed: all.length, future: future.length, ...r, pagesFetched, notWritten, fetchErrors }
 }

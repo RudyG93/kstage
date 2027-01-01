@@ -20,6 +20,12 @@ export const maxDuration = 300
 
 type BackupResult = { pagesFetched: number; parsed: number; fetchErrors: string[] }
 
+function statusOf({ pagesFetched, parsed, fetchErrors }: BackupResult) {
+  // Rien lu, mais rien en panne : en janvier, la page de l'année n'est pas encore écrite.
+  if (pagesFetched === 0) return fetchErrors.length > 0 ? 'error' : 'ok'
+  return parsed === 0 ? 'partial' : 'ok'
+}
+
 /** Lance une source de renfort et trace son run. `null` = source pas seedée. */
 async function runBackupSource(
   supabase: ServiceClient,
@@ -41,7 +47,7 @@ async function runBackupSource(
   const startedAt = new Date().toISOString()
   try {
     const result = await scrape(source, groups, supabase)
-    const status = result.pagesFetched === 0 ? 'error' : result.parsed === 0 ? 'partial' : 'ok'
+    const status = statusOf(result)
     await logScrapeRun(supabase, {
       source: type,
       status,
@@ -73,10 +79,12 @@ async function readKopis(supabase: ServiceClient) {
   try {
     if (!key) throw new Error('KOPIS_API_KEY manque dans Vercel')
     const result = await scrapeKopis(supabase, key)
+    const { unread } = result
     await logScrapeRun(supabase, {
       source: 'kopis',
-      status: 'ok',
+      status: unread.length > 0 ? 'partial' : 'ok',
       startedAt,
+      errorMsg: unread.length > 0 ? `fiches sans réponse : ${unread.join(' ; ')}` : null,
       details: { ...result },
     })
     return result

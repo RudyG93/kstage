@@ -1,13 +1,13 @@
 import type { Route } from 'next'
 import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 import Link from '@/components/ui/link'
-import { ConcertRows } from '@/components/concerts/concert-rows'
+import { ConcertMonths } from '@/components/concerts/concert-months'
 import { CountrySelect } from '@/components/concerts/country-select'
 import { DateCredit } from '@/components/events/date-credit'
 import { EmptyState } from '@/components/ui/empty-state'
-import { Panel } from '@/components/ui/panel'
+import { toConcertMonths } from '@/lib/events/concert-rows'
 import type { Concert, Country } from '@/lib/events/concerts'
-import { formatKst } from '@/lib/events/date'
+import { groupHref } from '@/lib/events/href'
 import { useT } from '#i18n'
 import { countryName } from '@/lib/i18n/country'
 
@@ -16,14 +16,18 @@ export function ConcertsView({
   concerts,
   countries,
   country,
+  followedIds,
 }: {
   concerts: readonly Concert[]
   countries: readonly Country[]
   country: Country | null
+  followedIds: ReadonlySet<string>
 }) {
   const t = useT()
-  const byMonth = Map.groupBy(concerts, (c) =>
-    formatKst(c.start_at, t.locale, { month: 'long', year: 'numeric' }),
+  const mine = new Set(
+    concerts
+      .filter(({ group_id }) => followedIds.has(group_id))
+      .map(({ groups }) => `${groupHref(groups)}#tour-dates`),
   )
   const artists = new Set(concerts.map((c) => c.groups.name)).size
 
@@ -63,19 +67,7 @@ export function ConcertsView({
         />
       )}
 
-      {[...byMonth].map(([month, rows]) => (
-        <section key={month} className="space-y-2">
-          <h2 className="flex items-baseline justify-between text-base font-bold">
-            {month}
-            <span className="tabular text-muted-foreground text-xs font-normal">
-              {t.count(rows.length, '{n} date', '{n} dates')}
-            </span>
-          </h2>
-          <Panel>
-            <ConcertRows concerts={rows} />
-          </Panel>
-        </section>
-      ))}
+      <ConcertMonths months={toConcertMonths(concerts, t.locale)} mine={[...mine]} />
 
       {/* Vrais liens : la liste déroulante ne se suit pas sans JavaScript, ni
           par un moteur de recherche. */}

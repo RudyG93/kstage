@@ -22,7 +22,7 @@ export function MvRightRail({
   groupName: string
   groupSlug: string
   /** Cible réelle d'un soliste : /groups/<slug> redirige (cf. groupHref). */
-  groupArtistSlug?: string | null
+  groupArtistSlug: string | null
   mvs: MvEvent[]
   ratings: Map<string, { avg: number; count: number }>
   timeZone: string

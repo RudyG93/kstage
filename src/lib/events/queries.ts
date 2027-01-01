@@ -46,12 +46,10 @@ function aheadClause(): string {
  * (`lib/groups/prominence`) n'y sont pas. Contrat `tests/contracts/discreet`.
  */
 export async function getUpcomingEvents({
-  groupSlug,
   types,
   groupIds,
   limit = 50,
 }: {
-  groupSlug?: string
   types?: readonly EventType[]
   groupIds?: string[]
   limit?: number
@@ -66,9 +64,7 @@ export async function getUpcomingEvents({
     .order('start_at', { ascending: true })
     .limit(limit)
 
-  if (groupSlug) query = query.eq('groups.slug', groupSlug)
-  if (groupIds) query = query.in('group_id', groupIds)
-  if (!groupSlug && !groupIds) query = query.eq('groups.discreet', false)
+  query = groupIds ? query.in('group_id', groupIds) : query.eq('groups.discreet', false)
   query =
     types && types.length > 0
       ? query.in('type', types as EventType[])
@@ -167,12 +163,13 @@ const MV_SELECT =
  * titre affiche « Music videos (N) » et 3 groupes dépassent déjà la limite de
  * 48 (57 au maximum) — ils annonçaient donc 48, le plafond.
  */
-export async function getGroupMvs(slug: string, limit = 48) {
+export async function getGroupMvs(groupId: string, limit = 48) {
   const supabase = await createClient()
   const { data, error, count } = await supabase
     .from('events')
     .select(MV_SELECT, { count: 'exact' })
-    .eq('groups.slug', slug)
+    // Par son identifiant : par son adresse, la base relisait les 6 000 clips du site.
+    .eq('group_id', groupId)
     .eq('type', 'mv')
     .eq('mv_kind', 'main')
     .eq('hidden', false)
@@ -255,10 +252,7 @@ export async function getOtherVersions(mv: {
   return (data ?? []).filter((v) => v.slug && songTitleKey(v.title, mv.groupName) === song)
 }
 
-// groups!inner requis : PostgREST ne filtre sur `groups.slug` que si la relation
-// est EMBARQUÉE dans le select (PGRST200 sinon).
-export const STAGE_SELECT =
-  'id, title, start_at, episode_number, stage_url, image_url, groups!inner(slug)'
+export const STAGE_SELECT = 'id, title, start_at, episode_number, stage_url, image_url'
 
 /**
  * Passages music-show PASSÉS d'un groupe.
@@ -289,12 +283,12 @@ export const STAGE_SELECT =
  * visible ; seul `unconfirmed`, prouvé par un épisode bien moissonné, sort.
  * NULL (non évalué) reste affiché : on ne masque que ce qu'on a vérifié.
  */
-export async function getGroupStages(slug: string, limit = 24) {
+export async function getGroupStages(groupId: string, limit = 24) {
   const supabase = await createClient()
   const { data, error, count } = await supabase
     .from('events')
     .select(STAGE_SELECT, { count: 'exact' })
-    .eq('groups.slug', slug)
+    .eq('group_id', groupId)
     .eq('type', 'music_show')
     .eq('hidden', false)
     // `or` plutôt que `neq` : `neq` exclut les NULL en SQL, ce qui masquerait

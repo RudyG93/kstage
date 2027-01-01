@@ -92,6 +92,16 @@ describe('generateAnniversaries', () => {
     expect(res[0].groups.slug).toBe('mamamoo')
   })
 
+  it('la ligne mène droit à sa page de soliste, pas à sa fiche de groupe', () => {
+    const inGroup = member('bp', 'Jisoo', '1995-01-03')
+    const [jisoo] = generateAnniversaries(
+      [group({ id: 'bp', slug: 'blackpink', name: 'Blackpink' })],
+      [{ ...inGroup, slug: 'blackpink-jisoo', canonical_id: 'x', canonical: { slug: 'jisoo' } }],
+      { todayKey: '2027-01-01', days: 30 },
+    )
+    expect(eventHref(jisoo)).toBe('/artists/jisoo')
+  })
+
   it('une seule personne sous deux noms : YYJ, chez NND et chez hrtz.wav', () => {
     const res = generateAnniversaries(
       [group({ id: 'nnd', name: 'NND' }), group({ id: 'hrtz', name: 'hrtz.wav' })],
