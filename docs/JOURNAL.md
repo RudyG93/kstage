@@ -4,6 +4,86 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Le calendrier oubliait le second soir des concerts
+
+**Branche** : `fix/calendrier-plusieurs-jours` (#308).
+
+**Trouvé** en regardant le 2 janvier : Stray Kids jouait à Séoul ce soir-là, et la case était vide.
+
+| Erreur                                                                                                     | Cause                                                                         | Garde-fou                                                                                                             |
+| ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Un concert n'apparaissait que le premier soir. 118 concerts sur 377 en durent plusieurs                    | Un événement n'avait qu'un jour                                               | `eventDays` : un jour par soir dans la grille, une seule ligne dans la liste. Le test lit les cases                   |
+| Vu d'Europe ou d'Amérique, les concerts et les sorties sans heure du 1er du mois n'étaient dans aucun mois | La fenêtre suivait l'horloge du visiteur, mais ces dates-là se lisent à Séoul | La fenêtre couvre les deux, puis chaque événement est rangé par ses jours. Test à Tokyo, Paris, Los Angeles, Auckland |
+
+**Vérifié en ligne** : 1–2, 16–17 et 22–24 janvier marqués ; depuis Paris, janvier contient les deux concerts du 1er.
+
+## 2027-01-02 — Suivre un groupe, c'est aussi suivre ses membres
+
+**Branche** : `feat/suivre-les-solistes` (#307).
+
+**Trouvé** en suivant trois groupes sans compte. Depuis le 30 décembre, les solistes ont leur page, et leurs sorties leur appartiennent en base. Qui suivait Stray Kids ne voyait donc plus « Phone Me » ni « Know », de Lee Know.
+
+| Erreur                                                                                                                                           | Cause                                                            | Garde-fou                                                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Les sorties solo avaient disparu de chez ceux qui suivent le groupe : accueil, calendrier, clips, concerts, rappels, résumé, agenda du téléphone | Les listes de « mes groupes » ne lisaient que les groupes cochés | `follows/soloists` : un groupe et ses solistes actuels. Contrat `followed-soloists` : tout fichier qui croise le suivi et des dates y passe. Il en trouvait dix |
+| « 🔥 C'est sorti » pouvait partir jusqu'à seize heures avant la sortie, hors d'Asie, et la veille à Paris pour un album sans heure               | Le rappel comparait des jours, pas l'heure                       | « C'est sorti » une fois l'heure passée, sinon « Aujourd'hui » ou « Demain ». Quatre soirs de suite simulés à Tokyo, Paris, Los Angeles                         |
+| Un clip surprise du soir n'était jamais annoncé                                                                                                  | 24 h de recul, pour un robot qui passe à une heure près          | 26 h. Test                                                                                                                                                      |
+| « Ta semaine » ne disait rien des concerts de mes groupes                                                                                        | La liste « à venir » les exclut, pour ne pas noyer le reste      | Ceux des sept jours y sont, avec leur nombre de soirs. Le test lit l'écran                                                                                      |
+| L'anniversaire de Lee Know manquait au calendrier de qui ne suit que lui                                                                         | Une personne, une ligne, rangée sous son groupe                  | La ligne dit tous ses groupes. Test                                                                                                                             |
+
+**Aussi** : la page d'un groupe annonce les sorties de ses solistes, celle d'un membre ou d'un soliste ce que son groupe a de prévu, concerts compris.
+
+**Décision** : suivre Stray Kids montre Lee Know, mais le cœur de Lee Know reste vide, et suivre Lee Know n'est pas suivre Stray Kids. Un ancien membre ne compte plus.
+
+## 2027-01-02 — La recherche lit les mots ensemble, et dans tous les alphabets
+
+**Branches** : `feat/recherche` (#306), `feat/noms-coreens` (#309).
+
+**Trouvé** en tapant 75 recherches de fans.
+
+| Erreur                                                                                                  | Cause                                                                         | Garde-fou                                                                                                                |
+| ------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| « unknown person », l'album d'IU du surlendemain, ne donnait rien                                       | « person » est dans AMPERS&ONE : la recherche ne regardait plus que ce groupe | Les mots se lisent ensemble avant d'être lus un par un (`search/resolve`). Tests avec les vrais artistes qui se gênaient |
+| « black pink » ouvrait Apink, « lee know » Mark Lee, « g dragon » Dragon Pony                           | Même cause                                                                    | Mêmes tests                                                                                                              |
+| « blackpink » ne montrait aucun de ses quatre membres, « twice » cinq sur neuf                          | Un membre qui a sa page quittait la liste de son groupe                       | Test                                                                                                                     |
+| « séoul » donnait Seulgi                                                                                | Une faute de frappe était supposée même quand le mot est écrit quelque part   | Elle ne l'est plus. Test                                                                                                 |
+| « 카리나 », « カリナ », « エスパ » ne trouvaient personne, sur un site traduit en coréen et en japonais | Le nom d'un membre n'existait qu'en lettres latines                           | `members.other_names`, `groups.other_names`, remplis chaque jour depuis Kpop Wiki par le robot qui lisait déjà ces pages |
+| « 에이비식스브랜뉴보이즈 », « 트라이비라이언걸즈 트라이앵글 » : des noms que personne ne porte          | Deux lignes de la fiche collées ensemble                                      | Une seule lecture (`kpop-wiki/names`), testée avec les vraies lignes                                                     |
+| « 연준 » était chez TXT et chez Yeonjun : ses passages n'allaient à aucun des deux                      | Ajouté au groupe avant que le membre ait sa page                              | Contrôle quotidien `shared_names`, et le robot ne prend jamais un nom déjà porté                                         |
+
+**Aussi** : 24 surnoms de fans (skz, bp, kiof…), les dates dans la recherche du haut de page, des onglets qui donnent la liste entière. La page d'un membre et celle d'un groupe disent leur nom en coréen.
+
+**Vérification** : le vrai code essayé sur les 1 646 pages de membres du wiki : 1 553 ont au moins un nom, 6 n'en ont pas, 87 n'existent pas. Une seule mal lue (Chanelle Moon, le titre d'une vidéo citée en note), corrigée et testée.
+
+**Base** : migrations 0109 et 0110. Autres noms de onze artistes nettoyés.
+
+## 2027-01-02 — Plus aucune faille connue, et des robots qui s'arrêtent quand la base se tait
+
+**Branche** : `chore/dependances` (#310).
+
+- **`npm audit` : 11 → 0.** `cheerio` et ses 20 dépendances sont remplacés par `parse5`, 25 lignes (`scrapers/html.ts`). Ancienne et nouvelle lecture comparées sur la vraie page de Kpop Official : même résultat.
+- **Lectures ratées** : `comeback-ingest`, `youtube` et `aired-lineups` ignoraient l'erreur et croyaient la base vide. Ils s'arrêtent (`throwOnError`). Test : base muette, rien n'est ajouté.
+
+## 2027-01-02 — Le site revu comme un visiteur
+
+**Branches** : `fix/revue-du-site` (#305), `fix/lisibilite` (#311).
+
+**Contrôlé** : 2 318 pages ouvertes (groupes, artistes, comebacks, émissions, concerts, mois), toutes en 200, un seul titre chacune ; 1 335 images sur 1 485 ; ordinateur et téléphone, thème clair et sombre ; les sept langues sur un écran de 340 px.
+
+| Erreur                                                                                   | Cause                                                       | Garde-fou                                                                                                    |
+| ---------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Le 1er janvier, Kpop Official n'a rien donné : ONF et ZEROBASEONE sans leur heure        | Le robot ne lisait que la page du mois, pas encore écrite   | Il lit d'abord la page générale. Test daté du 1er janvier                                                    |
+| KOPIS a tout perdu pour une seule réponse « 400 »                                        | Aucun nouvel essai, et un journal muet                      | Deux nouveaux essais ; une fiche muette garde son concert ; l'erreur dit ce qui était demandé, jamais la clé |
+| Wikipédia « en panne » chaque jour de janvier                                            | La page de l'année n'est pas écrite                         | Normal avant mars, et dit comme tel                                                                          |
+| 341 liens passaient par une redirection                                                  | Des lectures oubliaient l'adresse du soliste                | Le type l'exige : un oubli ne compile plus                                                                   |
+| « Clip introuvable · KStage · KStage »                                                   | Le titre ajoutait le nom du site, le gabarit aussi          | Contrat                                                                                                      |
+| Un ancien membre sans photo avait celle du groupe, sans lui                              | Repli commun                                                | Son initiale. Test                                                                                           |
+| Sur la bannière d'aespa, en paillettes roses, ni le nom ni l'agence ne se lisaient       | Un voile trop léger                                         | Plus sombre                                                                                                  |
+| À Los Angeles, un Inkigayo du samedi soir était daté du dimanche, avec l'heure du samedi | L'heure suivait le visiteur, le jour restait celui de Séoul | Les deux suivent le visiteur                                                                                 |
+| Les onglets de la recherche sortaient d'un petit écran, en français                      | Une rangée qui ne se replie pas                             | Contrat `narrow-screens`                                                                                     |
+
+**Aussi** : la page des concerts pèse 685 Ko au lieu de 1 775, se filtre par « Mes groupes », et mène d'un clic aux dates du pays où l'on est. Le dernier clip a la même affiche partout.
+
 ## 2027-01-01 — Des bandeaux vides, morts, ou de quelqu'un d'autre
 
 **Branche** : `fix/bandeaux`.

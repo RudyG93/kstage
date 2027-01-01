@@ -9,8 +9,6 @@
 - **Billets de concerts** : nouvelle recherche à la main vers le 12, pour les ventes qui auront ouvert (XLOV à Melbourne ce jour-là). 62 dates sur 366 sans lien au 1er janvier, presque toutes pas encore en vente. FLARE U à Singapour, le 23 : la page de la billetterie est morte.
 - **Artistes sans page** : recompter ceux qui n'ont ni page Apple (31 au 27/12) ni lien Spotify, une fois tous relus chez MusicBrainz.
 - **Mesurer** : clics sur « Choisir ses groupes », calendriers ouverts sans compte, abonnés aux notifications (`/admin/stats`).
-- **Lectures ratées** : `comeback-ingest.ts`, `youtube.ts` et `aired-lineups.ts` ignorent l'erreur quand la lecture de l'existant échoue, et continuent comme si la base était vide. La clé unique évite les doublons, mais le passage devrait s'arrêter.
-- **`cheerio`** : mettre à jour dès qu'une version corrige ses dépendances (`npm audit`). Risque faible, seul un robot s'en sert.
 - **`calendar-filters.tsx`** : dernier avertissement ESLint (`fetchMonth`), exercice n° 3 du guide.
 
 ## À décider (Rudy)
@@ -28,7 +26,7 @@
 ## Idées gardées
 
 - **Relecture des langues** par des natifs. Et `/ja/…`, `/fr/…` dans les adresses, pour que Google propose une page par langue.
-- **Fiches des membres** : lieu de naissance, taille, nom coréen (Wikidata, licence libre).
+- **Fiches des membres** : lieu de naissance, taille (Wikidata, licence libre).
 - **`cacheComponents`** de Next : des pages servies plus près du visiteur. Gros lot, une page à la fois, en vérifiant que les pages inexistantes répondent toujours 404.
 - **Suivre une émission**, comme on suit un groupe.
 - **Des noms connus encore absents**, vus dans les classements ou en tournée : Super Junior, NiziU, 2PM, TVXQ, GOT7, WINNER. BIGBANG et I.O.I ont été ajoutés le 1er janvier : pour les suivants, même recette (`JOURNAL.md`).

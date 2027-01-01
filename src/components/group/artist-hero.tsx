@@ -53,12 +53,12 @@ export function ArtistHero({
           </span>
         </div>
       )}
-      {/* Scrim bas vers --page. */}
+      {/* Le nom se lit sur n'importe quelle bannière : celle d'aespa est en paillettes roses. */}
       <div
         className="absolute inset-0"
         style={{
           background:
-            'linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--page) 70%, transparent))',
+            'linear-gradient(180deg, transparent 20%, color-mix(in srgb, var(--page) 72%, transparent) 62%, color-mix(in srgb, var(--page) 92%, transparent))',
         }}
         aria-hidden
       />
@@ -72,7 +72,9 @@ export function ArtistHero({
             {name}
           </h1>
           {meta && (
-            <p className="text-muted-foreground line-clamp-2 text-[11px] font-medium">{meta}</p>
+            <p className="text-foreground/85 line-clamp-2 text-xs font-medium text-balance">
+              {meta}
+            </p>
           )}
         </div>
         {follow && <div className="shrink-0 pb-1">{follow}</div>}

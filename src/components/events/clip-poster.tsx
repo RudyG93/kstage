@@ -13,11 +13,14 @@ export function ClipPoster({
   label,
   timeZone,
   size,
+  priority,
 }: {
   mv: MvEvent
   label: string
   timeZone: string
   size: 'hero' | 'feature'
+  /** La plus grande image de la page : elle se charge en premier. */
+  priority?: boolean
 }) {
   const t = useT()
   return (
@@ -25,6 +28,7 @@ export function ClipPoster({
       image={videoPosterImage(mv.source_url)}
       colorHex={mv.groups?.color_hex ?? null}
       size={size}
+      priority={priority}
     >
       <p className="text-sm font-semibold">
         {label}
