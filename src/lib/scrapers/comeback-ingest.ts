@@ -274,15 +274,15 @@ export async function ingestComebacks(
     groups.filter(({ name }) => homes.includes(name)).map(({ id }) => id)
 
   // 1) Idempotence (source_url, group_id) — sans filtre de type, comme l'eq
-  //    unitaire d'origine.
+  //    unitaire d'origine. Une lecture ratée arrête tout : la croire vide
+  //    ajouterait chaque sortie une seconde fois.
   const { data: existingRows } = await supabase
     .from('events')
     .select('id, source_url, group_id, start_at, status, title, hidden')
     .in('source_url', urls)
     .in('group_id', [...new Set([...groupIds, ...candidates.flatMap((c) => homeIdsOf(c.group))])])
-  const existingByKey = new Map(
-    (existingRows ?? []).map((r) => [`${r.source_url}|${r.group_id}`, r]),
-  )
+    .throwOnError()
+  const existingByKey = new Map(existingRows.map((r) => [`${r.source_url}|${r.group_id}`, r]))
   const existing = new Set(existingByKey.keys())
   const nowIso = new Date().toISOString()
 
@@ -324,7 +324,8 @@ export async function ingestComebacks(
         .in('group_id', groupIds)
         .gte('start_at', lo)
         .lte('start_at', hi)
-      for (const r of nearRows ?? []) {
+        .throwOnError()
+      for (const r of nearRows) {
         const list = nearByGroup.get(r.group_id) ?? []
         list.push({
           id: r.id,

@@ -602,6 +602,7 @@ export async function scrapeGroup(
     .select('slug, name, name_aliases, is_solo')
     .eq('id', source.group_id)
     .maybeSingle()
+    .throwOnError()
   const groupSlug = group?.slug ?? null
   const groupName = group?.name ?? null
   const groupAliases = group?.name_aliases ?? []
@@ -611,17 +612,20 @@ export async function scrapeGroup(
     .from('members')
     .select('id, stage_name, real_name, canonical_id')
     .eq('group_id', source.group_id)
-  const members: MemberRef[] = membersData ?? []
+    .throwOnError()
+  const members: MemberRef[] = membersData
 
   // MVs déjà en DB pour ce groupe, toutes chaînes confondues — base de la
   // dédup cross-chaînes. Rechargé à chaque source : les inserts de la
-  // chaîne précédente du même groupe sont visibles pour la suivante.
+  // chaîne précédente du même groupe sont visibles pour la suivante. Une lecture
+  // ratée arrête tout : la croire vide referait entrer chaque clip.
   const { data: existingMvs } = await supabase
     .from('events')
     .select('title, start_at')
     .eq('group_id', source.group_id)
     .eq('type', 'mv')
-  const knownMvs = (existingMvs ?? []).map((e) => ({
+    .throwOnError()
+  const knownMvs = existingMvs.map((e) => ({
     norm: normalizeMvTitle(e.title),
     startAt: new Date(e.start_at).getTime(),
   }))
@@ -703,7 +707,8 @@ export async function scrapeGroup(
         'source_url',
         candidates.map((c) => `https://www.youtube.com/watch?v=${c.videoId}`),
       )
-    for (const row of existingRows ?? []) {
+      .throwOnError()
+    for (const row of existingRows) {
       if (row.source_url) existingUrls.add(row.source_url)
     }
   }
