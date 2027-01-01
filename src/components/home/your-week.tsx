@@ -3,11 +3,10 @@ import { SectionTitle } from '@/components/home/section-title'
 import type { Agenda, AgendaDay } from '@/lib/events/agenda'
 import { useT } from '#i18n'
 import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
+import { dateFormat } from '@/lib/i18n/formats'
 
 const format = (key: string, locale: Locale, options: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat(INTL_LOCALES[locale], { timeZone: 'UTC', ...options }).format(
-    new Date(key),
-  )
+  dateFormat(INTL_LOCALES[locale], { timeZone: 'UTC', ...options }).format(new Date(key))
 
 /** Un jour : sa date en grand à gauche, ce qui s'y passe à droite. */
 function Day({ day, timeZone }: { day: AgendaDay; timeZone: string }) {

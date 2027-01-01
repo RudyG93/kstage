@@ -5,6 +5,7 @@ import Link from '@/components/ui/link'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import type { ShownTrack } from '@/lib/comebacks/story'
 import { INTL_LOCALES } from '@/lib/i18n/config'
+import { numberFormat } from '@/lib/i18n/formats'
 import { shownFirst } from '@/lib/utils'
 import { useT } from '#i18n'
 
@@ -34,7 +35,7 @@ export function TrackList({ tracks }: { tracks: readonly ShownTrack[] }) {
         right={
           isTimed && (
             <span className="tabular text-muted-foreground text-[11px]">
-              {new Intl.NumberFormat(INTL_LOCALES[t.locale], {
+              {numberFormat(INTL_LOCALES[t.locale], {
                 style: 'unit',
                 unit: 'minute',
               }).format(Math.round(total / 60))}
@@ -44,7 +45,7 @@ export function TrackList({ tracks }: { tracks: readonly ShownTrack[] }) {
       />
       {rows(tracks.slice(0, shown), 0)}
       {tracks.length > shown && (
-        <Expandable more={t('Show all {n}', { n: tracks.length })}>
+        <Expandable name="tracks" more={t('Show all {n}', { n: tracks.length })}>
           {rows(tracks.slice(shown), shown)}
         </Expandable>
       )}

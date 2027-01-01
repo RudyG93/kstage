@@ -1,4 +1,5 @@
 import { LOCALES } from '@/lib/i18n/config'
+import { countryNames } from '@/lib/i18n/formats'
 import { codesByName, countryName } from '@/lib/i18n/country'
 import { normalize } from '@/lib/scrapers/group-match'
 
@@ -21,7 +22,7 @@ const SAID: Record<string, string> = {
 function readNames(): Map<string, string> {
   const names = new Map<string, string>()
   for (const locale of LOCALES) {
-    const own = new Intl.DisplayNames(locale, { type: 'region' })
+    const own = countryNames(locale)
     for (const [english, code] of codesByName()) {
       names.set(normalize(own.of(code) ?? english), english)
     }

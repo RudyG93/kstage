@@ -11,6 +11,7 @@ import { passesConfidenceGate, coveredByComebackAlert } from './comebacks'
 import type { Translate } from '@/lib/i18n/translate'
 import { translatorFor } from '@/lib/i18n/dictionaries'
 import { INTL_LOCALES } from '@/lib/i18n/config'
+import { dateFormat } from '@/lib/i18n/formats'
 import { isInCountryOf } from '@/lib/i18n/country'
 
 export type DigestSubscription = {
@@ -127,7 +128,7 @@ function dayTag(
   // Comparaison de clés YYYY-MM-DD en jours (pas d'heure → pas de DST).
   const diff = Math.round((Date.parse(eventKey) - Date.parse(todayKey)) / 86_400_000)
   if (diff === 1) return t('tomorrow')
-  return new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
+  return dateFormat(INTL_LOCALES[t.locale], {
     weekday: 'short',
     timeZone: zone,
   }).format(new Date(e.startAt))

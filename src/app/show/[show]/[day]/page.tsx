@@ -23,6 +23,7 @@ import { CommentSection } from '@/components/mv/comments/comment-section'
 import { LocalTime } from '@/components/local-time'
 import { groupHref } from '@/lib/events/href'
 import { INTL_LOCALES } from '@/lib/i18n/config'
+import { dateFormat } from '@/lib/i18n/formats'
 import { getT } from '@/lib/i18n/server'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 
@@ -351,7 +352,7 @@ export default async function ShowEpisodePage({
   const path = `/show/${descriptor.id}/${episode.kst_day}`
   // Le jour va avec l'heure du visiteur : Inkigayo, le dimanche à 15 h 40 à Séoul, passe le
   // samedi soir à Los Angeles.
-  const dateLabel = new Intl.DateTimeFormat(INTL_LOCALES[t.locale], {
+  const dateLabel = dateFormat(INTL_LOCALES[t.locale], {
     timeZone: await getViewerTimeZone(),
     weekday: 'short',
     month: 'short',

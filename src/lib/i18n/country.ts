@@ -1,7 +1,8 @@
 import type { Locale } from './config'
+import { countryNames } from './formats'
 
 function readCodes(): Map<string, string> {
-  const english = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' })
+  const english = countryNames('en', { fallback: 'none' })
   const letters = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i))
   return new Map(
     letters
@@ -74,5 +75,5 @@ export function countryName(name: string, locale: Locale): string {
   const everyday = EVERYDAY[locale]?.[name]
   if (everyday) return everyday
   const code = codesByName().get(name)
-  return (code && new Intl.DisplayNames(locale, { type: 'region' }).of(code)) || name
+  return (code && countryNames(locale).of(code)) || name
 }
