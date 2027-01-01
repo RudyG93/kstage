@@ -378,8 +378,6 @@ export const fr = {
   'No music videos tracked yet.': 'Aucun clip pour l’instant.',
   'Load more': 'Afficher la suite',
   'MV not found': 'Clip introuvable',
-  'This music video doesn’t exist or has been removed.': 'Ce clip n’existe pas ou a été retiré.',
-  '← Back to KStage': '← Retour à KStage',
   'Watch {title} by {artist}, released {date}. Live stages, other versions and more MVs on KStage.':
     'Regarde {title} de {artist}, sorti le {date}. Passages télé, autres versions et autres clips sur KStage.',
   'Video unavailable': 'Vidéo indisponible',
@@ -461,6 +459,7 @@ export const fr = {
   Events: 'Événements',
   'Search covers groups, artists, comebacks, MVs and events — one box for everything.':
     'Groupes, artistes, comebacks, clips et événements : tout se cherche ici.',
+  'Search “{query}”': 'Chercher « {query} »',
   'No results for “{query}”': 'Aucun résultat pour « {query} »',
   'Try another spelling, or browse the full directory.':
     'Essaie une autre orthographe, ou parcours tous les groupes.',

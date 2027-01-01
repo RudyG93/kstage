@@ -1,6 +1,6 @@
 // Ce qu'une saisie désigne. Sans base de données : ces règles se testent une par une.
 import { normalize } from '@/lib/scrapers/group-match'
-import { fuzzyMatches, isMisspelt, matchRank, MIN_FUZZY_LEN } from './fuzzy'
+import { fuzzyMatches, holds, isMisspelt, matchRank, MIN_FUZZY_LEN } from './fuzzy'
 import { slugOfNickname } from './nicknames'
 
 export interface Findable {
@@ -172,7 +172,7 @@ function rankOf(group: Findable, key: string): number | null {
     ...otherNames(group).map((alias) => ({ text: normalize(alias), malus: ALIAS })),
   ]
   const ranks = names
-    .filter(({ text }) => text.includes(key))
+    .filter(({ text }) => holds(text, key))
     .map(({ text, malus }) => matchRank(key, text) + malus)
   const agency = (group.agency ?? '').split(/[\s·/]+/).map(normalize)
   if (agency.includes(key) && !COMMON_WORDS.has(key)) ranks.push(AGENCY)

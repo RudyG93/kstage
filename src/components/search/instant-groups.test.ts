@@ -29,14 +29,14 @@ describe('filterGroups', () => {
     expect(names('ZB1')).toEqual(['ZEROBASEONE'])
     expect(names('(G)I-DLE')).toEqual(['i-dle'])
   })
-  it('comprend les surnoms, et met le nom exact devant', () => {
+  it('comprend les surnoms, met le nom exact devant, et deux lettres ne fouillent pas les noms', () => {
     const some = [
       group('KANG DANIEL', { slug: 'kangdaniel' }),
       group('G-Dragon', { slug: 'gdragon' }),
       group('Kai', { slug: 'kai-exo' }),
       group('EXO'),
     ]
-    expect(filterGroups(some, 'gd').map((g) => g.name)).toEqual(['G-Dragon', 'KANG DANIEL'])
+    expect(filterGroups(some, 'gd').map((g) => g.name)).toEqual(['G-Dragon'])
     expect(filterGroups(some, 'exo').map((g) => g.name)).toEqual(['EXO', 'Kai'])
   })
   it('ne renvoie rien pour une saisie sans lettre ni chiffre', () => {

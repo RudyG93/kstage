@@ -376,8 +376,6 @@ export const ja: Dictionary = {
   'No music videos tracked yet.': 'MVはまだありません。',
   'Load more': 'もっと見る',
   'MV not found': 'MVが見つかりません',
-  'This music video doesn’t exist or has been removed.': 'このMVは存在しないか、削除されました。',
-  '← Back to KStage': '← KStageに戻る',
   'Watch {title} by {artist}, released {date}. Live stages, other versions and more MVs on KStage.':
     '{artist}「{title}」（{date}公開）。音楽番組のステージや別バージョンも。',
   'Video unavailable': '動画を再生できません',
@@ -457,6 +455,7 @@ export const ja: Dictionary = {
   Events: '予定',
   'Search covers groups, artists, comebacks, MVs and events — one box for everything.':
     'グループ、アーティスト、カムバック、MV、予定をまとめて検索できます。',
+  'Search “{query}”': '「{query}」を検索',
   'No results for “{query}”': '「{query}」の検索結果はありません',
   'Try another spelling, or browse the full directory.':
     '別のつづりで試すか、グループ一覧をご覧ください。',

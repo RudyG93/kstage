@@ -1,16 +1,22 @@
-import { cache } from 'react'
 import type { Locale } from './config'
 
-/** « Japan » → « JP », pour tous les pays connus d'`Intl`. */
-const codesByName = cache(() => {
+function readCodes(): Map<string, string> {
   const english = new Intl.DisplayNames('en', { type: 'region', fallback: 'none' })
   const letters = Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i))
-  const codes = letters
-    .flatMap((a) => letters.map((b) => a + b))
-    // « FX » et « UK » sont d'anciens codes de la France et du Royaume-Uni.
-    .filter((code) => new Intl.Locale(`und-${code}`).region === code)
-  return new Map(codes.map((code) => [english.of(code), code]))
-})
+  return new Map(
+    letters
+      .flatMap((a) => letters.map((b) => a + b))
+      // « FX » et « UK » sont d'anciens codes de la France et du Royaume-Uni.
+      .filter((code) => new Intl.Locale(`und-${code}`).region === code)
+      .flatMap((code) => {
+        const name = english.of(code)
+        return name ? [[name, code] as const] : []
+      }),
+  )
+}
+let codes: Map<string, string> | undefined
+/** « Japan » → « JP », pour tous les pays connus d'`Intl`. Une liste fixe : on la lit une fois. */
+export const codesByName = (): ReadonlyMap<string, string> => (codes ??= readCodes())
 
 /** `Intl` dit « Hong Kong SAR China ». */
 const SHORT_NAMES: Record<string, string> = { 'Hong Kong': 'HK', Macau: 'MO' }

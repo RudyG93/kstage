@@ -2,7 +2,8 @@ import { sharedCache } from '@/lib/cache'
 import { createPublicClient } from '@/lib/supabase/public'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { normalize } from '@/lib/scrapers/group-match'
-import { fuzzyMatches, matchRank } from '@/lib/search/fuzzy'
+import { fuzzyMatches, holds, matchRank } from '@/lib/search/fuzzy'
+import { askedKind, type Asked } from '@/lib/search/kinds'
 import { isOnlyGuess, rankGroups, resolveQuery, type Resolved } from '@/lib/search/resolve'
 import { getYoutubeFans } from '@/lib/sources/queries'
 
@@ -134,10 +135,36 @@ interface Found<T> {
   theirs: T[]
 }
 
-/** Tout ce qui répond à une saisie. Ce qu'elle désigne se décide une seule fois, pour tous. */
+/**
+ * Tout ce qui répond à une saisie. « concert tokyo » ou « twice comeback » disent aussi ce qu'on
+ * veut voir : ces mots ne sont dans aucun titre, et la recherche ne montrait que le groupe, ou rien.
+ */
 export async function searchAll(query: string, limits: SearchLimits) {
   const q = query.trim()
-  if (!q) return { groups: [], members: [], mvs: [], releases: [], events: [] }
+  const asked = askedKind(q)
+  const only = { groups: limits.groups, members: 0, mvs: 0, releases: 0, events: 0 }
+  const [all, theirs] = await Promise.all([
+    find(q, limits),
+    asked?.kind === 'concert'
+      ? find(asked.rest, { ...only, events: limits.events }, asked)
+      : asked?.kind === 'release'
+        ? find(asked.rest, { ...only, releases: limits.releases })
+        : asked && find(asked.rest, { ...only, mvs: limits.mvs }),
+  ])
+  if (!theirs) return all
+  return {
+    groups: all.groups.length > 0 ? all.groups : theirs.groups,
+    members: all.members,
+    mvs: byId([...theirs.mvs, ...all.mvs]).slice(0, limits.mvs),
+    releases: byId([...theirs.releases, ...all.releases]).slice(0, limits.releases),
+    events: byId([...theirs.events, ...all.events]).slice(0, limits.events),
+  }
+}
+
+/** Ce que la saisie désigne se décide une seule fois, pour toutes les sortes. */
+async function find(q: string, limits: SearchLimits, concerts?: Asked) {
+  if (!q && !concerts?.country)
+    return { groups: [], members: [], mvs: [], releases: [], events: [] }
   const [all, fans] = await Promise.all([searchGroupList(), getYoutubeFans()])
   const resolved = resolveQuery(q, all)
   const { confidence, groupIds } = resolved
@@ -146,7 +173,7 @@ export async function searchAll(query: string, limits: SearchLimits) {
     limits.members > 0 ? findMembers(q, resolved) : { members: [], isGuess: false },
     limits.mvs > 0 ? findMvs(q, resolved, limits.mvs) : nothing,
     limits.releases > 0 ? findReleases(q, resolved) : nothing,
-    limits.events > 0 ? findEvents(q, resolved) : nothing,
+    limits.events > 0 ? findEvents(q, resolved, concerts) : nothing,
   ])
 
   // « séoul » ressemble à Seulgi, mais c'est la ville : une faute de frappe ne se suppose que
@@ -238,19 +265,25 @@ async function findReleases(q: string, resolved: Resolved) {
 }
 
 /** Les émissions et les concerts : ce qui vient, et le mois passé. */
-async function findEvents(q: string, resolved: Resolved) {
-  const events = () =>
-    createPublicClient()
+async function findEvents(q: string, resolved: Resolved, concerts?: Asked) {
+  const events = () => {
+    const dated = createPublicClient()
       .from('events')
       .select(EVENT_SELECT)
-      .not('type', 'in', '(mv,release)')
       .eq('hidden', false)
       .gte('start_at', new Date(Date.now() - PAST_DAYS * 86_400_000).toISOString())
       .order('start_at')
       .limit(POOL)
+    if (!concerts) return dated.not('type', 'in', '(mv,release)')
+    const shows = dated.eq('type', 'concert')
+    return concerts.country ? shows.eq('country', concerts.country) : shows
+  }
   const written = isTooShort(q, resolved)
     ? []
-    : spellingsOf(q).map((words) => events().ilike('title', `%${words}%`))
+    : q
+      ? spellingsOf(q).map((words) => events().ilike('title', `%${words}%`))
+      : // « concert japon » : toutes celles du pays.
+        [events()]
   const { groupIds, titleWords } = resolved
   const theirs = titleWords.reduce(
     (query, word) => query.ilike('title', `%${sanitizeIlike(word)}%`),
@@ -350,7 +383,7 @@ type Searchable = Awaited<ReturnType<typeof searchMemberList>>[number]
 function nameRank({ stage_name, real_name, other_names }: Searchable, key: string): number | null {
   const ranks = [stage_name, real_name ?? '', ...(other_names ?? [])].flatMap((name, i) => {
     const text = normalize(name)
-    return text.includes(key) ? [matchRank(key, text) + (i === 0 ? 0 : 0.5)] : []
+    return holds(text, key) ? [matchRank(key, text) + (i === 0 ? 0 : 0.5)] : []
   })
   return ranks.length > 0 ? Math.min(...ranks) : null
 }

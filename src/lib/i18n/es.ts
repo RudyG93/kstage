@@ -376,8 +376,6 @@ export const es: Dictionary = {
   'No music videos tracked yet.': 'Todavía no hay MVs.',
   'Load more': 'Ver más',
   'MV not found': 'MV no encontrado',
-  'This music video doesn’t exist or has been removed.': 'Este MV no existe o fue retirado.',
-  '← Back to KStage': '← Volver a KStage',
   'Watch {title} by {artist}, released {date}. Live stages, other versions and more MVs on KStage.':
     'Mira {title} de {artist}, publicado el {date}. Actuaciones, otras versiones y más MVs en KStage.',
   'Video unavailable': 'Video no disponible',
@@ -460,6 +458,7 @@ export const es: Dictionary = {
   Events: 'Eventos',
   'Search covers groups, artists, comebacks, MVs and events — one box for everything.':
     'Grupos, artistas, comebacks, MVs y eventos: todo se busca aquí.',
+  'Search “{query}”': 'Buscar «{query}»',
   'No results for “{query}”': 'Sin resultados para «{query}»',
   'Try another spelling, or browse the full directory.':
     'Prueba con otra ortografía o mira todos los grupos.',

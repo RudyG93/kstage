@@ -4,6 +4,16 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — La recherche comprend « concert tokyo »
+
+**Branche** : `feat/recherche-par-sorte` (#324).
+
+- **Ce qu'on veut voir** : « aespa concert », « concert japon », « twice comeback », « newjeans mv ». Ces mots ne sont dans aucun titre : la recherche ne montrait que le groupe, ou rien. Elle donne maintenant les dates, les sorties ou les clips (`askedKind`), les pays compris, dans les sept langues. Une chanson qui porte ce mot (« Golden Ticket ») reste trouvée.
+- **Deux lettres** : « gd » trouvait aussi KANG DANIEL et Jang Dae Hyeon. Deux lettres se lisent au début d'un nom (`holds`).
+- **Liste déroulante** : chaque clip dit son artiste, comme les sorties.
+- **Page introuvable** : `/groups/red-velvet` n'existe pas, c'est `redvelvet`. La page propose de chercher les mots de l'adresse. Celle des clips, qui disait la même chose autrement, est partie.
+- **Pays** : la liste des codes était relue à chaque appel hors d'une page (`cache` de React n'y fait rien). Lue une fois.
+
 ## 2027-01-02 — Un robot ne perd plus tout pour une page lente
 
 **Branche** : `fix/robots-patients` (#323).

@@ -96,6 +96,13 @@ export function fuzzyMatches(needle: string, target: string): boolean {
 }
 
 /**
+ * `text` contient-il `key` ? À deux lettres, seulement au début : « gd » est G-Dragon, pas un
+ * morceau de KANG DANIEL.
+ */
+export const holds = (text: string, key: string): boolean =>
+  /^[a-z0-9]{1,2}$/.test(key) ? text.startsWith(key) : text.includes(key)
+
+/**
  * Score de proximité, plus BAS = meilleur. Sert à trier : l'exact d'abord,
  * le préfixe ensuite, l'approximatif en dernier — pour qu'une correspondance
  * approximative ne passe jamais devant une correspondance franche.

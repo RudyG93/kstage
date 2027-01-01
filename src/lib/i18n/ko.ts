@@ -375,8 +375,6 @@ export const ko: Dictionary = {
   'No music videos tracked yet.': '아직 뮤비가 없어요.',
   'Load more': '더 보기',
   'MV not found': '뮤비를 찾을 수 없음',
-  'This music video doesn’t exist or has been removed.': '존재하지 않거나 삭제된 뮤비예요.',
-  '← Back to KStage': '← KStage로 돌아가기',
   'Watch {title} by {artist}, released {date}. Live stages, other versions and more MVs on KStage.':
     '{artist}의 {title}, {date} 공개. 무대 영상, 다른 버전, 더 많은 뮤비를 KStage에서 보세요.',
   'Video unavailable': '볼 수 없는 영상이에요',
@@ -458,6 +456,7 @@ export const ko: Dictionary = {
   Events: '일정',
   'Search covers groups, artists, comebacks, MVs and events — one box for everything.':
     '그룹, 아티스트, 컴백, 뮤비, 일정을 여기서 한 번에 검색해요.',
+  'Search “{query}”': '“{query}” 검색',
   'No results for “{query}”': '“{query}” 검색 결과가 없어요',
   'Try another spelling, or browse the full directory.':
     '다르게 입력해 보거나 전체 그룹을 둘러보세요.',

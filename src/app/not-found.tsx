@@ -1,5 +1,6 @@
-import Link from '@/components/ui/link'
+import { SearchFromAddress } from '@/components/search/search-from-address'
 import { buttonVariants } from '@/components/ui/button'
+import Link from '@/components/ui/link'
 import { useT } from '#i18n'
 import { getT } from '@/lib/i18n/server'
 
@@ -19,9 +20,12 @@ export default function NotFound() {
           {t('This page doesn’t exist or has moved.')}
         </p>
       </div>
-      <Link href="/" className={buttonVariants()}>
-        {t('Back to home')}
-      </Link>
+      <div className="flex max-w-full flex-wrap justify-center gap-2">
+        <SearchFromAddress />
+        <Link href="/" className={buttonVariants({ variant: 'outline' })}>
+          {t('Back to home')}
+        </Link>
+      </div>
     </div>
   )
 }

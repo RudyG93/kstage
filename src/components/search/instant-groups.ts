@@ -1,4 +1,4 @@
-import { matchRank } from '@/lib/search/fuzzy'
+import { holds, matchRank } from '@/lib/search/fuzzy'
 import { slugOfNickname } from '@/lib/search/nicknames'
 
 export type InstantGroup = {
@@ -55,7 +55,7 @@ export function filterGroups(groups: readonly InstantGroup[], query: string): In
           ...[normLite(name), normLite(slug), ...aliases]
             // Jamais d'approximation : plusieurs alias sont des transcriptions qui
             // ressemblent à tout.
-            .map((text) => (text.includes(key) ? matchRank(key, text) : Infinity)),
+            .map((text) => (holds(text, key) ? matchRank(key, text) : Infinity)),
         )
   return groups
     .map((group) => ({ group, rank: rankOf(group) }))

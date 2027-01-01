@@ -376,8 +376,6 @@ export const id: Dictionary = {
   'No music videos tracked yet.': 'Belum ada MV.',
   'Load more': 'Lihat lagi',
   'MV not found': 'MV tidak ditemukan',
-  'This music video doesn’t exist or has been removed.': 'MV ini tidak ada atau sudah dihapus.',
-  '← Back to KStage': '← Kembali ke KStage',
   'Watch {title} by {artist}, released {date}. Live stages, other versions and more MVs on KStage.':
     'Tonton {title} dari {artist}, rilis {date}. Penampilan, versi lain, dan MV lainnya di KStage.',
   'Video unavailable': 'Video tidak tersedia',
@@ -459,6 +457,7 @@ export const id: Dictionary = {
   Events: 'Jadwal',
   'Search covers groups, artists, comebacks, MVs and events — one box for everything.':
     'Grup, artis, comeback, MV, dan jadwal: semua dicari di sini.',
+  'Search “{query}”': 'Cari “{query}”',
   'No results for “{query}”': 'Tidak ada hasil untuk “{query}”',
   'Try another spelling, or browse the full directory.': 'Coba ejaan lain, atau lihat semua grup.',
   'Top result': 'Hasil teratas',
