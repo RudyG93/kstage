@@ -15,7 +15,7 @@
 import { decodeHtmlEntities } from '@/lib/scrapers/html-entities'
 import { kstDateTimeToIso } from '../slots'
 import type { ParsedLineup, SourceScraper } from '../types'
-import { USER_AGENT } from '@/lib/user-agent'
+import { patientFetch } from '@/lib/scrapers/patient-fetch'
 
 const BOARD =
   'https://m.mbcplus.com/web/program/{page}.do?searchCondition=001005&programMenuSeq=220&programInfoSeq=67'
@@ -85,10 +85,7 @@ export function parsePost(html: string): { startAtIso: string; artistsRaw: strin
 }
 
 async function read(url: string): Promise<string> {
-  const res = await fetch(url, {
-    headers: { 'user-agent': USER_AGENT },
-    signal: AbortSignal.timeout(20_000),
-  })
+  const res = await patientFetch(url)
   if (!res.ok) throw new Error(`mbcplus: HTTP ${res.status}`)
   return res.text()
 }

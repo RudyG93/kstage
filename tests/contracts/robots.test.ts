@@ -30,6 +30,25 @@ describe('nos robots disent qui ils sont', () => {
     expect(own).toEqual(['src/lib/auth/leaked-password.ts'])
   })
 
+  // Une page du wiki trop lente, et aucune des 560 sorties n'entrait (2027-01-02).
+  it('une page qui ne répond pas est redemandée', () => {
+    const impatient = files
+      .filter(({ file }) => file.startsWith('src/lib/scrapers/'))
+      .filter(({ source }) => /(?:await|return|=)\s+fetch\(/.test(source))
+      .map((f) => f.file)
+    expect(impatient.sort()).toEqual([
+      // Des services, pas des pages : YouTube, Deezer et l'image d'un nouvel artiste.
+      'src/lib/scrapers/channel-discovery.ts',
+      'src/lib/scrapers/debuts/ingest.ts',
+      // Ces trois-là ont leurs propres essais, au rythme que le site demande.
+      'src/lib/scrapers/kopis/client.ts',
+      'src/lib/scrapers/music-shows/jina-fetch.ts',
+      'src/lib/scrapers/musicbrainz.ts',
+      'src/lib/scrapers/patient-fetch.ts',
+      'src/lib/scrapers/youtube.ts',
+    ])
+  })
+
   it('elle donne une adresse', () => {
     expect(USER_AGENT).toMatch(/^KStageBot\/[\d.]+ \(\+https:\/\/kstage\.vercel\.app\)$/)
   })

@@ -11,7 +11,7 @@
 // n'a pas de date de naissance à trouver). L'API fandom est gratuite et sans
 // quota déclaré ; on s'en tient malgré tout à un throttle poli.
 
-import { USER_AGENT } from '@/lib/user-agent'
+import { patientFetch } from '@/lib/scrapers/patient-fetch'
 
 const API = 'https://kpop.fandom.com/api.php'
 
@@ -61,7 +61,7 @@ function isoOrNull(year: number, month: number, day: number): string | null {
 
 async function fandomJson<T>(params: Record<string, string>): Promise<T | null> {
   const url = `${API}?${new URLSearchParams({ format: 'json', ...params })}`
-  const res = await fetch(url, { headers: { 'User-Agent': USER_AGENT } })
+  const res = await patientFetch(url)
   if (!res.ok) return null
   return (await res.json()) as T
 }

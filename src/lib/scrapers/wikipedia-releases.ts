@@ -17,7 +17,7 @@
 import { kstDayBounds, kstToUtcISO } from '@/lib/events/date'
 import { ingestComebacks, type GroupRef, type ParsedComeback } from './comeback-ingest'
 import type { ServiceClient } from '@/lib/supabase/service'
-import { USER_AGENT } from '@/lib/user-agent'
+import { patientFetch } from '@/lib/scrapers/patient-fetch'
 
 const MONTHS: Record<string, number> = {
   january: 0,
@@ -225,9 +225,7 @@ export async function scrapeWikipediaReleases(
   let pagesFetched = 0
 
   for (const year of releasePageYears(now)) {
-    const res = await fetch(wikitextUrl(year), {
-      headers: { 'user-agent': USER_AGENT },
-    })
+    const res = await patientFetch(wikitextUrl(year))
     if (res.status === 404 && isYoung(year, now)) {
       notWritten.push(year)
       continue

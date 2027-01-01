@@ -11,6 +11,7 @@
 // est flou (480x360). Fandom expose un cache-buster `cb=` = clé de changement.
 
 import { isSameArtistName, mentionsArtist } from '@/lib/scrapers/group-match'
+import { patientFetch } from '@/lib/scrapers/patient-fetch'
 import { shapeOf } from '@/lib/images/cloudinary'
 import { optimizeImageBuffer } from '@/lib/images/optimize'
 import {
@@ -90,9 +91,7 @@ async function searchFandomPhoto(
     cllimit: 'max',
   })
   try {
-    const res = await fetch(`https://kpop.fandom.com/api.php?${params}`, {
-      headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
-    })
+    const res = await patientFetch(`https://kpop.fandom.com/api.php?${params}`)
     if (!res.ok) return undefined
     const json = (await res.json()) as FandomQueryResponse
     for (const page of Object.values(json.query?.pages ?? {})) {
@@ -608,9 +607,7 @@ export async function refreshMemberPhotos(
           titles,
           ...cont,
         })
-        const res = await fetch(`https://kpop.fandom.com/api.php?${params}`, {
-          headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
-        })
+        const res = await patientFetch(`https://kpop.fandom.com/api.php?${params}`)
         if (!res.ok) {
           // Un non-2xx qui n'est pas 403 n'incrémentait RIEN : une panne
           // MediaWiki (503, 429, 500) sortait de la boucle en silence, les

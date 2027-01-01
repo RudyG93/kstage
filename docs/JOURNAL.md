@@ -4,6 +4,16 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Un robot ne perd plus tout pour une page lente
+
+**Branche** : `fix/robots-patients` (#323).
+
+| Erreur                                                                                                         | Cause                                                                                                                                                                                                                   | Garde-fou                                                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Le premier passage du robot des sorties, à 2 h 58, n'a rien fait entrer : « operation aborted due to timeout » | Une page du wiki, sur une quarantaine, a dépassé vingt secondes. Aucun second essai, et l'erreur emportait les pages déjà lues. Le reste du code avait la même fragilité : Wikipédia, Kpop Official, les grilles, Apple | `patientFetch` : trois essais, la page lue en entier, et un site en panne ne mange pas tout le passage. Le wiki rend ce qu'il a déjà lu. Tests sur une page lente, coupée, refusée ; le contrat `robots` interdit un `fetch` direct dans les robots qui lisent des pages |
+
+**Horaire** : le passage de nuit du robot des sorties va de 2 h à 4 h, après celui des solistes : une page créée ce soir a ses disques ce soir.
+
 ## 2027-01-02 — BLACKPINK, BTS et Stray Kids absents de l'accueil
 
 **Branche** : `fix/les-plus-connus` (#322).
