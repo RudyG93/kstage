@@ -12,6 +12,8 @@
 
 import { isSameArtistName, mentionsArtist } from '@/lib/scrapers/group-match'
 import { patientFetch } from '@/lib/scrapers/patient-fetch'
+import { channelOwners, type Channel, type Person } from '@/lib/sources/owners'
+import { loadPeople } from '@/lib/sources/popularity'
 import { shapeOf } from '@/lib/images/cloudinary'
 import { optimizeImageBuffer } from '@/lib/images/optimize'
 import {
@@ -147,40 +149,23 @@ export function avatarForGroup(
   return url === group.image_url ? null : url
 }
 
-interface ChannelSource {
-  group_id: string | null
-  channel_id: string | null
+interface ChannelSource extends Channel {
   subscriber_count: number | null
 }
 
-/**
- * Pur : la chaîne qui donne son bandeau à chaque artiste, la plus suivie d'abord. Celle que se
- * partagent plusieurs groupes est celle d'un label (SMTOWN, HYBE LABELS) : elle ne montre aucun
- * d'eux. Un soliste qui lit la chaîne de son groupe ne la lui prend pas : Jisoo sur celle de
- * BLACKPINK. Sans cette distinction, le bandeau de 53 groupes ne changeait plus depuis que leurs
- * membres ont leur page (2026-12-31).
- */
+/** La chaîne qui donne son bandeau à chaque artiste : la sienne, la plus suivie d'abord. */
 function bannerChannels(
   sources: readonly ChannelSource[],
-  soloists: ReadonlySet<string>,
+  people: readonly Person[],
 ): Map<string, string> {
-  const ownersOf = new Map<string, Set<string>>()
-  for (const { group_id, channel_id } of sources)
-    if (group_id && channel_id)
-      ownersOf.set(channel_id, (ownersOf.get(channel_id) ?? new Set()).add(group_id))
-  const ownerOf = (channel: string): string | undefined => {
-    const all = [...(ownersOf.get(channel) ?? [])]
-    const bands = all.filter((id) => !soloists.has(id))
-    const owners = bands.length > 0 ? bands : all
-    return owners.length === 1 ? owners[0] : undefined
-  }
-
+  const ownerOf = channelOwners(sources, people)
   const best = new Map<string, string>()
-  for (const { group_id, channel_id } of sources.toSorted(
+  for (const source of sources.toSorted(
     (a, b) => (b.subscriber_count ?? 0) - (a.subscriber_count ?? 0),
-  ))
-    if (group_id && channel_id && !best.has(group_id) && ownerOf(channel_id) === group_id)
-      best.set(group_id, channel_id)
+  )) {
+    const owner = ownerOf(source)
+    if (owner && source.channel_id && !best.has(owner)) best.set(owner, source.channel_id)
+  }
   return best
 }
 
@@ -205,7 +190,7 @@ export async function refreshYtBanners(
   supabase: ServiceClient,
   apiKey: string,
 ): Promise<YtBannersSummary> {
-  const [sources, groups] = await Promise.all([
+  const [sources, groups, people] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from('sources')
@@ -219,13 +204,13 @@ export async function refreshYtBanners(
     fetchAllRows((from, to) =>
       supabase
         .from('groups')
-        .select('id, name, name_aliases, image_url, banner_yt_url, is_solo')
+        .select('id, name, name_aliases, image_url, banner_yt_url')
         .order('id')
         .range(from, to),
     ),
+    loadPeople(supabase),
   ])
-  const soloists = new Set(groups.filter(({ is_solo }) => is_solo).map(({ id }) => id))
-  const bestChannelByGroup = bannerChannels(sources, soloists)
+  const bestChannelByGroup = bannerChannels(sources, people)
   const withoutChannel = new Set(
     sources.flatMap(({ group_id }) =>
       group_id && !bestChannelByGroup.has(group_id) ? [group_id] : [],

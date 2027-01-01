@@ -1,5 +1,7 @@
 import type { ServiceClient } from '@/lib/supabase/service'
 import { normalize } from '@/lib/scrapers/group-match'
+import { channelOwners } from '@/lib/sources/owners'
+import { loadPeople } from '@/lib/sources/popularity'
 import { findOnFandom, type FandomInfobox } from './fandom'
 import { deezerFans, verifyYouTubeHandle } from './ingest'
 
@@ -34,7 +36,7 @@ export async function rateLineupArtists(
   youtubeKey: string,
 ): Promise<{ read: string[]; recognized: string[]; errors: string[] }> {
   const result = { read: [] as string[], recognized: [] as string[], errors: [] as string[] }
-  const [{ data: rows }, { data: groups }, { data: sources }] = await Promise.all([
+  const [{ data: rows }, { data: groups }, { data: sources }, people] = await Promise.all([
     supabase
       .from('lineup_unmatched')
       .select('name_norm, display_name, audience')
@@ -43,13 +45,12 @@ export async function rateLineupArtists(
       .limit(500),
     supabase.from('groups').select('id, name, is_solo, name_aliases').is('part_of', null),
     supabase.from('sources').select('channel_id, group_id').eq('type', 'youtube_api'),
+    loadPeople(supabase),
   ])
-  /** Le seul artiste de cette chaîne. Celle d'un label en porte plusieurs : aucun. */
+  const channelOwner = channelOwners(sources ?? [], people)
   const ownerOf = (channelId: string, kind: FandomInfobox['kind']) => {
-    const owners = new Set(
-      (sources ?? []).filter((s) => s.channel_id === channelId).map((s) => s.group_id),
-    )
-    const owner = owners.size === 1 ? groups?.find((g) => owners.has(g.id)) : undefined
+    const id = channelOwner({ group_id: null, channel_id: channelId })
+    const owner = groups?.find((g) => g.id === id)
     // La fiche d'un membre donne souvent la chaîne de son groupe : Xiaojun n'est pas WayV.
     return owner?.is_solo === (kind === 'artist') ? owner : undefined
   }

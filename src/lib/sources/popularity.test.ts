@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { fansByGroup, type Person } from './popularity'
+import type { Person } from './owners'
+import { fansByGroup } from './popularity'
 
 const channel = (group_id: string, channel_id: string, subscriber_count: number) => ({
   group_id,

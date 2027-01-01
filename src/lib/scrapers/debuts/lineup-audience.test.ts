@@ -21,6 +21,7 @@ function fakeDb(tables: Record<string, object[]>) {
       is: () => read,
       order: () => read,
       limit: () => read,
+      range: () => read,
     })
     return {
       select: () => read,
@@ -103,6 +104,32 @@ describe('rateLineupArtists', () => {
       sources: [{ channel_id: 'UC1', group_id: 'g1' }],
     })
     expect((await rateLineupArtists(client, 'clé')).recognized).toEqual([])
+  })
+
+  it('la chaîne d’un groupe le désigne sous son ancien nom, même si Yuqi la lit aussi', async () => {
+    find.mockResolvedValue({
+      name: '(G)I-DLE',
+      aliases: ['(여자)아이들'],
+      youtubeHandle: 'idle',
+      kind: 'group',
+    })
+    const { client } = fakeDb({
+      lineup_unmatched: [waiting('(여자)아이들')],
+      groups: [
+        { id: 'g1', name: 'i-dle', is_solo: false, name_aliases: null },
+        { id: 'g2', name: 'YUQI', is_solo: true, name_aliases: null },
+      ],
+      sources: [
+        { channel_id: 'UC1', group_id: 'g1' },
+        { channel_id: 'UC1', group_id: 'g2' },
+      ],
+      members: [
+        { id: 'idle-yuqi', group_id: 'g1', canonical_id: 'yuqi' },
+        { id: 'idle-miyeon', group_id: 'g1', canonical_id: null },
+        { id: 'yuqi', group_id: 'g2', canonical_id: null },
+      ],
+    })
+    expect((await rateLineupArtists(client, 'clé')).recognized).toEqual(['(여자)아이들 = i-dle'])
   })
 
   it('la chaîne d’un label ne désigne personne', async () => {

@@ -18,6 +18,16 @@ const KIND_OF = new Map(
   ),
 )
 
+/** « stray kids world tour 2027 », « concert in japan » : ce qui relie les mots, sans rien nommer. */
+const LINKS = new Set(
+  'world asia mondiale mundial date dates official next prochain prochaine prochains in at of the for à au aux en de des du la le les el los di no da do'
+    .split(' ')
+    .map(normalize),
+)
+/** « of » ne dit rien d'un concert, mais « Kiss of Life » est un nom : à n'ôter qu'une fois le nom lu. */
+export const withoutLinks = (words: readonly string[]) =>
+  words.filter((word) => !LINKS.has(normalize(word)) && !/^20\d\d$/.test(word))
+
 export interface Asked {
   kind: Kind
   /** La saisie, sans le mot qui dit la sorte, ni le pays. */
@@ -30,17 +40,17 @@ export interface Asked {
 export function askedKind(query: string): Asked | null {
   const words = query.split(/\s+/).filter(Boolean)
   const kind = words.map((word) => KIND_OF.get(normalize(word))).find(Boolean)
-  // L'année ne trie rien : tous nos concerts sont à venir, et leur titre ne la dit pas.
-  const rest = words.filter((word) => !KIND_OF.has(normalize(word)) && !/^20\d\d$/.test(word))
-  if (!kind || rest.length === 0) return null
-  if (kind !== 'concert') return { kind, rest: rest.join(' ') }
+  const others = words.filter((word) => !KIND_OF.has(normalize(word)))
+  if (!kind || withoutLinks(others).length === 0) return null
 
   // Un pays, même en plusieurs mots, où qu'il soit : « concert corée du sud ateez ».
-  for (let size = rest.length; size > 0; size--) {
-    for (let from = 0; from + size <= rest.length; from++) {
-      const country = countryCalled(rest.slice(from, from + size).join(' '))
-      if (country) return { kind, rest: rest.toSpliced(from, size).join(' '), country }
+  for (let size = kind === 'concert' ? others.length : 0; size > 0; size--) {
+    for (let from = 0; from + size <= others.length; from++) {
+      const country = countryCalled(others.slice(from, from + size).join(' '))
+      if (!country) continue
+      const rest = others.toSpliced(from, size)
+      return { kind, rest: withoutLinks(rest).length > 0 ? rest.join(' ') : '', country }
     }
   }
-  return { kind, rest: rest.join(' ') }
+  return { kind, rest: others.join(' ') }
 }
