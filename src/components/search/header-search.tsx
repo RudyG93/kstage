@@ -7,7 +7,12 @@ import Link from '@/components/ui/link'
 import Image from 'next/image'
 import { SearchIcon } from 'lucide-react'
 import { faceCrop } from '@/lib/images/cloudinary'
-import { displaySongTitle } from '@/lib/events/title'
+import { eventZone, shortDate } from '@/lib/events/date'
+import { eventHref } from '@/lib/events/href'
+import { artistOf } from '@/lib/events/listen'
+import type { UpcomingEvent } from '@/lib/events/queries'
+import { displayEventTitle, displaySongTitle } from '@/lib/events/title'
+import type { FoundMember } from '@/lib/search/queries'
 import {
   filterGroups,
   instantGroupHref,
@@ -17,7 +22,6 @@ import {
 import { useT } from '#i18n'
 
 type Mv = { slug: string | null; title: string; group: string | null; videoId: string | null }
-type Member = { slug: string | null; name: string; group: string | null; photo: string | null }
 
 /**
  * Recherche live du header (desktop). Segment GROUPES filtré 100 % côté client
@@ -32,7 +36,8 @@ export function HeaderSearch() {
   const [q, setQ] = useState('')
   const [groupResults, setGroupResults] = useState<InstantGroup[]>([])
   const [mvResults, setMvResults] = useState<Mv[]>([])
-  const [memberResults, setMemberResults] = useState<Member[]>([])
+  const [memberResults, setMemberResults] = useState<FoundMember[]>([])
+  const [eventResults, setEventResults] = useState<UpcomingEvent[]>([])
   const [open, setOpen] = useState(false)
   const rootRef = useRef<HTMLDivElement>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(null)
@@ -58,6 +63,7 @@ export function HeaderSearch() {
     if (needle.length < 2) {
       setGroupResults([])
       setMemberResults([])
+      setEventResults([])
       setMvResults([])
       setOpen(false)
       return
@@ -77,8 +83,13 @@ export function HeaderSearch() {
           signal: controller.signal,
         })
         if (!res.ok) return
-        const data = (await res.json()) as { members: Member[]; mvs: Mv[] }
+        const data = (await res.json()) as {
+          members: FoundMember[]
+          mvs: Mv[]
+          events: UpcomingEvent[]
+        }
         setMemberResults(data.members)
+        setEventResults(data.events)
         setMvResults(data.mvs)
         setOpen(true)
       } catch {
@@ -93,7 +104,9 @@ export function HeaderSearch() {
     router.push(`/search?q=${encodeURIComponent(q.trim())}`)
   }
 
-  const hasResults = groupResults.length > 0 || memberResults.length > 0 || mvResults.length > 0
+  const resultCount =
+    groupResults.length + memberResults.length + eventResults.length + mvResults.length
+  const hasResults = resultCount > 0
 
   return (
     <div ref={rootRef} className="relative w-full">
@@ -133,9 +146,7 @@ export function HeaderSearch() {
       <div aria-live="polite" className="sr-only">
         {open &&
           (hasResults
-            ? t('{n} results available', {
-                n: groupResults.length + memberResults.length + mvResults.length,
-              })
+            ? t('{n} results available', { n: resultCount })
             : q.trim().length >= 2
               ? t('No results')
               : '')}
@@ -246,6 +257,9 @@ export function HeaderSearch() {
                     <span className="label-data-inline text-faint text-[11px]">{t('Artist')}</span>
                   </Link>
                 ))}
+              {eventResults.map((event) => (
+                <EventResult key={event.id} event={event} onPick={closeAndReset} />
+              ))}
               {mvResults.map((m, i) => (
                 <Link
                   key={m.slug ?? i}
@@ -290,5 +304,29 @@ export function HeaderSearch() {
         </div>
       )}
     </div>
+  )
+}
+
+/** Une sortie, un concert ou un passage : « Unknown Person · IU », et son jour. */
+function EventResult({ event, onPick }: { event: UpcomingEvent; onPick: () => void }) {
+  const t = useT()
+  const zone = eventZone(event, Intl.DateTimeFormat().resolvedOptions().timeZone)
+  return (
+    <Link
+      href={eventHref(event) as Route}
+      data-search-result
+      role="option"
+      aria-selected={false}
+      onClick={onPick}
+      className="hover:bg-secondary/60 flex items-center gap-2.5 border-t px-3 py-2 transition-colors"
+    >
+      <span className="min-w-0 flex-1 truncate text-xs font-semibold">
+        {displayEventTitle(event.title, event.groups.name, event.episode_number, event.type)}
+        <span className="text-faint font-normal"> · {artistOf(event)}</span>
+      </span>
+      <span className="label-data-inline tabular text-faint text-[11px]">
+        {shortDate(event.start_at, t.locale, zone)}
+      </span>
+    </Link>
   )
 }

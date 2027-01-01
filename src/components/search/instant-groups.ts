@@ -1,3 +1,6 @@
+import { matchRank } from '@/lib/search/fuzzy'
+import { slugOfNickname } from '@/lib/search/nicknames'
+
 export type InstantGroup = {
   slug: string
   name: string
@@ -40,22 +43,26 @@ const normLite = (s: string) =>
     .normalize('NFC')
     .replace(/[^\p{L}\p{N}]+/gu, '')
 
-/** Groupes pré-triés par notoriété : l'ordre reçu est conservé. */
+/** Le nom exact d'abord, puis le début d'un nom ; à égalité, les plus connus (ordre reçu). */
 export function filterGroups(groups: readonly InstantGroup[], query: string): InstantGroup[] {
-  const n = normLite(query)
-  if (!n) return []
-  const target = n === 'gidle' ? 'idle' : n // alias (G)I-DLE, cf. queries.ts
+  const key = normLite(query)
+  if (!key) return []
+  const nickname = slugOfNickname(key)
+  const rankOf = ({ slug, name, aliases }: InstantGroup) =>
+    slug === nickname
+      ? 0
+      : Math.min(
+          ...[normLite(name), normLite(slug), ...aliases]
+            // Jamais d'approximation : plusieurs alias sont des transcriptions qui
+            // ressemblent à tout.
+            .map((text) => (text.includes(key) ? matchRank(key, text) : Infinity)),
+        )
   return groups
-    .filter(
-      (g) =>
-        normLite(g.name).includes(n) ||
-        normLite(g.name).includes(target) ||
-        normLite(g.slug).includes(target) ||
-        // Alias en containment seulement — jamais d'approximation : plusieurs
-        // sont des romanisations bruitées qui matcheraient tout.
-        g.aliases.some((a) => a.includes(n)),
-    )
+    .map((group) => ({ group, rank: rankOf(group) }))
+    .filter(({ rank }) => rank < Infinity)
+    .sort((a, b) => a.rank - b.rank)
     .slice(0, 5)
+    .map(({ group }) => group)
 }
 
 export const instantGroupHref = (g: InstantGroup) =>

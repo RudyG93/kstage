@@ -11,7 +11,7 @@ vi.mock('@/lib/supabase/public', () => ({
 vi.mock('@/lib/sources/queries', () => ({ getYoutubeFans: async () => new Map() }))
 
 const { pageNames, whatVisitorsFind } = await import('./visitor')
-const { rankGroups } = await import('@/lib/search/queries')
+const { rankGroups } = await import('@/lib/search/resolve')
 
 describe('la page porte le nom de l’artiste', () => {
   it('le lit dans le titre, même mis en forme', () => {

@@ -1,14 +1,10 @@
 import { sharedCache } from '@/lib/cache'
 import { createPublicClient } from '@/lib/supabase/public'
-import { createClient } from '@/lib/supabase/server'
-import { getRatingsForEvents } from '@/lib/events/community'
-import { getYoutubeFans } from '@/lib/sources/queries'
-import { normalize } from '@/lib/scrapers/group-match'
-import { fuzzyMatches, matchRank, MIN_FUZZY_LEN } from '@/lib/search/fuzzy'
 import { getAllMembers } from '@/lib/members/queries'
-
-/** Rang d'une correspondance approximative : toujours après les franches. */
-const FUZZY_RANK = 4
+import { normalize } from '@/lib/scrapers/group-match'
+import { fuzzyMatches, matchRank } from '@/lib/search/fuzzy'
+import { isOnlyGuess, rankGroups, resolveQuery, type Resolved } from '@/lib/search/resolve'
+import { getYoutubeFans } from '@/lib/sources/queries'
 
 /**
  * Échappe une saisie user pour un `.ilike()` PostgREST : neutralise les
@@ -22,154 +18,35 @@ export function sanitizeIlike(q: string): string {
     .slice(0, 80)
 }
 
-/**
- * Le needle désigne-t-il ce groupe par un de ses ALIAS ?
- *
- * 135 groupes portent un `name_aliases` — le hangul (« 방탄소년단 »), les
- * abréviations du fandom (« ZB1 » pour ZEROBASEONE) et l'ancien nom
- * (« TOMORROW X TOGETHER » pour TXT). La recherche ne les lisait pas : ces
- * trois saisies ne renvoyaient RIEN, vérifié en prod le 2026-08-23.
- *
- * Égalité ou containment UNIQUEMENT, jamais le repli approximatif : plusieurs
- * alias sont des romanisations bruitées (« Kiseu obeu raipeu Kisuoburaifu »
- * pour Kiss of Life) et feraient matcher à peu près n'importe quoi.
- */
-export function aliasMatches(norm: string, aliases: readonly string[] | null): boolean {
-  if (!norm || !aliases?.length) return false
-  return aliases.some((a) => {
-    const n = normalize(a)
-    return n.length > 0 && (n === norm || n.includes(norm))
-  })
+/** « Séoul » se cherche aussi « Seoul » : les villes sont écrites en anglais. */
+function spellingsOf(words: string): string[] {
+  const plain = words
+    .normalize('NFD')
+    .replace(/\p{M}+/gu, '')
+    .normalize('NFC')
+  return [...new Set([words, plain])].map(sanitizeIlike).filter((text) => text.length >= 2)
 }
 
-/** Un alias ne doit jamais passer devant une correspondance de NOM. */
-const ALIAS_RANK = 2.5
-
-/** Tokens de recherche (mots ≥ 2 chars, saisie déjà sanitizée). */
-export function tokenize(needle: string): string[] {
-  return needle.split(/\s+/).filter((t) => t.length >= 2)
-}
-
-/**
- * Sépare les tokens d'une requête entre « tokens groupe » (matchent un nom de
- * groupe : égalité normalisée, ou containment pour les tokens ≥ 4 chars) et
- * « tokens titre » (le reste). Permet « Music Bank aespa » → events d'aespa
- * dont le titre contient music ET bank. Pur, testable.
- */
-export function resolveGroupTokens(
-  tokens: readonly string[],
-  groups: readonly { id: string; name: string; name_aliases?: string[] | null }[],
-): { groupIds: string[]; titleTokens: string[] } {
-  const groupIds = new Set<string>()
-  const titleTokens: string[] = []
-  for (const token of tokens) {
-    const norm = normalize(token)
-    if (!norm) continue
-    let hits = groups.filter((g) => {
-      const name = normalize(g.name)
-      return (
-        name === norm ||
-        (norm.length >= 4 && name.includes(norm)) ||
-        aliasMatches(norm, g.name_aliases ?? null)
-      )
-    })
-    // Repli APPROXIMATIF, seulement si rien n'a matché franchement : « aepsa »
-    // ou « babymonstre » doivent désigner leur groupe (demande Rudy
-    // 2026-08-21). Jamais en premier — une correspondance exacte doit toujours
-    // primer, sinon un vrai nom se ferait voler par un voisin orthographique.
-    // Le garde de longueur est celui de la branche exacte, et il est
-    // indispensable : `fuzzyMatches` accepte d'abord le containment, donc sans
-    // lui « asa » désignerait le groupe Hwasa (« hwasa » contient « asa ») et
-    // « asa babymonster » renverrait tout le roster au lieu d'Asa.
-    if (hits.length === 0 && norm.length >= MIN_FUZZY_LEN) {
-      hits = groups.filter((g) => fuzzyMatches(norm, normalize(g.name)))
-    }
-    if (hits.length > 0) for (const h of hits) groupIds.add(h.id)
-    else titleTokens.push(token)
-  }
-  return { groupIds: [...groupIds], titleTokens }
-}
+const byId = <T extends { id: string }>(rows: readonly T[]): T[] => [
+  ...new Map(rows.map((row) => [row.id, row])).values(),
+]
 
 const GROUP_SELECT =
   'id, slug, artist_slug, name, agency, image_url, color_hex, is_solo, name_aliases'
 
-// Alias de graphies courantes que la normalisation seule ne couvre pas
-// ((G)I-DLE → « gidle » ≠ « idle »). Aligné sur GROUP_ALIASES du scraping.
-const SEARCH_ALIASES: Record<string, string> = { gidle: 'idle' }
-
 /**
- * Liste complète des groupes pour la recherche, mise en cache : la
- * recherche par frappe débouncée retapait Supabase 3× (searchGroups + 2×
- * allGroupRefs). Data publique quasi statique → cache 1h, tag `groups` (même
- * invalidation que `getGroupsCached`).
+ * Tous les artistes, gardés en mémoire : une recherche les relit à chaque frappe, et ils ne
+ * changent presque jamais (tag `groups`, comme `getGroupsCached`).
  */
 const searchGroupList = sharedCache(
   async () => {
     const { data, error } = await createPublicClient().from('groups').select(GROUP_SELECT)
     if (error) throw error
-    return data ?? []
+    return data
   },
   ['search-group-list'],
   { revalidate: 3600, tags: ['groups'] },
 )
-
-interface Findable {
-  id: string
-  name: string
-  slug: string
-  name_aliases: string[] | null
-}
-
-/** Les groupes qui répondent à une saisie, les plus pertinents d'abord. Pur. */
-export function rankGroups<T extends Findable>(
-  groups: readonly T[],
-  subs: ReadonlyMap<string, number>,
-  q: string,
-  limit: number,
-): T[] {
-  // Matching NORMALISÉ en TS, pas un ilike brut : « idle » doit trouver
-  // « i-dle » (le tiret cassait le LIKE — retour Rudy 2026-07-12). Même
-  // pattern que resolveGroupTokens ; ~112 rows, coût négligeable.
-  const norm = normalize(q.trim())
-  // « ∞! » n'a ni lettre ni chiffre : il se cherche tel quel.
-  if (!norm) return groups.filter(({ name }) => name === q.trim()).slice(0, limit)
-  const target = SEARCH_ALIASES[norm] ?? norm
-  // Deux niveaux : correspondance FRANCHE d'abord, approximative ensuite
-  // (fautes de frappe et inversions — cf. lib/search/fuzzy). `rank` garde
-  // l'exact et le préfixe devant, pour qu'un « à peu près » ne double jamais
-  // un vrai résultat.
-  const scored: { g: T; rank: number }[] = []
-  for (const g of groups) {
-    const n = normalize(g.name)
-    const s = normalize(g.slug)
-    if (n.includes(norm) || n.includes(target) || s.includes(target)) {
-      scored.push({
-        g,
-        rank: Math.min(matchRank(norm, n), matchRank(target, n), matchRank(target, s)),
-      })
-    } else if (aliasMatches(norm, g.name_aliases)) {
-      scored.push({ g, rank: ALIAS_RANK })
-    } else if (fuzzyMatches(norm, n) || fuzzyMatches(target, n) || fuzzyMatches(target, s)) {
-      scored.push({ g, rank: FUZZY_RANK })
-    }
-  }
-  // Tri par pertinence puis par notoriété (abonnés YouTube) plutôt
-  // qu'alphabétique : « les plus connus d'abord » (retour Rudy 2026-07-03).
-  // `artist_slug` (0068) porte la cible réelle d'un soliste : /groups/[slug]
-  // REDIRIGE (307) vers /artists/[slug]. Sans elle, /search offrait deux
-  // cartes vers la même page — dont une redirection. La colonne remplace la
-  // requête `members` que cette fonction faisait à chaque frappe.
-  return scored
-    .sort((a, b) => a.rank - b.rank || (subs.get(b.g.id) ?? 0) - (subs.get(a.g.id) ?? 0))
-    .slice(0, limit)
-    .map(({ g }) => g)
-}
-
-export async function searchGroups(q: string, limit = 5) {
-  if (!q.trim()) return []
-  const [groups, subs] = await Promise.all([searchGroupList(), getYoutubeFans()])
-  return rankGroups(groups, subs, q, limit)
-}
 
 /**
  * Liste complète des groupes pour la recherche header CÔTÉ CLIENT :
@@ -224,228 +101,209 @@ export const allGroupsForClient = sharedCache(
   { revalidate: 3600, tags: ['groups'] },
 )
 
+/** Combien de réponses par sorte. Zéro : on ne la cherche pas. */
+export interface SearchLimits {
+  groups: number
+  members: number
+  mvs: number
+  events: number
+}
+
+/** Ce que les mots disent d'eux-mêmes, et ce qu'a sorti l'artiste qu'ils nomment. */
+interface Found<T> {
+  written: T[]
+  theirs: T[]
+}
+
+/** Tout ce qui répond à une saisie. Ce qu'elle désigne se décide une seule fois, pour les quatre. */
+export async function searchAll(query: string, limits: SearchLimits) {
+  const q = query.trim()
+  if (!q) return { groups: [], members: [], mvs: [], events: [] }
+  const [all, fans] = await Promise.all([searchGroupList(), getYoutubeFans()])
+  const resolved = resolveQuery(q, all)
+  const { confidence, groupIds } = resolved
+  const nothing = { written: [], theirs: [] }
+  const [members, mvs, events] = await Promise.all([
+    limits.members > 0 ? findMembers(q, resolved, limits.members) : [],
+    limits.mvs > 0 ? findMvs(q, resolved, limits.mvs) : nothing,
+    limits.events > 0 ? findEvents(q, resolved) : nothing,
+  ])
+
+  // « séoul » ressemble à Seulgi, mais c'est la ville : une faute de frappe ne se suppose que
+  // si les mots ne sont écrits nulle part.
+  const isWritten = mvs.written.length + events.written.length > 0
+  const pick = <T extends { id: string }>({ written, theirs }: Found<T>, limit: number): T[] => {
+    if (confidence === 'named') return byId([...theirs, ...written]).slice(0, limit)
+    if (confidence === 'guess' && isWritten) return written.slice(0, limit)
+    return byId([...written, ...theirs]).slice(0, limit)
+  }
+  // « twice strategy » n'est le nom de personne, mais nomme TWICE.
+  const named = confidence === 'named' ? all.filter(({ id }) => groupIds.includes(id)) : []
+  const ranked = rankGroups(all, fans, q, limits.groups)
+  const isSure = ranked.length > 0 && !isOnlyGuess(all, q)
+  const groups = isSure || (named.length === 0 && !isWritten) ? ranked : named
+  return {
+    groups: groups.slice(0, limits.groups),
+    members,
+    mvs: pick(mvs, limits.mvs),
+    events: pick(events, limits.events),
+  }
+}
+
+/** « ive » est dans « Drive » et « live » : à trois lettres, un nom reconnu suffit. */
+const isTooShort = (q: string, { confidence, groupIds }: Resolved) =>
+  confidence === 'named' && groupIds.length > 0 && /^[a-z0-9]{1,3}$/.test(normalize(q))
+
 const MV_SELECT = 'id, slug, title, type, start_at, source_url, groups!inner(name, slug)'
 
-/**
- * Groupes minimaux (id, name) pour la résolution de tokens. Caché : appelé par
- * searchMvs ET searchEvents à chaque frappe → sans cache, 2 queries Supabase
- * par recherche pour une data quasi statique.
- */
-const allGroupRefs = sharedCache(
-  async () => {
-    const { data } = await createPublicClient().from('groups').select('id, name, name_aliases')
-    return data ?? []
-  },
-  ['search-group-refs'],
-  { revalidate: 3600, tags: ['groups'] },
-)
-
-export async function searchMvs(q: string, limit = 6, opts: { withRatings?: boolean } = {}) {
-  const needle = sanitizeIlike(q)
-  if (!needle) return []
-  const supabase = await createClient()
-  const tokens = tokenize(needle)
-  const { groupIds, titleTokens } = resolveGroupTokens(tokens, await allGroupRefs())
-
-  type MvRow = {
-    id: string
-    slug: string | null
-    title: string
-    type: string
-    start_at: string
-    source_url: string | null
-    groups: { name: string; slug: string } | null
-  }
-  let rows: MvRow[]
-  if (groupIds.length > 0) {
-    // Tokens groupe consommés → MVs de ces groupes, filtrés par les tokens
-    // titre restants (chaque .ilike chaîné = AND).
-    let query = supabase
+async function findMvs(q: string, resolved: Resolved, limit: number) {
+  const mvs = () =>
+    createPublicClient()
       .from('events')
       .select(MV_SELECT)
       .eq('type', 'mv')
       .eq('mv_kind', 'main')
       .eq('hidden', false)
-      .in('group_id', groupIds)
-    for (const t of titleTokens) query = query.ilike('title', `%${t}%`)
-    const { data } = await query.order('start_at', { ascending: false }).limit(limit * 2)
-    rows = (data ?? []) as MvRow[]
-  } else {
-    // Pas de groupe reconnu : phrase entière sur le titre OU le nom de groupe
-    // (deux passes ilike — pas de `.or()` cross-table).
-    const [byTitle, byGroup] = await Promise.all([
-      supabase
-        .from('events')
-        .select(MV_SELECT)
-        .eq('type', 'mv')
-        .eq('mv_kind', 'main')
-        .eq('hidden', false)
-        .ilike('title', `%${needle}%`)
-        .order('start_at', { ascending: false })
-        .limit(limit),
-      supabase
-        .from('events')
-        .select(MV_SELECT)
-        .eq('type', 'mv')
-        .eq('mv_kind', 'main')
-        .eq('hidden', false)
-        .ilike('groups.name', `%${needle}%`)
-        .order('start_at', { ascending: false })
-        .limit(limit),
-    ])
-    const seen = new Set<string>()
-    rows = [...(byTitle.data ?? []), ...(byGroup.data ?? [])].filter((e) => {
-      if (seen.has(e.id)) return false
-      seen.add(e.id)
-      return true
-    }) as MvRow[]
-  }
-
-  // Le dropdown header (withRatings:false) n'a pas besoin du tri par note (6
-  // ratings en base) → on saute ce round-trip séquentiel par frappe.
-  const ratings =
-    opts.withRatings === false ? new Map() : await getRatingsForEvents(rows.map((r) => r.id))
-  // Mieux notés d'abord (retour Rudy) ; la récence départage et classe les non-notés.
-  return rows
-    .map((r) => ({ ...r, rating: ratings.get(r.id) ?? null }))
-    .sort(
-      (a, b) =>
-        (b.rating?.avg ?? -1) - (a.rating?.avg ?? -1) || b.start_at.localeCompare(a.start_at),
-    )
-    .slice(0, limit)
+      .order('start_at', { ascending: false })
+      .limit(limit)
+  const written = isTooShort(q, resolved)
+    ? []
+    : spellingsOf(q).map((words) => mvs().ilike('title', `%${words}%`))
+  const { groupIds, titleWords } = resolved
+  const theirs = titleWords.reduce(
+    (query, word) => query.ilike('title', `%${sanitizeIlike(word)}%`),
+    mvs().in('group_id', groupIds),
+  )
+  return read(written, groupIds.length > 0 ? theirs : null)
 }
 
 const EVENT_SELECT =
   'id, group_id, slug, title, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, apple_music_world_id, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, discreet)'
+const PAST_DAYS = 30
+/** Une tournée mondiale a 26 dates. */
+const POOL = 60
 
-export async function searchEvents(q: string, limit = 6) {
-  const needle = sanitizeIlike(q)
-  if (!needle) return []
-  const supabase = await createClient()
-  const tokens = tokenize(needle)
-  const { groupIds, titleTokens } = resolveGroupTokens(tokens, await allGroupRefs())
-
-  const since = new Date(Date.now() - 30 * 86_400_000).toISOString()
-  let query = supabase
-    .from('events')
-    .select(EVENT_SELECT)
-    .neq('type', 'mv')
-    .eq('hidden', false)
-    .gte('start_at', since)
-  if (groupIds.length > 0) {
-    // « Music Bank aespa » → events d'aespa dont le titre contient music ET bank.
-    query = query.in('group_id', groupIds)
-    for (const t of titleTokens) query = query.ilike('title', `%${t}%`)
-  } else {
-    query = query.ilike('title', `%${needle}%`)
-  }
-  const { data } = await query.order('start_at', { ascending: true }).limit(limit)
-  return data ?? []
-}
-
-const MEMBER_SELECT = 'id, slug, stage_name, real_name, photo_url, groups!inner(name, slug)'
-
-/**
- * Recherche de MEMBRES par nom (« Karina », « Hanni »… étaient
- * introuvables — la recherche n'indexait que groupes + MVs). Membres canoniques
- * cliquables uniquement (`canonical_id is null`, slug non-null).
- */
-export async function searchMembers(q: string, limit = 8) {
-  const needle = sanitizeIlike(q)
-  if (!needle) return []
-  const supabase = await createClient()
-  const base = () =>
-    supabase.from('members').select(MEMBER_SELECT).is('canonical_id', null).not('slug', 'is', null)
-
-  // Un token qui désigne un GROUPE ouvre son roster (retour Rudy 2026-08-21 :
-  // « babymonster » ne proposait aucun membre, « asa babymonster » rien du
-  // tout). La brique existait déjà pour les MV et les events — searchMembers
-  // ne l'appelait simplement pas, et l'embed `groups!inner(...)` de
-  // MEMBER_SELECT n'est qu'une projection d'affichage, jamais un prédicat.
-  const { groupIds, titleTokens } = resolveGroupTokens(tokenize(needle), await allGroupRefs())
-  let byGroup = null
-  if (groupIds.length > 0) {
-    let query = base().in('group_id', groupIds)
-    // Chaque `.or()` chaîné est AND-é par PostgREST : « asa babymonster » →
-    // membres de BABYMONSTER dont un nom contient « asa ».
-    for (const token of titleTokens) {
-      query = query.or(`stage_name.ilike.%${token}%,real_name.ilike.%${token}%`)
-    }
-    byGroup = query.limit(limit * 2)
-  }
-
-  // UNION, jamais un `else` : sinon un nom de membre qui est aussi sous-chaîne
-  // d'un nom de groupe perdrait son résultat actuel.
-  // On rapatrie PLUS que `limit` avant de classer : PostgREST tronque sans
-  // ORDER BY, donc limiter à 3 côté SQL faisait disparaître la correspondance
-  // EXACTE. « asa » renvoyait Asahi / Masato / Jo — jamais Asa. Le tri par
-  // pertinence doit voir un vivier, pas trois lignes arbitraires.
-  const pool = Math.max(limit * 4, 24)
-
-  // ILIKE ne neutralise pas les diacritiques : « Lea » ne trouvait pas « Léa »
-  // (Léa de STARSEED'Z, introuvable en prod au 2026-08-23), et « Léa » ne
-  // trouvait pas les Lea sans accent. La liste des membres canoniques est déjà
-  // en cache 1 h — on y fait une passe NORMALISÉE, unie aux résultats ILIKE
-  // avant classement plutôt qu'en dernier recours.
-  const norm = normalize(needle)
-  const accentSlugs = norm
-    ? (await getAllMembers())
-        .filter((m) => m.slug && normalize(m.stage_name).includes(norm))
-        .slice(0, pool)
-        .map((m) => m.slug as string)
-    : []
-
-  const [byName, grouped, byAccent] = await Promise.all([
-    base()
-      .or(`stage_name.ilike.%${needle}%,real_name.ilike.%${needle}%`)
-      .order('stage_name')
-      .limit(pool),
-    byGroup ?? Promise.resolve({ data: [] }),
-    accentSlugs.length > 0 ? base().in('slug', accentSlugs) : Promise.resolve({ data: [] }),
-  ])
-
-  const merged = dedupeMembers([
-    ...(byName.data ?? []),
-    ...(grouped.data ?? []),
-    ...(byAccent.data ?? []),
-  ])
-  if (merged.length > 0) return rankMembers(merged, needle).slice(0, limit)
-
-  // Rien de franc : dernier recours, approximation sur le nom de scène. La
-  // liste des membres canoniques est déjà en cache 1 h (picker Bias) — aucun
-  // chargement neuf, et ce chemin ne s'ouvre que sur une recherche vide.
-  return fuzzyMemberFallback(supabase, needle, limit)
-}
-
-type MemberRow = { id: string; slug: string | null; stage_name: string; status?: string | null }
-
-function dedupeMembers<T extends { id: string }>(rows: readonly T[]): T[] {
-  const seen = new Set<string>()
-  return rows.filter((r) => (seen.has(r.id) ? false : (seen.add(r.id), true)))
-}
-
-/** Exact avant préfixe avant contenu ; à égalité, ordre alphabétique. */
-function rankMembers<T extends MemberRow>(rows: readonly T[], needle: string): T[] {
-  const norm = normalize(needle)
-  return [...rows].sort(
-    (a, b) =>
-      matchRank(norm, normalize(a.stage_name)) - matchRank(norm, normalize(b.stage_name)) ||
-      a.stage_name.localeCompare(b.stage_name),
+/** Ce qui vient, du plus proche au plus lointain, puis ce qui vient de passer. */
+async function findEvents(q: string, resolved: Resolved) {
+  const now = Date.now()
+  const events = () =>
+    createPublicClient()
+      .from('events')
+      .select(EVENT_SELECT)
+      .neq('type', 'mv')
+      .eq('hidden', false)
+      .gte('start_at', new Date(now - PAST_DAYS * 86_400_000).toISOString())
+      .order('start_at')
+      .limit(POOL)
+  const written = isTooShort(q, resolved)
+    ? []
+    : spellingsOf(q).map((words) => events().ilike('title', `%${words}%`))
+  const { groupIds, titleWords } = resolved
+  const theirs = titleWords.reduce(
+    (query, word) => query.ilike('title', `%${sanitizeIlike(word)}%`),
+    events().in('group_id', groupIds),
   )
+  const found = await read(written, groupIds.length > 0 ? theirs : null)
+  // Un concert de deux soirs est encore à venir le second.
+  const isPast = (e: { start_at: string; end_at: string | null }) =>
+    Date.parse(e.end_at ?? e.start_at) < now - 86_400_000
+  const soonFirst = <T extends { start_at: string; end_at: string | null }>(rows: readonly T[]) => [
+    ...rows.filter((e) => !isPast(e)),
+    ...rows.filter(isPast).reverse(),
+  ]
+  return { written: soonFirst(found.written), theirs: soonFirst(found.theirs) }
 }
 
-async function fuzzyMemberFallback(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  needle: string,
+async function read<T extends { id: string }>(
+  written: readonly PromiseLike<{ data: T[] | null; error: unknown }>[],
+  theirs: PromiseLike<{ data: T[] | null; error: unknown }> | null,
+): Promise<Found<T>> {
+  const [own, ...others] = await Promise.all([theirs ?? { data: [], error: null }, ...written])
+  for (const { error } of [own, ...others]) if (error) throw error
+  return { written: byId(others.flatMap(({ data }) => data ?? [])), theirs: own.data ?? [] }
+}
+
+export interface FoundMember {
+  id: string
+  slug: string | null
+  name: string
+  photo: string | null
+  group: string | null
+}
+
+const isActiveFirst = (a: { status: string }, b: { status: string }) =>
+  Number(b.status === 'active') - Number(a.status === 'active')
+
+/** Les membres du groupe nommé, puis ceux qui portent ce nom, scène ou état civil. */
+async function findMembers(
+  q: string,
+  { groupIds, titleWords, confidence }: Resolved,
   limit: number,
-) {
-  const norm = normalize(needle)
-  if (!norm) return []
-  const slugs = (await getAllMembers())
-    .filter((m) => fuzzyMatches(norm, normalize(m.stage_name)))
+): Promise<FoundMember[]> {
+  const supabase = createPublicClient()
+  const key = normalize(q)
+  if (!key) return []
+  const [everyone, rosters, realNames] = await Promise.all([
+    getAllMembers(),
+    confidence === 'named' && groupIds.length > 0
+      ? supabase
+          .from('members')
+          // Une soliste est aussi de son groupe : sans sa fiche principale, « blackpink » ne
+          // montrait aucun membre, et « twice » cinq sur neuf.
+          .select(
+            'id, slug, stage_name, real_name, photo_url, status, groups!inner(name), canonical:canonical_id(id, slug, photo_url)',
+          )
+          .in('group_id', groupIds)
+          .order('stage_name')
+      : { data: [], error: null },
+    supabase
+      .from('members')
+      .select('id, slug, stage_name, photo_url, groups!inner(name)')
+      .is('canonical_id', null)
+      .not('slug', 'is', null)
+      .ilike('real_name', `%${sanitizeIlike(q)}%`)
+      .order('stage_name')
+      .limit(limit),
+  ])
+  if (rosters.error) throw rosters.error
+  if (realNames.error) throw realNames.error
+
+  const ofGroup = rosters.data
+    .filter(({ stage_name, real_name }) =>
+      titleWords.every((word) =>
+        [stage_name, real_name ?? ''].some((name) => normalize(name).includes(normalize(word))),
+      ),
+    )
+    .toSorted(isActiveFirst)
+    .map((m) => ({
+      id: m.canonical?.id ?? m.id,
+      slug: m.canonical?.slug ?? m.slug,
+      name: m.stage_name,
+      photo: m.photo_url ?? m.canonical?.photo_url ?? null,
+      group: m.groups.name,
+    }))
+  const rank = ({ stage_name }: { stage_name: string }) => matchRank(key, normalize(stage_name))
+  const alike = everyone
+    .filter(({ stage_name }) => normalize(stage_name).includes(key))
+    .sort((a, b) => rank(a) - rank(b) || a.stage_name.localeCompare(b.stage_name))
+  const named = [...alike, ...realNames.data].map((m) => ({
+    id: m.id,
+    slug: m.slug,
+    name: m.stage_name,
+    photo: m.photo_url,
+    group: m.groups?.name ?? null,
+  }))
+  const found = byId([...ofGroup, ...named])
+  if (found.length > 0) return found.slice(0, limit)
+  // Rien de franc : on suppose une faute de frappe.
+  return everyone
+    .filter(({ stage_name }) => fuzzyMatches(key, normalize(stage_name)))
     .slice(0, limit)
-    .map((m) => m.slug)
-  if (slugs.length === 0) return []
-  const { data } = await supabase.from('members').select(MEMBER_SELECT).in('slug', slugs)
-  return data ?? []
+    .map((m) => ({
+      id: m.id,
+      slug: m.slug,
+      name: m.stage_name,
+      photo: m.photo_url,
+      group: m.groups?.name ?? null,
+    }))
 }

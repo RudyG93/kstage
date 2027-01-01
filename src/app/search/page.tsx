@@ -13,8 +13,10 @@ import { EmptyState } from '@/components/ui/empty-state'
 import { RailSkeleton } from '@/components/ui/rail-skeleton'
 import { NewGroupsBlock, PromotingNowBlock } from '@/components/rails/discovery-blocks'
 import { ComingUpBlock } from '@/components/rails/event-blocks'
-import { searchGroups, searchMvs, searchEvents, searchMembers } from '@/lib/search/queries'
+import { searchAll, type SearchLimits } from '@/lib/search/queries'
+import { getRatingsForEvents } from '@/lib/events/community'
 import { foldEvents } from '@/lib/events/grouping'
+import { groupHref } from '@/lib/events/href'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { displaySongTitle } from '@/lib/events/title'
@@ -48,6 +50,15 @@ const SEGMENT_LABELS: Record<Segment, PlainMessage> = {
   events: 'Events',
 }
 
+/** « Tout » donne un aperçu de chaque sorte ; son onglet, la liste. */
+const LIMITS: Record<Segment, SearchLimits> = {
+  all: { groups: 5, members: 9, mvs: 6, events: 6 },
+  groups: { groups: 40, members: 0, mvs: 0, events: 0 },
+  artists: { groups: 0, members: 40, mvs: 0, events: 0 },
+  mvs: { groups: 0, members: 0, mvs: 60, events: 0 },
+  events: { groups: 0, members: 0, mvs: 0, events: 60 },
+}
+
 // Recherche globale : groupes + MVs + events — le gap « findabilité »
 // de l'audit UX. Server component sur ?q=&seg=, saisie debouncée côté client.
 export default async function SearchPage({
@@ -63,15 +74,11 @@ export default async function SearchPage({
   const { user } = await getViewer()
   const timeZone = await getViewerTimeZone()
 
-  const [groups, members, mvs, events, followedIds] = q
-    ? await Promise.all([
-        seg === 'all' || seg === 'groups' ? searchGroups(q) : Promise.resolve([]),
-        seg === 'all' || seg === 'artists' ? searchMembers(q) : Promise.resolve([]),
-        seg === 'all' || seg === 'mvs' ? searchMvs(q) : Promise.resolve([]),
-        seg === 'all' || seg === 'events' ? searchEvents(q) : Promise.resolve([]),
-        getFollowedGroupIds(),
-      ])
-    : [[], [], [], [], new Set<string>()]
+  const [{ groups, members, mvs, events }, followedIds] = await Promise.all([
+    searchAll(q, LIMITS[seg]),
+    getFollowedGroupIds(),
+  ])
+  const ratings = await getRatingsForEvents(mvs.map((mv) => mv.id))
 
   // Un soliste déjà listé côté Groupes ne repasse pas côté Artists : c'est la
   // même page, et sa carte groupe pointe désormais droit dessus.
@@ -94,6 +101,12 @@ export default async function SearchPage({
     const qs = params.toString()
     return qs ? `/search?${qs}` : '/search'
   }
+
+  // « Tout » en montre quelques-uns : l'onglet a la suite.
+  const seeAll = (target: Exclude<Segment, 'all'>, shown: number, limit: number) =>
+    seg === 'all' && shown >= limit
+      ? { label: t('All'), href: segHref(target) as Route }
+      : undefined
 
   const topResult = groups[0]
 
@@ -167,11 +180,7 @@ export default async function SearchPage({
                   <PanelHeader label={t('Top result')} />
                   <div className="relative">
                     <Link
-                      href={
-                        (topResult.artist_slug
-                          ? `/artists/${topResult.artist_slug}`
-                          : `/groups/${topResult.slug}`) as Route
-                      }
+                      href={groupHref(topResult) as Route}
                       className="hover:bg-secondary/60 flex items-center gap-3 p-3 pr-24 transition-colors"
                     >
                       {topResult.image_url ? (
@@ -215,16 +224,15 @@ export default async function SearchPage({
 
               {groups.length > 1 && (
                 <Panel>
-                  <PanelHeader label={t('Groups')} />
+                  <PanelHeader
+                    label={t('Groups')}
+                    action={seeAll('groups', groups.length, LIMITS.all.groups)}
+                  />
                   <div className="divide-y">
                     {groups.slice(1).map((g) => (
                       <Link
                         key={g.id}
-                        href={
-                          (g.artist_slug
-                            ? `/artists/${g.artist_slug}`
-                            : `/groups/${g.slug}`) as Route
-                        }
+                        href={groupHref(g) as Route}
                         className="hover:bg-secondary/60 flex min-h-[44px] items-center gap-2.5 px-3 py-1.5 transition-colors"
                       >
                         {g.image_url ? (
@@ -260,7 +268,10 @@ export default async function SearchPage({
 
               {artists.length > 0 && (
                 <Panel>
-                  <PanelHeader label={t('Artists')} />
+                  <PanelHeader
+                    label={t('Artists')}
+                    action={seeAll('artists', members.length, LIMITS.all.members)}
+                  />
                   <div className="divide-y">
                     {artists.map((m) => (
                       <Link
@@ -268,9 +279,9 @@ export default async function SearchPage({
                         href={`/artists/${m.slug}`}
                         className="hover:bg-secondary/60 flex min-h-[44px] items-center gap-2.5 px-3 py-1.5 transition-colors"
                       >
-                        {m.photo_url ? (
+                        {m.photo ? (
                           <Image
-                            src={faceCrop(m.photo_url, 64, 64)}
+                            src={faceCrop(m.photo, 64, 64)}
                             alt=""
                             width={32}
                             height={32}
@@ -283,15 +294,13 @@ export default async function SearchPage({
                             className="bg-hover text-muted-foreground flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold"
                             aria-hidden
                           >
-                            {m.stage_name[0]}
+                            {m.name[0]}
                           </span>
                         )}
                         <span className="min-w-0 flex-1">
-                          <span className="block truncate text-xs font-semibold">
-                            {m.stage_name}
-                          </span>
+                          <span className="block truncate text-xs font-semibold">{m.name}</span>
                           <span className="text-muted-foreground block truncate text-[11px]">
-                            {m.groups?.name}
+                            {m.group}
                           </span>
                         </span>
                       </Link>
@@ -302,9 +311,13 @@ export default async function SearchPage({
 
               {mvs.length > 0 && (
                 <Panel>
-                  <PanelHeader label={t('MVs')} />
+                  <PanelHeader
+                    label={t('MVs')}
+                    action={seeAll('mvs', mvs.length, LIMITS.all.mvs)}
+                  />
                   <div className="divide-y">
                     {mvs.map((mv) => {
+                      const rating = ratings.get(mv.id)
                       const videoId = extractYouTubeId(mv.source_url)
                       const thumb = videoId
                         ? `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`
@@ -336,11 +349,11 @@ export default async function SearchPage({
                               {mv.groups?.name}
                             </span>
                           </span>
-                          {mv.rating && mv.rating.count >= MIN_RATINGS_SHOWN && (
+                          {rating && rating.count >= MIN_RATINGS_SHOWN && (
                             <span className="flex shrink-0 items-center gap-1">
                               <Star className="fill-amber text-amber size-3" aria-hidden />
                               <span className="tabular text-xs font-semibold">
-                                {mv.rating.avg.toFixed(1)}
+                                {rating.avg.toFixed(1)}
                               </span>
                             </span>
                           )}
@@ -353,7 +366,10 @@ export default async function SearchPage({
 
               {events.length > 0 && (
                 <Panel>
-                  <PanelHeader label={t('Events')} />
+                  <PanelHeader
+                    label={t('Events')}
+                    action={seeAll('events', events.length, LIMITS.all.events)}
+                  />
                   <div className="divide-y">
                     {foldEvents(events).map((event) => (
                       <QueueRow key={event.id} event={event} timeZone={timeZone} />
