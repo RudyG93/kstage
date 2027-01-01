@@ -5,6 +5,7 @@ import { reconcileMvs } from '@/lib/scrapers/mv-reconcile'
 import { recoverMvsFromFandom } from '@/lib/scrapers/mv-recovery'
 import { QuotaExceededError } from '@/lib/scrapers/youtube'
 import { logScrapeRun, type ScrapeStatus } from '@/lib/scrapers/scrape-log'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { createServiceClient } from '@/lib/supabase/service'
 
 export const maxDuration = 300
@@ -35,20 +36,20 @@ export async function GET(req: Request) {
   const supabase = createServiceClient()
   const startedAt = new Date().toISOString()
 
-  const targets: { id: string; slug: string; n: number; checkedAt: string | null }[] = []
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase
+  const artists = await fetchAllRows((from, to) =>
+    supabase
       .from('groups')
       .select('id, slug, mv_recovery_checked_at, events(type, hidden)')
       .is('part_of', null)
-      .range(from, from + 999)
-    if (error) throw new Error(`artistes : ${error.message}`)
-    for (const g of data) {
-      const n = (g.events ?? []).filter((e) => e.type === 'mv' && !e.hidden).length
-      targets.push({ id: g.id, slug: g.slug, n, checkedAt: g.mv_recovery_checked_at })
-    }
-    if (data.length < 1000) break
-  }
+      .order('id')
+      .range(from, to),
+  )
+  const targets = artists.map(({ id, slug, mv_recovery_checked_at, events }) => ({
+    id,
+    slug,
+    n: events.filter((e) => e.type === 'mv' && !e.hidden).length,
+    checkedAt: mv_recovery_checked_at,
+  }))
 
   // Jamais lus d'abord, puis les plus anciennement lus ; à égalité, celui qui a le moins de clips :
   // une page vide se voit plus. Ce qui ne tient pas dans le temps passe la nuit suivante.

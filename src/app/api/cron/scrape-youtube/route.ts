@@ -6,6 +6,7 @@ import { reconcileMvs } from '@/lib/scrapers/mv-reconcile'
 import { recordTeasers } from '@/lib/scrapers/teaser-ingest'
 import type { Teaser } from '@/lib/scrapers/teasers'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
+import { loadChannels } from '@/lib/sources/channels'
 import { linkLabelChannels } from '@/lib/sources/label-channels'
 import { linkOwnPages } from '@/lib/sources/own-links'
 import { linkSoloChannels } from '@/lib/sources/solo-channels'
@@ -46,13 +47,7 @@ export async function GET(req: Request) {
     return null
   })
 
-  const { data: sources, error } = await supabase
-    .from('sources')
-    .select('id, url, group_id, last_deep_scan_at, channel_id')
-    .eq('type', 'youtube_api')
-    .not('group_id', 'is', null)
-
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  const sources = await loadChannels(supabase)
 
   // Résolution GROUPÉE des chaînes, avant tout scrape : `channels.list` coûte
   // 1 unit par appel et accepte 50 ids. Les 355 sources ne pointent que 280
@@ -66,7 +61,7 @@ export async function GET(req: Request) {
   // unitaire, plus chère mais qui porte déjà toutes les gardes (QuotaExceeded
   // arrête proprement, chaîne introuvable fait échouer SA source).
   const lot = await resolveChannelsBatch(
-    (sources ?? []).map((s) => s.channel_id).filter((id): id is string => !!id),
+    sources.map((s) => s.channel_id).filter((id): id is string => !!id),
     apiKey,
   ).catch((e) => {
     console.error(`scrape-youtube: lot de résolution en échec, repli unitaire — ${String(e)}`)
@@ -76,8 +71,8 @@ export async function GET(req: Request) {
 
   // Sélection deep du run : jamais scannées d'abord (null), puis plus anciennes.
   const deepIds = new Set(
-    [...(sources ?? [])]
-      .sort((a, b) => (a.last_deep_scan_at ?? '').localeCompare(b.last_deep_scan_at ?? ''))
+    sources
+      .toSorted((a, b) => (a.last_deep_scan_at ?? '').localeCompare(b.last_deep_scan_at ?? ''))
       .slice(0, DEEP_PER_RUN)
       .map((s) => s.id),
   )
@@ -92,7 +87,7 @@ export async function GET(req: Request) {
   // Le quota YouTube est global au projet — au premier 403 quotaExceeded,
   // inutile de lancer d'autres sources, on arrête après le lot en cours.
   let quotaExhausted = false
-  const sourceList = sources ?? []
+  const sourceList = sources
   for (let i = 0; i < sourceList.length && !quotaExhausted; i += CONCURRENCY) {
     const batch = sourceList.slice(i, i + CONCURRENCY)
     const settled = await Promise.allSettled(
@@ -179,7 +174,7 @@ export async function GET(req: Request) {
         : sourceIds.length === 0
           ? 'no youtube_api sources seeded'
           : quotaExhausted
-            ? `quota exceeded after ${sourceIds.length}/${(sources ?? []).length} sources`
+            ? `quota exceeded after ${sourceIds.length}/${sources.length} sources`
             : `${failed.length}/${sourceIds.length} sources failed`,
     details: {
       results,

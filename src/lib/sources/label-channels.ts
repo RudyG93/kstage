@@ -1,4 +1,5 @@
 import type { ServiceClient } from '@/lib/supabase/service'
+import { loadChannels } from './channels'
 
 /** À partir de là, une chaîne partagée est celle de l'agence, pas d'un artiste. */
 const MIN_GROUPS = 3
@@ -65,12 +66,11 @@ export async function linkLabelChannels(supabase: ServiceClient): Promise<string
       .select('id, name, agency, is_solo')
       .is('disbanded_on', null)
       .is('part_of', null),
-    supabase.from('sources').select('group_id, channel_id, url').eq('type', 'youtube_api'),
+    loadChannels(supabase),
   ])
-  const error = artists.error ?? sources.error
-  if (error) throw new Error(`chaînes d'agence : ${error.message}`)
+  if (artists.error) throw new Error(`chaînes d'agence : ${artists.error.message}`)
 
-  const missing = missingLabelChannels(artists.data ?? [], sources.data ?? [])
+  const missing = missingLabelChannels(artists.data, sources)
   if (missing.length === 0) return []
   const { error: failed } = await supabase.from('sources').insert(
     missing.map(({ artist, agency, channelId, url }) => ({

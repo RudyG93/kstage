@@ -46,6 +46,7 @@ it('groupsWithoutFans : vu à la télé, mais seulement la chaîne de son label'
   })
   const source = (id: string, group_id: string, url: string) => ({
     id,
+    type: 'youtube_api',
     group_id,
     url,
     channel_id: null,

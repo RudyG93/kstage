@@ -13,7 +13,7 @@
 import { isSameArtistName, mentionsArtist } from '@/lib/scrapers/group-match'
 import { patientFetch } from '@/lib/scrapers/patient-fetch'
 import { channelOwners, type Channel, type Person } from '@/lib/sources/owners'
-import { loadPeople } from '@/lib/sources/popularity'
+import { loadChannels, loadPeople } from '@/lib/sources/channels'
 import { shapeOf } from '@/lib/images/cloudinary'
 import { optimizeImageBuffer } from '@/lib/images/optimize'
 import {
@@ -191,16 +191,7 @@ export async function refreshYtBanners(
   apiKey: string,
 ): Promise<YtBannersSummary> {
   const [sources, groups, people] = await Promise.all([
-    fetchAllRows((from, to) =>
-      supabase
-        .from('sources')
-        .select('id, group_id, channel_id, subscriber_count')
-        .eq('type', 'youtube_api')
-        .not('group_id', 'is', null)
-        .not('channel_id', 'is', null)
-        .order('id')
-        .range(from, to),
-    ),
+    loadChannels(supabase),
     fetchAllRows((from, to) =>
       supabase
         .from('groups')

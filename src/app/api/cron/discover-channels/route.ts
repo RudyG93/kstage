@@ -3,6 +3,7 @@ import { isAuthorizedCron } from '@/lib/cron/auth'
 import { discoverChannelsForGroup, seedAndBackfillChannel } from '@/lib/scrapers/channel-discovery'
 import { QuotaExceededError, scrapeGroup } from '@/lib/scrapers/youtube'
 import { logScrapeRun, type ScrapeStatus } from '@/lib/scrapers/scrape-log'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { createServiceClient } from '@/lib/supabase/service'
 
 // Découverte hebdo de chaînes MV : pour les groupes à
@@ -58,18 +59,16 @@ export async function GET(req: Request) {
   // plafonnait silencieusement à 1000 rows (>2400 MVs en base) → counts faux et
   // pool « thin » pollué (bug préexistant repéré le 2026-07-18).
   const mvCount = new Map<string, number>()
-  for (let from = 0; ; from += 1000) {
-    const { data: mvRows } = await supabase
+  const clips = await fetchAllRows((from, to) =>
+    supabase
       .from('events')
       .select('group_id')
       .eq('type', 'mv')
       .eq('hidden', false)
-      .range(from, from + 999)
-    for (const r of mvRows ?? []) {
-      if (r.group_id) mvCount.set(r.group_id, (mvCount.get(r.group_id) ?? 0) + 1)
-    }
-    if (!mvRows || mvRows.length < 1000) break
-  }
+      .order('id')
+      .range(from, to),
+  )
+  for (const { group_id } of clips) mvCount.set(group_id, (mvCount.get(group_id) ?? 0) + 1)
 
   const thin = (pool ?? []).filter((g) => (mvCount.get(g.id) ?? 0) <= THIN_CATALOG_MVS)
   // Rotation hebdo déterministe sur le pool élargi : sans elle, les 3 mêmes

@@ -1,4 +1,5 @@
 import { isMainOrNonMv } from '@/lib/events/queries'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 
 export type HealthCheck = {
@@ -18,54 +19,30 @@ export type DataHealthReport = {
 /** Nombre maximal de lignes d'exemple par check. */
 export const SAMPLE_MAX = 15
 
-// MV **et** releases : le comptage « catalogue maigre » ne regarde que les mv,
-// mais la DERNIÈRE SORTIE (qui décide du statut d'activité) compte les deux.
-async function fetchAllMvEvents(supabase: ServiceClient) {
-  const rows: { group_id: string | null; start_at: string; type: string }[] = []
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase
+// Clips ET sorties : le comptage « catalogue maigre » ne regarde que les clips, mais la dernière
+// sortie, qui décide du statut d'activité, compte les deux.
+const fetchAllMvEvents = (supabase: ServiceClient) =>
+  fetchAllRows((from, to) =>
+    supabase
       .from('events')
       .select('group_id, start_at, type')
       .in('type', ['mv', 'release'])
       .or(isMainOrNonMv)
       .eq('hidden', false)
-      .range(from, from + 999)
-    if (error) throw new Error(`events mv: ${error.message}`)
-    rows.push(...(data ?? []))
-    if (!data || data.length < 1000) break
-  }
-  return rows
-}
+      .order('id')
+      .range(from, to),
+  )
 
-// members a franchi le cap PostgREST de 1000 rows (1162 au 2026-08-08) : sans
-// pagination, les ~160 derniers étaient absents des checks → le croisement
-// oversized comptait leurs photos comme orphelines (8 purgées à tort le 07/08).
-async function fetchAllMembers(supabase: ServiceClient) {
-  const rows: {
-    id: string
-    slug: string | null
-    stage_name: string
-    real_name: string | null
-    birthday: string | null
-    canonical_id: string | null
-    group_id: string
-    photo_url: string | null
-    status: string
-    groups: { name: string } | null
-  }[] = []
-  for (let from = 0; ; from += 1000) {
-    const { data, error } = await supabase
+const fetchAllMembers = (supabase: ServiceClient) =>
+  fetchAllRows((from, to) =>
+    supabase
       .from('members')
       .select(
         'id, slug, stage_name, real_name, birthday, canonical_id, group_id, photo_url, status, groups!inner(name)',
       )
-      .range(from, from + 999)
-    if (error) throw new Error(`members: ${error.message}`)
-    rows.push(...((data ?? []) as unknown as typeof rows))
-    if (!data || data.length < 1000) break
-  }
-  return rows
-}
+      .order('id')
+      .range(from, to),
+  )
 
 /** Jeux de données partagés par plusieurs checks, chargés une seule fois. */
 export async function loadHealthContext(supabase: ServiceClient) {

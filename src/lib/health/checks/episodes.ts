@@ -186,24 +186,17 @@ export async function episodeNumbering({
     since,
     today,
   )
-  // Jours KST qui portent au moins un passage. Pagination explicite : plus
-  // de 700 rows music_show sur 13 semaines, et PostgREST plafonne à 1 000.
-  const eventDays = new Set<string>()
-  for (let from = 0; ; from += 1000) {
-    const { data: page } = await supabase
+  const stages = await fetchAllRows((from, to) =>
+    supabase
       .from('events')
       .select('title, start_at')
       .eq('type', 'music_show')
       // Un épisode dont tous les passages sont masqués est vide côté user.
       .eq('hidden', false)
-      .range(from, from + 999)
-    if (!page || page.length === 0) break
-    for (const e of page) {
-      const kst = new Date(Date.parse(e.start_at) + 9 * 3600_000).toISOString().slice(0, 10)
-      eventDays.add(`${e.title}|${kst}`)
-    }
-    if (page.length < 1000) break
-  }
+      .order('id')
+      .range(from, to),
+  )
+  const eventDays = new Set(stages.map((e) => `${e.title}|${kstDayKey(e.start_at)}`))
 
   // Épisode en base auquel aucun passage n'est rattaché : une row fantôme
   // (The Show 18/08 portait #397, déjà attribué au 11/08 par l'autorité) —

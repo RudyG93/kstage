@@ -1,5 +1,6 @@
 import type { Person } from '@/lib/sources/owners'
-import { loadFans, loadPeople } from '@/lib/sources/popularity'
+import { loadPeople } from '@/lib/sources/channels'
+import { loadFans } from '@/lib/sources/popularity'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 

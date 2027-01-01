@@ -122,32 +122,29 @@ export async function vanishedGroups({
 export async function rejectedMvTitles({ supabase }: HealthContext): Promise<HealthCheck[]> {
   const suspects: string[] = []
   const clumsy: string[] = []
-  let scanned = 0
-  for (let from = 0; ; from += 1000) {
-    const { data: page } = await supabase
+  const clips = await fetchAllRows((from, to) =>
+    supabase
       .from('events')
-      .select('title, slug, groups!inner(name)')
+      .select('title, groups!inner(name)')
       .eq('type', 'mv')
       .eq('hidden', false)
-      .range(from, from + 999)
-    if (!page || page.length === 0) break
-    scanned += page.length
-    for (const e of page) {
-      const check = isOfficialMvTitle(e.title)
-      // Sans « MV » dans le titre, il vient du wiki, qui l'appelle ainsi.
-      if (check.official || !isBesideTheClip(e.title)) {
-        const name = displaySongTitle(e.title, e.groups.name)
-        if (isClumsySongName(name)) clumsy.push(`${e.groups.name} — ${name.slice(0, 90)}`)
-        continue
-      }
-      suspects.push(`${e.groups.name} — ${check.reason} — ${e.title.slice(0, 70)}`)
+      .order('id')
+      .range(from, to),
+  )
+  for (const { title, groups } of clips) {
+    const check = isOfficialMvTitle(title)
+    // Sans « MV » dans le titre, il vient du wiki, qui l'appelle ainsi.
+    if (check.official || !isBesideTheClip(title)) {
+      const name = displaySongTitle(title, groups.name)
+      if (isClumsySongName(name)) clumsy.push(`${groups.name} — ${name.slice(0, 90)}`)
+      continue
     }
-    if (page.length < 1000) break
+    suspects.push(`${groups.name} — ${check.reason} — ${title.slice(0, 70)}`)
   }
   return [
     {
       id: 'mv_title_rejected',
-      label: `Clips affichés que le filtre actuel refuserait (${scanned} relus)`,
+      label: `Clips affichés que le filtre actuel refuserait (${clips.length} relus)`,
       severity: 'warn',
       count: suspects.length,
       sample: suspects.slice(0, SAMPLE_MAX),
