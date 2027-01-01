@@ -11,6 +11,13 @@ export type GroupedUpcomingEvent = UpcomingEvent & {
   /** Sur un clip : l'album ou le single sorti avec lui, le même jour. */
   album?: string
   photo_url?: string | null
+  /** Les autres groupes qu'il concerne, par leur adresse : ceux du soliste dont il parle. */
+  homes?: string[]
+}
+
+/** À qui il est : une sortie de Lee Know est aussi l'affaire de qui a choisi Stray Kids. */
+export function slugsOf({ groups, homes = [] }: GroupedUpcomingEvent): string[] {
+  return groups ? [groups.slug, ...homes] : homes
 }
 
 /**

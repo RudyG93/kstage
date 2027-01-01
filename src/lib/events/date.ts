@@ -163,13 +163,22 @@ export function eventDayKey(
   return localDayKey(event.start_at, eventZone(event, timeZone))
 }
 
-type Dated = { start_at: string; type?: string | null; status?: string | null }
+type Dated = {
+  start_at: string
+  end_at?: string | null
+  type?: string | null
+  status?: string | null
+}
 
 /**
  * Encore à venir ? Sans heure connue, une sortie l'est toute la journée : rangée
- * à minuit à Séoul, elle quittait l'accueil à 00:01, le jour même.
+ * à minuit à Séoul, elle quittait l'accueil à 00:01, le jour même. Un concert, lui,
+ * l'est jusqu'à son dernier soir.
  */
 export function isAhead(event: Dated, timeZone: string, nowIso = new Date().toISOString()) {
+  if (event.type === 'concert') {
+    return kstDayKey(event.end_at ?? event.start_at) >= localDayKey(nowIso, timeZone)
+  }
   return isTimeTBA(event)
     ? eventDayKey(event, timeZone) >= localDayKey(nowIso, timeZone)
     : Date.parse(event.start_at) >= Date.parse(nowIso)
@@ -295,18 +304,15 @@ export function formatDDay(iso: string, timeZone: string, t: Translate, nowIso?:
   )
 }
 
-/** D-day d'un EVENT : date civile pour les anniversaires, jour local sinon (cf. eventDayKey). */
-export function eventDDay(
-  event: { start_at: string; type?: string | null; status?: string | null },
-  timeZone: string,
-  t: Translate,
-  nowIso?: string,
-): string {
-  return ddayFromKeys(
-    t,
-    eventDayKey(event, timeZone),
-    localDayKey(nowIso ?? new Date().toISOString(), timeZone),
-  )
+/**
+ * D-day d'un EVENT : date civile pour les anniversaires, jour local sinon (cf. eventDayKey).
+ * Un concert de deux soirs est encore « Jour J » le second, pas « J+1 ».
+ */
+export function eventDDay(event: Dated, timeZone: string, t: Translate, nowIso?: string): string {
+  const today = localDayKey(nowIso ?? new Date().toISOString(), timeZone)
+  const start = eventDayKey(event, timeZone)
+  const isOn = event.type === 'concert' && start < today && isAhead(event, timeZone, nowIso)
+  return ddayFromKeys(t, isOn ? today : start, today)
 }
 
 /** Aujourd'hui pour le visiteur : même règle que le D-day, sans passer par son texte. */

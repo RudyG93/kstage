@@ -69,7 +69,7 @@ export async function getCareerPath(canonicalId: string) {
   const { data, error } = await supabase
     .from('members')
     .select(
-      'id, slug, status, former_reason, position, groups!inner(slug, artist_slug, name, color_hex)',
+      'id, slug, status, former_reason, position, groups!inner(id, slug, artist_slug, name, color_hex, is_solo, part_of)',
     )
     .or(`id.eq.${canonicalId},canonical_id.eq.${canonicalId}`)
   if (error) throw error

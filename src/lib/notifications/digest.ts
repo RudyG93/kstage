@@ -226,7 +226,7 @@ export function buildDigest(
         followed.has(e.groupId) &&
         passesConfidenceGate(e) &&
         !(e.type && disabled?.has(e.type)) &&
-        !coveredByComebackAlert({ type: e.type, startAt: e.startAt }, now, timeZone),
+        !coveredByComebackAlert(e, now, timeZone),
     )
     if (userEvents.length === 0) continue
     const t = translatorFor(locales?.get(subscription.userId))

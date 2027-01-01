@@ -695,8 +695,10 @@ export const ja: Dictionary = {
 
   // ── Notifications : contenu ────────────────────────────────────────────────
   '🔥 Out now: {label}': '🔥 公開中：{label}',
+  '⏳ Today: {label}': '⏳ 今日：{label}',
   '⏳ Tomorrow: {label}': '⏳ 明日：{label}',
   'Just dropped — go watch': '公開されました。今すぐチェック',
+  'Dropping today': '今日リリース',
   'Dropping tomorrow': '明日リリース',
   '{title} ({n} artists)': '{title}（{n}組）',
   '{day}: {event}': '{day}：{event}',

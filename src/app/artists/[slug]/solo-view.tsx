@@ -35,6 +35,7 @@ import { getCareerPath } from '@/lib/members/queries'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { BodySkeleton } from './body-skeleton'
 import { CareerSection } from './career-section'
+import { GroupUpcoming } from './group-upcoming'
 import type { ArtistGroup, Member } from './types'
 
 /**
@@ -126,6 +127,10 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
   const { rows: stages, total: stageTotal } = stagesRes
   const { rows: mvs, total: mvTotal } = mvsRes
   const ratings = await getRatingsForEvents(mvs.map((m) => m.id))
+  // Une sous-unité n'a pas de dates à elle : elles sont au nom de son groupe.
+  const groups = career
+    .filter(({ status, groups }) => status === 'active' && !groups.is_solo && !groups.part_of)
+    .map(({ groups }) => groups)
 
   // Même tête de page que les groupes : la sortie du moment.
   const comeback = events.find(isComeback)
@@ -155,6 +160,10 @@ async function SoloBody({ member, group }: { member: Member; group: ArtistGroup 
       />
 
       <TourDates concerts={concerts} />
+
+      {groups.map((home) => (
+        <GroupUpcoming key={home.id} group={home} />
+      ))}
 
       <Discography discs={discs} artist={group} />
 

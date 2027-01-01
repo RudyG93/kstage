@@ -4,21 +4,20 @@
 // event, kind) pertinent et non encore envoyé.
 //
 // Un comeback déclenche jusqu'à 2 push au fil du temps :
-//   day_before (J-1) → day_of (jour J).
+//   day_before, l'annonce : il sort aujourd'hui ou demain, au JOUR LOCAL de
+//   l'abonné (`timeZones` userId→IANA, KST sans réglage) ;
+//   day_of, « C'est sorti » : seulement une fois l'heure passée. Le robot passe à
+//   20 h 50 à Séoul, soit au petit matin à Los Angeles : à ce « jour J », un clip
+//   de 13 h à Séoul y était annoncé sorti seize heures trop tôt.
 // Le kind `announced` (event ajouté en DB < 24 h) a été COUPÉ (trop de
-// notifications) : l'annonce vit dans le digest quotidien,
-// le push est réservé aux échéances. Fenêtres calées sur le JOUR LOCAL de chaque
-// abonné (`timeZones` userId→IANA) — « Today » doit être vrai chez lui ;
-// défaut KST (référence k-pop) pour les abonnés sans fuseau connu. Précédence
-// pour qu'un même run n'émette qu'UN kind par event : day_of > day_before.
+// notifications) : l'annonce vit dans le digest quotidien, le push est réservé
+// aux échéances.
 //
-// Politique `tentative` : un jour connu sans heure (stocké minuit KST) reste
-// éligible à day_before/day_of — aucun kind existant n'annonce d'heure dans son
-// copy. Tout FUTUR kind à heure précise (« dans 15 min ») devra exclure
-// `status === 'tentative'` / `isTimeTBA` (une date sans heure ne
-// déclenche jamais d'alerte minute-précise).
+// Politique `tentative` : un jour connu sans heure (stocké minuit KST) est un
+// jour civil, à lire à Séoul partout. Aucun kind n'annonce d'heure dans son
+// copy ; tout FUTUR kind à heure précise (« dans 15 min ») devra l'exclure.
 
-import { localDayKey } from '@/lib/events/date'
+import { eventDayKey, localDayKey } from '@/lib/events/date'
 import { withPushSrc } from './push-url'
 import type { Translate } from '@/lib/i18n/translate'
 import { translatorFor } from '@/lib/i18n/dictionaries'
@@ -92,27 +91,24 @@ export type ComebackMessage = {
   record: ComebackRecord
 }
 
-// Arithmétique PURE sur la clé 'YYYY-MM-DD' — surtout pas de round-trip par un
-// fuseau : `localDayKey(minuit UTC du jour X, tz négatif)` rendrait X-1.
-const addDaysKey = (key: string, days: number): string => {
-  const [y, m, d] = key.split('-').map(Number)
-  return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10)
-}
-
 /**
- * Le `kind` applicable à un event au moment `now`, dans le fuseau de l'abonné,
- * ou null si aucun. Précédence day_of > day_before → un seul kind par run.
+ * Jusqu'où remonter pour « C'est sorti ». Un passage par jour, à une heure près : en
+ * 24 h juste, ce qui sortait entre les deux horaires n'était jamais annoncé.
  */
-function resolveKind(
-  event: { startAt: string },
-  now: Date,
-  timeZone: string,
-): NotificationKind | null {
-  const todayKey = localDayKey(now.toISOString(), timeZone)
-  const startKey = localDayKey(event.startAt, timeZone)
-  if (startKey === todayKey) return 'day_of'
-  if (startKey === addDaysKey(todayKey, 1)) return 'day_before'
-  return null
+export const JUST_OUT_MS = 26 * 3_600_000
+
+type DatedComeback = { type?: string | null; status?: string | null; startAt: string }
+type Moment = 'out' | 'today' | 'tomorrow'
+
+/** Où en est la sortie chez l'abonné, ou null si on n'en dit rien ce jour-là. */
+function momentOf(event: DatedComeback, now: Date, timeZone: string): Moment | null {
+  const sinceOut = now.getTime() - Date.parse(event.startAt)
+  if (sinceOut >= 0) return sinceOut < JUST_OUT_MS ? 'out' : null
+  const { type, status, startAt: start_at } = event
+  const day = eventDayKey({ type, status, start_at }, timeZone)
+  const today = localDayKey(now.toISOString(), timeZone)
+  const days = (Date.parse(day) - Date.parse(today)) / 86_400_000
+  return days <= 0 ? 'today' : days === 1 ? 'tomorrow' : null
 }
 
 /**
@@ -120,30 +116,32 @@ function resolveKind(
  * est LA propriété du flux alertes (⏳/🔥) — le digest doit l'exclure, sinon le
  * même comeback part deux fois à 15 min d'écart (10:30 digest, 10:45 alerte —
  * doublon structurel prouvé, audit notifs 2026-08-20). Source unique de la
- * fenêtre : resolveKind.
+ * fenêtre : momentOf.
  */
-export function coveredByComebackAlert(
-  event: { type?: string | null; startAt: string },
-  now: Date,
-  timeZone: string,
-): boolean {
+export function coveredByComebackAlert(event: DatedComeback, now: Date, timeZone: string): boolean {
   if (event.type !== 'mv' && event.type !== 'release') return false
-  return resolveKind({ startAt: event.startAt }, now, timeZone) !== null
+  return momentOf(event, now, timeZone) !== null
 }
 
-function buildPayload(event: ComebackEvent, kind: NotificationKind, t: Translate): ComebackPayload {
+function wording(label: string, moment: Moment, t: Translate) {
+  switch (moment) {
+    case 'out':
+      return { title: t('🔥 Out now: {label}', { label }), body: t('Just dropped — go watch') }
+    case 'today':
+      return { title: t('⏳ Today: {label}', { label }), body: t('Dropping today') }
+    case 'tomorrow':
+      return { title: t('⏳ Tomorrow: {label}', { label }), body: t('Dropping tomorrow') }
+  }
+}
+
+function buildPayload(event: ComebackEvent, moment: Moment, t: Translate): ComebackPayload {
   const label = event.groupName ? `${event.groupName} — ${event.title}` : event.title
-  // Copy « Out now » : depuis le passage du cron APRÈS le scan du soir
-  // (10:45 UTC = 19:45 KST), le push jour J part après le créneau de drop
-  // 18:00 KST — « c'est sorti », plus « ça sort aujourd'hui ».
-  const title =
-    kind === 'day_of' ? t('🔥 Out now: {label}', { label }) : t('⏳ Tomorrow: {label}', { label })
-  const body = kind === 'day_of' ? t('Just dropped — go watch') : t('Dropping tomorrow')
+  const { title, body } = wording(label, moment, t)
   return {
     title,
     body,
     url: withPushSrc(event.url),
-    // tag par event : les rappels successifs du même comeback (J-1 → jour J)
+    // tag par event : les rappels successifs du même comeback (annonce → sortie)
     // se REMPLACENT dans le tiroir au lieu de s'empiler ; renotify garde le
     // buzz sur CE remplacement (J-1 → « Out now » le mérite — le digest, lui,
     // se remplace en silence).
@@ -168,9 +166,8 @@ export function buildComebackNotifications(
   // Optionnel : sans la map, comportement historique (tout passe).
   disabledTypes?: ReadonlyMap<string, ReadonlySet<string>>,
   // Fuseau IANA par user (profiles.timezone, déjà validé côté route).
-  // Optionnel : sans la map, comportement historique (KST pour tous). Un même
-  // event peut être day_of chez l'un et day_before chez l'autre — voulu ; la
-  // dédup userId:eventId:kind garantit toujours ≤ 2 push par event par user.
+  // Optionnel : sans la map, comportement historique (KST pour tous). La dédup
+  // userId:eventId:kind garantit toujours ≤ 2 push par event par user.
   timeZones?: ReadonlyMap<string, string>,
   // Langue par user (profiles.locale). Sans réglage : anglais.
   locales?: ReadonlyMap<string, string>,
@@ -193,13 +190,14 @@ export function buildComebackNotifications(
       if (!followed.has(event.groupId)) continue
       if (!passesConfidenceGate(event)) continue
       if (disabled?.has(event.type)) continue
-      const kind = resolveKind(event, now, timeZone)
-      if (!kind) continue
+      const moment = momentOf(event, now, timeZone)
+      if (!moment) continue
+      const kind = moment === 'out' ? 'day_of' : 'day_before'
       const key = `${subscription.userId}:${event.id}:${kind}`
       if (alreadySent.has(key)) continue
       messages.push({
         subscription,
-        payload: buildPayload(event, kind, translatorFor(locales?.get(subscription.userId))),
+        payload: buildPayload(event, moment, translatorFor(locales?.get(subscription.userId))),
         record: { userId: subscription.userId, eventId: event.id, kind },
       })
     }

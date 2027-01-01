@@ -1,9 +1,11 @@
 import { sharedCache } from '@/lib/cache'
-import { getEventsForMonth, type UpcomingEvent } from '@/lib/events/queries'
+import type { GroupedUpcomingEvent } from '@/lib/events/grouping'
+import { getEventsForMonth } from '@/lib/events/queries'
 import { getAnniversariesForMonth } from '@/lib/events/anniversaries'
 import { generateShowSlots } from '@/lib/events/show-slots'
 import { getShowSchedule } from '@/lib/events/show-schedule'
 import { getMonthRangeInZone } from '@/lib/events/date'
+import { getSoloists } from '@/lib/follows/soloists'
 
 /**
  * Mois calendrier COMPLET (db + anniversaires + slots synthétiques), trié —
@@ -19,8 +21,12 @@ export const getCalendarMonthEvents = sharedCache(loadMonth, ['calendar-month'],
   tags: ['events', 'groups', 'members'],
 })
 
-async function loadMonth(year: number, month: number, timeZone: string): Promise<UpcomingEvent[]> {
-  const [dbEvents, anniversaries, schedule] = await Promise.all([
+async function loadMonth(
+  year: number,
+  month: number,
+  timeZone: string,
+): Promise<GroupedUpcomingEvent[]> {
+  const [dbEvents, anniversaries, schedule, soloists] = await Promise.all([
     // La fenêtre suit le fuseau du viewer : la grille range les events par
     // jour civil LOCAL (groupEventsByEventDay), donc une fenêtre KST laissait
     // les bords du mois sans cellule nulle part.
@@ -29,7 +35,9 @@ async function loadMonth(year: number, month: number, timeZone: string): Promise
     // KST par eventDayKey : leur mois se calcule bien en KST.
     getAnniversariesForMonth({ year, month }),
     getShowSchedule(),
+    getSoloists(),
   ])
+  const homes = Map.groupBy(soloists, ({ soloId }) => soloId)
   const { startISO, endISO } = getMonthRangeInZone(year, month, timeZone)
   const showSlots = generateShowSlots({
     fromIso: startISO,
@@ -37,7 +45,14 @@ async function loadMonth(year: number, month: number, timeZone: string): Promise
     existing: dbEvents,
     schedule,
   })
-  return [...dbEvents, ...anniversaries, ...showSlots]
+  return [
+    ...dbEvents.map((event) => {
+      const theirs = homes.get(event.group_id)?.map(({ groupSlug }) => groupSlug)
+      return theirs ? { ...event, homes: theirs } : event
+    }),
+    ...anniversaries,
+    ...showSlots,
+  ]
     .sort((a, b) => a.start_at.localeCompare(b.start_at))
     .map(slimForCalendar)
 }
@@ -52,7 +67,7 @@ async function loadMonth(year: number, month: number, timeZone: string): Promise
  * type préservé (tous nullable), ~0,5 Ko gagné par event × ~100 events × 2
  * (SSR + hydratation).
  */
-function slimForCalendar(e: UpcomingEvent): UpcomingEvent {
+function slimForCalendar(e: GroupedUpcomingEvent): GroupedUpcomingEvent {
   return {
     ...e,
     source_url: null,

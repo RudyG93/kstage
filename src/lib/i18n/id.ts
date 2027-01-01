@@ -685,8 +685,10 @@ export const id: Dictionary = {
 
   // ── Notifications : contenu ────────────────────────────────────────────────
   '🔥 Out now: {label}': '🔥 Sudah rilis: {label}',
+  '⏳ Today: {label}': '⏳ Hari ini: {label}',
   '⏳ Tomorrow: {label}': '⏳ Besok: {label}',
   'Just dropped — go watch': 'Baru rilis, ayo tonton',
+  'Dropping today': 'Rilis hari ini',
   'Dropping tomorrow': 'Rilis besok',
   '{title} ({n} artists)': '{title} ({n} artis)',
   '{day}: {event}': '{day}: {event}',

@@ -14,6 +14,7 @@ import {
   monthYear,
   kstToUtcISO,
   isTimeTBA,
+  isAhead,
   eventZone,
 } from './date'
 import { translatorFor } from '@/lib/i18n/dictionaries'
@@ -182,6 +183,28 @@ describe('eventDayKey / eventDDay — anniversaires = dates pures', () => {
 
   it("l'anniversaire reste D-DAY jusqu'à minuit local (23:30 à Paris = déjà le 18 en KST)", () => {
     expect(eventDDay(wonwoo, 'Europe/Paris', t, '2026-07-17T21:30:00Z')).toBe('D-DAY')
+  })
+})
+
+describe('un concert de deux soirs', () => {
+  // Stray Kids à Séoul, les 1er et 2 janvier 2027.
+  const concert = {
+    type: 'concert',
+    start_at: '2026-12-31T15:00:00Z',
+    end_at: '2027-01-01T15:00:00Z',
+  }
+
+  it('est encore à venir le second soir, et c’est aujourd’hui', () => {
+    const second = '2027-01-02T03:00:00Z' // midi à Tokyo
+    expect(isAhead(concert, 'Asia/Tokyo', second)).toBe(true)
+    expect(eventDDay(concert, 'Asia/Tokyo', t, second)).toBe('D-DAY')
+    expect(eventDDay(concert, 'Asia/Tokyo', t, '2026-12-30T03:00:00Z')).toBe('D-2')
+  })
+
+  it('est passé le lendemain', () => {
+    const after = '2027-01-03T03:00:00Z'
+    expect(isAhead(concert, 'Asia/Tokyo', after)).toBe(false)
+    expect(eventDDay(concert, 'Asia/Tokyo', t, after)).toBe('D+2')
   })
 })
 

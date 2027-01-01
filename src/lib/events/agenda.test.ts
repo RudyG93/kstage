@@ -3,8 +3,8 @@ import { buildAgenda } from './agenda'
 import type { GroupedUpcomingEvent } from './grouping'
 
 const NOW = '2027-01-10T03:00:00Z' // 12 h à Tokyo
-const event = (id: string, start_at: string, type = 'release') =>
-  ({ id, start_at, type, status: 'confirmed' }) as unknown as GroupedUpcomingEvent
+const event = (id: string, start_at: string, type = 'release', end_at: string | null = null) =>
+  ({ id, start_at, end_at, type, status: 'confirmed' }) as unknown as GroupedUpcomingEvent
 
 const ids = (days: { key: string; events: GroupedUpcomingEvent[] }[]) =>
   days.map((d) => `${d.key}:${d.events.map((e) => e.id).join('+')}`)
@@ -34,5 +34,23 @@ describe('buildAgenda', () => {
     )
     expect(ids(week)).toEqual(['2027-01-12:12'])
     expect(later.flatMap((d) => d.events)).toHaveLength(3)
+  })
+
+  /** Stray Kids jouait à Séoul les 1er et 2 janvier 2027 : « Ta semaine » n'en disait rien. */
+  it('un concert est de la semaine jusqu’à son dernier soir, jamais de la suite', () => {
+    const concert = (id: string, first: string, last: string) =>
+      event(id, `2027-01-${first}T15:00:00Z`, 'concert', `2027-01-${last}T15:00:00Z`)
+    const { week, later } = buildAgenda(
+      [
+        concert('seoul', '08', '09'), // les 9 et 10 à Séoul
+        concert('bangkok', '14', '14'),
+        concert('osaka', '20', '20'),
+        event('album', '2027-01-25T09:00:00Z'),
+      ],
+      'Asia/Tokyo',
+      NOW,
+    )
+    expect(ids(week)).toEqual(['2027-01-10:seoul', '2027-01-15:bangkok'])
+    expect(ids(later)).toEqual(['2027-01-25:album'])
   })
 })
