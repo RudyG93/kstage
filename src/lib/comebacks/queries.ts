@@ -64,7 +64,7 @@ export const getStory = cache(async (release: Release) => {
   const { group_id, start_at } = release
   const day = kstDayKey(start_at)
   const dayKey = (days: number) => around(`${day}T00:00:00Z`, days).slice(0, 10)
-  const [notes, clips, stages, wins, siblings, discs, visitor] = await Promise.all([
+  const [notes, clips, stages, wins, siblings, partners, discs, visitor] = await Promise.all([
     getNotes([release.id]),
     supabase
       .from('events')
@@ -103,10 +103,19 @@ export const getStory = cache(async (release: Release) => {
       .eq('hidden', false)
       .not('slug', 'is', null)
       .order('start_at', { ascending: true }),
+    // « Lowkey » est de PLAVE et de RIIZE : la même page à la source, rangée chez chacun.
+    supabase
+      .from('events')
+      .select('id, title, groups!inner(slug, artist_slug, name)')
+      .eq('type', 'release')
+      .eq('source_url', release.source_url ?? '')
+      .eq('hidden', false)
+      .neq('group_id', group_id)
+      .order('id'),
     getDiscsBetween(dayKey(-3), dayKey(3), group_id),
     headers(),
   ])
-  for (const { error } of [clips, stages, wins, siblings]) if (error) throw error
+  for (const { error } of [clips, stages, wins, siblings, partners]) if (error) throw error
 
   const others = siblings.data ?? []
   const at = others.findIndex(({ id }) => id === release.id)
@@ -136,6 +145,7 @@ export const getStory = cache(async (release: Release) => {
         })),
     }),
     notes: own,
+    partners: partners.data ?? [],
     listen: listenLinksOf(release, discs, visitor.get('x-vercel-ip-country')),
     previous: others[at - 1] ?? null,
     next: next ?? null,

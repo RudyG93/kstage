@@ -93,18 +93,16 @@ function foldReleases(events: readonly GroupedUpcomingEvent[]): GroupedUpcomingE
 
 /**
  * « Lowkey », de PLAVE et RIIZE : une seule chanson, rangée chez chacun. La même page à la source,
- * le même jour : une ligne, avec tous les noms.
+ * le même jour : ils vont ensemble, à la place du premier.
  */
-function foldCollabs(events: readonly GroupedUpcomingEvent[]): GroupedUpcomingEvent[] {
+export function byRelease<T extends UpcomingEvent>(events: readonly T[]): T[][] {
   const key = (e: UpcomingEvent) =>
     e.type === 'release' && e.source_url ? `${e.source_url}|${kstDayKey(e.start_at)}` : e.id
-  const byPage = Map.groupBy(events, key)
-  return events.flatMap((e) => {
-    const lineup = byPage.get(key(e)) ?? []
-    if (lineup.length < 2) return [e]
-    return lineup[0] === e ? [{ ...e, lineup }] : []
-  })
+  return [...Map.groupBy(events, key).values()]
 }
+
+const foldCollabs = (events: readonly GroupedUpcomingEvent[]): GroupedUpcomingEvent[] =>
+  byRelease(events).map((lineup) => (lineup.length > 1 ? { ...lineup[0], lineup } : lineup[0]))
 
 /** Ce que voit le visiteur : une ligne par épisode, une ligne par sortie. */
 export function foldEvents(events: readonly UpcomingEvent[]): GroupedUpcomingEvent[] {

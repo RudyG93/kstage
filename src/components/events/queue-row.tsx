@@ -14,7 +14,7 @@ import {
   kstTime24h,
 } from '@/lib/events/date'
 import { EVENT_TYPE_COLORS, EVENT_TYPE_LABELS, eventTypeTint } from '@/lib/events/labels'
-import { artistOf } from '@/lib/events/listen'
+import { artistOf, nameInLineup } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
 import { episodeHref, eventHref, isExternalHref } from '@/lib/events/href'
 import { lineupLabel, type GroupedUpcomingEvent } from '@/lib/events/grouping'
@@ -70,7 +70,7 @@ export function QueueRow({
   const allDay = event.type === 'anniversary' || event.type === 'concert'
   // La date est déjà écrite à côté, mais pas qu'un concert dure deux soirs.
   const lastsDays = event.end_at && kstDayKey(event.end_at) > kstDayKey(event.start_at)
-  const names = lineup?.map((e) => (e.groups ? artistOf({ ...e, groups: e.groups }) : '?'))
+  const names = lineup?.map((e) => (e.groups ? nameInLineup({ ...e, groups: e.groups }) : '?'))
   // « Hwasa — 31 » sur la page de Hwasa : inutile de répéter son nom dessous.
   const groupName =
     event.type === 'anniversary' && group?.name && event.title.startsWith(group.name)

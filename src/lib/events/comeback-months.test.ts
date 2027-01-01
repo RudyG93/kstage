@@ -101,8 +101,8 @@ describe('buildComebackEntries', () => {
       event({ id: 'later', source_url, start_at: '2027-01-20T15:00:00.000Z' }),
     ])
     expect(rows.map(({ id }) => id)).toEqual(['a', 'later'])
-    expect(rows[0]).toMatchObject({ artist: 'ONF', mvSlug: 'riize-nocturne' })
-    expect(rows[0].others.map(({ artist }) => artist)).toEqual(['RIIZE'])
+    expect(rows[0].mvSlug).toBe('riize-nocturne')
+    expect(rows[0].singers.map(({ name }) => name)).toEqual(['ONF', 'RIIZE'])
   })
   it('garde un clip sans album, et deux groupes le même jour', () => {
     const rows = buildComebackEntries([
