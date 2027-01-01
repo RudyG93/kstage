@@ -877,6 +877,8 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 
 Kpop Wiki ne connaît pas toutes les tournées. Un concert ajouté à la main n'a **pas de `source_id`**, commence à minuit en Corée, et s'intitule « Ville — Tournée ». Le robot ne le touche pas, sauf si le wiki annonce le même artiste le même soir : il le masque et reprend son lien de billets.
 
+**Retrouver ce qui manque** (33 dates le 2027-01-01) : comparer à des listes tenues par d'autres, puis confirmer sur la page officielle. Celle d'AsiaWorld-Expo (`asiaworld-expo.com/en-us/whats-on/upcoming-events/`) donne toute la K-pop à Hong Kong ; `biasontour.com/concerts` et `kpopconcertseurope.com/concerts` couvrent l'Occident. Prendre la tournée entière, pas une seule ville.
+
 ### Les concerts en Corée : KOPIS (2026-12-28)
 
 `scrapers/kopis/`, chaque jour dans le cron `scrape-comebacks`, après le wiki (`scrape_log.source = kopis`). Clé gratuite de Rudy, `KOPIS_API_KEY`, une par personne.
