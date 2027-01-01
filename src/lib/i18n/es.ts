@@ -694,8 +694,10 @@ export const es: Dictionary = {
 
   // ── Notifications : contenu ────────────────────────────────────────────────
   '🔥 Out now: {label}': '🔥 Ya salió: {label}',
+  '⏳ Today: {label}': '⏳ Hoy: {label}',
   '⏳ Tomorrow: {label}': '⏳ Mañana: {label}',
   'Just dropped — go watch': 'Recién salido, ve a verlo',
+  'Dropping today': 'Sale hoy',
   'Dropping tomorrow': 'Sale mañana',
   '{title} ({n} artists)': '{title} ({n} artistas)',
   '{day}: {event}': '{day}: {event}',

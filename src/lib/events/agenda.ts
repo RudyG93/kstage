@@ -18,26 +18,37 @@ export interface Agenda {
   later: AgendaDay[]
 }
 
-function byDay(events: readonly GroupedUpcomingEvent[], timeZone: string): AgendaDay[] {
+function byDay(
+  events: readonly GroupedUpcomingEvent[],
+  timeZone: string,
+  today: string,
+): AgendaDay[] {
   const days = new Map<string, GroupedUpcomingEvent[]>()
   for (const event of events) {
-    const key = eventDayKey(event, timeZone)
+    // Le second soir d'un concert commencé hier se range aujourd'hui.
+    const start = eventDayKey(event, timeZone)
+    const key = start < today ? today : start
     days.set(key, [...(days.get(key) ?? []), event])
   }
   return [...days].map(([key, dayEvents]) => ({ key, events: dayEvents }))
 }
 
-/** Les events des 7 prochains jours, puis la suite si la semaine est creuse. */
+/**
+ * Les events des 7 prochains jours, puis la suite si la semaine est creuse. Un concert
+ * n'entre que dans la semaine : une tournée de 26 dates remplirait la suite à elle seule.
+ */
 export function buildAgenda(
   events: readonly GroupedUpcomingEvent[],
   timeZone: string,
   nowIso: string = new Date().toISOString(),
 ): Agenda {
-  const today = Date.parse(localDayKey(nowIso, timeZone))
+  const today = localDayKey(nowIso, timeZone)
   const isThisWeek = (e: GroupedUpcomingEvent) =>
-    Date.parse(eventDayKey(e, timeZone)) < today + WEEK_DAYS * DAY_MS
+    Date.parse(eventDayKey(e, timeZone)) < Date.parse(today) + WEEK_DAYS * DAY_MS
   const sorted = events.toSorted((a, b) => a.start_at.localeCompare(b.start_at))
   const week = sorted.filter(isThisWeek).slice(0, MAX_EVENTS)
-  const later = sorted.filter((e) => !isThisWeek(e)).slice(0, Math.max(0, MIN_EVENTS - week.length))
-  return { week: byDay(week, timeZone), later: byDay(later, timeZone) }
+  const later = sorted
+    .filter((e) => !isThisWeek(e) && e.type !== 'concert')
+    .slice(0, Math.max(0, MIN_EVENTS - week.length))
+  return { week: byDay(week, timeZone, today), later: byDay(later, timeZone, today) }
 }

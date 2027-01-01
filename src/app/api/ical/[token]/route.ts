@@ -4,6 +4,7 @@ import { kstDayKey } from '@/lib/events/date'
 import { isMainOrNonMv } from '@/lib/events/queries'
 import { buildCalendarFeed } from '@/lib/ical/feed'
 import { SITE_URL } from '@/lib/site'
+import { loadSoloists, withSoloists } from '@/lib/follows/soloists'
 import { createServiceClient } from '@/lib/supabase/service'
 import { translatorFor } from '@/lib/i18n/dictionaries'
 
@@ -58,6 +59,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   // calendrier vide, indiscernable d'un compte qui ne suit personne.
   if (followsErr) return unavailable()
   const groupIds = (follows ?? []).map((f) => f.group_id)
+  const soloists = await loadSoloists(supabase).catch(() => null)
+  if (!soloists) return unavailable()
 
   let events: Parameters<typeof buildCalendarFeed>[0]['events'] = []
   let anniversaries: Parameters<typeof buildCalendarFeed>[0]['anniversaries'] = []
@@ -70,7 +73,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
         .select(
           'id, group_id, slug, title, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, apple_music_world_id, created_at, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, discreet)',
         )
-        .in('group_id', groupIds)
+        .in('group_id', [...withSoloists(groupIds, soloists)])
         .gte('start_at', since)
         .neq('status', 'cancelled')
         // Une tournée mondiale remplirait l'agenda perso de dates inaccessibles.

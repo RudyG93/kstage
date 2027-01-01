@@ -21,7 +21,7 @@ const ev = (over: Partial<ComebackEvent> = {}): ComebackEvent => ({
   groupName: 'aespa',
   title: 'Whiplash',
   type: 'mv',
-  startAt: '2026-06-09T05:00:00Z', // KST 14:00 même jour → day_of par défaut
+  startAt: '2026-06-09T01:00:00Z', // KST 10:00 : sorti il y a deux heures
   status: 'confirmed',
   url: '/mv/aespa-whiplash',
   ...over,
@@ -30,7 +30,7 @@ const ev = (over: Partial<ComebackEvent> = {}): ComebackEvent => ({
 const follow = (userId: string, groupId: string) => ({ userId, groupId })
 
 describe('buildComebackNotifications', () => {
-  it('day_of : event dont le jour KST = aujourd’hui', () => {
+  it('day_of : une fois l’heure passée', () => {
     const [m] = buildComebackNotifications(
       [sub('u1')],
       [follow('u1', 'g1')],
@@ -49,7 +49,7 @@ describe('buildComebackNotifications', () => {
       // Le buzz du remplacement est réservé aux comebacks (le digest se
       // remplace en silence) ; l'horodatage = l'EVENT, pas l'envoi.
       renotify: true,
-      timestamp: Date.parse('2026-06-09T05:00:00Z'),
+      timestamp: Date.parse('2026-06-09T01:00:00Z'),
     })
   })
 
@@ -273,28 +273,60 @@ describe('buildComebackNotifications', () => {
     })
   })
 
-  describe('fuseau par abonné (Lot 3b)', () => {
-    it('un même event : day_before à Séoul, day_of à Los Angeles', () => {
-      // now = 09/06 14:00 UTC, event = 09/06 16:00 UTC.
-      // Séoul (UTC+9) : now = 09/06 23:00, event = 10/06 01:00 → demain → day_before.
-      // LA (UTC-7)    : now = 09/06 07:00, event = 09/06 09:00 → même jour → day_of.
-      const nowUtc = new Date('2026-06-09T14:00:00Z')
-      const event = ev({ startAt: '2026-06-09T16:00:00Z' })
-      const timeZones = new Map([
-        ['seoul', 'Asia/Seoul'],
-        ['la', 'America/Los_Angeles'],
-      ])
+  describe('les jours de l’abonné', () => {
+    /** Chaque passage du robot, 20 h 50 à Séoul, et ce que reçoit quelqu'un de ce fuseau. */
+    const received = (
+      timeZone: string,
+      event: Partial<ComebackEvent>,
+      days = ['10', '11', '12', '13'],
+    ) => {
+      const sent = new Set<string>()
+      return days.flatMap((day) => {
+        const messages = buildComebackNotifications(
+          [sub('u1')],
+          [follow('u1', 'g1')],
+          [ev(event)],
+          sent,
+          new Date(`2027-01-${day}T11:50:00Z`),
+          undefined,
+          new Map([['u1', timeZone]]),
+        )
+        for (const { record } of messages) sent.add(`u1:${record.eventId}:${record.kind}`)
+        return messages.map((m) => `${day} ${m.payload.title.split(':')[0]}`)
+      })
+    }
+
+    it('« C’est sorti » n’arrive jamais avant la sortie', () => {
+      // 13 h à Séoul le 12, 20 h la veille à Los Angeles : le robot y passe à 3 h 50.
+      const atNoon = { startAt: '2027-01-12T04:00:00Z' }
+      expect(received('Asia/Tokyo', atNoon)).toEqual(['11 ⏳ Tomorrow', '12 🔥 Out now'])
+      expect(received('America/Los_Angeles', atNoon)).toEqual(['10 ⏳ Tomorrow', '12 🔥 Out now'])
+    })
+
+    it('sans heure, c’est le jour de Séoul, partout', () => {
+      const someTime = { status: 'tentative', type: 'release', startAt: '2027-01-11T15:00:00Z' }
+      for (const zone of ['Asia/Tokyo', 'Europe/Paris', 'America/Los_Angeles']) {
+        expect(received(zone, someTime), zone).toEqual(['11 ⏳ Tomorrow', '12 🔥 Out now'])
+      }
+    })
+
+    it('un clip surprise du soir, trouvé le lendemain, est encore annoncé', () => {
+      const atEight = { startAt: '2027-01-11T11:00:00Z' } // 20 h à Séoul, après le relevé
+      expect(received('Asia/Tokyo', atEight, ['12', '13'])).toEqual(['12 🔥 Out now'])
+    })
+
+    it('« aujourd’hui », si l’annonce arrive tard', () => {
       const messages = buildComebackNotifications(
-        [sub('seoul'), sub('la')],
-        [follow('seoul', 'g1'), follow('la', 'g1')],
-        [event],
+        [sub('u1')],
+        [follow('u1', 'g1')],
+        [ev({ startAt: '2026-06-09T09:00:00Z' })],
         new Set(),
-        nowUtc,
-        undefined,
-        timeZones,
+        NOW,
       )
-      const kinds = Object.fromEntries(messages.map((m) => [m.subscription.userId, m.record.kind]))
-      expect(kinds).toEqual({ seoul: 'day_before', la: 'day_of' })
+      expect(messages.map((m) => [m.payload.title, m.payload.body])).toEqual([
+        ['⏳ Today: aespa — Whiplash', 'Dropping today'],
+      ])
+      expect(messages[0].record.kind).toBe('day_before')
     })
 
     it('sans map de fuseaux → identique au comportement KST historique', () => {
@@ -318,10 +350,9 @@ describe('buildComebackNotifications', () => {
       expect(without[0].record.kind).toBe('day_of')
     })
 
-    it('addDaysKey : changement de mois + fuseau négatif (piège du round-trip minuit UTC)', () => {
+    it('demain, d’un mois à l’autre, à l’ouest', () => {
       // now = 30/06 20:00 UTC → 30/06 13:00 à LA (jour local 06-30).
       // Event 01/07 19:00 UTC → 01/07 12:00 à LA = demain local → day_before.
-      // Un addDaysKey qui repasserait par un fuseau négatif raterait le 07-01.
       const nowUtc = new Date('2026-06-30T20:00:00Z')
       const messages = buildComebackNotifications(
         [sub('la')],

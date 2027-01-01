@@ -29,12 +29,16 @@ export const isMainOrNonMv = 'mv_kind.eq.main,mv_kind.is.null'
 /**
  * Ce qui vient, à trier ensuite avec `isAhead`. Une sortie sans heure vaut toute la
  * journée, partout : le jour rangé à minuit à Séoul finit 41 heures plus tard à
- * Los Angeles.
+ * Los Angeles. Le dernier soir d'un concert aussi.
  */
 function aheadClause(): string {
   const now = Date.now()
   const dayBefore = new Date(now - 42 * 3_600_000).toISOString()
-  return `start_at.gte.${new Date(now).toISOString()},and(status.eq.tentative,type.eq.release,start_at.gte.${dayBefore})`
+  return [
+    `start_at.gte.${new Date(now).toISOString()}`,
+    `and(status.eq.tentative,type.eq.release,start_at.gte.${dayBefore})`,
+    `and(type.eq.concert,end_at.gte.${dayBefore})`,
+  ].join()
 }
 
 /**

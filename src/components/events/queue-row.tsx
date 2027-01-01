@@ -10,6 +10,7 @@ import {
   isEventToday,
   isOut,
   isTimeTBA,
+  kstDayKey,
   kstTime24h,
 } from '@/lib/events/date'
 import { EVENT_TYPE_COLORS, EVENT_TYPE_LABELS, eventTypeTint } from '@/lib/events/labels'
@@ -66,6 +67,8 @@ export function QueueRow({
   // Dates pures : aucune heure à afficher (le « 00:00 KST » de l'ancrage
   // technique n'est pas une heure d'événement).
   const allDay = event.type === 'anniversary' || event.type === 'concert'
+  // La date est déjà écrite à côté, mais pas qu'un concert dure deux soirs.
+  const lastsDays = event.end_at && kstDayKey(event.end_at) > kstDayKey(event.start_at)
   const names = lineup?.map((e) => e.groups?.name ?? '?')
   // « Hwasa — 31 » sur la page de Hwasa : inutile de répéter son nom dessous.
   const groupName =
@@ -123,7 +126,7 @@ export function QueueRow({
       </span>
       <span className="flex shrink-0 flex-col items-end gap-0.5">
         {/* Heure LOCALE en avant, KST en référence dessous. */}
-        {allDay && withDday && (
+        {allDay && (withDday || lastsDays) && (
           <span className="tabular text-muted-foreground text-[11px]">
             {dayRange(event.start_at, event.end_at, t.locale)}
           </span>

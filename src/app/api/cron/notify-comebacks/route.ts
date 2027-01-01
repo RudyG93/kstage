@@ -4,8 +4,8 @@ import { isAuthorizedCron } from '@/lib/cron/auth'
 import webpush from 'web-push'
 import {
   buildComebackNotifications,
+  JUST_OUT_MS,
   type ComebackEvent,
-  type ComebackFollow,
   type ComebackSubscription,
 } from '@/lib/notifications/comebacks'
 import { sendPush } from '@/lib/notifications/send'
@@ -13,6 +13,7 @@ import { disabledTypesByUser } from '@/lib/notifications/prefs'
 import { eventHref } from '@/lib/events/href'
 import { artistOf } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
+import { followsWithSoloists, loadSoloists } from '@/lib/follows/soloists'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { isValidTimeZone } from '@/lib/profiles/timezone'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -43,11 +44,9 @@ export async function GET(req: Request) {
   const EVENT_FIELDS =
     'id, group_id, slug, type, title, start_at, status, source_url, groups!inner(name, slug, artist_slug, confidence, image_url, image_landscape, banner_url), sources(type)'
 
-  // Superset d'events comeback (mv/release) sur la fenêtre [now-1j, now+3j) ;
-  // resolveKind fait le test de jour exact PAR FUSEAU. La fenêtre couvre tous
-  // les fuseaux (UTC-12 → UTC+14) : « aujourd'hui local » est toujours à
-  // < 25 h de now, « demain local » à < 48 h — superset garanti.
-  const [subsRes, followsRes, prefsRes, upcomingRes, profilesRes] = await Promise.all([
+  // Ce qui vient de sortir, et ce qui sort d'ici demain chez n'importe qui : la
+  // fenêtre couvre tous les fuseaux (UTC-12 → UTC+14), le tri est au builder.
+  const [subsRes, followsRes, prefsRes, upcomingRes, profilesRes, soloists] = await Promise.all([
     supabase.from('push_subscriptions').select('user_id, endpoint, p256dh, auth'),
     supabase.from('user_follows').select('user_id, group_id'),
     supabase
@@ -62,12 +61,13 @@ export async function GET(req: Request) {
       .or(isMainOrNonMv)
       .neq('status', 'cancelled')
       .eq('hidden', false)
-      .gte('start_at', new Date(now.getTime() - DAY_MS).toISOString())
+      .gte('start_at', new Date(now.getTime() - JUST_OUT_MS).toISOString())
       .lt('start_at', new Date(now.getTime() + 3 * DAY_MS).toISOString()),
     supabase
       .from('profiles')
       .select('id, timezone, locale')
       .or('timezone.not.is.null,locale.not.is.null'),
+    loadSoloists(supabase),
   ])
 
   const err =
@@ -126,10 +126,7 @@ export async function GET(req: Request) {
       p256dh: s.p256dh,
       auth: s.auth,
     })),
-    (followsRes.data ?? []).map((f): ComebackFollow => ({
-      userId: f.user_id,
-      groupId: f.group_id,
-    })),
+    followsWithSoloists(followsRes.data ?? [], soloists),
     events,
     alreadySent,
     now,

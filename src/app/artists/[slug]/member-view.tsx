@@ -1,6 +1,5 @@
 import { Suspense } from 'react'
 import type { Route } from 'next'
-import { QueueRow } from '@/components/events/queue-row'
 import { FeedbackDialog } from '@/components/feedback/feedback-dialog'
 import { LinksBar } from '@/components/group/links-bar'
 import { MvCard } from '@/components/group/mv-card'
@@ -11,10 +10,9 @@ import { MemberHero } from '@/components/member/member-hero'
 import { MembersGrid } from '@/components/member/members-grid'
 import { PhotoCredit } from '@/components/member/photo-credit'
 import Link from '@/components/ui/link'
-import { Panel, PanelHeader } from '@/components/ui/panel'
 import { getRatingsForEvents } from '@/lib/events/community'
 import { groupHref } from '@/lib/events/href'
-import { getGroupMvs, getGroupStages, getMemberMvs, getUpcomingEvents } from '@/lib/events/queries'
+import { getGroupMvs, getGroupStages, getMemberMvs } from '@/lib/events/queries'
 import { getT } from '@/lib/i18n/server'
 import { maknaeOf } from '@/lib/members/birthday'
 import { departure } from '@/lib/members/departure'
@@ -23,6 +21,7 @@ import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { getViewer } from '@/lib/supabase/viewer'
 import { BodySkeleton } from './body-skeleton'
 import { CareerSection, STATUS_LABELS } from './career-section'
+import { GroupUpcoming } from './group-upcoming'
 import type { ArtistGroup, Member } from './types'
 
 /** Page d'un membre de groupe : d'abord la personne, ensuite ce que fait son groupe. */
@@ -67,12 +66,11 @@ async function Bias({ memberId }: { memberId: string }) {
 }
 
 async function MemberBody({ member, group }: { member: Member; group: ArtistGroup }) {
-  const [t, timeZone, roster, ownClips, upcoming, stages, groupClips, career] = await Promise.all([
+  const [t, timeZone, roster, ownClips, stages, groupClips, career] = await Promise.all([
     getT(),
     getViewerTimeZone(),
     getMembersForGroup(group.id),
     getMemberMvs(member, group.id),
-    getUpcomingEvents({ groupIds: [group.id], limit: 5 }),
     getGroupStages(group.id, 4),
     getGroupMvs(group.id, 6),
     getCareerPath(member.id),
@@ -112,19 +110,7 @@ async function MemberBody({ member, group }: { member: Member; group: ArtistGrou
         </section>
       )}
 
-      {upcoming.length > 0 && (
-        <Panel>
-          <PanelHeader
-            label={t('Upcoming for {name}', { name: group.name })}
-            action={{ label: t('Calendar'), href: `/calendar?group=${group.slug}` }}
-          />
-          <div className="divide-y">
-            {upcoming.map((event) => (
-              <QueueRow key={event.id} event={event} timeZone={timeZone} />
-            ))}
-          </div>
-        </Panel>
-      )}
+      <GroupUpcoming group={group} />
 
       {moreClips.length > 0 && (
         <section className="space-y-2">

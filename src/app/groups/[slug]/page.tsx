@@ -36,6 +36,7 @@ import {
 import { getUpcomingAnniversaries } from '@/lib/events/anniversaries'
 import { getRatingsForEvents } from '@/lib/events/community'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
+import { getSoloists, withSoloists } from '@/lib/follows/soloists'
 import { getMembersForGroup, getSoloMemberSlugByGroupId } from '@/lib/members/queries'
 import { eventDDay, isFutureDate, monthYear } from '@/lib/events/date'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
@@ -93,7 +94,7 @@ async function getOwnMvs(groupId: string) {
 // Données du corps de page, partagées entre les sections streamées (chip
 // comeback du hero, stats, listes) — cache() dédoublonne par args.
 const getGroupPageData = cache(async (groupId: string) => {
-  const timeZone = await getViewerTimeZone()
+  const [timeZone, soloists] = await Promise.all([getViewerTimeZone(), getSoloists()])
   const [
     dbEvents,
     stages,
@@ -105,7 +106,8 @@ const getGroupPageData = cache(async (groupId: string) => {
     concerts,
     discs,
   ] = await Promise.all([
-    getUpcomingEvents({ groupIds: [groupId], limit: 20 }),
+    // « À venir » annonce aussi ce que ses membres sortent en solo.
+    getUpcomingEvents({ groupIds: [...withSoloists([groupId], soloists)], limit: 20 }),
     getGroupStages(groupId),
     getUpcomingAnniversaries([groupId], 90, timeZone),
     getOwnMvs(groupId),
@@ -123,6 +125,8 @@ const getGroupPageData = cache(async (groupId: string) => {
   return {
     timeZone,
     events,
+    // Le solo d'un membre n'est pas le comeback du groupe.
+    comeback: events.find((e) => e.group_id === groupId && isComeback(e)),
     stages: stages.rows,
     stageTotal: stages.total,
     mvs: mvs.rows,
@@ -138,13 +142,12 @@ const getGroupPageData = cache(async (groupId: string) => {
 /** Chip « Comeback D-x » du hero — dépend des events, streamé dans le slot. */
 async function ComebackTag({ group }: { group: Group }) {
   const t = await getT()
-  const { events, timeZone } = await getGroupPageData(group.id)
-  const nextComeback = events.find((e) => e.type === 'mv' || e.type === 'release')
-  if (!nextComeback) return null
+  const { comeback, timeZone } = await getGroupPageData(group.id)
+  if (!comeback) return null
   return (
     <span className="label-data-inline bg-page/75 text-primary rounded-[4px] px-1.5 py-0.5 text-[11px]">
-      {t(isDebut(nextComeback.start_at, group.debut_date) ? 'Debut {dday}' : 'Comeback {dday}', {
-        dday: eventDDay(nextComeback, timeZone, t),
+      {t(isDebut(comeback.start_at, group.debut_date) ? 'Debut {dday}' : 'Comeback {dday}', {
+        dday: eventDDay(comeback, timeZone, t),
       })}
     </span>
   )
@@ -216,13 +219,12 @@ async function GroupBody({ group }: { group: Group }) {
     getLatestShowWin(group.id),
     getFamily(group.id),
   ])
-  const { timeZone, events, stages, stageTotal, mvs, mvTotal, performances } = pageData
+  const { timeZone, events, comeback, stages, stageTotal, mvs, mvTotal, performances } = pageData
   const { members, followCounts, concerts, discs } = pageData
   // Seule à attendre les clips : elle a besoin de leur liste.
   const ratings = await getRatingsForEvents(mvs.map((m) => m.id))
   // La sortie du moment, en tête : la prochaine si elle est annoncée, sinon la
   // dernière. Le clip à l'affiche n'est pas répété dans la grille.
-  const comeback = events.find(isComeback)
   const featuredMv = comeback ? null : mvs[0]
   const gridMvs = featuredMv ? mvs.slice(1) : mvs
 

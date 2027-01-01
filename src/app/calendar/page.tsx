@@ -15,6 +15,7 @@ import { FilterChips } from '@/components/calendar/filter-chips'
 import { MobileGroupFilter } from '@/components/calendar/mobile-group-filter'
 import { CalendarFilterProvider, CalendarEvents } from '@/components/calendar/calendar-filters'
 import { getCalendarMonthEvents } from '@/lib/events/calendar-month'
+import { slugsOf } from '@/lib/events/grouping'
 import { getGroupsCached } from '@/lib/groups/queries'
 import { SaveGroupsPrompt } from '@/components/home/save-groups-prompt'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
@@ -83,7 +84,7 @@ export default async function CalendarPage({
   // dans le mois affiché. Dédup 1/jour côté serveur.
   const followedSet = new Set(followedSlugs)
   const hasUpcomingFollowed = events.some(
-    (e) => e.groups?.slug && followedSet.has(e.groups.slug) && isFutureDate(e.start_at),
+    (e) => isFutureDate(e.start_at) && slugsOf(e).some((slug) => followedSet.has(slug)),
   )
 
   return (

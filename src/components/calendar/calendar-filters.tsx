@@ -11,9 +11,8 @@ import {
   type ReactNode,
 } from 'react'
 import { CalendarMonth } from '@/components/calendar/calendar-month'
-import { foldEvents, type GroupedUpcomingEvent } from '@/lib/events/grouping'
+import { foldEvents, slugsOf, type GroupedUpcomingEvent } from '@/lib/events/grouping'
 import { isSyntheticSlot } from '@/lib/events/show-slots'
-import type { UpcomingEvent } from '@/lib/events/queries'
 
 const STORAGE_KEY = 'kstage.filter.groups'
 
@@ -85,7 +84,7 @@ export function CalendarFilterProvider({
   children,
 }: {
   /** Mois ENTIER non filtré (db + anniversaires + slots synthétiques). */
-  events: UpcomingEvent[]
+  events: GroupedUpcomingEvent[]
   /** Mois du rendu initial SSR (?month= ou mois courant). */
   initialMonth: { year: number; month: number }
   followedSlugs: string[]
@@ -108,22 +107,24 @@ export function CalendarFilterProvider({
   // /api/calendar/month (payload public, CDN 5 min), prefetch des mois
   // adjacents à l'idle, deep-link ?month= maintenu via history.replaceState.
   const [currentMonth, setCurrentMonth] = useState(initialMonth)
-  const [monthEvents, setMonthEvents] = useState<UpcomingEvent[]>(events)
+  const [monthEvents, setMonthEvents] = useState<GroupedUpcomingEvent[]>(events)
   const [monthLoading, setMonthLoading] = useState(false)
   // Seed dans l'initialiseur (pas d'accès .current pendant le render —
   // react-hooks/refs) : le mois SSR initial est déjà en cache.
   const monthCache = useRef(
-    new Map<string, UpcomingEvent[]>([[monthKey(initialMonth.year, initialMonth.month), events]]),
+    new Map<string, GroupedUpcomingEvent[]>([
+      [monthKey(initialMonth.year, initialMonth.month), events],
+    ]),
   )
 
-  const fetchMonth = async (y: number, m: number): Promise<UpcomingEvent[] | null> => {
+  const fetchMonth = async (y: number, m: number): Promise<GroupedUpcomingEvent[] | null> => {
     const key = monthKey(y, m)
     const cached = monthCache.current.get(key)
     if (cached) return cached
     try {
       const res = await fetch(`/api/calendar/month?month=${key}&tz=${encodeURIComponent(timeZone)}`)
       if (!res.ok) return null
-      const data = (await res.json()) as { events: UpcomingEvent[] }
+      const data = (await res.json()) as { events: GroupedUpcomingEvent[] }
       monthCache.current.set(key, data.events)
       return data.events
     } catch {
@@ -216,11 +217,11 @@ export function CalendarFilterProvider({
       const filtered = monthEvents.filter((e) => {
         if (activeTypes.length > 0 && !activeTypes.includes(e.type)) return false
         // « Tous les groupes » : les plus confidentiels, seulement si on les suit.
-        if (!bySlug) return !e.groups?.discreet || followed.has(e.groups.slug)
+        if (!bySlug) return !e.groups?.discreet || slugsOf(e).some((slug) => followed.has(slug))
         // Slots synthétiques : pas de groupe → visibles seulement sans filtre
         // de groupes (même règle que l'ancien rendu serveur).
         if (isSyntheticSlot(e)) return false
-        return e.groups?.slug ? selected.has(e.groups.slug) : false
+        return slugsOf(e).some((slug) => selected.has(slug))
       })
       return foldEvents(filtered)
     }, [monthEvents, selected, activeTypes, followedSlugs]),

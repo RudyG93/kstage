@@ -16,17 +16,18 @@ export function ConcertsView({
   concerts,
   countries,
   country,
-  followedIds,
+  followed,
 }: {
   concerts: readonly Concert[]
   countries: readonly Country[]
   country: Country | null
-  followedIds: ReadonlySet<string>
+  /** Ce que suit le visiteur, solistes de ses groupes compris. */
+  followed: ReadonlySet<string>
 }) {
   const t = useT()
   const mine = new Set(
     concerts
-      .filter(({ group_id }) => followedIds.has(group_id))
+      .filter(({ group_id }) => followed.has(group_id))
       .map(({ groups }) => `${groupHref(groups)}#tour-dates`),
   )
   const artists = new Set(concerts.map((c) => c.groups.name)).size

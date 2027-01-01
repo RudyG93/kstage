@@ -14,6 +14,7 @@ import { foldEvents } from '@/lib/events/grouping'
 import { isComeback } from '@/lib/events/hero'
 import { getAllMvs, getEventsCount, getGroupMvs, getUpcomingEvents } from '@/lib/events/queries'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
+import { getFollowedReach, getSoloists, withTheirGroups } from '@/lib/follows/soloists'
 import { getGroupsCached } from '@/lib/groups/queries'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { getYoutubeFans } from '@/lib/sources/queries'
@@ -59,22 +60,29 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   }
 
   const ids = [...followedIds]
-  const timeZone = await getViewerTimeZone()
-  const [{ src }, groups, myEvents, myBirthdays, myMvs, allEvents, allMvs] = await Promise.all([
-    searchParams,
-    getGroupsCached(),
-    ids.length > 0 ? getUpcomingEvents({ groupIds: ids }) : [],
-    getUpcomingAnniversaries(ids, 90, timeZone),
-    // Un de plus : le premier peut monter à l'affiche.
-    ids.length > 0 ? getAllMvs({ groupIds: ids, limit: FRESH_DROPS + 1 }) : [],
-    getUpcomingEvents({ limit: 30 }),
-    getAllMvs({ limit: FRESH_DROPS + 1 }),
+  const hasGroups = ids.length > 0
+  const [timeZone, reach, soloists] = await Promise.all([
+    getViewerTimeZone(),
+    getFollowedReach(),
+    getSoloists(),
   ])
+  const groupIds = [...reach]
+  const [{ src }, groups, myEvents, myConcerts, myBirthdays, myMvs, allEvents, allMvs] =
+    await Promise.all([
+      searchParams,
+      getGroupsCached(),
+      hasGroups ? getUpcomingEvents({ groupIds }) : [],
+      hasGroups ? getUpcomingEvents({ groupIds, types: ['concert'] }) : [],
+      getUpcomingAnniversaries(ids, 90, timeZone),
+      // Un de plus : le premier peut monter à l'affiche.
+      hasGroups ? getAllMvs({ groupIds, limit: FRESH_DROPS + 1 }) : [],
+      getUpcomingEvents({ limit: 30 }),
+      getAllMvs({ limit: FRESH_DROPS + 1 }),
+    ])
 
-  const mine = foldEvents(
-    [...myEvents, ...myBirthdays].sort((a, b) => a.start_at.localeCompare(b.start_at)),
-  )
-  const comeback = mine.find(isComeback) ?? (ids.length === 0 ? allEvents.find(isComeback) : null)
+  const myDates = [...myEvents, ...myConcerts, ...myBirthdays]
+  const mine = foldEvents(myDates.toSorted((a, b) => a.start_at.localeCompare(b.start_at)))
+  const comeback = mine.find(isComeback) ?? (hasGroups ? null : allEvents.find(isComeback))
   const latestMv = myMvs[0] ?? allMvs[0]
   // Sans teaser, l'affiche prend l'image du dernier clip du groupe.
   const needsImage = comeback && !comeback.teaser_url
@@ -88,20 +96,20 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ s
   const isGlobal = mine.length === 0
   // Le comeback à l'affiche y reste : sans lui, « Rien dans les sept jours » mentirait.
   const agenda = buildAgenda(isGlobal ? foldEvents(allEvents) : mine, timeZone)
-  const busyIds = busyThisWeek([...myEvents, ...myBirthdays], timeZone)
+  const busyIds = withTheirGroups(busyThisWeek(myDates, timeZone), soloists)
 
   return (
     <>
       {/* North-star : ouverture du calendrier perso = home
           connectée avec ≥1 follow. Dédup 1/jour côté serveur ; composant
           client monté = visite réelle (pas un prefetch). */}
-      {ids.length > 0 && (
+      {hasGroups && (
         <TrackView
           event="calendar_opened"
           props={{ surface: 'home', ...(src === 'push' ? { src: 'push' } : {}) }}
         />
       )}
-      {ids.length > 0 && !isGlobal && (
+      {hasGroups && !isGlobal && (
         <TrackView event="personal_calendar_ready" props={{ surface: 'home' }} />
       )}
       <h1 className="sr-only">{t('Your k-pop calendar')}</h1>

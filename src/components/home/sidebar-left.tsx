@@ -5,6 +5,7 @@ import Image from 'next/image'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { getGroupFollowCounts, getGroups } from '@/lib/groups/queries'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
+import { getFollowedReach, getSoloists, withSoloists } from '@/lib/follows/soloists'
 import { getUpcomingEventCountsByGroup } from '@/lib/events/queries'
 import { getUpcomingAnniversaryCountsByGroup } from '@/lib/events/anniversaries'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
@@ -32,10 +33,12 @@ export async function SidebarLeft({
   // getViewer() réutilise l'aller-retour auth déjà payé par le layout.
   const { user, profile } = await getViewer()
   const timeZone = await getViewerTimeZone()
-  const [followCount, counts, annivCounts] = await Promise.all([
+  const reach = await getFollowedReach()
+  const [followCount, counts, annivCounts, soloists] = await Promise.all([
     getGroupFollowCounts(),
-    getUpcomingEventCountsByGroup([...followedIds]),
+    getUpcomingEventCountsByGroup([...reach]),
     getUpcomingAnniversaryCountsByGroup([...followedIds], 90, timeZone),
+    getSoloists(),
   ])
   // Sans compte, pas de profil : la liste complète vit en tête de /groups.
   const profileHref = (profile?.username ? `/u/${profile.username}` : '/groups') as Route
@@ -45,9 +48,12 @@ export async function SidebarLeft({
       (a, b) =>
         (followCount.get(b.id) ?? 0) - (followCount.get(a.id) ?? 0) || a.name.localeCompare(b.name),
     )
-  // Anniversaires inclus dans le « N upcoming » (ils y étaient oubliés).
-  const countFor = (id: string) => (counts.get(id) ?? 0) + (annivCounts.get(id) ?? 0)
-  const totalUpcoming = followed.reduce((a, g) => a + countFor(g.id), 0)
+  const sum = (numbers: Iterable<number>) => [...numbers].reduce((total, n) => total + n, 0)
+  // Un groupe compte aussi ses anniversaires, et ce que ses membres sortent en solo.
+  const countFor = (id: string) =>
+    (annivCounts.get(id) ?? 0) +
+    sum([...withSoloists([id], soloists)].map((one) => counts.get(one) ?? 0))
+  const totalUpcoming = sum(counts.values()) + sum(annivCounts.values())
 
   const visibleFollowed = followed.slice(0, SIDEBAR_MAX_FOLLOWS)
   const hiddenCount = followed.length - visibleFollowed.length

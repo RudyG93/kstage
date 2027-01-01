@@ -7,6 +7,8 @@ import { ComebackPoster } from '@/components/events/comeback-poster'
 import { QueueRow } from '@/components/events/queue-row'
 import { UpcomingPanel } from '@/components/events/upcoming-panel'
 import { GroupCard } from '@/components/groups/group-card'
+import { YourWeek } from '@/components/home/your-week'
+import { buildAgenda } from '@/lib/events/agenda'
 import { foldEvents } from '@/lib/events/grouping'
 import type { UpcomingEvent } from '@/lib/events/queries'
 import { generateShowSlots } from '@/lib/events/show-slots'
@@ -73,6 +75,39 @@ describe('« À venir »', () => {
     for (const { file, source } of pages) {
       expect(source, file).not.toMatch(/filter\(\(?(?:e|event)\)?\s*=>\s*[^)]*!==\s*\w+/)
     }
+  })
+})
+
+/** Stray Kids à Séoul les 1er et 2 janvier 2027 : « Ta semaine » n'en disait rien. On lit l'écran. */
+describe('« Ta semaine » montre les concerts de mes groupes', () => {
+  const night = (id: string, start_at: string, end_at: string) =>
+    ({
+      ...OUT_OF_THE_BLUE,
+      id,
+      type: 'concert',
+      status: 'confirmed',
+      title: `${id} — Run It`,
+      start_at,
+      end_at,
+      groups: { slug: 'stray-kids', artist_slug: null, name: 'Stray Kids' },
+    }) as UpcomingEvent
+
+  it('ce soir, demain, et combien de soirs', () => {
+    vi.setSystemTime('2027-01-02T03:00:00Z')
+    const agenda = buildAgenda(
+      [
+        night('Seoul', '2026-12-31T15:00:00Z', '2027-01-01T15:00:00Z'),
+        night('Tokyo', '2027-01-02T15:00:00Z', '2027-01-02T15:00:00Z'),
+      ],
+      'Asia/Tokyo',
+    )
+    const { container } = render(
+      <YourWeek agenda={agenda} timeZone="Asia/Tokyo" isGlobal={false} />,
+    )
+    const days = [...container.querySelectorAll('ul > li')].map((day) => day.textContent)
+    expect(days).toHaveLength(2)
+    expect(days[0]).toMatch(/^Sat2Jan.*Seoul — Run It.*Stray Kids.*Jan 1–2$/)
+    expect(days[1]).toMatch(/^Sun3Jan.*Tokyo — Run It.*Stray Kids$/)
   })
 })
 

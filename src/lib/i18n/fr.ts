@@ -692,8 +692,10 @@ export const fr = {
 
   // ── Notifications : contenu ────────────────────────────────────────────────
   '🔥 Out now: {label}': '🔥 C’est sorti : {label}',
+  '⏳ Today: {label}': '⏳ Aujourd’hui : {label}',
   '⏳ Tomorrow: {label}': '⏳ Demain : {label}',
   'Just dropped — go watch': 'Va voir ça tout de suite',
+  'Dropping today': 'Sortie aujourd’hui',
   'Dropping tomorrow': 'Sortie demain',
   '{title} ({n} artists)': '{title} ({n} artistes)',
   '{day}: {event}': '{day} : {event}',

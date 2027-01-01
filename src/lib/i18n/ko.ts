@@ -683,8 +683,10 @@ export const ko: Dictionary = {
 
   // ── Notifications : contenu ────────────────────────────────────────────────
   '🔥 Out now: {label}': '🔥 공개: {label}',
+  '⏳ Today: {label}': '⏳ 오늘: {label}',
   '⏳ Tomorrow: {label}': '⏳ 내일: {label}',
   'Just dropped — go watch': '방금 공개됐어요. 지금 보러 가세요',
+  'Dropping today': '오늘 공개돼요',
   'Dropping tomorrow': '내일 공개돼요',
   '{title} ({n} artists)': '{title} ({n}팀)',
   '{day}: {event}': '{day}: {event}',

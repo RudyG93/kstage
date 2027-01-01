@@ -16,7 +16,7 @@ import { DropsGrid } from '@/components/mv/drops-grid'
 import { getAllMvs, getMvsPage } from '@/lib/events/queries'
 import { getRatingsForEvents } from '@/lib/events/community'
 import { getTopRatedByPeriods } from '@/lib/events/top-rated'
-import { getFollowedGroupIds } from '@/lib/follows/queries'
+import { getFollowedReach } from '@/lib/follows/soloists'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { displaySongTitle } from '@/lib/events/title'
 import { shortDate } from '@/lib/events/date'
@@ -46,17 +46,15 @@ export default async function MvsPage({
   const t = await getT()
   const sp = await searchParams
   const sort = sp.sort === 'top' ? 'top' : 'new'
-  const followedIds = await getFollowedGroupIds()
-  const feed = sp.feed === 'following' && followedIds.size > 0 ? 'following' : 'all'
+  const followed = await getFollowedReach()
+  const feed = sp.feed === 'following' && followed.size > 0 ? 'following' : 'all'
 
   // Les DEUX jeux (All + Following) partent au client : les pills filtrent en
   // mémoire au lieu d'une navigation ?feed=&sort= qui re-rendait la page.
   const [latest, followingMvs, topRated, timeZone] = await Promise.all([
     // 31 = le hero + 30 de grille ; le curseur prend le relais au clic.
     getMvsPage({ limit: 31 }),
-    followedIds.size > 0
-      ? getAllMvs({ groupIds: [...followedIds], limit: 30 })
-      : Promise.resolve([]),
+    followed.size > 0 ? getAllMvs({ groupIds: [...followed], limit: 30 }) : Promise.resolve([]),
     getTopRatedByPeriods(5),
     getViewerTimeZone(),
   ])
@@ -142,7 +140,7 @@ export default async function MvsPage({
             all={allGrid}
             following={followingMvs}
             ratings={ratingsRecord}
-            hasFollows={followedIds.size > 0}
+            hasFollows={followed.size > 0}
             initialFeed={feed}
             initialSort={sort}
             initialCursor={latest.nextCursor}

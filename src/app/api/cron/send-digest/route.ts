@@ -5,9 +5,9 @@ import {
   buildDigest,
   type DigestEdition,
   type DigestEvent,
-  type DigestFollow,
   type DigestSubscription,
 } from '@/lib/notifications/digest'
+import { followsWithSoloists, loadSoloists } from '@/lib/follows/soloists'
 import { sendPush } from '@/lib/notifications/send'
 import { disabledTypesByUser } from '@/lib/notifications/prefs'
 import { isValidTimeZone } from '@/lib/profiles/timezone'
@@ -53,31 +53,33 @@ export async function GET(req: Request) {
   // servi — un re-run du cron ne renvoie pas le digest aux users déjà servis.
   const dayKey = now.toISOString().slice(0, 10)
 
-  const [subsRes, followsRes, prefsRes, eventsRes, sentRes, profilesRes] = await Promise.all([
-    supabase.from('push_subscriptions').select('user_id, endpoint, p256dh, auth'),
-    supabase.from('user_follows').select('user_id, group_id'),
-    supabase
-      .from('user_notification_settings')
-      .select('user_id, event_type')
-      .eq('enabled', false)
-      .eq('channel', 'push'),
-    supabase
-      .from('events')
-      .select(
-        'group_id, title, start_at, type, status, groups!inner(name, artist_slug, confidence), sources(type)',
-      )
-      .gte('start_at', now.toISOString())
-      .lt('start_at', until.toISOString())
-      .neq('status', 'cancelled')
-      // Une date à l'autre bout du monde ne mérite pas une notification.
-      .neq('type', 'concert')
-      .eq('hidden', false),
-    supabase.from('digest_log').select('user_id').eq('day_key', dayKey).eq('edition', edition),
-    supabase
-      .from('profiles')
-      .select('id, timezone, locale')
-      .or('timezone.not.is.null,locale.not.is.null'),
-  ])
+  const [subsRes, followsRes, prefsRes, eventsRes, sentRes, profilesRes, soloists] =
+    await Promise.all([
+      supabase.from('push_subscriptions').select('user_id, endpoint, p256dh, auth'),
+      supabase.from('user_follows').select('user_id, group_id'),
+      supabase
+        .from('user_notification_settings')
+        .select('user_id, event_type')
+        .eq('enabled', false)
+        .eq('channel', 'push'),
+      supabase
+        .from('events')
+        .select(
+          'group_id, title, start_at, type, status, groups!inner(name, artist_slug, confidence), sources(type)',
+        )
+        .gte('start_at', now.toISOString())
+        .lt('start_at', until.toISOString())
+        .neq('status', 'cancelled')
+        // Une date à l'autre bout du monde ne mérite pas une notification.
+        .neq('type', 'concert')
+        .eq('hidden', false),
+      supabase.from('digest_log').select('user_id').eq('day_key', dayKey).eq('edition', edition),
+      supabase
+        .from('profiles')
+        .select('id, timezone, locale')
+        .or('timezone.not.is.null,locale.not.is.null'),
+      loadSoloists(supabase),
+    ])
 
   const err =
     subsRes.error ??
@@ -150,7 +152,7 @@ export async function GET(req: Request) {
       p256dh: s.p256dh,
       auth: s.auth,
     })),
-    (followsRes.data ?? []).map((f): DigestFollow => ({ userId: f.user_id, groupId: f.group_id })),
+    followsWithSoloists(followsRes.data ?? [], soloists),
     // Défense en profondeur : candidate écarté dès la route (le builder
     // ré-applique le gate — passesConfidenceGate). Les anniversaires générés
     // rejoignent les events DB — buildDigest trie et filtre par type/prefs.

@@ -53,17 +53,24 @@ const normName = (s: string) =>
 // son groupe d'origine : Kaede est de tripleS avant d'être de Moon ou d'Aria. Une fiche
 // rattachée à une autre est la même personne, même sous un autre nom : YoungJun chez NND
 // est « Youn Young Jun » chez hrtz.wav.
-function dedupePersons(members: AnnivMember[], groupById: Map<string, AnnivGroup>): AnnivMember[] {
+// Il garde la liste de tous ses groupes : qui n'en suit qu'un doit le voir aussi.
+type Person = AnnivMember & { homes: string[] }
+
+function dedupePersons(members: AnnivMember[], groupById: Map<string, AnnivGroup>): Person[] {
   const rank = (m: AnnivMember) => (groupById.get(m.group_id)?.is_solo ? 2 : m.canonical_id ? 1 : 0)
-  const bestBy = (rows: readonly AnnivMember[], keyOf: (m: AnnivMember) => string) => {
-    const best = new Map<string, AnnivMember>()
+  const bestBy = (rows: readonly Person[], keyOf: (m: Person) => string) => {
+    const best = new Map<string, Person>()
     for (const m of rows) {
       const cur = best.get(keyOf(m))
-      if (!cur || rank(m) < rank(cur)) best.set(keyOf(m), m)
+      const kept = !cur || rank(m) < rank(cur) ? m : cur
+      best.set(keyOf(m), { ...kept, homes: [...(cur?.homes ?? []), ...m.homes] })
     }
     return [...best.values()]
   }
-  const known = members.filter((m) => m.birthday && groupById.has(m.group_id))
+  const known = members.flatMap((m) => {
+    const group = groupById.get(m.group_id)
+    return m.birthday && group ? [{ ...m, homes: [group.slug] }] : []
+  })
   const byName = (m: AnnivMember) => `${normName(m.stage_name)}|${m.birthday}`
   return bestBy(bestBy(known, byName), (m) => m.canonical_id ?? m.id ?? byName(m))
 }
@@ -98,13 +105,15 @@ function annivTitle(stageName: string, age: number | null): string {
 }
 
 function birthdayEvent(
-  m: AnnivMember,
+  m: Person,
   g: AnnivGroup,
   on: { year: number; month: number; day: number },
   id: string,
 ): BirthdayEvent {
   const birthYear = yearOf(m.birthday!)
+  const homes = m.homes.filter((slug) => slug !== g.slug)
   return {
+    ...(homes.length > 0 && { homes }),
     id,
     group_id: g.id,
     // Sa page à lui (cf. `eventHref`), et droit à la bonne quand il en a une en solo.
