@@ -59,6 +59,21 @@ export function artistOf({
   return singer.isMember ? `${singer.name} (${group.name})` : singer.name
 }
 
+/**
+ * Un de ceux qui chantent, quand la ligne les cite tous : « PLAVE », « Hyojin (ONF) ». Jamais
+ * l'affiche entière : « LE SSERAFIM x ILLIT x KATSEYE » s'écrivait deux fois de suite.
+ */
+export function nameInLineup({
+  title,
+  groups: group,
+}: {
+  title: string
+  groups: { name: string; artist_slug: string | null }
+}): string {
+  const singer = singerOf(title, group)
+  return singer?.isMember ? `${singer.name} (${group.name})` : group.name
+}
+
 /** « WENDY 웬디 'Sunkiss' MV » nomme Wendy. « ALLDAY PROJECT - 'DO IT LIKE THIS' » ne nomme pas Bailey. */
 const namesSinger = (videoTitle: string, singer: string): boolean =>
   singer.split(COLLAB).some((name) => {

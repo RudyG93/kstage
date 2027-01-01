@@ -10,6 +10,7 @@
 
 - **Discographie** : un disque qui a sa page comeback y mène (titres, teasers, clips, passages, victoires). Jusqu'ici, passée la date, plus rien n'y conduisait depuis la page de l'artiste. Rapprochement au titre, à trois jours près : « Superstar » le single et « Superstar » l'EP ont chacun la leur (`discs/comebacks`, testé).
 - **Pages `/comebacks/[mois]`** : chaque ligne dit Single, EP ou Album. Avec les singles surprises, un grand retour se perdait dans la liste.
+- **Une chanson à plusieurs** (#314) : sa page nomme tous ceux qui la chantent. Et la liste du mois écrivait « LE SSERAFIM x ILLIT x KATSEYE » deux fois de suite : Kpop Official met toute l'affiche dans le titre de chacun, et la ligne recopiait ce titre. Chacun y est sous son nom (`nameInLineup`) ; le test lit la ligne.
 
 ## 2027-01-02 — Deux sorties sur trois manquaient au calendrier
 

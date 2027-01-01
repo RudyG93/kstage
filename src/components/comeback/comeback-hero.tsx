@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { Route } from 'next'
 import { Play } from 'lucide-react'
 import { comebackImage } from '@/components/events/comeback-poster'
@@ -20,7 +21,7 @@ import {
 } from '@/lib/events/date'
 import { isDebut } from '@/lib/events/hero'
 import { groupHref } from '@/lib/events/href'
-import { artistOf } from '@/lib/events/listen'
+import { artistOf, nameInLineup } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
@@ -45,6 +46,7 @@ export function ComebackHero({
   const t = useT()
   const { groups: group } = release
   const title = displayEventTitle(release.title, group.name, null, 'release')
+  const singers = [release, ...story.partners]
   const clip = story.clips[0]
   const watchUrl = story.wikiClip && `https://www.youtube.com/watch?v=${story.wikiClip.id}`
   const teaser = story.teasers.at(-1)
@@ -69,9 +71,17 @@ export function ComebackHero({
       size="feature"
     >
       <p className="text-sm font-semibold">
-        <Link href={groupHref(group) as Route} className="underline-offset-4 hover:underline">
-          {artistOf(release)}
-        </Link>
+        {singers.map((singer, i) => (
+          <Fragment key={singer.id}>
+            {i > 0 && ', '}
+            <Link
+              href={groupHref(singer.groups) as Route}
+              className="underline-offset-4 hover:underline"
+            >
+              {singers.length > 1 ? nameInLineup(singer) : artistOf(release)}
+            </Link>
+          </Fragment>
+        ))}
         {kinds.length > 0 && ` · ${kinds.join(' · ')}`}
       </p>
       {!isOut && (

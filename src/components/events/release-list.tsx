@@ -50,7 +50,7 @@ export function ReleaseList({
 
 function ReleaseRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }) {
   const t = useT()
-  const { group, artist, others, kind, title, href, time, isOut, mvSlug, listen, sourceUrl } = entry
+  const { group, singers, kind, title, href, time, isOut, mvSlug, listen, sourceUrl } = entry
   return (
     <li className="flex items-center gap-3 px-3 py-2.5">
       <GroupThumb name={group.name} imageUrl={group.image_url} href={groupHref(group)} />
@@ -66,14 +66,14 @@ function ReleaseRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }
           <span className="block truncate text-sm font-semibold">{title}</span>
         )}
         <span className="text-muted-foreground block truncate text-xs">
-          {[{ group, artist }, ...others].map((singer, i) => (
+          {singers.map((singer, i) => (
             <Fragment key={singer.group.slug}>
               {i > 0 && ', '}
               <Link
                 href={groupHref(singer.group) as Route}
                 className="hover:text-foreground transition-colors"
               >
-                {singer.artist}
+                {singer.name}
               </Link>
             </Fragment>
           ))}

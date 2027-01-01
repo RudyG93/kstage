@@ -4,8 +4,16 @@ import { daysApart, type DiscKind } from '@/lib/discs/merge'
 import type { MonthDiscs } from '@/lib/discs/queries'
 import type { Numbers, Store } from '@/lib/discs/stores'
 import { normalize } from '@/lib/scrapers/group-match'
+import { byRelease } from './grouping'
 import { eventHref } from './href'
-import { artistOf, creditOf, isSameRelease, listenLinks, type ListenLinks } from './listen'
+import {
+  artistOf,
+  creditOf,
+  isSameRelease,
+  listenLinks,
+  nameInLineup,
+  type ListenLinks,
+} from './listen'
 import { displayEventTitle } from './title'
 import type { UpcomingEvent } from './queries'
 import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
@@ -97,11 +105,10 @@ export interface ComebackEntry {
   /** Déjà disponible : son heure n'apprend plus rien. */
   isOut: boolean
   title: string
-  group: NonNullable<UpcomingEvent['groups']>
-  /** « WENDY (Red Velvet) » : le groupe, ou le membre qui sort ce disque seul. */
-  artist: string
-  /** Une chanson à plusieurs : les autres, dans l'ordre. */
-  others: { group: NonNullable<UpcomingEvent['groups']>; artist: string }[]
+  group: Filed['groups']
+  /** « WENDY (Red Velvet) » : le groupe, ou le membre qui sort ce disque seul. Une chanson à
+   *  plusieurs les dit tous. */
+  singers: { group: Filed['groups']; name: string }[]
   /** Un album ne s'attend pas comme un single. */
   kind: DiscKind | null
   /** Sa page : celle du comeback, sinon celle du clip. */
@@ -111,6 +118,8 @@ export interface ComebackEntry {
   listen: ListenLinks | null
   sourceUrl: string | null
 }
+
+type Filed = UpcomingEvent & { groups: NonNullable<UpcomingEvent['groups']> }
 
 type Sold = Pick<
   UpcomingEvent,
@@ -172,68 +181,56 @@ export function buildComebackEntries(
   discs: MonthDiscs = { albums: [], listed: [] },
   kinds: ReadonlyMap<string, DiscKind> = new Map(),
 ): ComebackEntry[] {
-  const entries: ComebackEntry[] = []
-  const withGroup = events.filter((e) => e.groups)
-  const listenOf = (e: UpcomingEvent) => listenLinksOf(e, discs, country)
-  const toEntry = (e: UpcomingEvent): ComebackEntry => ({
-    id: e.id,
-    day: kstDayKey(e.start_at),
-    time: isTimeTBA(e) ? null : kstTime24h(e.start_at),
-    // En vente chez Apple Music : il est sorti, même si personne n'en a donné l'heure.
-    isOut: Boolean(listenOf(e)) || isOut(e, 'Asia/Seoul', nowIso),
-    title: displayEventTitle(e.title, e.groups?.name, null, e.type),
-    group: e.groups!,
-    artist: artistOf({ ...e, groups: e.groups! }),
-    others: [],
-    kind: kinds.get(e.id) ?? null,
-    href: e.slug ? (eventHref(e) as Route) : null,
-    mvSlug: e.type === 'mv' ? e.slug : null,
-    listen: listenOf(e),
-    sourceUrl: e.source_url,
-  })
+  const withGroup = events.filter((e): e is Filed => e.groups !== null)
+  const listenOf = (e: Filed) => listenLinksOf(e, discs, country)
+  const toEntry = (lineup: readonly Filed[]): ComebackEntry => {
+    const [e] = lineup
+    const listen = lineup.map(listenOf).find(Boolean) ?? null
+    return {
+      id: e.id,
+      day: kstDayKey(e.start_at),
+      time: isTimeTBA(e) ? null : kstTime24h(e.start_at),
+      // En vente chez Apple Music : il est sorti, même si personne n'en a donné l'heure.
+      isOut: listen !== null || isOut(e, 'Asia/Seoul', nowIso),
+      title: displayEventTitle(e.title, e.groups.name, null, e.type),
+      group: e.groups,
+      singers: lineup.map((one) => ({
+        group: one.groups,
+        name: lineup.length > 1 ? nameInLineup(one) : artistOf(one),
+      })),
+      kind: kinds.get(e.id) ?? null,
+      href: e.slug ? (eventHref(e) as Route) : null,
+      mvSlug: e.type === 'mv' ? e.slug : null,
+      listen,
+      sourceUrl: e.source_url,
+    }
+  }
 
-  const releases = new Map<ComebackEntry, UpcomingEvent>()
-  for (const e of withGroup) {
-    if (e.type !== 'release') continue
-    const entry = toEntry(e)
-    entries.push(entry)
-    releases.set(entry, e)
-  }
-  for (const e of withGroup) {
-    if (e.type !== 'mv') continue
-    const album = entries.find((entry) => {
-      const release = releases.get(entry)
-      return (
-        release &&
-        entry.group.slug === e.groups!.slug &&
+  const releases = byRelease(withGroup.filter(({ type }) => type === 'release')).map((lineup) => ({
+    entry: toEntry(lineup),
+    lineup,
+  }))
+  const clips: ComebackEntry[] = []
+  for (const clip of withGroup) {
+    if (clip.type !== 'mv') continue
+    const album = releases.find(
+      ({ entry, lineup }) =>
         entry.mvSlug === null &&
-        isSameRelease(e, release, e.groups!)
-      )
-    })
+        lineup.some(
+          (release) =>
+            release.groups.slug === clip.groups.slug && isSameRelease(clip, release, clip.groups),
+        ),
+    )?.entry
     if (album) {
-      album.mvSlug = e.slug
+      album.mvSlug = clip.slug
       // Le clip est en ligne : la sortie aussi, même si personne n'en a donné l'heure.
-      album.isOut ||= isOut(e, 'Asia/Seoul', nowIso)
-    } else entries.push(toEntry(e))
+      album.isOut ||= isOut(clip, 'Asia/Seoul', nowIso)
+    } else clips.push(toEntry([clip]))
   }
-  return foldCollabs(entries).sort(
+  return [...releases.map(({ entry }) => entry), ...clips].sort(
     (a, b) =>
       a.day.localeCompare(b.day) ||
       (a.time ?? '99').localeCompare(b.time ?? '99') ||
       a.group.name.localeCompare(b.group.name),
   )
-}
-
-/** « 2026 Winter With US », chantée par six des nôtres : une sortie, pas six. */
-function foldCollabs(entries: readonly ComebackEntry[]): ComebackEntry[] {
-  const byPage = Map.groupBy(entries, ({ id, sourceUrl, day }) =>
-    sourceUrl ? `${sourceUrl} ${day}` : id,
-  )
-  return [...byPage.values()].map(([first, ...others]) => ({
-    ...first,
-    others: others.map(({ group, artist }) => ({ group, artist })),
-    mvSlug: first.mvSlug ?? others.find(({ mvSlug }) => mvSlug)?.mvSlug ?? null,
-    isOut: first.isOut || others.some(({ isOut }) => isOut),
-    listen: first.listen ?? others.find(({ listen }) => listen)?.listen ?? null,
-  }))
 }
