@@ -327,7 +327,7 @@ export async function agencyWikitext({ supabase }: HealthContext): Promise<Healt
   const { data: badAgencies } = await supabase
     .from('groups')
     .select('slug, agency')
-    .like('agency', "%'''%")
+    .like('agency', "%''%")
     .limit(100)
   return [
     {

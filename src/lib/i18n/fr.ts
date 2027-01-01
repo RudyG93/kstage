@@ -577,6 +577,7 @@ export const fr = {
   '{min}–{max} characters · letters, numbers and underscores.':
     '{min} à {max} caractères · lettres, chiffres et tirets bas.',
   Timezone: 'Fuseau horaire',
+  'No agency': 'Sans agence',
   'Automatic, from your device': 'Automatique, celui de ton appareil',
   'Times, D-days, your calendar and your reminders follow this timezone.':
     'Les heures, les J-x, ton calendrier et tes rappels suivent ce fuseau.',

@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { MIN_RATINGS_SHOWN } from '@/lib/events/labels'
+import { agencyLabel } from '@/lib/groups/agency'
 import type { Metadata } from 'next'
 import type { Route } from 'next'
 import Link from '@/components/ui/link'
@@ -213,7 +214,7 @@ export default async function SearchPage({
                         </span>
                         <span className="text-muted-foreground block truncate text-[11px]">
                           {topResult.is_solo ? t('Solo') : t('Group')}
-                          {topResult.agency ? ` · ${topResult.agency}` : ''}
+                          {topResult.agency ? ` · ${agencyLabel(topResult.agency, t)}` : ''}
                         </span>
                       </span>
                     </Link>
@@ -263,7 +264,7 @@ export default async function SearchPage({
                           <span className="block truncate text-xs font-semibold">{g.name}</span>
                           <span className="text-muted-foreground block truncate text-[11px]">
                             {g.is_solo ? t('Solo') : t('Group')}
-                            {g.agency ? ` · ${g.agency}` : ''}
+                            {g.agency ? ` · ${agencyLabel(g.agency, t)}` : ''}
                           </span>
                         </span>
                       </Link>

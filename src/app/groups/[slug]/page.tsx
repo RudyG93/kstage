@@ -6,6 +6,7 @@ import { notFound, redirect } from 'next/navigation'
 import { Skeleton } from '@/components/ui/skeleton'
 import { FollowButton } from '@/components/follow-button'
 import { getUpcomingConcerts } from '@/lib/events/concerts'
+import { agencyLabel } from '@/lib/groups/agency'
 import { TourDates } from '@/components/concerts/tour-dates'
 import { getDiscs } from '@/lib/discs/queries'
 import { Discography } from '@/components/group/discography'
@@ -417,7 +418,7 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
   const staticMeta =
     [
       koreanName(group.name_aliases),
-      group.agency,
+      agencyLabel(group.agency, t),
       debutYear ? t('debut {year}', { year: debutYear }) : null,
     ]
       .filter(Boolean)

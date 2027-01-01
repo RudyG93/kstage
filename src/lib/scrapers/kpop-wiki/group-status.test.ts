@@ -132,6 +132,18 @@ describe('isSameGroup', () => {
   })
 })
 
+/** Ajouté avant l'annonce de ses débuts : ni date ni membre à comparer. */
+describe('un groupe dont on ne sait encore rien', () => {
+  const nMoi = lead('N Moi', { name: 'n Moi', hangul: '앤무아', debut: 'January 14, 2027' })
+  const known = (name_aliases: string[]) => ({ ...group('n Moi', null, []), name_aliases })
+
+  it('se reconnaît à son nom coréen, jamais au seul nom', () => {
+    expect(isSameGroup(nMoi, known(['앤무아']))).toBe(true)
+    expect(isSameGroup(nMoi, known([]))).toBe(false)
+    expect(isSameGroup(nMoi, known(['누구']))).toBe(false)
+  })
+})
+
 describe('newName', () => {
   const ofcore = lead("OF'CORE", {
     name: "OF'CORE",

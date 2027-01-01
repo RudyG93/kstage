@@ -576,6 +576,7 @@ export const ja: Dictionary = {
   '{min}–{max} characters · letters, numbers and underscores.':
     '{min}〜{max}文字。英数字とアンダースコア（_）。',
   Timezone: 'タイムゾーン',
+  'No agency': '無所属',
   'Automatic, from your device': '自動（端末のタイムゾーン）',
   'Times, D-days, your calendar and your reminders follow this timezone.':
     '時刻、D-day、カレンダー、通知はこのタイムゾーンに従います。',

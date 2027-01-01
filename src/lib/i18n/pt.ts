@@ -577,6 +577,7 @@ export const pt: Dictionary = {
   '{min}–{max} characters · letters, numbers and underscores.':
     'De {min} a {max} caracteres · letras, números e sublinhados.',
   Timezone: 'Fuso horário',
+  'No agency': 'Sem agência',
   'Automatic, from your device': 'Automático, o do seu aparelho',
   'Times, D-days, your calendar and your reminders follow this timezone.':
     'Os horários, os D-days, seu calendário e seus lembretes seguem este fuso.',

@@ -158,6 +158,12 @@ describe('detectMvVersion', () => {
     })
   })
 
+  it('« (IU ver.) » chez IU : une autre version, visible sur sa page', () => {
+    const iu = [{ id: 'iu', stage_name: 'IU', canonical_id: null }]
+    const title = "IU(아이유) _ Only I didn't know(나만 몰랐던 이야기) (IU ver.) _ MV"
+    expect(detectMvVersion(title, iu, 'IU')).toEqual({ kind: 'other_version', memberId: null })
+  })
+
   it('membre non reconnu (membre absent du groupe) → other_version', () => {
     expect(detectMvVersion("ILLIT 'It’s Me’ Official MV (KARINA ver.)", ILLIT)).toEqual({
       kind: 'other_version',

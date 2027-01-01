@@ -573,6 +573,7 @@ export const id: Dictionary = {
   '{min}–{max} characters · letters, numbers and underscores.':
     '{min}–{max} karakter · huruf, angka, dan garis bawah.',
   Timezone: 'Zona waktu',
+  'No agency': 'Tanpa agensi',
   'Automatic, from your device': 'Otomatis, sesuai perangkatmu',
   'Times, D-days, your calendar and your reminders follow this timezone.':
     'Jam, hitungan H, kalender, dan pengingatmu mengikuti zona waktu ini.',

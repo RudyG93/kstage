@@ -570,6 +570,7 @@ export const ko: Dictionary = {
   'PNG, JPEG or WebP, up to 2 MB · saved instantly.': 'PNG, JPEG, WebP, 최대 2MB · 바로 저장돼요.',
   '{min}–{max} characters · letters, numbers and underscores.': '{min}~{max}자 · 영문, 숫자, 밑줄.',
   Timezone: '시간대',
+  'No agency': '무소속',
   'Automatic, from your device': '자동 (기기 시간대)',
   'Times, D-days, your calendar and your reminders follow this timezone.':
     '시간, D-day, 캘린더, 알림이 이 시간대를 따라요.',
