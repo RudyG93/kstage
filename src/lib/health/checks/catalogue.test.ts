@@ -5,8 +5,29 @@ import type { HealthContext } from './context'
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
 
-const { concertsWithoutTickets, linksToAnotherSite, misfiledSolos, unfoundReleases } =
+const { concertsWithoutTickets, linksToAnotherSite, misfiledSolos, sharedNames, unfoundReleases } =
   await import('./catalogue')
+
+it('sharedNames : un autre nom n’est qu’à un seul artiste', () => {
+  const artist = (name: string, name_aliases: string[], part_of: string | null = null) => ({
+    name,
+    name_aliases,
+    part_of,
+  })
+  const groups = [
+    artist('MONSTA X', ['몬스타엑스', '기현']),
+    artist('Kihyun', ['기현']),
+    artist('Mark Lee', ['Mark']),
+    artist('Mark', ['마크']),
+    // Deux artistes du même nom, et une sous-unité : rien à corriger.
+    artist('Yuna', ['유나']),
+    artist('Yuna', []),
+    artist('tripleS', ['트리플에스']),
+    artist('tripleS Aria', ['트리플에스'], 'triples'),
+  ]
+  const [check] = sharedNames({ groups } as unknown as HealthContext)
+  expect(check.sample).toEqual(['기현 : MONSTA X, Kihyun', 'Mark : Mark Lee, Mark'])
+})
 
 describe('unfoundReleases : une sortie qui n’a pas eu lieu', () => {
   const release = (group_id: string, title: string, day: string, more = {}) => ({

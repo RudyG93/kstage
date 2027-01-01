@@ -352,6 +352,7 @@ export const ko: Dictionary = {
   'Listed by Apple Music, {musicbrainz} and {wiki}. Without an account, the players give previews.':
     '목록 출처: Apple Music, {musicbrainz}, {wiki}. 계정이 없으면 미리듣기로 재생돼요.',
   Career: '활동 이력',
+  'In Korean': '한글 표기',
   'Real name': '본명',
   Position: '포지션',
   'No video': '영상 없음',

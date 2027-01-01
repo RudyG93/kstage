@@ -353,6 +353,7 @@ export const es: Dictionary = {
   'Listed by Apple Music, {musicbrainz} and {wiki}. Without an account, the players give previews.':
     'Lista de Apple Music, {musicbrainz} y {wiki}. Sin cuenta, los reproductores ofrecen fragmentos.',
   Career: 'Trayectoria',
+  'In Korean': 'En coreano',
   'Real name': 'Nombre real',
   Position: 'Posición',
   'No video': 'Sin video',

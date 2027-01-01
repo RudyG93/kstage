@@ -53,8 +53,7 @@ export async function logScrapeRun(
   if (entry.status !== 'error') {
     try {
       // 2e arg requis en Next 16 : { expire: 0 } = purge immédiate.
-      revalidateTag('events', { expire: 0 })
-      revalidateTag('groups', { expire: 0 })
+      for (const tag of ['events', 'groups', 'members']) revalidateTag(tag, { expire: 0 })
     } catch {
       // Contexte sans store Next (script local) : rien à invalider.
     }

@@ -407,6 +407,33 @@ export async function soloistsWithoutWikiPage({ supabase }: HealthContext): Prom
   ]
 }
 
+/**
+ * Un nom pour deux artistes n'en désigne aucun : « 기현 » était chez Kihyun et chez MONSTA X, et
+ * un titre qui le porte allait au premier lu (2027-01-02).
+ */
+export function sharedNames({ groups }: HealthContext): HealthCheck[] {
+  const bearers = groups
+    .filter(({ part_of }) => !part_of)
+    .flatMap(({ name, name_aliases }) => [
+      { key: normalize(name), artist: name, written: null },
+      ...name_aliases.map((alias) => ({ key: normalize(alias), artist: name, written: alias })),
+    ])
+  const shared = [...Map.groupBy(bearers, ({ key }) => key).values()].flatMap((same) => {
+    const artists = [...new Set(same.map(({ artist }) => artist))]
+    const alias = same.find(({ written }) => written)?.written
+    return alias && artists.length > 1 ? [`${alias} : ${artists.join(', ')}`] : []
+  })
+  return [
+    {
+      id: 'shared_names',
+      label: 'Autres noms portés par deux artistes',
+      severity: 'warn',
+      count: shared.length,
+      sample: shared.slice(0, SAMPLE_MAX),
+    },
+  ]
+}
+
 /** « 이진솔 (에이프릴) » était chez JinSoul de LOONA : même prénom, autre famille (2026-12-30). */
 export async function clipsOfNamesakes({ supabase }: HealthContext): Promise<HealthCheck[]> {
   const soloists = await fetchAllRows((from, to) =>

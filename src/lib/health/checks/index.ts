@@ -70,6 +70,7 @@ const CHECKS: readonly Check[] = [
   catalogue.unreadDiscographies,
   catalogue.soloistsWithoutWikiPage,
   catalogue.clipsOfNamesakes,
+  catalogue.sharedNames,
   system.recentScrapeErrors,
   members.duplicatePersons,
   system.pushLoopDead,

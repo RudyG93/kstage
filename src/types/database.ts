@@ -690,6 +690,7 @@ export type Database = {
           mv_recovery_checked_at: string | null
           name: string
           name_aliases: string[]
+          other_names: string[]
           slug: string
           on_hiatus: boolean
           part_of: string | null
@@ -718,6 +719,7 @@ export type Database = {
           mv_recovery_checked_at?: string | null
           name: string
           name_aliases?: string[]
+          other_names?: string[]
           slug: string
           on_hiatus?: boolean
           part_of?: string | null
@@ -746,6 +748,7 @@ export type Database = {
           mv_recovery_checked_at?: string | null
           name?: string
           name_aliases?: string[]
+          other_names?: string[]
           slug?: string
           on_hiatus?: boolean
           part_of?: string | null
@@ -774,6 +777,7 @@ export type Database = {
           stage_name: string
           status: Database["public"]["Enums"]["member_status"]
           on_hiatus: boolean
+          other_names: string[] | null
         }
         Insert: {
           birthday?: string | null
@@ -793,6 +797,7 @@ export type Database = {
           stage_name: string
           status?: Database["public"]["Enums"]["member_status"]
           on_hiatus?: boolean
+          other_names?: string[] | null
         }
         Update: {
           birthday?: string | null
@@ -812,6 +817,7 @@ export type Database = {
           stage_name?: string
           status?: Database["public"]["Enums"]["member_status"]
           on_hiatus?: boolean
+          other_names?: string[] | null
         }
         Relationships: [
           {

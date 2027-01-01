@@ -71,7 +71,9 @@ export function ArtistHero({
           >
             {name}
           </h1>
-          {meta && <p className="text-muted-foreground truncate text-[11px] font-medium">{meta}</p>}
+          {meta && (
+            <p className="text-muted-foreground line-clamp-2 text-[11px] font-medium">{meta}</p>
+          )}
         </div>
         {follow && <div className="shrink-0 pb-1">{follow}</div>}
       </div>

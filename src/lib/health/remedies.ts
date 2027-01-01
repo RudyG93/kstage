@@ -241,6 +241,10 @@ export const REMEDIES: Record<string, Remedy> = {
     kind: 'code',
     note: 'Supprimer le clip : il est d’une autre personne. Ajouter son titre au test de `isNamesake`.',
   },
+  shared_names: {
+    kind: 'code',
+    note: 'Le retirer de `groups.name_aliases` chez le groupe. Entre deux solistes : chez les deux.',
+  },
   hidden_solo_clips: {
     kind: 'code',
     note: 'Passer mv_kind de member à main, ou masquer si ce n’est pas un clip.',

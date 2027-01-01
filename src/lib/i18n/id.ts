@@ -353,6 +353,7 @@ export const id: Dictionary = {
   'Listed by Apple Music, {musicbrainz} and {wiki}. Without an account, the players give previews.':
     'Daftar dari Apple Music, {musicbrainz}, dan {wiki}. Tanpa akun, pemutar hanya memutar cuplikan.',
   Career: 'Karier',
+  'In Korean': 'Dalam bahasa Korea',
   'Real name': 'Nama asli',
   Position: 'Posisi',
   'No video': 'Tidak ada video',

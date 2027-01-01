@@ -100,6 +100,12 @@ beforeEach(() => {
       member('blackpink-rose', 'bp', 'Rosé'),
       member('jennie', 'jennie', 'Jennie'),
       member('apink-bomi', 'apink', 'Bomi'),
+      member('seulgi', 'seulgi', 'Seulgi'),
+      member('aespa-karina', 'aespa', 'Karina', {
+        real_name: 'Yu Ji-min',
+        other_names: ['카리나', 'カリナ', '유지민'],
+      }),
+      member('bts-jimin', 'bts', 'Jimin', { other_names: ['지민', '박지민'] }),
     ],
     events: [
       event('mv-go', 'bp', 'mv', 'BLACKPINK - ‘GO’ M/V', inDays(-300)),
@@ -149,6 +155,16 @@ describe('searchAll', () => {
 
   it('une faute de frappe trouve quand même, si rien d’autre ne répond', async () => {
     expect(await search('blakpink')).toMatchObject({ groups: ['Blackpink'], mvs: ['mv-go'] })
+    expect((await search('karnia')).members).toEqual(['aespa-karina'])
+  })
+
+  it('une personne se cherche dans tous ses alphabets, et par son vrai nom', async () => {
+    for (const name of ['카리나', '카리', 'カリナ', 'yu jimin']) {
+      expect((await search(name)).members, name).toEqual(['aespa-karina'])
+    }
+    // Son nom de scène passe devant le vrai nom d'une autre.
+    expect((await search('jimin')).members).toEqual(['bts-jimin', 'aespa-karina'])
+    expect((await search('지민')).members).toEqual(['bts-jimin', 'aespa-karina'])
   })
 
   it('« blackpink go » nomme le groupe, même si personne ne s’appelle ainsi', async () => {

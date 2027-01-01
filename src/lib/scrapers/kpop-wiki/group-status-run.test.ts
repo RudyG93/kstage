@@ -26,6 +26,7 @@ const group = (id: string, name: string, debut_date: string | null, more = {}) =
   disbanded_on: null as string | null,
   on_hiatus: false,
   name_aliases: [] as string[],
+  other_names: [] as string[],
   wiki_page: null as string | null,
   image_url: 'https://example.com/a.webp' as string | null,
   ...more,
@@ -181,4 +182,42 @@ it('une fiction donne des personnages : IRION n’est pas tripleS', async () => 
   const groups = [group('triples', 'tripleS', '2023-02-13'), group('irion', 'IRION', '2026-07-19')]
   const members = [member('kaede', 'triples', 'Kaede'), member('karin', 'irion', 'Karin')]
   expect(await refreshGroupStatus(fakeDb({ groups, members }))).toMatchObject({ linked: 0 })
+})
+
+/** « 카리나 » ne trouvait personne, et « 에이비식스브랜뉴보이즈 » n'était le nom de personne. */
+it('apprend les noms coréens et japonais, sauf celui d’un autre', async () => {
+  page('aespa', {
+    hangul: '에스파<br>미녀 {{small|(pre-debut)}}',
+    katakana: 'エスパ',
+    debut: 'November 17, 2020',
+    current: '* [[Karina (aespa)|Karina]]\n* [[Winter (aespa)|Winter]]',
+  })
+  page('BIBI', { hangul: '비비', debut: 'May 15, 2019', current: '* [[Karina (aespa)|Karina]]' })
+  const person = (title: string, wikitext: string) =>
+    leads.set(title, { title, categories: [], wikitext })
+  person('Karina (aespa)', "'''Karina''' (Korean: 카리나; Japanese: カリナ) is a singer")
+  // Une page devenue muette n'efface pas ce qu'on savait.
+  person('Winter (aespa)', "'''Winter''' is a singer")
+
+  const groups = [
+    group('aespa', 'aespa', '2020-11-17', { name_aliases: ['에스파'] }),
+    group('bibi', 'BIBI', '2019-05-15'),
+    group('vivi', 'ViVi', null, { is_solo: true, name_aliases: ['비비'] }),
+  ]
+  const members = [
+    member('karina', 'aespa', 'Karina', { other_names: null }),
+    member('winter', 'aespa', 'Winter', { other_names: ['윈터'] }),
+  ]
+  const first = await refreshGroupStatus(fakeDb({ groups, members }))
+  expect(first.named).toBe(2)
+  expect(groups.map(({ name_aliases, other_names }) => [name_aliases, other_names])).toEqual([
+    [['에스파'], ['エスパ']],
+    [[], []],
+    [['비비'], []],
+  ])
+  expect(members.map((m) => (m as { other_names?: string[] }).other_names)).toEqual([
+    ['카리나', 'カリナ'],
+    ['윈터'],
+  ])
+  expect((await refreshGroupStatus(fakeDb({ groups, members }))).named).toBe(0)
 })

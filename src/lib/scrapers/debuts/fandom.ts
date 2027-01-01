@@ -8,6 +8,7 @@
  */
 
 import { normalize } from '@/lib/scrapers/group-match'
+import { foreignNames, koreanNames } from '@/lib/scrapers/kpop-wiki/names'
 import { USER_AGENT } from '@/lib/user-agent'
 
 const API = 'https://kpop.fandom.com/api.php'
@@ -85,10 +86,7 @@ export interface FandomInfobox {
       remplit que 6 lignes sur 259 alors que la page fandom le porte presque
       toujours. */
   fandomName: string | null
-  /** Autres graphies officielles du nom (hangul, hanja, romanisation) — les
-      chaînes coréennes titrent leurs MV « 미완소년(未完少年) 'PLUMA' MV », que
-      le nom latin seul ne matche pas (MiiWAN : 0 MV malgré 33 vidéos trouvées,
-      nuit 2026-08-21). Destinées à `groups.name_aliases`. */
+  /** Son nom dans un autre alphabet : un programme d'émission l'écrit en coréen. */
   aliases: string[]
 }
 
@@ -187,36 +185,18 @@ export function parseAgency(raw: string): string | null {
   return picked.map((s) => s.name).join(' · ') || null
 }
 
-/**
- * Un alias exploitable ? Ces valeurs alimentent `matchesGroup`, qui teste une
- * SOUS-CHAÎNE : un alias parasite est une mine. Les premiers scans du
- * 2026-08-21 ont produit « | origin = Seoul », « South Korea », « | katakana = »
- * et « Embio )}} » — le champ d'infobox débordait sur le suivant. « South
- * Korea » aurait attribué au groupe tout titre contenant ces mots.
- *
- * Règles : pas de résidu de syntaxe wikitext, une longueur plausible pour un
- * nom d'artiste, et aucun terme géographique/générique.
- */
-const ALIAS_STOPWORDS = new Set([
-  'south korea',
-  'korea',
-  'seoul',
-  'japan',
-  'china',
-  'usa',
-  'united states',
-])
+const PLACES = new Set(['south korea', 'korea', 'seoul', 'japan', 'china', 'usa', 'united states'])
 
-function isUsableAlias(value: string): boolean {
-  const v = value.trim()
-  if (v.length < 2 || v.length > 40) return false
-  // Résidus de wikitext : séparateur de champ, égal, accolades, refs.
-  if (/[|=<>{}[\]]/.test(v)) return false
-  if (/\)\}\}|\{\{/.test(v)) return false
-  if (ALIAS_STOPWORDS.has(v.toLowerCase())) return false
-  // Doit contenir au moins une lettre (hangul, hanja, kana ou latine).
-  return /\p{L}/u.test(v)
-}
+/**
+ * Un nom de fandom plausible ? Le champ d'infobox déborde parfois sur le suivant : « | origin =
+ * Seoul », « South Korea », « Embio )}} ».
+ */
+const isUsableName = (value: string): boolean =>
+  value.length >= 2 &&
+  value.length <= 40 &&
+  !/[|=<>{}[\]]/.test(value) &&
+  !PLACES.has(value.toLowerCase()) &&
+  /\p{L}/u.test(value)
 
 /**
  * Nature de la page par son template d'infobox — VÉRIFIÉ sur le wikitext réel
@@ -258,18 +238,6 @@ export async function fetchInfobox(
         .filter((m) => m && !/^category:/i.test(m))
     : []
 
-  // Graphies alternatives du nom. `hnaja` est une faute de frappe RÉELLE et
-  // répandue du modèle fandom (constatée sur MiiWAN) — les deux orthographes
-  // sont lues. Un alias n'est retenu que s'il diffère du nom principal.
-  const aliasFields = ['hangul', 'hanja', 'hnaja', 'roman', 'japanese', 'chinese']
-  const aliases = aliasFields
-    .map((f) => field(wt, f))
-    .filter((v): v is string => Boolean(v))
-    .map(stripMarkup)
-    .flatMap((v) => v.split(/[,;/]| or /i))
-    .map((v) => v.trim())
-    .filter(isUsableAlias)
-
   const nameRaw = field(wt, 'name')
   const fandomRaw = field(wt, 'fandom')
   const debutRaw = field(wt, 'debut')
@@ -283,8 +251,6 @@ export async function fetchInfobox(
       name: nameRaw ? stripMarkup(nameRaw) : '',
       debutDate: debutRaw ? parseDebutDate(debutRaw) : null,
       label: labelRaw ? parseAgency(labelRaw) : null,
-      // Même nettoyage que les alias : le champ déborde régulièrement sur le
-      // suivant, et « South Korea » comme nom de fandom serait absurde.
       fandomName: (() => {
         if (!fandomRaw) return null
         // Le champ s'écrit « NOM (KR: 한글; JP: カナ)<ref>… » : on garde le nom
@@ -292,13 +258,11 @@ export async function fetchInfobox(
         // parenthèse ouverte comprise — et la forme `NOM (한글)` est celle de
         // presque toutes les pages (LUNÉ, 5TARZ, TURNING…).
         const v = stripMarkup(fandomRaw).split('(')[0]?.trim() ?? ''
-        return isUsableAlias(v) ? v : null
+        return isUsableName(v) ? v : null
       })(),
       members,
       kind,
-      aliases: aliases.filter(
-        (a) => a.toLowerCase() !== (nameRaw ? stripMarkup(nameRaw).toLowerCase() : ''),
-      ),
+      aliases: [...koreanNames(wt), ...foreignNames(wt)],
       youtubeHandle: /\{\{YouTube@?\|([^}|]+)/i.exec(sns)?.[1]?.trim() ?? null,
       instagram: /\{\{Instagram\|([^}|]+)/i.exec(sns)?.[1]?.trim() ?? null,
       imageFile: imageRaw
