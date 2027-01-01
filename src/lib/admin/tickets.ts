@@ -34,17 +34,20 @@ export function byTour(rows: readonly Row[]): TourWithoutTickets[] {
 /** Plus loin, la vente est rarement ouverte. */
 const AHEAD_DAYS = 90
 
-/** Les concerts des trois prochains mois sans bouton « Billets », le plus proche d'abord. */
-export async function getToursWithoutTickets(): Promise<TourWithoutTickets[]> {
-  const now = Date.now()
-  const { data, error } = await createServiceClient()
+/** Les concerts à venir sans bouton « Billets », le plus proche d'abord. */
+export async function getToursWithoutTickets({
+  supabase = createServiceClient(),
+  now = Date.now(),
+  aheadDays = AHEAD_DAYS,
+} = {}): Promise<TourWithoutTickets[]> {
+  const { data, error } = await supabase
     .from('events')
     .select('id, title, start_at, country, groups!inner(name)')
     .eq('type', 'concert')
     .eq('hidden', false)
     .is('ticket_url', null)
     .gte('end_at', new Date(now).toISOString())
-    .lte('start_at', new Date(now + AHEAD_DAYS * 86_400_000).toISOString())
+    .lte('start_at', new Date(now + aheadDays * 86_400_000).toISOString())
     .order('start_at')
   if (error) throw new Error(`concerts sans billets : ${error.message}`)
   return byTour(data)

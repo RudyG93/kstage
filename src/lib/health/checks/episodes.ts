@@ -9,7 +9,12 @@ import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
 // manquant ne se remplira plus tout seul (backfill requis).
 const STAGE_WINDOW_DAYS = 4
 
-export type EpisodeRow = { show_title: string; kst_day: string; episode_number: number | null }
+export type EpisodeRow = {
+  show_title: string
+  kst_day: string
+  episode_number: number | null
+  best_of?: boolean
+}
 
 /**
  * Incohérences de numérotation par show : entre deux épisodes NUMÉROTÉS
@@ -142,7 +147,7 @@ export async function episodeNumbering({
   const checks: HealthCheck[] = []
   const { data: episodes } = await supabase
     .from('show_episodes')
-    .select('show_title, kst_day, episode_number')
+    .select('show_title, kst_day, episode_number, best_of')
   const rows = (episodes ?? []) as EpisodeRow[]
   const unnumbered = rows
     .filter((e) => e.episode_number == null && e.kst_day <= today)
@@ -167,10 +172,11 @@ export async function episodeNumbering({
   const { data: preemptions } = await supabase
     .from('show_preemptions')
     .select('show_title, kst_day')
+  const offAir = new Set((preemptions ?? []).map((p) => `${p.show_title}|${p.kst_day}`))
   const since = new Date(now.getTime() - 91 * 86_400_000).toISOString().slice(0, 10)
   const missing = findMissingEpisodes(
     rows,
-    new Set((preemptions ?? []).map((p) => `${p.show_title}|${p.kst_day}`)),
+    offAir,
     // Seuls les shows RÉELLEMENT hebdomadaires : The Show ne diffuse plus
     // toutes les semaines (cf. ShowDescriptor.weekly).
     SHOW_DESCRIPTORS.filter((d) => d.weekly).map((d) => ({
@@ -201,10 +207,12 @@ export async function episodeNumbering({
 
   // Épisode en base auquel aucun passage n'est rattaché : une row fantôme
   // (The Show 18/08 portait #397, déjà attribué au 11/08 par l'autorité) —
-  // elle produit une page /show vide et fausse la numérotation.
-  const empty = rows.filter(
-    (e) => e.kst_day <= today && !eventDays.has(`${e.show_title}|${e.kst_day}`),
-  )
+  // elle produit une page /show vide et fausse la numérotation. Un best of n'a
+  // pas de passage, et Music Bank désigne son vainqueur même sans émission.
+  const empty = rows.filter((e) => {
+    const key = `${e.show_title}|${e.kst_day}`
+    return e.kst_day <= today && !e.best_of && !offAir.has(key) && !eventDays.has(key)
+  })
   checks.push({
     id: 'empty_episodes',
     label: 'Épisodes sans aucun passage',

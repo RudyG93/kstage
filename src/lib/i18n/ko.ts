@@ -161,6 +161,7 @@ export const ko: Dictionary = {
   'Concerts by country': '국가별 콘서트',
   'Just announced': '방금 발표',
   'Lineup TBA': '출연진 미정',
+  'To be confirmed': '방송 여부 미정',
   'Next episodes': '다음 방송',
   '{n} artist announced': '{n}팀 출연 확정',
   '{n} artists announced': '{n}팀 출연 확정',

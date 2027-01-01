@@ -1,14 +1,15 @@
 import { SHOW_DESCRIPTORS, type ShowId } from '@/lib/scrapers/music-shows/types'
 import { kstDayKey } from './date'
 import type { UpcomingEvent } from './queries'
+import type { ShowSchedule } from './show-schedule'
 
 // Créneaux hebdo synthétiques des music shows : générés à la lecture comme les anniversaires — JAMAIS en DB.
-// Les sources (carrd + broadcasters) ne publient les lineups que la veille ou
-// J-2/J-3 : entre-temps le calendrier futur paraissait vide alors que la grille
-// hebdo des shows est fixe et connue. Le slot s'affiche « Lineup TBA » puis
-// disparaît au profit des épisodes réels dès qu'ils sont scrapés (dédup par
-// (title, jour KST)). Pas de push sur du synthétique, pas d'iCal (feed perso =
-// groupes suivis uniquement).
+// Les programmes ne sortent qu'un à trois jours avant : sans ces créneaux, le
+// calendrier paraissait vide. Le jour habituel n'est qu'une supposition : la
+// grille du diffuseur donne la vraie heure quand on l'a, et les jours sans
+// émission n'ont pas de créneau. Le programme, une fois connu, prend la place
+// (dédup par (title, jour KST)). Pas de push sur du synthétique, pas d'iCal
+// (feed perso = groupes suivis uniquement).
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -32,9 +33,7 @@ export function generateShowSlots(opts: {
   fromIso?: string
   toIso?: string
   existing: readonly { type: string; title: string; start_at: string }[]
-  /** Jours SANS épisode (avis 결방 officiels, table show_preemptions 0063) :
-   * pas de slot fantôme « Lineup TBA » un jour déprogrammé (2026-08-19). */
-  preempted?: readonly { show_title: string; kst_day: string }[]
+  schedule?: ShowSchedule
   nowMs?: number
 }): UpcomingEvent[] {
   const nowMs = opts.nowMs ?? Date.now()
@@ -42,13 +41,14 @@ export function generateShowSlots(opts: {
   const toMs = opts.toIso ? Date.parse(opts.toIso) : fromMs + 7 * DAY_MS
   if (!Number.isFinite(fromMs) || !Number.isFinite(toMs) || toMs <= fromMs) return []
 
+  const { off, startOf } = readSchedule(opts.schedule)
   // Jours KST couverts par un vrai épisode, par show (title = displayName) —
-  // les jours préemptés comptent comme couverts (rien à afficher).
+  // les jours sans émission comptent comme couverts (rien à afficher).
   const covered = new Set([
     ...opts.existing
       .filter((e) => e.type === 'music_show')
       .map((e) => `${e.title}|${kstDayKey(e.start_at)}`),
-    ...(opts.preempted ?? []).map((p) => `${p.show_title}|${p.kst_day}`),
+    ...off,
   ])
 
   const out: UpcomingEvent[] = []
@@ -62,26 +62,19 @@ export function generateShowSlots(opts: {
     const weekday = kst.getUTCDay()
     for (const show of SHOW_DESCRIPTORS) {
       if (!show.weekly || show.slot.weekday !== weekday) continue
-      const slotUtcMs =
-        Date.UTC(
-          kst.getUTCFullYear(),
-          kst.getUTCMonth(),
-          kst.getUTCDate(),
-          show.slot.hour,
-          show.slot.minute,
-        ) - KST_OFFSET_MS
-      if (slotUtcMs < fromMs || slotUtcMs >= toMs) continue
-      const startAt = new Date(slotUtcMs).toISOString()
-      const dayKey = kstDayKey(startAt)
+      const dayKey = kst.toISOString().slice(0, 10)
       if (covered.has(`${show.displayName}|${dayKey}`)) continue
+      const known = startOf.get(`${show.displayName}|${dayKey}`)
+      const startMs = known ?? usualStartMs(dayStartKst, show.slot)
+      if (startMs < fromMs || startMs >= toMs) continue
       out.push({
         id: `slot-${show.id}-${dayKey}`,
         group_id: '',
         slug: null,
         title: show.displayName,
         type: 'music_show',
-        start_at: startAt,
-        status: 'tentative',
+        start_at: new Date(startMs).toISOString(),
+        status: known ? 'confirmed' : 'tentative',
         episode_number: null,
         source_url: null,
         stage_url: null,
@@ -94,10 +87,23 @@ export function generateShowSlots(opts: {
   return out.sort((a, b) => a.start_at.localeCompare(b.start_at))
 }
 
+/** Sans rien de publié la veille au soir, une émission supposée devient douteuse. */
+const LINEUPS_ARE_OUT_MS = 17 * 60 * 60 * 1000
+
+/**
+ * Les programmes sortent au plus tard la veille. Passé ce délai, une émission sans programme que
+ * son diffuseur n'a pas confirmée n'est plus « à venir » : elle n'a peut-être pas lieu.
+ */
+export const isDoubtful = (
+  { status, start_at }: { status: string | null; start_at: string },
+  nowMs = Date.now(),
+) => status === 'tentative' && Date.parse(start_at) - nowMs < LINEUPS_ARE_OUT_MS
+
 export interface NextEpisode {
   showId: ShowId
   startAt: string
-  /** L'émission saute au moins une semaine avant ce jour-là. */
+  status: 'confirmed' | 'tentative'
+  /** L'émission saute au moins une semaine avant ce jour-là, et personne n'a confirmé son retour. */
   onBreak: boolean
 }
 
@@ -106,28 +112,47 @@ export interface NextEpisode {
  * premier créneau qui n'est pas annulé : « au plus tôt », car les diffuseurs
  * n'annoncent pas toujours leur reprise.
  */
-export function nextEpisodes(
-  preempted: readonly { show_title: string; kst_day: string }[],
-  nowMs = Date.now(),
-): NextEpisode[] {
-  const off = new Set(preempted.map((p) => `${p.show_title}|${p.kst_day}`))
+export function nextEpisodes(schedule: ShowSchedule, nowMs = Date.now()): NextEpisode[] {
+  const { off, startOf } = readSchedule(schedule)
   const today = startOfKstDay(nowMs)
   return SHOW_DESCRIPTORS.flatMap((show): NextEpisode[] => {
     if (!show.weekly) return []
-    let onBreak = false
+    let skipped = false
     for (let dayMs = today; dayMs < today + 70 * DAY_MS; dayMs += DAY_MS) {
       if (new Date(dayMs).getUTCDay() !== show.slot.weekday) continue
-      const startMs = dayMs + (show.slot.hour * 60 + show.slot.minute) * 60_000 - KST_OFFSET_MS
+      const key = `${show.displayName}|${new Date(dayMs).toISOString().slice(0, 10)}`
+      const known = startOf.get(key)
+      const startMs = known ?? usualStartMs(dayMs, show.slot)
       // Encore à l'antenne pendant une heure et demie après le début.
       if (startMs + 90 * 60_000 < nowMs) continue
-      const startAt = new Date(startMs).toISOString()
-      if (!off.has(`${show.displayName}|${kstDayKey(startAt)}`))
-        return [{ showId: show.id, startAt, onBreak }]
-      onBreak = true
+      if (off.has(key)) {
+        skipped = true
+        continue
+      }
+      return [
+        {
+          showId: show.id,
+          startAt: new Date(startMs).toISOString(),
+          status: known ? 'confirmed' : 'tentative',
+          onBreak: skipped && !known,
+        },
+      ]
     }
     return []
   }).toSorted((a, b) => a.startAt.localeCompare(b.startAt))
 }
+
+const keyOf = (row: { show_title: string; kst_day: string }) => `${row.show_title}|${row.kst_day}`
+
+function readSchedule({ off, episodes }: ShowSchedule = { off: [], episodes: [] }) {
+  return {
+    off: new Set(off.map(keyOf)),
+    startOf: new Map(episodes.map((e) => [keyOf(e), Date.parse(e.start_at)])),
+  }
+}
+
+const usualStartMs = (dayStartKst: number, { hour, minute }: { hour: number; minute: number }) =>
+  dayStartKst + (hour * 60 + minute) * 60_000 - KST_OFFSET_MS
 
 /** Minuit KST (en ms « KST-shifted » : UTC + 9h) du jour contenant `utcMs`. */
 function startOfKstDay(utcMs: number): number {

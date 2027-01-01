@@ -27,6 +27,8 @@ const EXEMPT = new Set([
   'lib/scrapers/music-shows/episode-authority.ts',
   // Compare le programme lu à celui de la semaine passée, masqués compris.
   'lib/scrapers/music-shows/leftover.ts',
+  // Une émission annulée emporte tout son programme, passages masqués compris.
+  'lib/scrapers/music-shows/preemptions.ts',
   'app/api/cron/scrape-music-shows/route.ts',
   'lib/scrapers/youtube.ts',
   'lib/scrapers/comeback-ingest.ts',

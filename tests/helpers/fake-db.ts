@@ -16,13 +16,16 @@ export function fakeDb(
       select: () => query,
       update: (values: Row) => ((patch = values), query),
       delete: () => ((isDeleting = true), query),
-      upsert: async (sent: Row[], { onConflict }: { onConflict: string }) => {
+      upsert: async (
+        sent: Row[],
+        { onConflict, ignoreDuplicates }: { onConflict: string; ignoreDuplicates?: boolean },
+      ) => {
         const all = (tables[table] ??= [])
         const keyOf = (row: Row) => JSON.stringify(onConflict.split(',').map((c) => row[c]))
         for (const row of sent) {
           const known = all.find((r) => keyOf(r) === keyOf(row))
-          if (known) Object.assign(known, row)
-          else all.push({ ...row })
+          if (!known) all.push({ ...row })
+          else if (!ignoreDuplicates) Object.assign(known, row)
         }
         return { error: null }
       },
@@ -44,6 +47,10 @@ export function fakeDb(
       ),
       gte: (column: string, value: string) => (
         (rows = rows.filter((r) => String(r[column]) >= value)),
+        query
+      ),
+      lt: (column: string, value: string) => (
+        (rows = rows.filter((r) => String(r[column]) < value)),
         query
       ),
       is: (column: string, value: unknown) => (

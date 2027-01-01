@@ -11,8 +11,11 @@
  * trou. Une liste d'autorité incohérente n'est pas appliquée du tout.
  */
 
-import { parseChartWinnersWikitext, validateAuthority } from './episode-numbers'
+import { kstDayKey } from '@/lib/events/date'
+import { parseChartWinnersWikitext, parseOffAirDays, validateAuthority } from './episode-numbers'
 import { parseChartWinners, type ChartWinner } from './chart-winners'
+import { recordBreaks } from './preemptions'
+import type { Break } from './types'
 import { normalize } from '@/lib/scrapers/group-match'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
@@ -41,6 +44,8 @@ export interface AuthorityResult {
   winnersSet: number
   /** Vainqueurs dont le nom ne correspond à aucun groupe du roster. */
   winnersUnmatched: string[]
+  /** Semaines sans émission, annoncées sur la page et notées pour le calendrier. */
+  breaks: number
   changes: string[]
 }
 
@@ -98,8 +103,10 @@ export async function applyEpisodeAuthority(
     incoherent: [],
     winnersSet: 0,
     winnersUnmatched: [],
+    breaks: 0,
     changes: [],
   }
+  const today = kstDayKey(new Date().toISOString())
 
   let query = supabase
     .from('show_episodes')
@@ -108,8 +115,8 @@ export async function applyEpisodeAuthority(
     )
     .order('kst_day')
   if (opts.sinceKstDay) query = query.gte('kst_day', opts.sinceKstDay)
-  const { data: episodes } = await query
-  if (!episodes || episodes.length === 0) return result
+  const { data } = await query
+  const episodes = data ?? []
 
   // Roster chargé une fois pour la résolution des vainqueurs (260 lignes).
   const { data: roster } = await supabase
@@ -117,16 +124,15 @@ export async function applyEpisodeAuthority(
     .select('id, name, name_aliases')
     .is('part_of', null)
 
-  const yearsByShow = new Map<string, Set<number>>()
-  for (const e of episodes) {
-    const set = yearsByShow.get(e.show_title) ?? new Set<number>()
-    set.add(Number(e.kst_day.slice(0, 4)))
-    yearsByShow.set(e.show_title, set)
-  }
-
-  for (const [show, years] of yearsByShow) {
-    const pageOf = WIKI_PAGES[show]
-    if (!pageOf) continue
+  const breaks: Break[] = []
+  for (const [show, pageOf] of Object.entries(WIKI_PAGES)) {
+    // L'année en cours toujours : une émission en pause n'a plus d'épisode récent, et c'est là
+    // que sa page annonce la suite.
+    const years = new Set(
+      [today, ...episodes.filter((e) => e.show_title === show).map((e) => e.kst_day)].map((day) =>
+        Number(day.slice(0, 4)),
+      ),
+    )
     const authority = new Map<string, number>()
     const winners = new Map<string, ChartWinner>()
     for (const year of years) {
@@ -146,6 +152,9 @@ export async function applyEpisodeAuthority(
       // priverait un show sur six de ses ~30 vainqueurs pour une faute de
       // frappe dans une autre colonne.
       for (const w of parseChartWinners(wikitext, year)) winners.set(w.date, w)
+      const sourceUrl = `https://en.wikipedia.org/wiki/${encodeURIComponent(title.replaceAll(' ', '_'))}`
+      for (const kstDay of parseOffAirDays(wikitext, year))
+        breaks.push({ showTitle: show, kstDay, sourceUrl })
 
       const parsed = parseChartWinnersWikitext(wikitext, year)
       const problems = validateAuthority(parsed)
@@ -239,5 +248,6 @@ export async function applyEpisodeAuthority(
     }
   }
 
+  if (apply) result.breaks = await recordBreaks(supabase, breaks, today)
   return result
 }

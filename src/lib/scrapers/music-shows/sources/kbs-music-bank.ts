@@ -6,14 +6,16 @@
  *     → sa date est la SEULE qui date le lineup. Pendant une pause, la page
  *     garde le dernier lineup : redaté sur « le prochain vendredi », celui du
  *     04/12/2026 a créé trois faux épisodes (11, 18 et 25/12).
- *   - Heure de diffusion : `2TV 금 17:00 방송` (fixe vendredi 17:00 KST)
+ *   - `2TV 금 17:00 방송` : un texte fixe, l'émission passe plutôt vers 17 h 15.
  *
  * Le numéro d'épisode courant n'est pas exposé de façon fiable (les archives
  * mentionnent `NNNN회 YYYY.MM.DD` pour les épisodes passés mais pas le courant).
  */
 
 import type { ParsedLineup, SourceScraper } from '../types'
+import { kstDayKey } from '@/lib/events/date'
 import { fetchViaJina } from '../jina-fetch'
+import { usualStartIso } from '../slots'
 import { buildStartAtIso } from './live-show-updates'
 
 const SOURCE_URL = 'https://program.kbs.co.kr/2tv/enter/musicbank/pc/index.html'
@@ -53,7 +55,11 @@ export async function fetchKbsMusicBank(now: Date = new Date()): Promise<ParsedL
   const parsed = parseKbsMusicBank(markdown)
   if (!parsed) return []
 
-  const startAtIso = buildStartAtIso(parsed.monthDay, '5:00pm', now)
+  // La page ne donne que le jour : l'année se déduit, l'heure est celle du créneau habituel.
+  const date = buildStartAtIso(parsed.monthDay, '12:00pm', now)
+  if (!date) return []
+  const [year, month, day] = kstDayKey(date).split('-').map(Number)
+  const startAtIso = usualStartIso('music-bank', { year, month, day })
   if (!startAtIso) return []
 
   return [

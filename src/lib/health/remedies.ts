@@ -191,6 +191,10 @@ export const REMEDIES: Record<string, Remedy> = {
     ...FIX_CONTENT,
     note: 'Reportée, ou annoncée deux fois : masque celle qui n’a pas eu lieu. Un disque sorti hors d’Apple Music peut rester.',
   },
+  concerts_without_tickets: {
+    ...FIX_CONTENT,
+    note: 'Colle la page officielle dans « Concerts proches sans billets » : un lien vaut pour toute la tournée dans ce pays. Où la chercher : SCRAPING.md, « La billetterie ».',
+  },
   oversized_photos: {
     ...FIX_CONTENT,
     note: 'Remets la photo depuis Contenu : elle sera réduite au passage.',

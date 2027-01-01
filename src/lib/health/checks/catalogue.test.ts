@@ -5,7 +5,8 @@ import type { HealthContext } from './context'
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
 
-const { linksToAnotherSite, misfiledSolos, unfoundReleases } = await import('./catalogue')
+const { concertsWithoutTickets, linksToAnotherSite, misfiledSolos, unfoundReleases } =
+  await import('./catalogue')
 
 describe('unfoundReleases : une sortie qui n’a pas eu lieu', () => {
   const release = (group_id: string, title: string, day: string, more = {}) => ({
@@ -34,6 +35,34 @@ describe('unfoundReleases : une sortie qui n’a pas eu lieu', () => {
       mvRows,
     } as unknown as HealthContext)
     expect(check.sample).toEqual(['UNCHILD : Ting Ting — 2026-09-24'])
+  })
+})
+
+it('concertsWithoutTickets : dans le mois, et seulement ceux qui n’ont pas de lien', async () => {
+  const concert = (name: string, title: string, day: string, ticket_url: string | null = null) => ({
+    id: `${name} ${day}`,
+    title,
+    type: 'concert',
+    hidden: false,
+    country: 'Taiwan',
+    ticket_url,
+    start_at: `${day}T00:00:00+09:00`,
+    end_at: `${day}T23:59:00+09:00`,
+    groups: { name },
+  })
+  // Le 1er janvier 2027, avant la recherche du soir.
+  const events = [
+    concert('NCT 127', 'Taipei — The Redline', '2027-01-02', 'https://ticketplus.com.tw/x'),
+    concert('Minho', 'Taipei — MEAN : of feral', '2027-01-02'),
+    concert('Jaehyun', 'Taipei — Mute', '2027-04-03'),
+  ]
+  const [check] = await concertsWithoutTickets({
+    supabase: fakeDb({ events }),
+    now: new Date('2027-01-01T00:00:00Z'),
+  } as unknown as HealthContext)
+  expect(check).toMatchObject({
+    count: 1,
+    sample: ['Minho — MEAN : of feral — Taiwan : Taipei, 2027-01-02'],
   })
 })
 

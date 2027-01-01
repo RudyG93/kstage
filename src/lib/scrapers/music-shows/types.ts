@@ -11,9 +11,11 @@ export type ShowId =
 export interface ShowDescriptor {
   id: ShowId
   displayName: string
-  // Créneau hebdo officiel (KST). Utilisé par les fallbacks qui ne savent pas
-  // extraire la date du HTML (cas MnetPlus M Countdown). Cf. `slots.ts`.
-  // weekday : 0=dimanche … 6=samedi (cohérence avec Date.getUTCDay())
+  /**
+   * Créneau habituel, à l'heure de Séoul. Le seul endroit où cette heure s'écrit : les
+   * sources sans horaire le demandent à `usualStartIso`. `weekday` : 0 = dimanche.
+   * La grille officielle, quand on l'a, passe devant (`broadcast-grid.ts`).
+   */
   slot: { weekday: number; hour: number; minute: number }
   /**
    * Le show diffuse-t-il TOUTES les semaines ? The Show ne le fait plus :
@@ -59,7 +61,7 @@ export const SHOW_DESCRIPTORS: readonly ShowDescriptor[] = [
   {
     id: 'music-bank',
     displayName: 'Music Bank',
-    slot: { weekday: 5, hour: 17, minute: 0 },
+    slot: { weekday: 5, hour: 17, minute: 15 },
     weekly: true,
     iconUrl:
       'https://yt3.ggpht.com/bfuCyrlo74z5K_0A1voFD7leSSlafqfb953tFQ4Oe5X9CFDN23X_vm07yV8f_YCY63dxBjiB=s88-c-k-c0x00ffffff-no-rj',
@@ -67,7 +69,7 @@ export const SHOW_DESCRIPTORS: readonly ShowDescriptor[] = [
   {
     id: 'music-core',
     displayName: 'Music Core',
-    slot: { weekday: 6, hour: 15, minute: 15 },
+    slot: { weekday: 6, hour: 15, minute: 20 },
     weekly: true,
     iconUrl:
       'https://yt3.ggpht.com/lMLCpSdIgJNZ11RW-0hyfU3Xb4f-molFbQFPn_302s1BAjJUFL8298P4Sbz_W76YEWtwscXi-48=s88-c-k-c0x00ffffff-no-rj',
@@ -75,7 +77,7 @@ export const SHOW_DESCRIPTORS: readonly ShowDescriptor[] = [
   {
     id: 'inkigayo',
     displayName: 'Inkigayo',
-    slot: { weekday: 0, hour: 15, minute: 25 },
+    slot: { weekday: 0, hour: 15, minute: 20 },
     weekly: true,
     iconUrl:
       'https://yt3.ggpht.com/GqzNZfMlBCgXYpAA74wuCs9HTEJ7ePtImt6QpXwk2qt6LJEIrZ8hEdPHeLPusnCCqoEGJb1pEQ=s88-c-k-c0x00ffffff-no-rj',
@@ -93,6 +95,14 @@ export const SHOW_ICON_BY_TITLE: Record<string, string> = Object.fromEntries(
 export const SHOW_ID_BY_TITLE: Record<string, string> = Object.fromEntries(
   SHOW_DESCRIPTORS.map((s) => [s.displayName, s.id]),
 )
+
+/** Un jour sans émission, et qui le dit. */
+export interface Break {
+  /** `displayName` de l'émission. */
+  showTitle: string
+  kstDay: string
+  sourceUrl: string
+}
 
 export interface ParsedLineup {
   show: ShowId

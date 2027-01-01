@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
-import { buildStartAtIso, hasShowSections, parseLineups, withStartAt } from './live-show-updates'
+import {
+  buildStartAtIso,
+  hasShowSections,
+  parseLineups,
+  parseNotices,
+  withStartAt,
+} from './live-show-updates'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const FIXTURE = readFileSync(
@@ -142,5 +148,73 @@ describe('hasShowSections', () => {
     const redirect =
       '# Live Show Updates Redirect\n[Live Show Updates!](https://liveshowupdates.carrd.co/#)'
     expect(hasShowSections(redirect)).toBe(false)
+  })
+})
+
+describe('parseNotices', () => {
+  // La rubrique telle qu'elle était le 14 décembre 2026, fautes comprises.
+  const NOTICES = `*   [Show Notices](https://liveshowupdates.carrd.co/#shownotices)
+
+## ✧*̥˚ **NOTICES:** *̥˚✧
+
+* * *
+
+## ───── ⋆⋅☆⋅⋆ ─────
+ Note: Music shows will start going on their end of year break.
+ ───── ⋆⋅☆⋅⋆ ─────
+**arirang TV SHOW K-POP**
+ Show K-Pop won’t be airing for the following dates:
+ Dec 21st, Dec 28th (return date ? 2027)
+ ───── ⋆⋅☆⋅⋆ ─────
+**SBS LiFE The Show**
+ The Show has gone on end of year break
+ ───── ⋆⋅☆⋅⋆ ─────**MBC Show Champion:**
+ ~
+ ───── ⋆⋅☆⋅⋆ ─────**Mnet M Countdown:**
+ M Countdown will be going on break
+ ───── ⋆⋅☆⋅⋆ ─────**KBS Music Bank:**
+ Music Bank won't be airing next week and the flowing dates:
+ Dec 11th, Dec 18th, Dec 25th and Jan1st
+ ───── ⋆⋅☆⋅⋆ ─────**MBC SHOW! Music Core:**
+ ~
+ ───── ⋆⋅☆⋅⋆ ─────**SBS Inkigayo:**
+ Inkigayo won’t be airing this week and the following dates:
+ Dec 11th, Dec 20th, Dec 27th, Jan 3rd
+ ───── ⋆⋅☆⋅⋆ ─────
+
+*   [Back](https://liveshowupdates.carrd.co/#lineup)
+`
+  const now = new Date('2026-12-14T11:10:00Z')
+  const read = (markdown: string) =>
+    parseNotices(markdown, now).map((b) => `${b.showTitle} ${b.kstDay}`)
+
+  it('lit les dates de chaque émission, et l’année qui suit', () => {
+    expect(read(NOTICES)).toEqual([
+      'Music Bank 2026-12-11',
+      'Music Bank 2026-12-18',
+      'Music Bank 2026-12-25',
+      'Music Bank 2027-01-01',
+      'Inkigayo 2026-12-11',
+      'Inkigayo 2026-12-20',
+      'Inkigayo 2026-12-27',
+      'Inkigayo 2027-01-03',
+    ])
+  })
+
+  it('une date de reprise n’est pas une pause', () => {
+    const notice = (text: string) =>
+      NOTICES.replace('M Countdown will be going on break', `M Countdown ${text}`)
+    const off = (text: string) =>
+      read(notice(text)).filter((line) => line.startsWith('M Countdown'))
+    expect(off('won’t be airing Dec 24th and will return Jan 7th')).toEqual([
+      'M Countdown 2026-12-24',
+    ])
+    expect(off('is on break until Jan 7th')).toEqual([])
+    expect(off('won’t be airing Dec 31st (back Jan 7th)')).toEqual(['M Countdown 2026-12-31'])
+    expect(off('will start at 5pm on Jan 7th')).toEqual([])
+  })
+
+  it('une page sans rubrique ne donne rien', () => {
+    expect(read(FIXTURE)).toEqual([])
   })
 })

@@ -6,13 +6,13 @@
  *       _artist1 . artist2 . artist3 ._  (séparateur = " . " avec espaces)
  *   - Episode + date dans la liste des épisodes :
  *       `[NNN회]YYYY-MM-DD`
- *   - Heure de diffusion : Saturday 15:15 KST (fixe, pas dans le HTML).
+ *   - Pas d'heure : la grille officielle la donne (`broadcast-grid.ts`).
  *
  * Stratégie : (1) trouver le lineup italique pour l'épisode courant, (2)
  * matcher `[NNN회]YYYY-MM-DD` pour épisode + date.
  */
 
-import { kstDateTimeToIso } from '../slots'
+import { usualStartIso } from '../slots'
 import type { ParsedLineup, SourceScraper } from '../types'
 import { fetchViaJina } from '../jina-fetch'
 
@@ -86,8 +86,7 @@ export async function fetchMbcMusicCore(): Promise<ParsedLineup[]> {
   const parsed = parseMbcMusicCore(markdown)
   if (!parsed) return []
 
-  const { year, month, day } = parsed.broadcastDate ?? {}
-  const startAtIso = year && month && day ? kstDateTimeToIso(year, month, day, 15, 15) : null
+  const startAtIso = parsed.broadcastDate && usualStartIso('music-core', parsed.broadcastDate)
   // Pendant une pause, la page garde l'ancien programme : sans sa date, on ne devine pas.
   if (!startAtIso) throw new Error('programme sans date')
 

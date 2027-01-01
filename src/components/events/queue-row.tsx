@@ -17,7 +17,7 @@ import { artistOf } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
 import { episodeHref, eventHref, isExternalHref } from '@/lib/events/href'
 import { lineupLabel, type GroupedUpcomingEvent } from '@/lib/events/grouping'
-import { isSyntheticSlot } from '@/lib/events/show-slots'
+import { isDoubtful, isSyntheticSlot } from '@/lib/events/show-slots'
 import { LocalTime } from '@/components/local-time'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
@@ -77,7 +77,7 @@ export function QueueRow({
       ? names.join(', ')
       : lineupLabel(names, t)
     : slot
-      ? t('Lineup TBA')
+      ? t(isDoubtful(event) ? 'To be confirmed' : 'Lineup TBA')
       : [groupName, event.album].filter(Boolean).join(' · ')
 
   return (

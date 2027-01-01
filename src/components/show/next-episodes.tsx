@@ -3,9 +3,9 @@ import Image from 'next/image'
 import Link from '@/components/ui/link'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { kstDayKey, shortDate, weekdayAndTime } from '@/lib/events/date'
-import { getUpcomingPreemptions } from '@/lib/events/preemptions'
 import { getUpcomingLineupSizes } from '@/lib/events/queries'
-import { nextEpisodes } from '@/lib/events/show-slots'
+import { getShowSchedule } from '@/lib/events/show-schedule'
+import { isDoubtful, nextEpisodes } from '@/lib/events/show-slots'
 import { getT } from '@/lib/i18n/server'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
@@ -16,10 +16,10 @@ import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
  * d'année : sans le dire, la page semblait incomplète.
  */
 export async function NextEpisodes() {
-  const [t, timeZone, preempted, sizes] = await Promise.all([
+  const [t, timeZone, schedule, sizes] = await Promise.all([
     getT(),
     getViewerTimeZone(),
-    getUpcomingPreemptions(),
+    getShowSchedule(),
     getUpcomingLineupSizes(),
   ])
 
@@ -27,7 +27,7 @@ export async function NextEpisodes() {
     <Panel>
       <PanelHeader label={t('Next episodes')} />
       <ul className="divide-y">
-        {nextEpisodes(preempted).map(({ showId, startAt, onBreak }) => {
+        {nextEpisodes(schedule).map(({ showId, startAt, status, onBreak }) => {
           const show = SHOW_DESCRIPTORS.find((s) => s.id === showId)!
           const day = kstDayKey(startAt)
           const artists = sizes.get(`${show.displayName}|${day}`) ?? 0
@@ -50,7 +50,9 @@ export async function NextEpisodes() {
                     ? t.count(artists, '{n} artist announced', '{n} artists announced')
                     : onBreak
                       ? t('On break')
-                      : t('Line-up usually out the day before')}
+                      : isDoubtful({ status, start_at: startAt })
+                        ? t('To be confirmed')
+                        : t('Line-up usually out the day before')}
                 </span>
               </span>
               <span className="tabular shrink-0 text-right">

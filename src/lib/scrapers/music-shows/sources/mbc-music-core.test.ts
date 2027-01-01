@@ -64,7 +64,7 @@ describe('fetchMbcMusicCore pendant la pause de fin d’année', () => {
     // Écrite ainsi par Jina depuis le 29 décembre 2026.
     serve(page('\\[975회\\]2026-12-19 조회수 0'))
     const [lineup] = await fetchMbcMusicCore()
-    expect(lineup.startAtIso).toBe('2026-12-19T06:15:00.000Z')
+    expect(lineup.startAtIso).toBe('2026-12-19T06:20:00.000Z')
     expect(lineup.isHighlight).toBe(true)
   })
 

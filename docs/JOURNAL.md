@@ -4,6 +4,25 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-01 — Une émission qui n'existait pas, et 89 billets oubliés
+
+**Branche** : `fix/emissions-grille-officielle`.
+
+**Trouvé** par Rudy : « Music Core, demain à 15 h 15 », programme encore à venir à moins d'un jour ; et des concerts du lendemain sans bouton « Billets ».
+
+| Erreur                                                                                       | Cause                                                                                                    | Garde-fou                                                                                                                                          |
+| -------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Music Core annoncé le 2 janvier, Show Champion le 6. MBC rediffuse son festival ces jours-là | Le calendrier suppose une émission par semaine, et seules les pauses d'Inkigayo arrivaient toutes seules | La grille officielle de MBC confirme ou annule, dix jours à l'avance. Pour les autres, Wikipedia et les avis du carrd. Tests avec les vraies pages |
+| L'alerte « la veille, sans programme » n'a rien dit                                          | Le programme du 19 décembre, relu à chaque passage, comptait pour celui du 2 janvier                     | Elle compare les dates. Test                                                                                                                       |
+| « Programme à venir » à quelques heures d'une émission que rien ne confirme                  | Un jour habituel s'affichait comme une annonce                                                           | À partir de la veille au soir : « À confirmer ». Un test lit la ligne du calendrier                                                                |
+| Music Core à 15 h 15, Inkigayo à 15 h 25, Music Bank à 17 h : 5 à 15 minutes à côté          | L'heure était écrite dans cinq fichiers, depuis mai                                                      | Un seul endroit, et la grille passe devant. Test                                                                                                   |
+| Le contrôle « épisodes sans aucun passage » en signalait huit, à tort                        | Il comptait les best of, et les semaines où Music Bank désigne un vainqueur sans émission                | Il les laisse de côté                                                                                                                              |
+| 150 concerts sur 332 sans billets, dont Minho à Taipei et QWER à Hong Kong                   | Une centaine de dates ajoutées le 26 décembre sans chercher leurs billets                                | 89 liens trouvés ; 61 restent, presque tous pas encore en vente. Contrôle `concerts_without_tickets` : ceux du mois sans lien                      |
+
+**Vérification** : le vrai code sur la vraie grille, 32 samedis depuis juin : d'accord avec nos 27 épisodes, et avec nos quatre semaines d'absence. Les six pages de Wikipedia lues en entier. Chaque page de billets ouverte, sauf six qui refusent notre navigateur ou font patienter : leurs liens viennent de l'organisateur ou de la salle. Chaque test échoue sans sa correction.
+
+**Base** : 89 liens, deux annulations, deux épisodes fantômes de Music Core retirés (26 septembre, 3 octobre).
+
 ## 2027-01-01 — Des dates de naissance fausses, et Taeyeon jamais lue
 
 **Branche** : `fix/pages-des-solistes`.

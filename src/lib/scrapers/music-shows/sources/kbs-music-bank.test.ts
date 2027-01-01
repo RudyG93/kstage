@@ -52,7 +52,7 @@ describe('fetchKbsMusicBank pendant une pause', () => {
       vi.fn(async () => new Response(page)),
     )
     const [lineup] = await fetchKbsMusicBank(new Date('2026-12-18T17:59:00Z'))
-    expect(lineup.startAtIso).toBe('2026-12-04T08:00:00.000Z')
+    expect(lineup.startAtIso).toBe('2026-12-04T08:15:00.000Z')
   })
 })
 

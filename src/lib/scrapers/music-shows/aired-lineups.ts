@@ -30,7 +30,7 @@ import {
   stageScore,
 } from './stage-links'
 import { harvestEpisodes, type HarvestedEpisode } from './broadcast-harvest'
-import { kstDateTimeToIso } from './slots'
+import { usualStartIso } from './slots'
 import { SHOW_DESCRIPTORS, type ShowId } from './types'
 import { SOURCE_URL } from './sources/live-show-updates'
 import type { ServiceClient } from '@/lib/supabase/service'
@@ -279,11 +279,10 @@ function dayBounds(kstDay: string): { from: string; to: string } {
   return { from: from.toISOString(), to: new Date(from.getTime() + KST_DAY_MS).toISOString() }
 }
 
-/** ISO UTC du créneau officiel du show pour ce jour KST. */
+/** ISO UTC du créneau habituel du show pour ce jour KST. */
 function slotIso(showId: ShowId, kstDay: string): string {
-  const desc = SHOW_DESCRIPTORS.find((s) => s.id === showId)!
-  const [y, m, d] = kstDay.split('-').map(Number)
-  return kstDateTimeToIso(y, m, d, desc.slot.hour, desc.slot.minute) ?? `${kstDay}T00:00:00Z`
+  const [year, month, day] = kstDay.split('-').map(Number)
+  return usualStartIso(showId, { year, month, day }) ?? `${kstDay}T00:00:00Z`
 }
 
 export async function scanAiredShows(
@@ -628,6 +627,13 @@ async function applyEpisode(
   // (M Countdown EP.941 du 13/08 : 22 vidéos, spécial « Summer Camp » — 9 des
   // 10 groupes annoncés n'y sont jamais passés.)
   const conclusive = fullyRead && videos.length >= 8 && videosByGroup.size >= 3
+  // « PLAY FESTA », le 29 octobre 2026 : Wikipedia le comptait dans la pause de M Countdown.
+  if (apply && conclusive)
+    await supabase
+      .from('show_preemptions')
+      .delete()
+      .eq('show_title', showTitle)
+      .eq('kst_day', kstDay)
 
   const parEtat: Record<'aired' | 'unconfirmed', string[]> = { aired: [], unconfirmed: [] }
   for (const [groupId, event] of existingByGroup) {

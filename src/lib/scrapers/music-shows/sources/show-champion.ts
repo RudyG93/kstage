@@ -23,7 +23,7 @@
  * sur events) protège contre les re-inserts.
  */
 
-import { kstDateTimeToIso } from '../slots'
+import { usualStartIso } from '../slots'
 import type { ParsedLineup, SourceScraper } from '../types'
 import { fetchViaJina } from '../jina-fetch'
 
@@ -105,8 +105,7 @@ export async function fetchShowChampion(): Promise<ParsedLineup[]> {
   const parsed = parseShowChampion(markdown)
   if (!parsed) return []
 
-  const { year, month, day } = parsed.broadcastDate ?? {}
-  const startAtIso = year && month && day ? kstDateTimeToIso(year, month, day, 17, 0) : null
+  const startAtIso = parsed.broadcastDate && usualStartIso('show-champion', parsed.broadcastDate)
   // La page ne montre que des émissions passées : sans date, on ne devine pas.
   if (!startAtIso) throw new Error('programme sans date')
 

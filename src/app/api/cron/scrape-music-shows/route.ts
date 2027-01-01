@@ -16,12 +16,10 @@ import {
 } from '@/lib/scrapers/music-shows/unmatched'
 import { isLeftoverLineup, previousLineup } from '@/lib/scrapers/music-shows/leftover'
 import { enrichStageLinks } from '@/lib/scrapers/music-shows/stage-links'
-import { dropPreempted, syncSbsPreemptions } from '@/lib/scrapers/music-shows/preemptions'
-import {
-  SHOW_DESCRIPTORS,
-  type ShowDescriptor,
-  type ShowId,
-} from '@/lib/scrapers/music-shows/types'
+import { syncBroadcastGrid } from '@/lib/scrapers/music-shows/broadcast-grid'
+import { dropPreempted, syncBreaks } from '@/lib/scrapers/music-shows/preemptions'
+import { showsWithoutLineup } from '@/lib/scrapers/music-shows/slots'
+import { SHOW_DESCRIPTORS, type ShowId } from '@/lib/scrapers/music-shows/types'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 // normalize partagé (Unicode-aware) : matche aussi les noms hangul des lineups —
 // la copie locale ASCII-only les ratait (DRY, audit 2026-07-03).
@@ -71,27 +69,6 @@ function matchGroup(artistName: string, groups: readonly GroupRef[]): GroupRef |
 const SHOW_DISPLAY_NAME: Record<ShowId, string> = Object.fromEntries(
   SHOW_DESCRIPTORS.map((s) => [s.id, s.displayName]),
 ) as Record<ShowId, string>
-
-// Prochaine occurrence UTC du slot hebdo KST d'un show (fenêtre 8 jours =
-// couvre tout weekday, y compris « aujourd'hui plus tard dans la journée »).
-function nextSlotUtcIso(desc: ShowDescriptor, nowMs: number): string {
-  const kstNow = new Date(nowMs + 9 * 3600_000)
-  for (let d = 0; d < 8; d++) {
-    const kst = new Date(
-      Date.UTC(
-        kstNow.getUTCFullYear(),
-        kstNow.getUTCMonth(),
-        kstNow.getUTCDate() + d,
-        desc.slot.hour,
-        desc.slot.minute,
-      ),
-    )
-    if (kst.getUTCDay() !== desc.slot.weekday) continue
-    const utcMs = kst.getTime() - 9 * 3600_000
-    if (utcMs >= nowMs) return new Date(utcMs).toISOString()
-  }
-  return new Date(nowMs).toISOString()
-}
 
 export async function GET(req: Request) {
   if (!isAuthorizedCron(req)) {
@@ -183,21 +160,15 @@ export async function GET(req: Request) {
   const startedAt = new Date().toISOString()
   const aggregateResult = await aggregateLineups()
 
-  // Préemptions 결방 (2026-08-19) : synchronise les avis officiels du board SBS
-  // AVANT l'ingestion et le check J-1 — best-effort, un échec de sync ne touche
-  // pas le run.
+  // La grille et les avis de pause d'abord : on sait alors quels jours n'ont pas d'émission.
   const todayKst = kstDayKey(startedAt)
-  let preemptions: { upserted: number; errors: string[] }
-  try {
-    preemptions = await syncSbsPreemptions(supabase, todayKst)
-  } catch (e) {
-    preemptions = { upserted: 0, errors: [String(e)] }
-  }
-  const { data: preemptedDays } = await supabase
+  const grid = await syncBroadcastGrid(supabase)
+  const breaks = await syncBreaks(supabase)
+  const { data: preempted } = await supabase
     .from('show_preemptions')
-    .select('show_title, kst_day')
+    .select('show_title, kst_day, source_url')
     .gte('kst_day', todayKst)
-  const lineups = dropPreempted(aggregateResult.lineups, preemptedDays ?? [])
+  const lineups = dropPreempted(aggregateResult.lineups, preempted ?? [])
 
   let created = 0
   let matchedTotal = 0
@@ -241,7 +212,15 @@ export async function GET(req: Request) {
     // réconciliation ne voyait rien : elle dédoublonne PAR GROUPE, et chaque
     // groupe n'avait bien qu'une ligne.
     const kstDay = kstDayKey(lineup.startAtIso)
-    let episodeStartIso = lineup.startAtIso
+    const officialStartIso = grid.times.get(`${showLabel}|${kstDay}`)
+    let episodeStartIso = officialStartIso ?? lineup.startAtIso
+    // Une pause lue sur Wikipedia ou chez un fan, démentie par ce programme.
+    if (preempted?.some((p) => p.show_title === showLabel && p.kst_day === kstDay))
+      await supabase
+        .from('show_preemptions')
+        .delete()
+        .eq('show_title', showLabel)
+        .eq('kst_day', kstDay)
     try {
       const { data: existingEp } = await supabase
         .from('show_episodes')
@@ -252,7 +231,8 @@ export async function GET(req: Request) {
       // Une révision d'horaire n'est légitime que TANT QUE l'épisode est à
       // venir ; une fois diffusé, l'heure enregistrée est de l'histoire.
       const alreadyAired = Date.parse(lineup.startAtIso) < Date.now()
-      if (existingEp?.start_at && alreadyAired) episodeStartIso = existingEp.start_at
+      if (existingEp?.start_at && alreadyAired && !officialStartIso)
+        episodeStartIso = existingEp.start_at
       await supabase.from('show_episodes').upsert(
         {
           show_title: showLabel,
@@ -419,36 +399,25 @@ export async function GET(req: Request) {
     }
   }
 
-  // Alerte J-1 : un show qui diffuse dans < 36 h doit avoir soit un
-  // lineup fetché ce run, soit une row en base pour ce jour KST. Sinon la
-  // chaîne source de CE show est périmée — signal qui manquait quand le carrd
-  // a servi « inkigayo matched:0 » 4 jours de suite avec un status global ok.
-  // Un jour PRÉEMPTÉ (결방) n'alerte pas : il n'y a pas d'épisode à couvrir
-  // (faux positif du 2026-08-08 — Inkigayo déprogrammé les 2 et 9 août).
-  const fetchedShows = new Set(aggregateResult.lineups.map((l) => l.show))
+  // Alerte J-1 : une émission proche, sans programme lu ni déjà en base, et que personne n'a
+  // annoncée en pause. Sa source est périmée, ou elle n'a pas lieu.
   const staleAlerts: string[] = []
-  for (const desc of SHOW_DESCRIPTORS) {
-    // The Show n'est plus hebdomadaire : son mardi sans lineup est normal, et
-    // l'alerter classait `partial` des runs sains.
-    if (!desc.weekly) continue
-    const slotIso = nextSlotUtcIso(desc, Date.now())
-    if (Date.parse(slotIso) - Date.now() > 36 * 60 * 60 * 1000) continue
-    if (fetchedShows.has(desc.id)) continue
-    const { from: dayFrom, to: dayTo } = kstDayBounds(slotIso)
+  for (const { show, startAtIso } of showsWithoutLineup(lineups, new Date())) {
+    const { from: dayFrom, to: dayTo } = kstDayBounds(startAtIso)
     const { count } = await supabase
       .from('events')
       .select('id', { count: 'exact', head: true })
       .eq('type', 'music_show')
-      .eq('title', desc.displayName)
+      .eq('title', show.displayName)
       .gte('start_at', dayFrom)
       .lt('start_at', dayTo)
     if (count) continue
-    const { count: preempted } = await supabase
+    const { count: offAir } = await supabase
       .from('show_preemptions')
       .select('show_title', { count: 'exact', head: true })
-      .eq('show_title', desc.displayName)
-      .eq('kst_day', kstDayKey(slotIso))
-    if (!preempted) staleAlerts.push(desc.displayName)
+      .eq('show_title', show.displayName)
+      .eq('kst_day', kstDayKey(startAtIso))
+    if (!offAir) staleAlerts.push(show.displayName)
   }
 
   // Observabilité (SCRAPING.md §6) : statut explicite + ligne scrape_log,
@@ -457,7 +426,7 @@ export async function GET(req: Request) {
   const status =
     aggregateResult.lineups.length === 0
       ? 'error'
-      : aggregateResult.primaryOk && staleAlerts.length === 0
+      : aggregateResult.primaryOk && staleAlerts.length === 0 && grid.errors.length === 0
         ? 'ok'
         : 'partial'
 
@@ -496,7 +465,12 @@ export async function GET(req: Request) {
     by_show: byShow,
     stale_alerts: staleAlerts,
     leftovers,
-    preemptions,
+    grid: {
+      confirmed: Object.fromEntries(grid.times),
+      cancelled: grid.cancelled,
+      errors: grid.errors,
+    },
+    breaks,
     stage_links: stageLinks,
   }
 
@@ -512,6 +486,7 @@ export async function GET(req: Request) {
         : status === 'partial'
           ? [
               staleAlerts.length > 0 ? `J-1 sans lineup: ${staleAlerts.join(', ')}` : null,
+              grid.errors.length > 0 ? `grille MBC: ${grid.errors.join(', ')}` : null,
               !aggregateResult.primaryOk
                 ? `primary KO, fallbacks used: ${[...new Set(aggregateResult.fallbacksUsed.map((f) => f.source))].join(', ')}`
                 : null,

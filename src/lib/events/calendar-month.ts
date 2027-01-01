@@ -2,7 +2,7 @@ import { sharedCache } from '@/lib/cache'
 import { getEventsForMonth, type UpcomingEvent } from '@/lib/events/queries'
 import { getAnniversariesForMonth } from '@/lib/events/anniversaries'
 import { generateShowSlots } from '@/lib/events/show-slots'
-import { getUpcomingPreemptions } from '@/lib/events/preemptions'
+import { getShowSchedule } from '@/lib/events/show-schedule'
 import { getMonthRangeInZone } from '@/lib/events/date'
 
 /**
@@ -20,7 +20,7 @@ export const getCalendarMonthEvents = sharedCache(loadMonth, ['calendar-month'],
 })
 
 async function loadMonth(year: number, month: number, timeZone: string): Promise<UpcomingEvent[]> {
-  const [dbEvents, anniversaries, preempted] = await Promise.all([
+  const [dbEvents, anniversaries, schedule] = await Promise.all([
     // La fenêtre suit le fuseau du viewer : la grille range les events par
     // jour civil LOCAL (groupEventsByEventDay), donc une fenêtre KST laissait
     // les bords du mois sans cellule nulle part.
@@ -28,14 +28,14 @@ async function loadMonth(year: number, month: number, timeZone: string): Promise
     // Les anniversaires sont des dates pures ancrées minuit KST et relus en
     // KST par eventDayKey : leur mois se calcule bien en KST.
     getAnniversariesForMonth({ year, month }),
-    getUpcomingPreemptions(),
+    getShowSchedule(),
   ])
   const { startISO, endISO } = getMonthRangeInZone(year, month, timeZone)
   const showSlots = generateShowSlots({
     fromIso: startISO,
     toIso: endISO,
     existing: dbEvents,
-    preempted,
+    schedule,
   })
   return [...dbEvents, ...anniversaries, ...showSlots]
     .sort((a, b) => a.start_at.localeCompare(b.start_at))

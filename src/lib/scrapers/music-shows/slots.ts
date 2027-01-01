@@ -1,4 +1,5 @@
-import { SHOW_DESCRIPTORS, type ShowId } from './types'
+import { kstDayKey } from '@/lib/events/date'
+import { SHOW_DESCRIPTORS, type ParsedLineup, type ShowDescriptor, type ShowId } from './types'
 
 const KST_OFFSET_MS = 9 * 60 * 60 * 1000
 
@@ -42,6 +43,48 @@ export function nextWeeklySlotIso(show: ShowId, now: Date): string {
     return new Date(thisWeekSlotUtcMs).toISOString()
   }
   return new Date(thisWeekSlotUtcMs + 7 * 24 * 60 * 60 * 1000).toISOString()
+}
+
+const ALERT_BEFORE_MS = 36 * 60 * 60 * 1000
+
+/**
+ * Les émissions des 36 prochaines heures dont aucun programme lu ne porte la date. Celui d'une
+ * autre semaine ne compte pas : relu à chaque passage sur la page de MBC, le programme du
+ * 19 décembre a fait taire l'alerte sur le faux Music Core du 2 janvier 2027.
+ */
+export function showsWithoutLineup(
+  lineups: readonly Pick<ParsedLineup, 'show' | 'startAtIso'>[],
+  now: Date,
+): { show: ShowDescriptor; startAtIso: string }[] {
+  const read = new Set(lineups.map((l) => `${l.show}|${kstDayKey(l.startAtIso)}`))
+  return SHOW_DESCRIPTORS.flatMap((show) => {
+    // The Show n'est plus hebdomadaire : son mardi sans programme est normal.
+    if (!show.weekly) return []
+    const today = Date.parse(kstDayKey(now.toISOString()))
+    for (const days of [0, 1, 2]) {
+      const date = new Date(today + days * 86_400_000)
+      const [year, month, day] = [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()]
+      const startAtIso = usualStartIso(show.id, { year, month, day })
+      if (date.getUTCDay() !== show.slot.weekday || !startAtIso) continue
+      const wait = Date.parse(startAtIso) - now.getTime()
+      if (wait < 0 || wait > ALERT_BEFORE_MS) continue
+      if (!read.has(`${show.id}|${kstDayKey(startAtIso)}`)) return [{ show, startAtIso }]
+    }
+    return []
+  })
+}
+
+/**
+ * L'heure habituelle de l'émission, un jour donné : pour les sources qui datent leur
+ * programme sans dire l'heure. Cinq modules l'écrivaient chacun de leur côté, et trois
+ * émissions sur cinq s'annonçaient 5 à 15 minutes à côté.
+ */
+export function usualStartIso(
+  show: ShowId,
+  { year, month, day }: { year: number; month: number; day: number },
+): string | null {
+  const { hour, minute } = SHOW_DESCRIPTORS.find((s) => s.id === show)!.slot
+  return kstDateTimeToIso(year, month, day, hour, minute)
 }
 
 /**

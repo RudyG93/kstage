@@ -48,6 +48,20 @@ export function parseChartWinnersWikitext(wikitext: string, year: number): Autho
 }
 
 /**
+ * Les semaines sans émission : la case du numéro porte {{n/a}}. Wikipedia les écrit dès qu'une
+ * pause est annoncée. Celle de M Countdown, neuf jeudis de suite, y était dès le 29 octobre 2026 ;
+ * notre calendrier, lui, a annoncé l'émission chaque semaine jusqu'au 23 décembre.
+ */
+export function parseOffAirDays(wikitext: string, year: number): string[] {
+  const re =
+    /^[!|][^\n]*\{\{\s*n\/a\s*\}\}[^\S\n]*\n\|\s*\{\{dts\|([a-z]+)\s+(\d{1,2})(?:,?\s*(\d{4}))?\}\}/gim
+  return [...wikitext.matchAll(re)].flatMap(([, monthName, day, y]) => {
+    const month = MONTHS[monthName.toLowerCase()]
+    return month ? [`${y ?? year}-${String(month).padStart(2, '0')}-${day.padStart(2, '0')}`] : []
+  })
+}
+
+/**
  * Valide la cohérence interne d'une liste d'autorité : dates strictement
  * croissantes ⇒ épisodes strictement croissants, pas de doublon. Renvoie les
  * anomalies (liste vide = OK) — une autorité incohérente n'est PAS appliquée.
