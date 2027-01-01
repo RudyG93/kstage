@@ -53,3 +53,33 @@ it('la page d’un artiste mène à sa chaîne, pas à celle de son groupe ni de
     ['Stray Kids', 'https://www.youtube.com/@StrayKids'],
   ])
 })
+
+it('un lien vers une chaîne que nous ne lisons pas cède la place à la sienne', () => {
+  const youtube = (url: string) => ({ youtube: `https://www.youtube.com/${url}` })
+  const found = missingOwnLinks(
+    [
+      // La chaîne japonaise de BTS, et « T.X.T. », un groupe de rock de 1985.
+      artist('BTS', youtube('channel/UCiPNSjTu0sFVUUFfhPCdEsA')),
+      artist('TXT', youtube('channel/UCIWEfOdkKenJrWWF8RO1twA')),
+      // Écrite par son numéro : c'est bien la sienne.
+      artist('aespa', youtube('channel/UC9GtSLeksfK4yuJ_g1lgQbg')),
+      // VIVIZ a changé de chaîne : nous lisons aussi la nouvelle, qui ne porte pas son nom.
+      artist('VIVIZ', youtube('@ehsbuj.official')),
+      // Seulement celle de son label : rien de mieux à proposer.
+      artist('DRIPPIN', youtube('@DRIPPIN')),
+    ],
+    [
+      reads('BTS', 'BTS', 82_000_000),
+      reads('TXT', 'TXT_bighit', 13_000_000),
+      { ...reads('aespa', 'aespa', 9_000_000), channel_id: 'UC9GtSLeksfK4yuJ_g1lgQbg' },
+      reads('VIVIZ', 'viviz.official', 900_000),
+      reads('VIVIZ', 'ehsbuj.official', 20_000),
+      reads('DRIPPIN', 'woolliment', 1_000_000),
+    ],
+    [],
+  )
+  expect(found.map(({ artist, url }) => [artist.name, url])).toEqual([
+    ['BTS', 'https://www.youtube.com/@BTS'],
+    ['TXT', 'https://www.youtube.com/@TXT_bighit'],
+  ])
+})

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { parseAgency, parseFandom } from './profile'
+import { accountId, parseAccounts, parseAgency, parseFandom } from './profile'
 
 // Champs recopiés du wiki.
 describe('parseAgency', () => {
@@ -92,4 +92,63 @@ describe('parseFandom', () => {
   it.each(['', '| origin = Seoul', 'South Korea', 'Embio )}}'])('« %s » n’en est pas un', (raw) => {
     expect(parseFandom(raw)).toBeNull()
   })
+})
+
+describe('parseAccounts', () => {
+  const urls = (raw: string) =>
+    Object.fromEntries([...parseAccounts(raw)].map(([site, { url }]) => [site, url]))
+
+  it('le coréen et l’officiel d’abord (THE BOYZ, Baekhyun)', () => {
+    expect(
+      urls(
+        "'''JP:''' {{X|THEBOYZJAPAN}}<br>'''KR:''' {{Facebook|officialTHEBOYZ}}{{X|WE_THE_BOYZ}}{{Sup|(Member)}}{{X|officl_theboyz}}{{Sup|(Official)}}{{YouTube@|theboyzofficial}}",
+      ),
+    ).toEqual({
+      twitter: 'https://twitter.com/officl_theboyz',
+      facebook: 'https://www.facebook.com/officialTHEBOYZ',
+      youtube: 'https://www.youtube.com/@theboyzofficial',
+    })
+    expect(urls('{{YouTube|UCUyr5000laFgF79tWJB3rXQ}}{{TikTok|IVE.official}}')).toEqual({
+      youtube: 'https://www.youtube.com/channel/UCUyr5000laFgF79tWJB3rXQ',
+      tiktok: 'https://www.tiktok.com/@ive.official',
+    })
+  })
+
+  it('« {{small|…}} » autour d’un pays, et le compte ouvert en changeant d’agence (VIVIZ)', () => {
+    const raw =
+      "{{small|'''South Korea:'''}} {{TikTok|viviz_offcl}}{{sup|(first)}}<br>{{TikTok|ehsbuj_official}}{{sup|(second)}}<br>{{small|'''Japan:'''}} {{Twitter|viviz_japan}}"
+    expect(urls(raw)).toEqual({
+      tiktok: 'https://www.tiktok.com/@ehsbuj_official',
+      // Faute de mieux, le japonais.
+      twitter: 'https://twitter.com/viviz_japan',
+    })
+    expect(parseAccounts(raw).get('tiktok')?.ids).toEqual(['viviz_offcl', 'ehsbuj_official'])
+  })
+
+  it('qui peut le représenter, et qui ne le peut pas (TWICE, IU, BLACKPINK)', () => {
+    const twice = "'''KR:''' {{Instagram|twicetagram}}<br>'''JP:''' {{Instagram|jypetwice_japan}}"
+    expect(parseAccounts(twice).get('instagram')).toEqual({
+      url: 'https://www.instagram.com/twicetagram',
+      ids: ['twicetagram'],
+      others: ['jypetwice_japan'],
+    })
+    const iu =
+      '{{Instagram|iu_edamofficial}}<sup>(Off.)</sup>{{Instagram|dlwlrma}}<sup>(Per.)</sup>'
+    expect(parseAccounts(iu).get('instagram')?.ids).toEqual(['iu_edamofficial', 'dlwlrma'])
+    // BLACKPINK : le compte de ses membres, pas celui de l'équipe.
+    const blackpink =
+      '{{Twitter|ygofficialblink}}{{sup|(Staff)}}{{Twitter|BLACKPINK}}{{sup|(Mem.)}}'
+    expect(parseAccounts(blackpink).get('twitter')).toEqual({
+      url: 'https://twitter.com/BLACKPINK',
+      ids: ['blackpink'],
+      others: ['ygofficialblink'],
+    })
+  })
+
+  it.each([
+    ['https://www.tiktok.com/@aespa_official?lang=fr', 'aespa_official'],
+    ['https://www.instagram.com/IVE.Official/', 'ive.official'],
+    ['https://www.facebook.com/people/Say-My-Name/61563845256293/', '61563845256293'],
+    ['https://www.facebook.com/profile.php?id=61575401744049', '61575401744049'],
+  ])('%s', (url, id) => expect(accountId(url)).toBe(id))
 })

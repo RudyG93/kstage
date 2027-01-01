@@ -433,7 +433,7 @@ Cette méthode a évité l'erreur du PR-B initial où on avait choisi `@theunite
 
 `src/lib/sources/label-channels.ts`, au début de chaque passage de `scrape-youtube`. Un artiste ajouté par le robot n'avait que sa propre chaîne ; ses clips sortent souvent chez son agence (oftheblue chez JYP). **Une chaîne partagée par trois groupes de la même agence est la sienne** : tout artiste de cette agence y est relié. Les solistes ne comptent pas, sinon la chaîne d'i-dle deviendrait celle de Cube.
 
-`src/lib/sources/solo-channels.ts` fait de même pour un soliste : **sa chaîne** (celle de ses liens) et **celles de son groupe tant qu'ils ont la même agence** (Moon Byul chez Mamamoo, mais pas Wonho chez MONSTA X, qu'il a quitté). Le robot « Solistes » crée la page et ses anciens clips ; sans chaîne reliée, elle n'aurait jamais eu les suivants.
+`src/lib/sources/own-channels.ts` donne à un groupe **sa chaîne** (celle de ses liens) s'il n'en a aucune à son nom, et à un soliste la sienne et **celles de son groupe tant qu'ils ont la même agence** (Moon Byul chez Mamamoo, mais pas Wonho chez MONSTA X, qu'il a quitté). Le robot « Solistes » crée la page et ses anciens clips ; sans chaîne reliée, elle n'aurait jamais eu les suivants.
 
 ### La page d'un soliste sur Kpop Wiki (2026-12-28)
 
@@ -871,6 +871,7 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 - **Arrivées** : seulement si tous nos membres sont reconnus. Sinon « Joohoney » entrerait à côté de Jooheon. Les noms non reconnus sont comptés dans le résumé du robot (« membres à rapprocher »).
 - **Nom changé** : champ `formerly`, hors « pre-debut ». Le nouveau nom remplace l'ancien, qui devient un alias. L'adresse de la page ne change pas.
 - **Agence et fandom** (`kpop-wiki/profile.ts`), solistes compris : les champs `label`, `agency` et `fandom` gardent tout l'historique, daté, parfois par pays (« '''KR:''' », « (Japan; 2022–present) »). On garde ce qui est en cours et coréen ; un lien vers Wikipédia est presque toujours un distributeur étranger. Toutes les agences finies : il n'en a plus. Fiche illisible : on garde la nôtre.
+- **Comptes officiels** (champ `sns`, `kpop-wiki/about.ts`) : Instagram, X, TikTok, YouTube, Facebook, Weverse, SoundCloud. Ceux qui manquent sont ajoutés ; le japonais laisse sa place à l'international ; les autres ne bougent que le jour où l'agence change, ou si TikTok ou SoundCloud dit que le compte n'existe plus (oEmbed, public). Le wiki se trompe aussi : sur dix désaccords chez TikTok, quatre fois. Instagram, X et Facebook ne disent rien à un robot : à vérifier à la main, dans un navigateur, le titre de la page suffit.
 - **Date de débuts** : jamais remplacée, mais signalée quand elle diffère de plus d'un jour de toutes celles du wiki (contrôle `disputed_debuts`).
 
 ### Où écouter une sortie : Apple Music (2026-12-25)

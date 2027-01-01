@@ -5,9 +5,15 @@ import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import type { Database } from '@/types/database'
 import { slugify } from '../debuts/ingest'
+import {
+  NOTHING_NEW,
+  refreshAbout,
+  type AboutSummary,
+  type DisputedDate,
+  type KnownArtist,
+} from './about'
 import { fetchLeads, type WikiLead } from './client'
 import { foreignNames, koreanNames, personNames } from './names'
-import { parseAgency, parseFandom } from './profile'
 import { infoboxField, linkTargets, parseWikiDate, parseWikiDates, stripMarkup } from './wikitext'
 
 /**
@@ -318,54 +324,7 @@ async function findPages(groups: readonly KnownGroup[]): Promise<Map<string, Wik
   return own
 }
 
-interface About {
-  agency: string | null
-  fandom_name: string | null
-}
-
-/** « Tamago Production », « Company » mal tapé « Comapny » : les mêmes lettres, le même nom. */
-const sameLetters = (a: string | null, b: string | null) =>
-  [...normalize(a ?? '')].sort().join('') === [...normalize(b ?? '')].sort().join('')
-
-/**
- * Ce que la fiche dit et que nous n'avons pas, ou plus. L'agence n'était lue que le jour de l'ajout :
- * THE BOYZ, VIVIZ et Xiumin gardaient celle qu'ils avaient quittée, IU et Jennie n'en avaient pas
- * (2027-01-02).
- */
-function aboutChanges(wikitext: string, ours: About, isOver: boolean): Partial<About> {
-  const changes: Partial<About> = {}
-  const raw = infoboxField(wikitext, 'label') ?? infoboxField(wikitext, 'agency') ?? ''
-  // Une fiche illisible n'efface rien ; une fiche qui n'a que d'anciennes agences, si.
-  if (parseAgency(raw, true) !== null) {
-    const agency = parseAgency(raw, isOver)
-    if (!sameLetters(agency, ours.agency)) changes.agency = agency
-  }
-  const fandom = parseFandom(infoboxField(wikitext, 'fandom') ?? '')
-  const isNews =
-    !ours.fandom_name || (fandom?.isSure && !sameLetters(fandom.name, ours.fandom_name))
-  if (fandom && isNews) changes.fandom_name = fandom.name
-  return changes
-}
-
-/** La veille d'un grand jour compte encore : ONF fête le 2 août, le wiki dit le 3. */
-const DEBUT_DAY_MS = 86_400_000
-
-/** La date du wiki, si aucune des siennes n'est la nôtre : Red Velvet, 27 juillet au lieu du 1er août. */
-function otherDebut(wikitext: string, ours: string | null): string | null {
-  const dates = parseWikiDates(stripMarkup(infoboxField(wikitext, 'debut') ?? ''))
-  if (!ours || dates.length === 0) return null
-  const isOurs = (date: string) => Math.abs(Date.parse(date) - Date.parse(ours)) <= DEBUT_DAY_MS
-  return dates.some(isOurs) ? null : dates[0]
-}
-
-/** Une date à nous, et celle du wiki. */
-export interface DisputedDate {
-  id: string
-  name: string
-  wiki: string
-}
-
-export interface GroupStatusSummary {
+export interface GroupStatusSummary extends AboutSummary {
   checked: number
   found: number
   disbanded: string[]
@@ -382,12 +341,6 @@ export interface GroupStatusSummary {
   /** Dates de naissance trouvées, et celles où le wiki ne dit pas comme nous. */
   born: string[]
   disputed: DisputedDate[]
-  /** La même chose pour les débuts d'un groupe. */
-  disputedDebuts: DisputedDate[]
-  /** « THE BOYZ : ONE HUNDRED → 78 RECORDS ». */
-  agencies: string[]
-  /** « TWS : 42 ». */
-  fandoms: string[]
   /** À rapprocher à la main : nos noms que le wiki n'a pas. */
   unknown: string[]
   /** Groupes sans page reconnue : souvent une date de débuts fausse chez nous. */
@@ -401,7 +354,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
   const { data, error } = await supabase
     .from('groups')
     .select(
-      'id, slug, name, is_solo, debut_date, disbanded_on, on_hiatus, name_aliases, other_names, wiki_page, image_url, agency, fandom_name',
+      'id, slug, name, is_solo, debut_date, disbanded_on, on_hiatus, name_aliases, other_names, wiki_page, image_url, agency, fandom_name, links',
     )
     .limit(1000)
   if (error) throw new Error(`groupes : ${error.message}`)
@@ -428,9 +381,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
     named: 0,
     born: [],
     disputed: [],
-    disputedDebuts: [],
-    agencies: [],
-    fandoms: [],
+    ...NOTHING_NEW,
     unknown: [],
     missing: groups.filter(({ id }) => !pages.has(id)).map(({ name }) => name),
   }
@@ -439,6 +390,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
   const taken = new Set(
     artists.flatMap(({ name, name_aliases }) => [name, ...name_aliases].map(normalize)),
   )
+  const known: KnownArtist[] = []
   for (const group of groups) {
     const page = pages.get(group.id)
     if (!page) continue
@@ -451,14 +403,10 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
       name_aliases?: string[]
       other_names?: string[]
       wiki_page?: string
-      agency?: string | null
-      fandom_name?: string | null
     } = {}
     if (page.title !== group.wiki_page) patch.wiki_page = page.title
     const debut = parseWikiDates(infoboxField(page.wikitext, 'debut') ?? '')[0]
     if (!group.debut_date && debut) patch.debut_date = debut
-    const other = otherDebut(page.wikitext, group.debut_date)
-    if (other) summary.disputedDebuts.push({ id: group.id, name: group.name, wiki: other })
     // Une date déjà connue reste : elle a pu être corrigée à la main.
     if (disbandedOn && !group.disbanded_on) {
       patch.disbanded_on = disbandedOn
@@ -486,7 +434,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
       patch.other_names = foreign
     if (learned.length > 0 || patch.other_names) summary.named++
     const isOver = disbandedOn !== null || group.disbanded_on !== null
-    Object.assign(patch, noted(summary, group, aboutChanges(page.wikitext, group, isOver)))
+    known.push({ ...group, wikitext: page.wikitext, isOver })
     if (Object.keys(patch).length > 0) {
       const { error: failed } = await supabase.from('groups').update(patch).eq('id', group.id)
       if (failed) throw new Error(`${group.name} : ${failed.message}`)
@@ -536,7 +484,16 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
     }
   }
 
-  await refreshSoloists(supabase, artists, summary)
+  // Un soliste sans page reconnue pourrait recevoir celle d'un homonyme.
+  const soloists = artists.flatMap((artist) =>
+    artist.is_solo && artist.wiki_page ? [{ ...artist, page: artist.wiki_page }] : [],
+  )
+  const ownPages = await fetchLeads([...new Set(soloists.map(({ page }) => page))])
+  for (const soloist of soloists) {
+    const wikitext = ownPages.get(soloist.page)?.wikitext
+    if (wikitext) known.push({ ...soloist, wikitext, isOver: soloist.disbanded_on !== null })
+  }
+  Object.assign(summary, await refreshAbout(supabase, known))
 
   const seats = artists.flatMap((group) => seatsOf(group, pages.get(group.id)))
   await savePages(supabase, seats, rows)
@@ -558,46 +515,6 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
       await supabase.from('members').update(patch).eq('id', canonicalId)
   }
   return summary
-}
-
-function noted(
-  summary: GroupStatusSummary,
-  { name, agency }: About & { name: string },
-  changes: Partial<About>,
-): Partial<About> {
-  if (changes.agency !== undefined)
-    summary.agencies.push(`${name} : ${agency ?? '—'} → ${changes.agency ?? '—'}`)
-  if (changes.fandom_name) summary.fandoms.push(`${name} : ${changes.fandom_name}`)
-  return changes
-}
-
-/** Un soliste change d'agence comme un groupe. Sa page est connue, sinon un homonyme répondrait. */
-async function refreshSoloists(
-  supabase: ServiceClient,
-  artists: readonly (About & {
-    id: string
-    name: string
-    is_solo: boolean
-    wiki_page: string | null
-    disbanded_on: string | null
-  })[],
-  summary: GroupStatusSummary,
-): Promise<void> {
-  const soloists = artists.flatMap(({ wiki_page, ...artist }) =>
-    artist.is_solo && wiki_page ? [{ ...artist, wiki_page }] : [],
-  )
-  const pages = await fetchLeads([...new Set(soloists.map(({ wiki_page }) => wiki_page))])
-  for (const soloist of soloists) {
-    const wikitext = pages.get(soloist.wiki_page)?.wikitext
-    if (!wikitext) continue
-    const changes = aboutChanges(wikitext, soloist, soloist.disbanded_on !== null)
-    if (Object.keys(changes).length === 0) continue
-    const { error } = await supabase
-      .from('groups')
-      .update(noted(summary, soloist, changes))
-      .eq('id', soloist.id)
-    if (error) throw new Error(`${soloist.name} : ${error.message}`)
-  }
 }
 
 type ProfiledMember = Pick<

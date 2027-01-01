@@ -9,7 +9,7 @@ import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { loadChannels } from '@/lib/sources/channels'
 import { linkLabelChannels } from '@/lib/sources/label-channels'
 import { linkOwnPages } from '@/lib/sources/own-links'
-import { linkSoloChannels } from '@/lib/sources/solo-channels'
+import { linkOwnChannels } from '@/lib/sources/own-channels'
 import { createServiceClient } from '@/lib/supabase/service'
 
 // La couverture est passée de 8 à ~90 sources. En séquentiel (~1-2 s/
@@ -42,7 +42,7 @@ export async function GET(req: Request) {
     return null
   })
 
-  const soloChannels = await linkSoloChannels(supabase).catch((e: unknown) => {
+  const ownChannels = await linkOwnChannels(supabase).catch((e: unknown) => {
     console.error(String(e))
     return null
   })
@@ -184,7 +184,7 @@ export async function GET(req: Request) {
       reconciled,
       teasers: announced,
       labelChannels,
-      soloChannels,
+      ownChannels,
       ownPages,
     },
   })

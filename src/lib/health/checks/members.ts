@@ -2,7 +2,7 @@
 import { fileWords, loadRoster, withoutOwnPortrait } from '@/lib/images/portraits'
 import { isSamePerson } from '@/lib/members/matching'
 import { samePersonInGroup } from '@/lib/members/names'
-import type { DisputedDate } from '@/lib/scrapers/kpop-wiki/group-status'
+import type { DisputedDate } from '@/lib/scrapers/kpop-wiki/about'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
 
 export type MemberRow = {

@@ -42,6 +42,8 @@ describe('nos robots disent qui ils sont', () => {
       'src/lib/scrapers/debuts/ingest.ts',
       // Ces trois-là ont leurs propres essais, au rythme que le site demande.
       'src/lib/scrapers/kopis/client.ts',
+      // Demande à TikTok si un compte existe : sans réponse, on n'insiste pas.
+      'src/lib/scrapers/kpop-wiki/about.ts',
       'src/lib/scrapers/music-shows/jina-fetch.ts',
       'src/lib/scrapers/musicbrainz.ts',
       'src/lib/scrapers/patient-fetch.ts',

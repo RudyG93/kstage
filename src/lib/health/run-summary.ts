@@ -20,7 +20,7 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
       ...some(inserted, 'nouveau clip', 'nouveaux clips'),
       ...some(count(record(d.teasers).inserted), 'sortie annoncée', 'sorties annoncées'),
       ...some(count(d.labelChannels), 'chaîne d’agence reliée', 'chaînes d’agence reliées'),
-      ...some(count(d.soloChannels), 'chaîne de soliste reliée', 'chaînes de solistes reliées'),
+      ...some(count(d.ownChannels), 'chaîne d’artiste reliée', 'chaînes d’artistes reliées'),
       ...some(count(d.failedSources), 'chaîne illisible', 'chaînes illisibles'),
       ...(d.quotaExhausted === true ? ['quota YouTube épuisé'] : []),
     ]
@@ -122,6 +122,7 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(d.disputedDebuts), 'date de débuts à vérifier', 'dates de débuts à vérifier'),
     ...some(count(d.agencies), 'agence changée', 'agences changées'),
     ...some(count(d.fandoms), 'nom de fandom appris', 'noms de fandom appris'),
+    ...some(count(d.accounts), 'artiste aux liens corrigés', 'artistes aux liens corrigés'),
   ],
   discography: (d) => [
     ...some(count(d.read), 'artiste relu', 'artistes relus'),
