@@ -6,6 +6,7 @@ import { ListenLink } from '@/components/events/listen-link'
 import { SourceLink } from '@/components/events/source-link'
 import Link from '@/components/ui/link'
 import { Panel } from '@/components/ui/panel'
+import { KIND_LABELS } from '@/lib/discs/kinds'
 import type { ComebackEntry } from '@/lib/events/comeback-months'
 import { groupHref } from '@/lib/events/href'
 import { INTL_LOCALES } from '@/lib/i18n/config'
@@ -49,7 +50,7 @@ export function ReleaseList({
 
 function ReleaseRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }) {
   const t = useT()
-  const { group, artist, others, title, href, time, isOut, mvSlug, listen, sourceUrl } = entry
+  const { group, artist, others, kind, title, href, time, isOut, mvSlug, listen, sourceUrl } = entry
   return (
     <li className="flex items-center gap-3 px-3 py-2.5">
       <GroupThumb name={group.name} imageUrl={group.image_url} href={groupHref(group)} />
@@ -76,6 +77,7 @@ function ReleaseRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }
               </Link>
             </Fragment>
           ))}
+          {kind && ` · ${t(KIND_LABELS[kind])}`}
           {!isPast && isOut && ` · ${t('Out')}`}
         </span>
       </span>

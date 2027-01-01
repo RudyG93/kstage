@@ -229,6 +229,7 @@ export const es: Dictionary = {
   'Straight from Spotify': 'Directamente en Spotify',
   'Search {title} on Spotify': 'Buscar {title} en Spotify',
   'Listen to {title} on {service}': 'Escuchar {title} en {service}',
+  'Track list and videos of {title}': 'Canciones y vídeos de {title}',
   'Tour dates ({n})': 'Fechas de la gira ({n})',
   'All concerts': 'Todos los conciertos',
   '(map)': '(mapa)',

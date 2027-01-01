@@ -231,6 +231,7 @@ export const ja: Dictionary = {
   'Straight from Spotify': 'Spotifyで再生',
   'Search {title} on Spotify': 'Spotifyで「{title}」を探す',
   'Listen to {title} on {service}': '{service}で「{title}」を聴く',
+  'Track list and videos of {title}': '「{title}」の収録曲と動画',
   'Tour dates ({n})': 'ツアー日程（{n}）',
   'All concerts': 'すべてのコンサート',
   '(map)': '（地図）',

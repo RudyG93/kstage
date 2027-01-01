@@ -31,6 +31,8 @@ export interface ShownDisc {
   spotifyId: string | null
   /** `null` : pas en vente chez Apple. */
   apple: ReturnType<typeof appleAlbumOf>
+  /** L'adresse de sa page : `/comeback/…`. */
+  comeback?: string | null
 }
 
 const DAY_MS = 86_400_000

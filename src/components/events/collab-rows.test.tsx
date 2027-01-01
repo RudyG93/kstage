@@ -33,8 +33,11 @@ it('au calendrier : une ligne, tous les noms, et sa page', () => {
   expect(link.getAttribute('href')).toBe('/comeback/plave-lowkey')
 })
 
-it('sur la page du mois : chaque nom mène à sa page', () => {
-  render(<ReleaseList entries={buildComebackEntries(LOWKEY)} isPast />)
+it('sur la page du mois : chaque nom mène à sa page, et le format est écrit', () => {
+  const kinds = new Map([['plave', 'single' as const]])
+  const entries = buildComebackEntries(LOWKEY, undefined, null, undefined, kinds)
+  render(<ReleaseList entries={entries} isPast />)
+  expect(screen.getByRole('listitem').textContent).toContain('PLAVE, Hyojin (ONF) · Single')
   const links = screen.getAllByRole('link').map((link) => link.getAttribute('href'))
   expect(screen.getAllByText('Lowkey')).toHaveLength(1)
   expect(links).toEqual(expect.arrayContaining(['/groups/plave', '/groups/onf']))

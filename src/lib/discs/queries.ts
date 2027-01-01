@@ -1,5 +1,6 @@
 import { headers } from 'next/headers'
 import { createClient } from '@/lib/supabase/server'
+import { withComebacks } from './comebacks'
 import { mergeDiscs, type ShownDisc } from './merge'
 
 const ALBUM = 'album_id, title, kind, released_on, stores'
@@ -8,7 +9,7 @@ const LISTED = 'group_id, title, kind, released_on, spotify_id, apple_music_id'
 /** La discographie d'un artiste, avec les liens qui marchent dans le pays du visiteur. */
 export async function getDiscs(groupId: string): Promise<ShownDisc[]> {
   const supabase = await createClient()
-  const [albums, listed, wiki, visitor] = await Promise.all([
+  const [albums, listed, wiki, releases, visitor] = await Promise.all([
     supabase
       .from('apple_albums')
       .select(ALBUM)
@@ -22,12 +23,26 @@ export async function getDiscs(groupId: string): Promise<ShownDisc[]> {
       .eq('group_id', groupId)
       .order('spotify_id')
       .limit(300),
+    supabase
+      .from('events')
+      .select('slug, title, start_at, groups!inner(name)')
+      .eq('group_id', groupId)
+      .eq('type', 'release')
+      .eq('hidden', false)
+      .not('slug', 'is', null)
+      .order('start_at')
+      .limit(500),
     headers(),
   ])
-  if (albums.error) throw albums.error
-  if (listed.error) throw listed.error
-  if (wiki.error) throw wiki.error
-  return mergeDiscs(albums.data, listed.data, visitor.get('x-vercel-ip-country'), wiki.data)
+  for (const { error } of [albums, listed, wiki, releases]) if (error) throw error
+  const discs = mergeDiscs(
+    albums.data ?? [],
+    listed.data ?? [],
+    visitor.get('x-vercel-ip-country'),
+    wiki.data ?? [],
+  )
+  const [release] = releases.data ?? []
+  return release ? withComebacks(discs, releases.data ?? [], release.groups.name) : discs
 }
 
 /** Les disques sortis entre deux jours, bornes comprises : tous les artistes, ou un seul. */

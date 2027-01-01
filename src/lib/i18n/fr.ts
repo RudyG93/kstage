@@ -231,6 +231,7 @@ export const fr = {
   'Straight from Spotify': 'Directement chez Spotify',
   'Search {title} on Spotify': 'Chercher {title} sur Spotify',
   'Listen to {title} on {service}': 'Écouter {title} sur {service}',
+  'Track list and videos of {title}': 'Titres et vidéos de {title}',
   'Tour dates ({n})': 'Dates de tournée ({n})',
   'All concerts': 'Tous les concerts',
   '(map)': '(plan)',
