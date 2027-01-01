@@ -116,7 +116,7 @@ export const getStory = cache(async (release: Release) => {
         .order('id'),
       supabase
         .from('members')
-        .select('slug, stage_name, other_names')
+        .select('slug, stage_name, other_names, photo_url')
         .eq('group_id', group_id)
         .eq('status', 'active'),
       getDiscsBetween(dayKey(-3), dayKey(3), group_id),
