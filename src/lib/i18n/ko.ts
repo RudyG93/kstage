@@ -40,6 +40,10 @@ export const ko: Dictionary = {
     'KStage가 방금 업데이트됐어요. 페이지를 새로 고친 뒤 다시 시도해 주세요.',
   'That didn’t go through. Check your connection, then try again.':
     '전송되지 않았어요. 연결을 확인한 뒤 다시 시도해 주세요.',
+  'No connection, so this is the page from {when}.':
+    '연결이 안 돼서 {when}에 저장한 페이지를 보여 드려요.',
+  'No connection. What you see may be out of date.':
+    '연결이 없어요. 보이는 내용이 오래됐을 수 있어요.',
   'Try again': '다시 시도',
   'Skip to content': '본문으로 이동',
   'Switch to light mode': '라이트 모드로 전환',

@@ -389,6 +389,11 @@
   }
 }
 
+/* Posé par le script du layout sur une image qui n'a pas pu se charger. */
+img[data-dead] {
+  opacity: 0;
+}
+
 /* Les titres sont resserrés pour l'alphabet latin ; les kanji, les kana et le hangul,
    eux, remplissent déjà leur case. Hors couche, pour passer devant `tracking-*`. */
 html:is(:lang(ja), :lang(ko)) * {

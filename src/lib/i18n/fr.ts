@@ -40,6 +40,8 @@ export const fr = {
     'KStage vient d’être mis à jour. Recharge la page, puis réessaie.',
   'That didn’t go through. Check your connection, then try again.':
     'Ce n’est pas passé. Vérifie ta connexion, puis réessaie.',
+  'No connection, so this is the page from {when}.': 'Faute de réseau, voici la page du {when}.',
+  'No connection. What you see may be out of date.': 'Pas de réseau. Ce que tu vois peut dater.',
   'Try again': 'Réessayer',
   'Skip to content': 'Aller au contenu',
   'Switch to light mode': 'Passer en mode clair',

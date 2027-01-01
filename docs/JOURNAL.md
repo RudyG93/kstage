@@ -4,6 +4,22 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — L'appli installée s'ouvre sans réseau
+
+**Branche** : `feat/sans-reseau` (#330).
+
+**Pourquoi** : dans le métro, l'appli installée s'ouvrait sur la page d'erreur du navigateur, sans même un bouton retour sur iPhone.
+
+- **L'accueil et le calendrier** sont gardés à chaque ouverture (au plus toutes les trois heures) avec les fichiers qu'ils chargent, 1,7 Mo en tout. Sans réseau, ou avec un réseau qui ne répond pas en huit secondes, `sw.js` rend la page gardée, et un bandeau dit de quand elle date. Le réseau revenu, elle se met à jour.
+- **Les autres pages** disent « Pas de réseau », dans les sept langues, et s'ouvrent d'elles-mêmes quand il revient (`public/offline.html`, une page seule : rien d'autre ne répond à ce moment-là).
+- **En ligne, rien ne change** : le réseau passe toujours d'abord. Seule l'appli installée garde des pages.
+- **Compte** : se déconnecter, ou changer de compte, efface les pages gardées tout de suite.
+- **Images** : une image qui n'arrive pas laisse sa case vide, au lieu d'une icône cassée. Partout, même en ligne.
+
+**Vérifié** : un parcours dans un vrai navigateur (installer, couper le réseau, rouvrir, changer de page, le rétablir), et `sw.js` joué avec un réseau de papier (contrat `saved-pages`) : panne, 503, changement de compte.
+
+**Pas contrôlé** : sur un vrai iPhone.
+
 ## 2027-01-02 — Le site n'oublie plus où l'on en était, et répond quatre fois plus vite
 
 **Branche** : `fix/ou-on-en-etait` (#329).

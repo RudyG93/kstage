@@ -21,6 +21,7 @@ import { HeaderBack } from '@/components/layout/header-back'
 import { HeaderViewer } from '@/components/layout/header-viewer'
 import { LanguageMenu } from '@/components/layout/language-menu'
 import { MoreMenu } from '@/components/layout/more-menu'
+import { OfflineNote } from '@/components/layout/offline-note'
 import { getT } from '@/lib/i18n/server'
 import { getDeviceTimeZone } from '@/lib/profiles/timezone'
 import { LocaleProvider } from '@/lib/i18n/provider'
@@ -68,6 +69,12 @@ export async function generateMetadata(): Promise<Metadata> {
   }
 }
 
+/** Une image qui n'arrive pas laisse sa case vide (`globals.css`), pas une icône cassée. */
+const HIDE_DEAD_IMAGES = `for (const type of ['error', 'load'])
+  document.addEventListener(type, ({ target }) => {
+    if (target.tagName === 'IMG') target.toggleAttribute('data-dead', type === 'error')
+  }, true)`
+
 export const viewport: Viewport = {
   themeColor: '#0B0D12',
   width: 'device-width',
@@ -94,6 +101,8 @@ export default async function RootLayout({
       suppressHydrationWarning
     >
       <body className="flex min-h-full flex-col">
+        {/* Avant React : une image morte l'est souvent avant que la page soit prête. */}
+        <script dangerouslySetInnerHTML={{ __html: HIDE_DEAD_IMAGES }} />
         <ThemeProvider
           attribute="class"
           defaultTheme="dark"
@@ -149,6 +158,7 @@ export default async function RootLayout({
                 </div>
               </div>
             </header>
+            <OfflineNote />
             <main
               id="main"
               tabIndex={-1}
