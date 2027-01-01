@@ -1,7 +1,7 @@
-import * as cheerio from 'cheerio'
 import type { Database } from '@/types/database'
 import { kstDayBounds, kstToUtcISO } from '@/lib/events/date'
 import { ingestComebacks, type GroupRef, type ParsedComeback } from './comeback-ingest'
+import { attribute, elementsIn, hasClass, textOf } from './html'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 
@@ -124,20 +124,19 @@ function parseDate(
 
 /** Parse pur d'une page de kpopofficial. Tolérant : ignore les entrées incomplètes. */
 export function parseComebacks(html: string, fallbackYear: number): ParsedComeback[] {
-  const $ = cheerio.load(html)
   const found = new Map<string, ParsedComeback>()
 
-  for (const li of $('li.gspbgrid_item').toArray()) {
-    const link = $(li).find('a.gspbgrid_item_link').first()
-    const title = link.attr('title')?.trim()
-    const sourceUrl = link.attr('href')?.trim()
+  for (const item of elementsIn(html).filter((element) => hasClass(element, 'gspbgrid_item'))) {
+    const inside = elementsIn(item)
+    const link = inside.find((element) => hasClass(element, 'gspbgrid_item_link'))
+    const title = link && attribute(link, 'title')?.trim()
+    const sourceUrl = link && attribute(link, 'href')?.trim()
     // La page générale liste aussi des concerts (`/event/…`) et les pages des autres mois.
     if (!title || !sourceUrl?.includes('/album/')) continue
 
-    const metas = $(li)
-      .find('span.gspb_meta_value')
-      .toArray()
-      .map((s) => $(s).text().trim())
+    const metas = inside
+      .filter((element) => hasClass(element, 'gspb_meta_value'))
+      .map((element) => textOf(element).trim())
 
     // L'artiste fiable est le titre dynamique Greenshift (`.gspb-dynamic-title-element`).
     // Sur le DOM réel 2026-06, beaucoup d'items (carrousel + éditions JP) n'ont
@@ -148,8 +147,8 @@ export function parseComebacks(html: string, fallbackYear: number): ParsedComeba
     // dynamique en priorité, fallback meta pour les items legacy / fixtures
     // synthétiques. Strictement non régressif et sans risque de donnée corrompue :
     // ingestComebacks ne crée un event que si matchGroups matche l'artiste.
-    const artist =
-      $(li).find('.gspb-dynamic-title-element').first().text().trim() || pickArtist(metas)
+    const heading = inside.find((element) => hasClass(element, 'gspb-dynamic-title-element'))
+    const artist = (heading && textOf(heading).trim()) || pickArtist(metas)
     const dateMeta = pickDateMeta(metas)
     if (!artist || !dateMeta) continue
 
@@ -163,8 +162,9 @@ export function parseComebacks(html: string, fallbackYear: number): ParsedComeba
     const known = found.get(sourceUrl)
     if (known && (known.status === 'confirmed' || parsed.status === 'tentative')) continue
 
-    const img = $(li).find('img').first()
-    const imageUrl = img.attr('data-orig-file') || img.attr('src') || null
+    const image = inside.find(({ tagName }) => tagName === 'img')
+    const imageUrl =
+      (image && (attribute(image, 'data-orig-file') || attribute(image, 'src'))) || null
     found.set(sourceUrl, {
       artist,
       title,
