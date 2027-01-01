@@ -457,8 +457,8 @@ export const es: Dictionary = {
   Artist: 'Artista',
   MVs: 'MVs',
   Events: 'Eventos',
-  'Search covers groups, artists, MVs and events — one box for everything.':
-    'Grupos, artistas, MVs y eventos: todo se busca aquí.',
+  'Search covers groups, artists, comebacks, MVs and events — one box for everything.':
+    'Grupos, artistas, comebacks, MVs y eventos: todo se busca aquí.',
   'No results for “{query}”': 'Sin resultados para «{query}»',
   'Try another spelling, or browse the full directory.':
     'Prueba con otra ortografía o mira todos los grupos.',

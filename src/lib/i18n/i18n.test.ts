@@ -32,9 +32,26 @@ describe('matchLocale', () => {
 })
 
 describe('t', () => {
+  // « Les clips de ALLDAY PROJECT », « Les membres de IVE » : personne ne parle comme ça.
+  it('élide « de » devant une voyelle, comme on le dit', () => {
+    const fr = translatorFor('fr')
+    const clips = (name: string) => fr('{name} music videos', { name })
+    expect(['IVE', 'ALLDAY PROJECT', 'Yves', 'Onew', 'i-dle'].map(clips)).toEqual([
+      'Les clips d’IVE',
+      'Les clips d’ALLDAY PROJECT',
+      'Les clips d’Yves',
+      'Les clips d’Onew',
+      'Les clips d’i-dle',
+    ])
+    for (const name of ['BTS', 'Yeonjun', 'ONEUS', 'ONE PACT', 'Hwasa', '82MAJOR', '(G)I-DLE'])
+      expect(clips(name)).toBe(`Les clips de ${name}`)
+    // Les autres langues n'élident pas, et un mot qui finit par « de » reste entier.
+    expect(translatorFor('es')('{name} music videos', { name: 'IVE' })).toContain('IVE')
+  })
+
   it('remplit les trous', () => {
     expect(en('More from {name}', { name: 'IU' })).toBe('More from IU')
-    expect(fr('More from {name}', { name: 'IU' })).toBe('Plus de IU')
+    expect(fr('More from {name}', { name: 'IU' })).toBe('Plus d’IU')
   })
 
   it('accorde le nombre selon la langue : zéro est singulier en français', () => {

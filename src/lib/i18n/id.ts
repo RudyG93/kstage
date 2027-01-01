@@ -456,8 +456,8 @@ export const id: Dictionary = {
   Artist: 'Artis',
   MVs: 'MV',
   Events: 'Jadwal',
-  'Search covers groups, artists, MVs and events — one box for everything.':
-    'Grup, artis, MV, dan jadwal: semua dicari di sini.',
+  'Search covers groups, artists, comebacks, MVs and events — one box for everything.':
+    'Grup, artis, comeback, MV, dan jadwal: semua dicari di sini.',
   'No results for “{query}”': 'Tidak ada hasil untuk “{query}”',
   'Try another spelling, or browse the full directory.': 'Coba ejaan lain, atau lihat semua grup.',
   'Top result': 'Hasil teratas',

@@ -455,8 +455,8 @@ export const ko: Dictionary = {
   Artist: '아티스트',
   MVs: '뮤비',
   Events: '일정',
-  'Search covers groups, artists, MVs and events — one box for everything.':
-    '그룹, 아티스트, 뮤비, 일정을 여기서 한 번에 검색해요.',
+  'Search covers groups, artists, comebacks, MVs and events — one box for everything.':
+    '그룹, 아티스트, 컴백, 뮤비, 일정을 여기서 한 번에 검색해요.',
   'No results for “{query}”': '“{query}” 검색 결과가 없어요',
   'Try another spelling, or browse the full directory.':
     '다르게 입력해 보거나 전체 그룹을 둘러보세요.',

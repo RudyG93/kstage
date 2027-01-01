@@ -31,6 +31,16 @@ const HOLE = /\{(\w+)\}/
 const keepTogether = (text: string) =>
   text.replace(/ (?=[:;!?»%])/g, '\u00a0').replace(/« /g, '«\u00a0')
 
+/** « Yves », mais « Yeonjun » ; « Onew », mais « ONEUS » et « ONE PACT », qui se disent « oua ». */
+const VOWEL = /^(?!one(?:us)?\b)(?:[aeiouàâäéèêëîïôöùûü]|y(?![aeiou]))/i
+/** « Les clips de » + « IVE » → « Les clips d’IVE ». */
+const elide = (parts: readonly unknown[]) =>
+  parts.map((part, i) => {
+    const next = parts[i + 1]
+    const isBeforeName = i % 2 === 0 && typeof next === 'string' && VOWEL.test(next)
+    return isBeforeName ? String(part).replace(/\bde $/, 'd’') : part
+  })
+
 export function createTranslate(locale: Locale, dictionary: Dictionary | null): Translate {
   const plurals = new Intl.PluralRules(INTL_LOCALES[locale])
   // Pas de dictionnaire en anglais : le texte du code est déjà le bon.
@@ -38,10 +48,12 @@ export function createTranslate(locale: Locale, dictionary: Dictionary | null): 
     const text = dictionary?.[message as Message] ?? message
     return locale === 'fr' ? keepTogether(text) : text
   }
-  const fill = (message: string, values: Record<string, unknown> = {}) =>
-    find(message)
+  const fill = (message: string, values: Record<string, unknown> = {}) => {
+    const parts = find(message)
       .split(HOLE)
       .map((part, i) => (i % 2 ? values[part] : part))
+    return locale === 'fr' ? elide(parts) : parts
+  }
 
   const t = (message: string, values?: Record<string, unknown>) => fill(message, values).join('')
   return Object.assign(t, {

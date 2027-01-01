@@ -458,8 +458,8 @@ export const fr = {
   Artist: 'Artiste',
   MVs: 'Clips',
   Events: 'Événements',
-  'Search covers groups, artists, MVs and events — one box for everything.':
-    'Groupes, artistes, clips et événements : tout se cherche ici.',
+  'Search covers groups, artists, comebacks, MVs and events — one box for everything.':
+    'Groupes, artistes, comebacks, clips et événements : tout se cherche ici.',
   'No results for “{query}”': 'Aucun résultat pour « {query} »',
   'Try another spelling, or browse the full directory.':
     'Essaie une autre orthographe, ou parcours tous les groupes.',
