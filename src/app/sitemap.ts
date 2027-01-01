@@ -1,35 +1,28 @@
 import type { MetadataRoute } from 'next'
-import { createClient } from '@supabase/supabase-js'
-import type { Database } from '@/types/database'
 import { SITE_URL } from '@/lib/site'
 import { coveredMonths, monthSlug } from '@/lib/events/comeback-months'
 import { countriesOf } from '@/lib/events/concerts'
 import { kstDayKey } from '@/lib/events/date'
 import { SHOW_ID_BY_TITLE } from '@/lib/scrapers/music-shows/types'
 import { fetchAllRows } from '@/lib/supabase/paginate'
+import { createPublicClient } from '@/lib/supabase/public'
 
 // Regénéré au plus 1×/jour — sinon le sitemap fige au build.
 export const revalidate = 86400
 
 // Sitemap programmatique : ~940 pages (groupes, MVs, artistes) exposées aux
 // moteurs — le levier d'acquisition passive n°1 (recherches « {groupe}
-// comeback 2026 »). Pas de cookies dans ce contexte → client supabase-js nu
-// avec la clé anon (tables publiques en lecture via RLS). Exclusions :
-// groupes solo (redirect 308 vers /artists) et membres non canoniques
+// comeback 2026 »). Exclusions : groupes solo (redirect 308 vers /artists) et membres non canoniques
 // (redirect) — un sitemap ne doit pas lister de redirections.
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const supabase = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  )
-
+/** Toutes les pages à montrer aux moteurs. Lève si une seule lecture échoue. */
+async function readPages() {
+  const supabase = createPublicClient()
   // Gate de confiance : les groupes `candidate` (identité
   // ambiguë) sont noindexés → ils ne doivent pas non plus être sitemappés.
   // Même correction pour les pre-debut (noindexés depuis toujours mais
   // sitemappés — incohérence historique).
   const today = new Date().toISOString().slice(0, 10)
-  // Une lecture ratée lève : le plan d'hier reste en place, plutôt qu'un plan à moitié vide.
   const [bands, clips, people, stages, concerts, releases] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
@@ -104,6 +97,27 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       return releases.filter(({ id }) => known.has(id))
     }),
   ])
+  return { bands, clips, people, stages, concerts, releases }
+}
+
+const NOTHING: Awaited<ReturnType<typeof readPages>> = {
+  bands: [],
+  clips: [],
+  people: [],
+  stages: [],
+  concerts: [],
+  releases: [],
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Une lecture ratée garde le plan de la veille, plutôt qu'un plan à moitié vide. Sauf pendant la
+  // construction du site, où il n'y a pas de veille : elle ne doit pas dépendre de la base.
+  const { bands, clips, people, stages, concerts, releases } = await readPages().catch(
+    (error: unknown) => {
+      if (process.env.NEXT_PHASE === 'phase-production-build') return NOTHING
+      throw error
+    },
+  )
   const countrySlugs = countriesOf(concerts).map((c) => c.slug)
 
   const statics: MetadataRoute.Sitemap = [
