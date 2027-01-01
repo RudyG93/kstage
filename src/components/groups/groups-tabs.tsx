@@ -6,7 +6,9 @@ import { GroupCard } from '@/components/groups/group-card'
 import { GroupsGrid, type GroupGridItem } from '@/components/groups/groups-grid'
 import { SpotlightLine } from '@/components/group/spotlight-line'
 import { GroupSort } from '@/components/home/group-sort'
+import { useAliases } from '@/components/search/use-aliases'
 import type { SpotlightNews } from '@/lib/groups/spotlight'
+import { findByName } from '@/lib/search/by-name'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
@@ -46,7 +48,8 @@ export function GroupsTabs({
   const t = useT()
   const [tab, setTab] = useState<TabKey>(initialTab)
   const [query, setQuery] = useState('')
-  const needle = useDeferredValue(query).trim().toLowerCase()
+  const needle = useDeferredValue(query).trim()
+  const aliases = useAliases(needle !== '')
   const { items, discreet, spotlight } = tabs[tab]
   const [showsDiscreet, setShowsDiscreet] = useState(false)
   const followed = useMemo(() => new Set(followedIds), [followedIds])
@@ -55,11 +58,13 @@ export function GroupsTabs({
   const found = useMemo(
     () =>
       needle
-        ? [tabs.groups.items, tabs.solo.items, tabs.groups.discreet, tabs.solo.discreet]
-            .flat()
-            .filter((it) => it.group.name.toLowerCase().includes(needle))
+        ? findByName(
+            [tabs.groups.items, tabs.solo.items, tabs.groups.discreet, tabs.solo.discreet].flat(),
+            needle,
+            ({ group }) => ({ ...group, aliases: aliases.get(group.slug) }),
+          )
         : [],
-    [tabs, needle],
+    [tabs, needle, aliases],
   )
 
   const select = (next: TabKey) => {

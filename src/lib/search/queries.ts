@@ -102,6 +102,7 @@ export const allGroupsForClient = sharedCache(
       .map(({ g }) => {
         const solo = g.is_solo ? soloByGroup.get(g.id) : undefined
         return {
+          id: g.id,
           slug: g.slug,
           name: g.name,
           image: solo?.photo_url ?? g.image_url,

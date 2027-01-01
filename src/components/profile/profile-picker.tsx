@@ -7,10 +7,13 @@ import { toast } from 'sonner'
 import { Avatar } from '@/components/avatar'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
+import type { BiasChoice } from '@/lib/members/bias-choices'
+import { findByName } from '@/lib/search/by-name'
 import { useT } from '#i18n'
 import type { PlainMessage } from '@/lib/i18n/translate'
 
-export type PickerItem = { id: string; name: string; avatar: string | null; subtitle?: string }
+/** Un membre ou un groupe : le même choix. */
+export type PickerItem = BiasChoice
 type Current = { name: string; avatar: string | null } | null
 
 // Rendu incrémental : l'ancien cap dur `.slice(0, 60)` tronquait la liste par
@@ -70,15 +73,8 @@ export function ProfilePicker({
   }
 
   const filtered = useMemo(() => {
-    const needle = deferredQ.trim().toLowerCase()
     if (!items) return []
-    return needle
-      ? items.filter(
-          (i) =>
-            i.name.toLowerCase().includes(needle) ||
-            (i.subtitle?.toLowerCase().includes(needle) ?? false),
-        )
-      : items
+    return deferredQ.trim() ? findByName(items, deferredQ, (item) => item) : items
   }, [items, deferredQ])
   const visible = filtered.slice(0, visibleCount)
 

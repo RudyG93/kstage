@@ -3,7 +3,8 @@
 import { useMemo, useState } from 'react'
 import { Check } from 'lucide-react'
 import { useCalendarFilters } from '@/components/calendar/calendar-filters'
-import { normalize } from '@/lib/scrapers/group-match'
+import { useAliases } from '@/components/search/use-aliases'
+import { findByName } from '@/lib/search/by-name'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
@@ -23,12 +24,13 @@ export function GroupFilter() {
   // se décide une fois, pour qu'aucune ligne ne saute sous le doigt.
   const [first] = useState(() => new Set([...followedSlugs, ...selectedSlugs]))
 
+  const aliases = useAliases(q !== '')
   const filtered = useMemo(() => {
-    const needle = normalize(q)
-    return allGroups
-      .filter((g) => normalize(g.name).includes(needle))
-      .sort((a, b) => Number(first.has(b.slug)) - Number(first.has(a.slug)))
-  }, [allGroups, first, q])
+    const found = q.trim()
+      ? findByName(allGroups, q, (g) => ({ ...g, aliases: aliases.get(g.slug) }))
+      : allGroups
+    return found.toSorted((a, b) => Number(first.has(b.slug)) - Number(first.has(a.slug)))
+  }, [allGroups, aliases, first, q])
 
   // Liste inline (retour Rudy 2026-07-03) : plus de menu déroulant — le filtre
   // vit à plat dans la sidebar (recherche + checkboxes + actions visibles).
