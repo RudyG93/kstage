@@ -73,3 +73,23 @@ it('un concert ajouté à la main ou venu de KOPIS cède sa place au wiki, jamai
     ['Melbourne — Arirang', 'https://billets.test/Melbourne'],
   ])
 })
+
+// « EVAN Fan Live 'EVERLASTING' », cinq villes, n'était à personne depuis le 30 décembre 2026.
+it('la tournée d’un soliste va à sa page, et un inconnu se signale', async () => {
+  const evan = [
+    { id: 'evan', slug: 'evan', name: 'Evan', homes: ['ENHYPEN'], wikiPage: 'Evan (born 2001)' },
+  ]
+  const read = async (artist: string) => {
+    wiki.text = page('February 20, 2027').replace('[[BTS]]', artist)
+    const events: Record<string, unknown>[] = []
+    const { strangers } = await scrapeWikiConcerts(
+      { id: 'wiki' },
+      evan,
+      fakeDb({ events, sources: [] }),
+      new Date('2027-01-01T00:00:00Z'),
+    )
+    return { owners: events.map(({ group_id }) => group_id), strangers }
+  }
+  expect(await read('[[Evan (born 2001)|Evan]]')).toEqual({ owners: ['evan'], strangers: [] })
+  expect(await read('[[Yesung]]')).toEqual({ owners: [], strangers: ['Yesung'] })
+})

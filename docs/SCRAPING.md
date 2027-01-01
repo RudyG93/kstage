@@ -843,6 +843,7 @@ Le **futur** du calendrier (releases datées annoncées) reposait à 100 % sur `
 - **Sorties** (`releases.ts`) : « Category:{année} releases ». Date exacte seulement ; l'heure n'y est jamais → `tentative`.
 - **Concerts** (`concerts.ts`) : « Category:{année} concerts », tableau Date / City / Country / Venue. Les soirs consécutifs dans la même salle font un seul event (`start_at` → `end_at`). `syncConcerts` aligne la base sur le wiki : ajoute, corrige la salle, masque ce qui a disparu. **Rien n'est masqué si une lecture échoue.**
 - **Date pure** : un concert est rangé à minuit KST et relu en KST (`eventZone`), quel que soit le fuseau du lecteur.
+- **Reconnaître l'artiste** : le lien du wiki porte le titre de sa page, et nous le gardons (`groups.wiki_page`). C'est la première chose comparée (`matchGroups`). « Evan (born 2001) » et « Wonho (singer) » ne nomment pas un groupe entre parenthèses. Les tournées à venir qui ne sont à personne sortent dans `scrape_log` (`strangers`).
 - **Où ils s'affichent** : `/concerts`, `/concerts/[pays]`, calendrier, page groupe. Jamais dans l'accueil, le digest, ni le flux iCal : une tournée aligne 25 dates, elle noierait le reste.
 - **Mesuré le 23/12/2026** sur les vraies pages : 35 sorties futures et 218 dates de concert dans 30 pays, pour nos groupes.
 - **User-agent honnête** (`KStageBot`). Si Fandom le refuse depuis Vercel, le 403 apparaît dans `scrape_log` (`kpop_wiki*`).

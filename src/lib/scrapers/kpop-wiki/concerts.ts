@@ -129,9 +129,13 @@ export async function scrapeWikiConcerts(
   const stops = [...pagesByTitle.values()].flatMap(parseTourStops)
   const nowIso = now.toISOString()
   const rows = new Map<string, EventInsert>()
+  /** Leurs tournées ne vont à personne : artistes absents du site, ou mal reconnus. */
+  const strangers = new Set<string>()
   for (const stop of stops) {
     if (dayToIso(stop.firstDay) < nowIso) continue
-    for (const group of stop.artists.flatMap((a) => matchGroups(a, groups))) {
+    const ours = stop.artists.flatMap((a) => matchGroups(a, groups))
+    if (ours.length === 0) strangers.add(stop.artists.join(', '))
+    for (const group of ours) {
       rows.set(`${stop.sourceUrl}|${group.id}`, {
         group_id: group.id,
         source_id: source.id,
@@ -155,6 +159,7 @@ export async function scrapeWikiConcerts(
   return {
     parsed: stops.length,
     matched: rows.size,
+    strangers: [...strangers],
     ...summary,
     pagesFetched: pagesByTitle.size,
     fetchErrors,

@@ -104,13 +104,14 @@ export async function GET(req: Request) {
 
   const { data: groups, error: groupsError } = await supabase
     .from('groups')
-    .select('id, slug, name, name_aliases, members(stage_name)')
+    .select('id, slug, name, name_aliases, wiki_page, members(stage_name)')
     .is('part_of', null)
   if (groupsError) return NextResponse.json({ error: groupsError.message }, { status: 500 })
   const homes = await loadHomes(supabase)
-  const groupList = (groups ?? []).map(({ name_aliases, members, ...g }) => ({
+  const groupList = (groups ?? []).map(({ name_aliases, wiki_page, members, ...g }) => ({
     ...g,
     aliases: name_aliases ?? [],
+    wikiPage: wiki_page,
     members: members.map(({ stage_name }) => stage_name),
     homes: homes.get(g.id),
   }))
