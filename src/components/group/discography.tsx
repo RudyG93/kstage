@@ -2,16 +2,16 @@
 
 import { useId, useState, type ReactNode } from 'react'
 import { ChevronDown, Play } from 'lucide-react'
-import { ListenLink, SearchLink } from '@/components/events/listen-link'
+import { ComebackLink, ListenLink, SearchLink } from '@/components/events/listen-link'
 import { Expandable } from '@/components/ui/expandable'
 import { Panel, PanelHeader } from '@/components/ui/panel'
+import { KIND_LABELS } from '@/lib/discs/kinds'
 import type { ShownDisc } from '@/lib/discs/merge'
 import { parseSpotifyArtistId } from '@/lib/spotify'
 import { cn, shownFirst } from '@/lib/utils'
 import { useT } from '#i18n'
 
 const FEW = 5
-const KINDS = { album: 'Album', ep: 'EP', single: 'Single' } as const
 
 interface Player {
   src: string
@@ -109,7 +109,7 @@ function DiscRow({
   onToggle: () => void
 }) {
   const t = useT()
-  const { title, kind, released_on, spotifyId, apple } = disc
+  const { title, kind, released_on, spotifyId, apple, comeback } = disc
   const player = spotifyId
     ? spotifyPlayer('album', spotifyId)
     : apple && { src: apple.embedUrl, height: 'h-[450px]' }
@@ -117,11 +117,12 @@ function DiscRow({
     <li>
       <PlayerRow
         title={title}
-        detail={`${t(KINDS[kind])} · ${released_on.slice(0, 4)}`}
+        detail={`${t(KIND_LABELS[kind])} · ${released_on.slice(0, 4)}`}
         player={player}
         isPlaying={isPlaying}
         onToggle={onToggle}
       >
+        {comeback && <ComebackLink slug={comeback} title={title} />}
         {/* Un logo promet le disque : jamais une recherche, jamais la page de l'artiste. */}
         {apple && <ListenLink href={apple.url} service="Apple Music" title={title} />}
         {spotifyId ? (

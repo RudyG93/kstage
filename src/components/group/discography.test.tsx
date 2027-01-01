@@ -51,6 +51,12 @@ describe('la discographie', () => {
     expect(titles(8)).toBe('Toutes les sorties (8)')
   })
 
+  it('un disque mène à sa page chez nous, s’il en a une', () => {
+    render(<Discography artist={EXO} discs={[disc(1, { comeback: 'exo-disque' }), disc(2)]} />)
+    const links = screen.getAllByRole('link', { name: /Titres et vidéos/ })
+    expect(links.map((link) => link.getAttribute('href'))).toEqual(['/comeback/exo-disque'])
+  })
+
   it('sans page Spotify, il s’écoute chez Apple Music', () => {
     render(<Discography artist={EXO} discs={[disc(1, { spotifyId: null })]} />)
     click(/Disque 1/)

@@ -1,5 +1,6 @@
 import { cache } from 'react'
 import { headers } from 'next/headers'
+import type { DiscKind } from '@/lib/discs/merge'
 import { getDiscsBetween } from '@/lib/discs/queries'
 import { listenLinksOf } from '@/lib/events/comeback-months'
 import { kstDayKey } from '@/lib/events/date'
@@ -43,6 +44,18 @@ async function getNotes(eventIds: readonly string[]): Promise<Map<string, Releas
   if (error) throw error
   // `tracks` et `videos` : du JSON écrit par notre seul robot, dans cette forme.
   return new Map(data.map((row) => [row.event_id, row as unknown as ReleaseNotes]))
+}
+
+/** Single, EP ou album : ce que dit la page de chaque sortie, entre deux jours à Séoul. */
+export async function getKindsBetween(from: string, to: string): Promise<Map<string, DiscKind>> {
+  const { data, error } = await createPublicClient()
+    .from('release_pages')
+    .select('event_id, kind, events!inner(start_at)')
+    .gte('events.start_at', `${from}T00:00:00+09:00`)
+    .lte('events.start_at', `${to}T23:59:59+09:00`)
+    .limit(1000)
+  if (error) throw error
+  return new Map(data.map(({ event_id, kind }) => [event_id, kind as DiscKind]))
 }
 
 /** Tout ce qui entoure une sortie. */

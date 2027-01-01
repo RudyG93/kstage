@@ -1,6 +1,9 @@
 import { SiApplemusic, SiSpotify } from '@icons-pack/react-simple-icons'
-import { Search } from 'lucide-react'
+import type { Route } from 'next'
+import { ListMusic, Search } from 'lucide-react'
+import Link from '@/components/ui/link'
 import { spotifySearch } from '@/lib/spotify'
+import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
 const SERVICES = {
@@ -34,6 +37,22 @@ export function ListenLink({
     >
       <Icon size={16} color={color} aria-hidden />
     </a>
+  )
+}
+
+/** La page d'un disque chez nous. */
+export function ComebackLink({ slug, title }: { slug: string; title: string }) {
+  const t = useT()
+  const label = t('Track list and videos of {title}', { title })
+  return (
+    <Link
+      href={`/comeback/${slug}` as Route}
+      title={label}
+      aria-label={label}
+      className={cn(BUTTON, 'text-primary')}
+    >
+      <ListMusic className="size-4" aria-hidden />
+    </Link>
   )
 }
 

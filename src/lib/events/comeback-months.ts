@@ -1,6 +1,6 @@
 import type { Route } from 'next'
 import { isOut, isTimeTBA, kstDayKey, kstTime24h } from './date'
-import { daysApart } from '@/lib/discs/merge'
+import { daysApart, type DiscKind } from '@/lib/discs/merge'
 import type { MonthDiscs } from '@/lib/discs/queries'
 import type { Numbers, Store } from '@/lib/discs/stores'
 import { normalize } from '@/lib/scrapers/group-match'
@@ -102,6 +102,8 @@ export interface ComebackEntry {
   artist: string
   /** Une chanson à plusieurs : les autres, dans l'ordre. */
   others: { group: NonNullable<UpcomingEvent['groups']>; artist: string }[]
+  /** Un album ne s'attend pas comme un single. */
+  kind: DiscKind | null
   /** Sa page : celle du comeback, sinon celle du clip. */
   href: Route | null
   mvSlug: string | null
@@ -168,6 +170,7 @@ export function buildComebackEntries(
   nowIso: string = new Date().toISOString(),
   country: string | null = null,
   discs: MonthDiscs = { albums: [], listed: [] },
+  kinds: ReadonlyMap<string, DiscKind> = new Map(),
 ): ComebackEntry[] {
   const entries: ComebackEntry[] = []
   const withGroup = events.filter((e) => e.groups)
@@ -182,6 +185,7 @@ export function buildComebackEntries(
     group: e.groups!,
     artist: artistOf({ ...e, groups: e.groups! }),
     others: [],
+    kind: kinds.get(e.id) ?? null,
     href: e.slug ? (eventHref(e) as Route) : null,
     mvSlug: e.type === 'mv' ? e.slug : null,
     listen: listenOf(e),

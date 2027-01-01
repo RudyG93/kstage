@@ -4,6 +4,13 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — De chaque disque à sa page
+
+**Branche** : `feat/vers-les-comebacks` (#313).
+
+- **Discographie** : un disque qui a sa page comeback y mène (titres, teasers, clips, passages, victoires). Jusqu'ici, passée la date, plus rien n'y conduisait depuis la page de l'artiste. Rapprochement au titre, à trois jours près : « Superstar » le single et « Superstar » l'EP ont chacun la leur (`discs/comebacks`, testé).
+- **Pages `/comebacks/[mois]`** : chaque ligne dit Single, EP ou Album. Avec les singles surprises, un grand retour se perdait dans la liste.
+
 ## 2027-01-02 — Deux sorties sur trois manquaient au calendrier
 
 **Branche** : `feat/sorties-du-wiki` (#312).

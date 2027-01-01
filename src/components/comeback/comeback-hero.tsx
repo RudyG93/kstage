@@ -9,6 +9,7 @@ import { Countdown } from '@/components/home/countdown'
 import { LocalTime } from '@/components/local-time'
 import Link from '@/components/ui/link'
 import type { ComebackStory, Release } from '@/lib/comebacks/queries'
+import { KIND_LABELS } from '@/lib/discs/kinds'
 import {
   dayMonthYear,
   eventDDay,
@@ -24,7 +25,6 @@ import { displayEventTitle } from '@/lib/events/title'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
-const KINDS = { album: 'Album', ep: 'EP', single: 'Single' } as const
 const action =
   'bg-foreground text-page focus-visible:ring-ring/60 inline-flex min-h-9 items-center gap-1.5 rounded-full px-4 text-xs font-semibold outline-none hover:opacity-90 focus-visible:ring-2'
 
@@ -59,7 +59,7 @@ export function ComebackHero({
   const date = dayMonthYear(release.start_at, t.locale, eventZone(release, timeZone))
   const kinds = [
     isDebut(release.start_at, group.debut_date) && t('Debut'),
-    story.notes && t(KINDS[story.notes.kind]),
+    story.notes && t(KIND_LABELS[story.notes.kind]),
   ].filter(Boolean)
 
   return (
