@@ -69,6 +69,7 @@ export async function SoloView({ member, group }: { member: Member; group: Artis
       <MemberFacts
         member={member}
         debutDate={group.debut_date}
+        fandomName={group.fandom_name}
         timeZone={await getViewerTimeZone()}
       />
       <Suspense fallback={<BodySkeleton />}>

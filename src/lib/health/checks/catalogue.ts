@@ -323,19 +323,18 @@ export function misfiledSolos(releases: readonly Filed[], artists: readonly Name
   })
 }
 
-export async function agencyWikitext({ supabase }: HealthContext): Promise<HealthCheck[]> {
-  const { data: badAgencies } = await supabase
-    .from('groups')
-    .select('slug, agency')
-    .like('agency', "%''%")
-    .limit(100)
+/** « Starship Entertainment · International: », « BPM Entertainment (2024-2026) », « StudioM25KISS ». */
+const MISREAD = /''|[[\]{}|<>]{2}|:\s*(?:·|$)|\(|&\w+;|(?:Entertainment|Studio|Music)[A-Z\d]/
+
+export function misreadAgencies({ groups }: HealthContext): HealthCheck[] {
+  const misread = groups.filter(({ agency }) => agency && MISREAD.test(agency))
   return [
     {
       id: 'agency_wikitext_residue',
       label: 'Agences mal lues',
       severity: 'warn',
-      count: (badAgencies ?? []).length,
-      sample: (badAgencies ?? []).slice(0, SAMPLE_MAX).map((g) => `${g.slug} — ${g.agency}`),
+      count: misread.length,
+      sample: misread.slice(0, SAMPLE_MAX).map(({ name, agency }) => `${name} : ${agency}`),
     },
   ]
 }

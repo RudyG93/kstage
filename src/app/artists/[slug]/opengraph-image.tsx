@@ -1,10 +1,17 @@
 import { createPublicClient } from '@/lib/supabase/public'
 import { readCredit } from '@/lib/images/portraits'
-import { artistPhoto, career, nextComeback, shareCard, SHARE_SIZE } from '@/lib/share-card'
+import {
+  artistPhoto,
+  career,
+  nextComeback,
+  shareCard,
+  SHARE_SIZE,
+  SHARE_TYPE,
+} from '@/lib/share-card'
 
 export const alt = 'Artist profile on KStage'
 export const size = SHARE_SIZE
-export const contentType = 'image/png'
+export const contentType = SHARE_TYPE
 
 /** `openGraph` sans `images` coupe l'héritage de l'image du site : chaque page a la sienne. */
 export default async function OpengraphImage({ params }: { params: Promise<{ slug: string }> }) {

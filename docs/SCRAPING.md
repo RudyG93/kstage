@@ -870,6 +870,8 @@ Dans le cron, chaque renfort passe par `runBackupSource` : ajouter une source = 
 - **Membres** : `former` d'un groupe en activité = parti. À la séparation, tous y passent, et la page garde son line-up. Le lien `[[JAYN (singer)|Junghoon]]` porte deux noms, l'actuel et celui d'alors.
 - **Arrivées** : seulement si tous nos membres sont reconnus. Sinon « Joohoney » entrerait à côté de Jooheon. Les noms non reconnus sont comptés dans le résumé du robot (« membres à rapprocher »).
 - **Nom changé** : champ `formerly`, hors « pre-debut ». Le nouveau nom remplace l'ancien, qui devient un alias. L'adresse de la page ne change pas.
+- **Agence et fandom** (`kpop-wiki/profile.ts`), solistes compris : les champs `label`, `agency` et `fandom` gardent tout l'historique, daté, parfois par pays (« '''KR:''' », « (Japan; 2022–present) »). On garde ce qui est en cours et coréen ; un lien vers Wikipédia est presque toujours un distributeur étranger. Toutes les agences finies : il n'en a plus. Fiche illisible : on garde la nôtre.
+- **Date de débuts** : jamais remplacée, mais signalée quand elle diffère de plus d'un jour de toutes celles du wiki (contrôle `disputed_debuts`).
 
 ### Où écouter une sortie : Apple Music (2026-12-25)
 

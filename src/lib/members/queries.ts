@@ -23,7 +23,7 @@ export const getMemberBySlug = cache(async (slug: string) => {
   const { data, error } = await supabase
     .from('members')
     .select(
-      'id, slug, stage_name, real_name, other_names, birthday, position, photo_url, photo_credit, status, on_hiatus, former_reason, canonical_id, links, groups!inner(id, slug, artist_slug, name, color_hex, agency, image_url, is_solo, links, banner_url, banner_yt_url, image_landscape, debut_date, disbanded_on, on_hiatus)',
+      'id, slug, stage_name, real_name, other_names, birthday, position, photo_url, photo_credit, status, on_hiatus, former_reason, canonical_id, links, groups!inner(id, slug, artist_slug, name, color_hex, agency, fandom_name, image_url, is_solo, links, banner_url, banner_yt_url, image_landscape, debut_date, disbanded_on, on_hiatus)',
     )
     .eq('slug', slug)
     .maybeSingle()

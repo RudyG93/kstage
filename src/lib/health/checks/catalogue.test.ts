@@ -10,6 +10,7 @@ const {
   groupsWithoutFans,
   linksToAnotherSite,
   misfiledSolos,
+  misreadAgencies,
   sharedNames,
   unfoundReleases,
 } = await import('./catalogue')
@@ -179,4 +180,22 @@ describe('misfiledSolos : un disque chez le groupe et chez le membre', () => {
     const wendy = filed('Red Velvet', 'WENDY 4th Mini Album – Gleam Hour (2026)')
     expect(misfiledSolos([wendy], [{ name: 'Red Velvet', name_aliases: null }])).toEqual([])
   })
+})
+
+it('misreadAgencies : ce qui s’affichait sous IVE, MADEIN et BADVILLAIN', () => {
+  const agencies = [
+    'Starship Entertainment · International:',
+    'BPM Entertainment (2024-2026)',
+    '143 EntertainmentB Zone Group',
+    "'''KR:''' RBW",
+    // Celles-ci s'écrivent vraiment ainsi.
+    'Project [ i ]',
+    'K-Tigers E&C',
+    'F&F Entertainment · Well Entertainment',
+    'L!GHTING',
+    null,
+  ]
+  const groups = agencies.map((agency, i) => ({ id: String(i), name: `G${i}`, agency }))
+  const [check] = misreadAgencies({ groups } as unknown as HealthContext)
+  expect(check.sample).toEqual(agencies.slice(0, 4).map((agency, i) => `G${i} : ${agency}`))
 })

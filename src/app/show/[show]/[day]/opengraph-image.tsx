@@ -1,11 +1,11 @@
 import { createPublicClient } from '@/lib/supabase/public'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
 import { formatKst, kstDayBounds } from '@/lib/events/date'
-import { artistPhoto, shareCard, SHARE_SIZE } from '@/lib/share-card'
+import { artistPhoto, shareCard, SHARE_SIZE, SHARE_TYPE } from '@/lib/share-card'
 
 export const alt = 'Music show episode on KStage'
 export const size = SHARE_SIZE
-export const contentType = 'image/png'
+export const contentType = SHARE_TYPE
 
 const ARTIST = 'name, image_url, members(photo_url, photo_credit)' as const
 

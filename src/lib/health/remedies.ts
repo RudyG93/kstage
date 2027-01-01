@@ -217,6 +217,10 @@ export const REMEDIES: Record<string, Remedy> = {
     kind: 'code',
     note: 'Regarder une troisième source, puis corriger la date dans members. Si c’est le wiki qui se trompe, rien à faire.',
   },
+  disputed_debuts: {
+    kind: 'code',
+    note: 'Regarder une troisième source, puis corriger debut_date dans groups : le calendrier fête cette date.',
+  },
   predebut_incomplete: {
     kind: 'code',
     note: 'roster_watch relit la page Fandom chaque jour. Si le line-up est public ailleurs, l’ajouter dans members.',
@@ -303,11 +307,11 @@ export const REMEDIES: Record<string, Remedy> = {
   },
   agency_wikitext_residue: {
     kind: 'code',
-    note: 'Relire l’infobox Fandom avec parseAgency.',
+    note: 'Le wiki l’écrit d’une façon nouvelle : ajouter son cas dans `kpop-wiki/profile.ts`.',
   },
   group_meta_coverage: {
-    kind: 'code',
-    note: 'Compléter groups.agency depuis l’infobox Fandom.',
+    kind: 'auto',
+    note: 'Le robot relit le wiki chaque jour : il n’en donne pas, ou plus.',
   },
   push_loop_dead: {
     kind: 'code',

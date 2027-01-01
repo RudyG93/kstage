@@ -4,6 +4,23 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — L'agence, le fandom et les débuts suivent le wiki
+
+**Branche** : `fix/agences-et-fandoms` (#332).
+
+**Comment** : en dessinant la carte de partage d'IVE, « Starship Entertainment · International: » s'est vu. Les 508 fiches du wiki ont alors été comparées aux nôtres, d'un coup.
+
+| Erreur                                                                                                                   | Cause                                                                                                   | Garde-fou                                                                                                                       |
+| ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 98 agences fausses : THE BOYZ, VIVIZ, Kep1er ou Xiumin avec celle qu'ils ont quittée ; IU, Jennie ou Taeyeon sans aucune | L'agence n'était lue que le jour de l'ajout d'un artiste                                                | `group_status` la relit chaque jour, solistes compris. Tests sur les vraies fiches                                              |
+| « Starship Entertainment · International: », « 143 EntertainmentB Zone Group », « BPM Entertainment (2024-2026) »        | Les pays et les dates de la fiche étaient pris pour des noms, et deux noms sur deux lignes se collaient | Un seul lecteur, `kpop-wiki/profile.ts`, pour les trois robots. Contrôle « Agences mal lues » élargi                            |
+| 93 noms de fandom manquants, et aucun n'était montré nulle part                                                          | Même cause ; et la page ne lisait pas la colonne                                                        | Même passage. Affiché sous le nom d'un groupe, et dans la fiche d'un soliste                                                    |
+| Le calendrier fêtait THE BOYZ le 31 décembre, NewJeans le 1er août, Red Velvet le 27 juillet, Highlight le 14 octobre    | Des dates entrées à la main en mai ; une date plausible ne se remarque pas                              | Contrôle « Dates de débuts différentes sur Kpop Wiki », chaque jour. Les quatre sont corrigées, chacune vérifiée dans la presse |
+
+**Règles** : le distributeur japonais ou américain n'est montré que s'il est seul ; un groupe séparé garde sa dernière agence ; une fiche illisible n'efface rien ; un jour d'écart sur les débuts n'est pas une erreur (ONF fête le 2 août, le wiki dit le 3).
+
+**Au passage** : la carte de partage est en JPEG, dix fois plus légère. En PNG elle pesait 800 Ko, et WhatsApp ne montre pas une image de plus de 600.
+
 ## 2027-01-02 — Un lien partagé montre la photo, et mène à la bonne page
 
 **Branche** : `feat/cartes-de-partage` (#331).

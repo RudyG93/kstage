@@ -12,7 +12,6 @@ const group = {
   id: 'g1',
   slug: 'aespa',
   name: 'aespa',
-  fandom_name: 'MY',
   debut_date: '2020-11-17',
   color_hex: '#5b5bf0',
   image_url: null,

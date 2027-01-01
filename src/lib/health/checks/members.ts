@@ -2,7 +2,7 @@
 import { fileWords, loadRoster, withoutOwnPortrait } from '@/lib/images/portraits'
 import { isSamePerson } from '@/lib/members/matching'
 import { samePersonInGroup } from '@/lib/members/names'
-import type { DisputedBirthday } from '@/lib/scrapers/kpop-wiki/group-status'
+import type { DisputedDate } from '@/lib/scrapers/kpop-wiki/group-status'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
 
 export type MemberRow = {
@@ -285,41 +285,61 @@ export function duplicatePersons({ members }: HealthContext): HealthCheck[] {
 
 const WEEK_MS = 7 * 86_400_000
 
-/**
- * Gunwook (ZEROBASEONE) est né le 10 janvier, et on l'annonçait le 1er octobre : une date
- * plausible ne se remarque pas. Le robot compare chaque fiche au wiki une fois par semaine.
- */
-export async function disputedBirthdays({
-  supabase,
-  now,
-  members,
-  groupById,
-}: HealthContext): Promise<HealthCheck[]> {
+/** Les dates que le robot a trouvées différentes sur le wiki, et qui le sont encore. */
+async function disputedDates(
+  { supabase, now }: Pick<HealthContext, 'supabase' | 'now'>,
+  field: 'disputed' | 'disputedDebuts',
+  ours: ReadonlyMap<string, { label: string; date: string | null }>,
+): Promise<string[]> {
   const { data: runs } = await supabase
     .from('scrape_log')
     .select('details')
     .eq('source', 'group_status')
     .gte('started_at', new Date(now.getTime() - WEEK_MS).toISOString())
-  const ours = new Map(members.map((member) => [member.id, member]))
-  const wrong = new Set(
-    (runs ?? [])
-      .flatMap(
-        ({ details }) => (details as { disputed?: DisputedBirthday[] } | null)?.disputed ?? [],
-      )
-      .flatMap(({ id, wiki }) => {
-        const member = ours.get(id)
-        return !member || member.birthday === wiki
-          ? []
-          : `${member.stage_name} (${groupById.get(member.group_id)?.name}) : ${member.birthday}, ${wiki} au wiki`
-      }),
-  )
+  const wrong = (runs ?? [])
+    .flatMap(({ details }) => (details as Record<string, DisputedDate[]> | null)?.[field] ?? [])
+    .flatMap(({ id, wiki }) => {
+      const one = ours.get(id)
+      return !one || one.date === wiki ? [] : `${one.label} : ${one.date}, ${wiki} au wiki`
+    })
+  return [...new Set(wrong)]
+}
+
+/**
+ * Gunwook (ZEROBASEONE) est né le 10 janvier, et on l'annonçait le 1er octobre : une date
+ * plausible ne se remarque pas. Le robot compare chaque fiche au wiki une fois par semaine.
+ */
+export async function disputedBirthdays(context: HealthContext): Promise<HealthCheck[]> {
+  const { members, groupById } = context
+  const ours = members.map(({ id, stage_name, group_id, birthday }) => {
+    const label = `${stage_name} (${groupById.get(group_id)?.name})`
+    return [id, { label, date: birthday }] as const
+  })
+  const wrong = await disputedDates(context, 'disputed', new Map(ours))
   return [
     {
       id: 'disputed_birthdays',
       label: 'Dates de naissance différentes sur Kpop Wiki',
       severity: 'warn',
-      count: wrong.size,
-      sample: [...wrong].slice(0, SAMPLE_MAX),
+      count: wrong.length,
+      sample: wrong.slice(0, SAMPLE_MAX),
+    },
+  ]
+}
+
+/** THE BOYZ a débuté le 6 décembre ; le calendrier fêtait le 31. */
+export async function disputedDebuts(context: HealthContext): Promise<HealthCheck[]> {
+  const ours = context.groups.map(
+    ({ id, name, debut_date }) => [id, { label: name, date: debut_date }] as const,
+  )
+  const wrong = await disputedDates(context, 'disputedDebuts', new Map(ours))
+  return [
+    {
+      id: 'disputed_debuts',
+      label: 'Dates de débuts différentes sur Kpop Wiki',
+      severity: 'warn',
+      count: wrong.length,
+      sample: wrong.slice(0, SAMPLE_MAX),
     },
   ]
 }

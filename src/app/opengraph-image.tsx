@@ -1,8 +1,8 @@
-import { shareCard, SHARE_SIZE } from '@/lib/share-card'
+import { shareCard, SHARE_SIZE, SHARE_TYPE } from '@/lib/share-card'
 
 export const alt = 'KStage — your k-pop calendar'
 export const size = SHARE_SIZE
-export const contentType = 'image/png'
+export const contentType = SHARE_TYPE
 
 export default function OpengraphImage() {
   return shareCard({

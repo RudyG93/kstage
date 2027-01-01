@@ -301,6 +301,8 @@ export const es: Dictionary = {
   'Artist not found': 'Artista no encontrado',
   '{n} member': '{n} miembro',
   '{n} members': '{n} miembros',
+  Fandom: 'Fandom',
+  'Fandom: {name}': 'Fandom: {name}',
   'debut {year}': 'debut en {year}',
   'Pre-debut': 'Predebut',
   'Disbanded {year}': 'Disuelto en {year}',
