@@ -57,20 +57,21 @@ export function buildCalendarFeed(input: {
   for (const e of foldEvents(input.events)) {
     const row = e as FeedEventRow
     const lineup = e.lineup && e.lineup.length >= 2 ? e.lineup : null
+    const isEpisode = e.type === 'music_show'
     const title = displayEventTitle(
       e.title,
       lineup ? undefined : e.groups?.name,
       e.episode_number,
       e.type,
     )
-    // UID d'un épisode fusionné : la clé de fusion (title|start), PAS l'id du
-    // représentant — il churnerait avec les follows de l'user.
+    // UID d'un épisode fusionné, ou d'une chanson à plusieurs : la clé de fusion
+    // (title|start), PAS l'id du représentant — il churnerait avec les follows de l'user.
     const uid = lineup
-      ? `mshow-${slugify(e.title)}-${icsDateTimeUtc(e.start_at)}@kstage`
+      ? `${isEpisode ? `mshow-${slugify(e.title)}` : `release-${slugify(title)}`}-${icsDateTimeUtc(e.start_at)}@kstage`
       : `${e.id}@kstage`
     const summary = lineup
       ? `${title} — ${lineupLabel(
-          lineup.map((l) => l.groups?.name ?? '?'),
+          lineup.map((l) => (l.groups ? artistOf({ ...l, groups: l.groups }) : '?')),
           t,
         )}`
       : `${e.groups ? artistOf({ ...e, groups: e.groups }) : 'K-pop'} — ${title}`
@@ -91,7 +92,7 @@ export function buildCalendarFeed(input: {
             },
           }),
       description: t('{type} · via KStage', { type: t(EVENT_TYPE_LABELS[e.type]) }),
-      url: absoluteUrl(lineup ? '/calendar' : eventHref(e), input.siteUrl),
+      url: absoluteUrl(lineup && isEpisode ? '/calendar' : eventHref(e), input.siteUrl),
       dtstampIso: row.created_at ?? e.start_at,
     })
   }

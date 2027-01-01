@@ -500,9 +500,16 @@ Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-aud
 - **Il manque de gros albums**, et ses numéros Apple Music viennent d'une boutique au hasard : ne s'en servir que pour reconnaître un disque, jamais pour un lien.
 - **La réédition est rangée avec l'original**, et chaque édition a son titre : « EXODUS » contient « LOVE ME RIGHT », « XOXO » porte la mention `repackage`. On lit donc les éditions, pas la fiche commune ; deux titres sortis le même jour sont une traduction.
 
-### Pages comeback : titres et teasers (2026-12-30)
+### Sorties et pages comeback (2026-12-30, 2027-01-02)
 
-`lib/scrapers/release-pages.ts`, table `release_pages`, robot `comeback-pages` deux fois par jour. Il lit toutes les pages « {année} releases » de Kpop Wiki (1 823 pour 2026, une quarantaine de demandes) :
+`lib/scrapers/release-pages.ts`, table `release_pages`, robot `comeback-pages` deux fois par jour. Il lit toutes les pages « {année} releases » de Kpop Wiki (1 823 pour 2026, une quarantaine de demandes, quinze secondes). Il fait entrer au calendrier celles qui n'y sont pas (`kpop-wiki/releases.ts`), puis complète chacune :
+
+- **La moitié des pages du wiki naissent le jour de la sortie, ou après.** Un robot qui ne prend que l'avenir ne voit donc jamais un single surprise. Ici, pas de fenêtre : ce qui manque entre, passé compris, 300 par passage, les plus récentes d'abord.
+- **« Infobox song » n'est pas une sortie** : chaque titre d'un album a sa page, au jour de l'album. HEART OF WOMAN en a treize, et « Heavy Serenade », la chanson, prenait la place de l'EP de NMIXX. `parseReleasePage` les écarte.
+- **Ni remix, ni version anglaise, ni bande originale, ni concert** : `isVariant`, au titre ou au champ `type` de la fiche.
+- **Dans le doute, rien** : si l'une de nos sorties, à trois jours près, n'a pas trouvé sa page, c'est peut-être celle-là.
+- **À qui** : l'artiste, sinon le groupe du membre (« Hyunjin – Dang », chez Stray Kids), s'il en fait encore partie. « Ace (VAV) » n'est pas A.C.E : un groupe entre parenthèses doit être un des siens.
+- **L'heure n'y est jamais** : `tentative`, à minuit. Si le wiki change le jour d'une sortie qu'il nous a donnée, on suit.
 
 - **Très régulières** : 483 albums sur 487 ont leur liste de titres, et la phrase « with "X" serving as the album's title track » donne le morceau principal. Une ligne sur mille a un guillemet oublié.
 - **Le rapprochement** (`release-match.ts`) : même adresse, sinon même artiste à trois jours près et même numéro Apple Music ou même nom, sinon la seule sortie de cet artiste ce jour-là. Mesuré sur les 316 sorties de 2026 : 294 avant la dernière règle, sans erreur.
@@ -840,7 +847,7 @@ Le **futur** du calendrier (releases datées annoncées) reposait à 100 % sur `
 
 `src/lib/scrapers/kpop-wiki/` lit kpop.fandom.com par son API publique (`api.php`), jusqu'à 50 pages complètes par requête. Licence CC BY-SA : **le crédit et le lien sont obligatoires** : une fois en bas de page (`DateCredit`), et vers la page de l'événement quand on n'a pas mieux (`lib/events/source.ts`).
 
-- **Sorties** (`releases.ts`) : « Category:{année} releases ». Date exacte seulement ; l'heure n'y est jamais → `tentative`.
+- **Sorties** : « Category:{année} releases », lue par le robot des pages comeback (voir plus haut).
 - **Concerts** (`concerts.ts`) : « Category:{année} concerts », tableau Date / City / Country / Venue. Les soirs consécutifs dans la même salle font un seul event (`start_at` → `end_at`). `syncConcerts` aligne la base sur le wiki : ajoute, corrige la salle, masque ce qui a disparu. **Rien n'est masqué si une lecture échoue.**
 - **Date pure** : un concert est rangé à minuit KST et relu en KST (`eventZone`), quel que soit le fuseau du lecteur.
 - **Reconnaître l'artiste** : le lien du wiki porte le titre de sa page, et nous le gardons (`groups.wiki_page`). C'est la première chose comparée (`matchGroups`). « Evan (born 2001) » et « Wonho (singer) » ne nomment pas un groupe entre parenthèses. Les tournées à venir qui ne sont à personne sortent dans `scrape_log` (`strangers`).

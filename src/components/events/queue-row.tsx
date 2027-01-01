@@ -47,20 +47,21 @@ export function QueueRow({
   const t = useT()
   const color = EVENT_TYPE_COLORS[event.type]
   const group = event.groups
+  const lineup = event.lineup && event.lineup.length >= 2 ? event.lineup : null
   // Épisode groupé (music show multi-groupes, cf. foldEvents) :
   // le seul « lieu » commun au lineup est le jour dans le calendrier — jamais
-  // la page d'un groupe arbitraire.
-  const lineup = event.lineup && event.lineup.length >= 2 ? event.lineup : null
+  // la page d'un groupe arbitraire. Une chanson à plusieurs, elle, a sa page.
+  const isEpisode = lineup !== null && event.type === 'music_show'
   // Slot synthétique (show-slots.ts) : pas de groupe → son « lieu » est le
   // jour dans le calendrier, comme un épisode groupé.
   const slot = isSyntheticSlot(event)
-  const dayKey = lineup || slot ? eventDayKey(event, timeZone) : null
+  const dayKey = isEpisode || slot ? eventDayKey(event, timeZone) : null
   // Épisode groupé réel → page épisode ; slot synthétique
   // « Lineup TBA » → jour du calendrier (pas de page tant que rien n'est connu).
   const calendarHref = dayKey ? `/calendar?month=${dayKey.slice(0, 7)}&day=${dayKey}` : null
   const href = slot
     ? (calendarHref ?? eventHref(event))
-    : lineup
+    : isEpisode
       ? (episodeHref(event) ?? calendarHref ?? eventHref(event))
       : eventHref(event)
   const external = isExternalHref(href)
@@ -69,7 +70,7 @@ export function QueueRow({
   const allDay = event.type === 'anniversary' || event.type === 'concert'
   // La date est déjà écrite à côté, mais pas qu'un concert dure deux soirs.
   const lastsDays = event.end_at && kstDayKey(event.end_at) > kstDayKey(event.start_at)
-  const names = lineup?.map((e) => e.groups?.name ?? '?')
+  const names = lineup?.map((e) => (e.groups ? artistOf({ ...e, groups: e.groups }) : '?'))
   // « Hwasa — 31 » sur la page de Hwasa : inutile de répéter son nom dessous.
   const groupName =
     event.type === 'anniversary' && group?.name && event.title.startsWith(group.name)

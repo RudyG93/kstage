@@ -91,6 +91,19 @@ describe('buildComebackEntries', () => {
       mvSlug: 'onf-nocturne',
     })
   })
+  it('une chanson à plusieurs, une sortie : le clip de l’un sert aux deux', () => {
+    const source_url = 'https://kpop.fandom.com/wiki/Lowkey'
+    const riize = { slug: 'riize', name: 'RIIZE' } as UpcomingEvent['groups']
+    const rows = buildComebackEntries([
+      event({ id: 'a', source_url }),
+      event({ id: 'b', source_url, groups: riize }),
+      event({ id: 'mv', type: 'mv', slug: 'riize-nocturne', groups: riize }),
+      event({ id: 'later', source_url, start_at: '2027-01-20T15:00:00.000Z' }),
+    ])
+    expect(rows.map(({ id }) => id)).toEqual(['a', 'later'])
+    expect(rows[0]).toMatchObject({ artist: 'ONF', mvSlug: 'riize-nocturne' })
+    expect(rows[0].others.map(({ artist }) => artist)).toEqual(['RIIZE'])
+  })
   it('garde un clip sans album, et deux groupes le même jour', () => {
     const rows = buildComebackEntries([
       event({ id: 'a' }),

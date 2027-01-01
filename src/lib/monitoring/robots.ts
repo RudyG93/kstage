@@ -29,7 +29,6 @@ export const ROBOTS: readonly Robot[] = [
     sources: [
       'kpopofficial',
       'wikipedia',
-      'kpop_wiki',
       'kpop_wiki_concerts',
       'kopis',
       'fandom_debuts',
@@ -40,7 +39,7 @@ export const ROBOTS: readonly Robot[] = [
   },
   {
     name: 'Pages comeback',
-    does: 'Liste des titres et vidéos de chaque sortie, lues sur Kpop Wiki.',
+    does: 'Les sorties que personne n’a annoncées, puis les titres et vidéos de chacune, lus sur Kpop Wiki.',
     every: '2 fois par jour',
     cron: 'comeback-pages',
     sources: ['release_pages'],

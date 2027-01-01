@@ -66,6 +66,25 @@ describe('foldEvents', () => {
     expect(grouped[0].lineup?.map((e) => e.id)).toEqual(['a', 'b', 'c', 'd', 'e'])
   })
 
+  // « 2026 Winter With US », chantée par six des nôtres, tenait six lignes du 1er décembre.
+  it('une chanson à plusieurs : une ligne, et tous les noms', () => {
+    const song = (id: string, name: string, title = 'Lowkey') =>
+      show(id, name, {
+        type: 'release',
+        title,
+        source_url: 'https://kpop.fandom.com/wiki/Lowkey',
+      })
+    const grouped = foldEvents([
+      song('p', 'PLAVE'),
+      show('o', 'ONF', { type: 'release', title: 'White', source_url: 'https://x/White' }),
+      song('r', 'RIIZE'),
+      song('a', 'Apink', 'Chorong – Lowkey'),
+    ])
+    expect(grouped.map((e) => e.id)).toEqual(['p', 'o'])
+    expect(grouped[0].lineup?.map((e) => e.id)).toEqual(['p', 'r', 'a'])
+    expect(grouped[1].lineup).toBeUndefined()
+  })
+
   it('episode_number : premier non-null du lineup exposé sur le représentant', () => {
     const events = [
       show('a', 'ATEEZ'),

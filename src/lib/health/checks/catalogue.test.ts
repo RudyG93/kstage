@@ -130,6 +130,10 @@ describe('misfiledSolos : un disque chez le groupe et chez le membre', () => {
       `Dreamcatcher : ${uau}`,
     ])
   })
+  it('laisse un duo chez les deux : Jongho, d’ATEEZ, et Suho', () => {
+    const duo = [filed('ATEEZ', 'Jongho – In Trouble'), filed('Suho', 'In Trouble', 'suho')]
+    expect(misfiledSolos(duo, [{ name: 'Suho', name_aliases: null }])).toEqual([])
+  })
   it('laisse Wendy chez Red Velvet : elle n’a pas de page', () => {
     const wendy = filed('Red Velvet', 'WENDY 4th Mini Album – Gleam Hour (2026)')
     expect(misfiledSolos([wendy], [{ name: 'Red Velvet', name_aliases: null }])).toEqual([])

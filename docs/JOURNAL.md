@@ -4,6 +4,24 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Deux sorties sur trois manquaient au calendrier
+
+**Branche** : `feat/sorties-du-wiki` (#312).
+
+**Trouvé** en comparant une année entière à Kpop Wiki : 316 sorties chez nous pour 2026, 560 absentes. « Deadline » de BLACKPINK, « Ode to Love » de NCT WISH, « Mono » d'i-dle, « ALL IN » d'ITZY, « On My Way » de Jihyo…
+
+| Erreur                                                                                  | Cause                                                                                           | Garde-fou                                                                                                                                      |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Une sortie sans annonce n'entrait jamais                                                | Le robot ne prenait que l'avenir, et la moitié des pages du wiki naissent le jour même ou après | Le robot des pages comeback, qui lisait déjà toute l'année deux fois par jour, ajoute ce qui manque. Test : une page née après la sortie entre |
+| La page de « Heavy Serenade », de NMIXX, montrait la chanson au lieu de l'EP            | Une chanson d'album a aussi sa page, au même jour                                               | `Infobox song` écarté. Test                                                                                                                    |
+| Une chanson à plusieurs tenait une ligne par artiste : trois pour « ICONIC BY MISTAKE » | Une collaboration est rangée chez chacun                                                        | Une ligne, tous les noms : calendrier, page du mois, agenda du téléphone. Le test lit l'écran                                                  |
+| L'album et son clip faisaient deux notifications                                        | Deux événements le même jour                                                                    | Un comeback, un message : le clip, ou l'album si les clips sont coupés. Test                                                                   |
+| « Ace (VAV) » passait pour A.C.E. Aucune donnée fausse en base                          | Un groupe sans groupe d'origine passait pour un soliste dont on ignore le groupe                | `isSolo`. Test                                                                                                                                 |
+
+**Vérification** : le vrai code essayé sur les 1 888 pages de 2026 et 2027 : 560 à ajouter, relues une par une ; 232 déclinaisons et 112 chansons d'album écartées ; deux seulement à moins de quatre jours d'une des nôtres, et ce sont bien deux autres sorties. Le mois le plus chargé passe de 374 à 420 événements, loin du plafond de mille.
+
+**Décisions** : un seul robot lit les sorties du wiki, au lieu de deux ; `kpop_wiki` quitte la surveillance. Le solo d'un membre sans page est chez son groupe, sous son nom.
+
 ## 2027-01-02 — Le calendrier oubliait le second soir des concerts
 
 **Branche** : `fix/calendrier-plusieurs-jours` (#308).

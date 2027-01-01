@@ -65,6 +65,8 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
     ...some(count(d.removed), 'page retirée', 'pages retirées'),
   ],
   release_pages: (d) => [
+    ...some(count(d.inserted), 'sortie ajoutée', 'sorties ajoutées'),
+    ...some(count(d.moved), 'date corrigée', 'dates corrigées'),
     ...some(count(d.added), 'page complétée', 'pages complétées'),
     ...some(count(d.renamed), 'nom trouvé', 'noms trouvés'),
     ...some(count(d.clips), 'clip'),
@@ -143,7 +145,6 @@ const SUMMARIES: Record<string, (d: Json) => string[]> = {
 const releases = (d: Json) => some(count(d.inserted), 'sortie ajoutée', 'sorties ajoutées')
 SUMMARIES.kpopofficial = releases
 SUMMARIES.wikipedia = releases
-SUMMARIES.kpop_wiki = releases
 SUMMARIES.kpop_wiki_concerts = (d) => some(count(d.inserted), 'concert')
 SUMMARIES.kopis = (d) => [
   ...some(count(d.inserted), 'concert'),

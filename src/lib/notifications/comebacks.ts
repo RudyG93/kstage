@@ -156,6 +156,26 @@ function buildPayload(event: ComebackEvent, moment: Moment, t: Translate): Comeb
   }
 }
 
+type Due = { event: ComebackEvent; moment: Moment }
+
+/**
+ * Un comeback, un message. L'album et son clip sortent le même jour : le clip suffit, c'est lui
+ * qu'on va voir. Et une chanson à plusieurs est rangée chez chacun de ceux que l'abonné suit.
+ */
+function oncePerRelease(due: readonly Due[]): Due[] {
+  const dayOf = (event: ComebackEvent) => localDayKey(event.startAt, DEFAULT_TIME_ZONE)
+  const clipKey = (event: ComebackEvent) => `${event.groupId} ${dayOf(event)}`
+  const clips = new Set(due.flatMap(({ event }) => (event.type === 'mv' ? clipKey(event) : [])))
+  const said = new Set<string>()
+  return due.filter(({ event }) => {
+    if (event.type === 'release' && clips.has(clipKey(event))) return false
+    const song = `${event.type} ${dayOf(event)} ${event.title.toLowerCase()}`
+    if (said.has(song)) return false
+    said.add(song)
+    return true
+  })
+}
+
 export function buildComebackNotifications(
   subscriptions: readonly ComebackSubscription[],
   follows: readonly ComebackFollow[],
@@ -186,12 +206,13 @@ export function buildComebackNotifications(
     if (!followed || followed.size === 0) continue
     const disabled = disabledTypes?.get(subscription.userId)
     const timeZone = timeZones?.get(subscription.userId) ?? DEFAULT_TIME_ZONE
-    for (const event of events) {
-      if (!followed.has(event.groupId)) continue
-      if (!passesConfidenceGate(event)) continue
-      if (disabled?.has(event.type)) continue
+    const due = events.flatMap((event): Due[] => {
+      if (!followed.has(event.groupId) || !passesConfidenceGate(event)) return []
+      if (disabled?.has(event.type)) return []
       const moment = momentOf(event, now, timeZone)
-      if (!moment) continue
+      return moment ? [{ event, moment }] : []
+    })
+    for (const { event, moment } of oncePerRelease(due)) {
       const kind = moment === 'out' ? 'day_of' : 'day_before'
       const key = `${subscription.userId}:${event.id}:${kind}`
       if (alreadySent.has(key)) continue
