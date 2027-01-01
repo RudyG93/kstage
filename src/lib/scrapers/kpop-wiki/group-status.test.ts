@@ -70,6 +70,28 @@ describe('readStatus', () => {
     const heartsteel = lead('HEARTSTEEL', { years: '2023; 2026' }, ['2023 disbandments'])
     expect(readStatus(heartsteel, TODAY).disbandedOn).toBeNull()
   })
+  it('reformé puis séparé de nouveau : la dernière date compte (I.O.I, DUSTIN)', () => {
+    const ioi = lead(
+      'I.O.I',
+      {
+        disbanded: 'January 29, 2017 (initial)\nDecember 30, 2026',
+        reformed: 'February 23, 2026',
+        years: '2016–2017<br>2019<br>2026',
+      },
+      ['2017 disbandments', '2026 reformations'],
+    )
+    expect(readStatus(ioi, '2027-01-01')).toEqual({
+      disbandedOn: '2026-12-30',
+      onHiatus: false,
+      reformed: false,
+    })
+    const dustin = lead('DUSTIN', {
+      disbanded: 'May 24, 2021 {{small|(initial)}}<br>February 22, 2026',
+      reformed: 'December 26, 2021',
+      years: '2019–2026',
+    })
+    expect(readStatus(dustin, TODAY).disbandedOn).toBe('2026-02-22')
+  })
   it('une pause se lit dans les années d’activité : AB6IX', () => {
     const ab6ix = lead('AB6IX', { years: '2019–2026 {{small|(indefinite hiatus)}}' })
     expect(readStatus(ab6ix, TODAY)).toEqual({

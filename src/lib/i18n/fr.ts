@@ -305,6 +305,7 @@ export const fr = {
   'Sub-unit of {name}': 'Sous-unité de {name}',
   'Former & pre-debut': 'Anciens membres et avant les débuts',
   Former: 'Ex-membre',
+  'Left the group in {date}': 'A quitté le groupe en {date}',
   'Former member': 'Ex-membre',
   Active: 'Actif',
   'Your bias': 'Ton bias',

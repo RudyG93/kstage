@@ -302,6 +302,7 @@ export const ko: Dictionary = {
   'Sub-unit of {name}': '{name}의 유닛',
   'Former & pre-debut': '전 멤버와 데뷔 전 멤버',
   Former: '전 멤버',
+  'Left the group in {date}': '{date} 그룹 탈퇴',
   'Former member': '전 멤버',
   Active: '활동 중',
   'Your bias': '내 최애',

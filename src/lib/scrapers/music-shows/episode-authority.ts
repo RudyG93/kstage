@@ -44,6 +44,8 @@ export interface AuthorityResult {
   winnersSet: number
   /** Vainqueurs dont le nom ne correspond à aucun groupe du roster. */
   winnersUnmatched: string[]
+  /** Victoires d'avant, rendues à un artiste ajouté depuis. */
+  winnersClaimed: number
   /** Semaines sans émission, annoncées sur la page et notées pour le calendrier. */
   breaks: number
   changes: string[]
@@ -70,6 +72,29 @@ function resolveWinnerGroup(
   )
   // Deux groupes au même nom normalisé : ambigu, on s'abstient.
   return hits.length === 1 ? hits[0].id : null
+}
+
+/**
+ * Un artiste ajouté après coup retrouve ses victoires : les pages, elles, ne sont relues que sur
+ * quatre semaines. I.O.I en avait cinq, dont aucune n'aurait rejoint sa page (2027-01-01).
+ */
+async function claimOldWins(
+  supabase: ServiceClient,
+  groups: Parameters<typeof resolveWinnerGroup>[1],
+): Promise<number> {
+  const { data } = await supabase
+    .from('show_episodes')
+    .select('id, winner_name')
+    .is('winner_group_id', null)
+    .not('winner_name', 'is', null)
+  let claimed = 0
+  for (const { id, winner_name } of data ?? []) {
+    const winner = resolveWinnerGroup(winner_name ?? '', groups)
+    if (!winner) continue
+    await supabase.from('show_episodes').update({ winner_group_id: winner }).eq('id', id)
+    claimed++
+  }
+  return claimed
 }
 
 async function fetchWikitext(pageTitle: string): Promise<string | null> {
@@ -103,6 +128,7 @@ export async function applyEpisodeAuthority(
     incoherent: [],
     winnersSet: 0,
     winnersUnmatched: [],
+    winnersClaimed: 0,
     breaks: 0,
     changes: [],
   }
@@ -248,6 +274,9 @@ export async function applyEpisodeAuthority(
     }
   }
 
-  if (apply) result.breaks = await recordBreaks(supabase, breaks, today)
+  if (apply) {
+    result.breaks = await recordBreaks(supabase, breaks, today)
+    result.winnersClaimed = await claimOldWins(supabase, roster ?? [])
+  }
   return result
 }

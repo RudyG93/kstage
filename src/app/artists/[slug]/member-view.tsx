@@ -17,6 +17,7 @@ import { groupHref } from '@/lib/events/href'
 import { getGroupMvs, getGroupStages, getMemberMvs, getUpcomingEvents } from '@/lib/events/queries'
 import { getT } from '@/lib/i18n/server'
 import { maknaeOf } from '@/lib/members/birthday'
+import { departure } from '@/lib/members/departure'
 import { getCareerPath, getMembersForGroup } from '@/lib/members/queries'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { getViewer } from '@/lib/supabase/viewer'
@@ -38,7 +39,9 @@ export async function MemberView({ member, group }: { member: Member; group: Art
         photo={member.photo_url ?? group.image_url}
         color={group.color_hex ?? '#7d7aff'}
         group={{ name: group.name, href: groupHref(group) as Route, image: group.image_url }}
-        status={[status && t(status), member.former_reason].filter(Boolean).join(' · ')}
+        status={[status && t(status), departure(member.former_reason, t)]
+          .filter(Boolean)
+          .join(' · ')}
         actions={
           <>
             <Suspense fallback={null}>

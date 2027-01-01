@@ -25,14 +25,19 @@ export interface GroupStatus {
 const yearsOf = (text: string) => [...text.matchAll(/\b(?:19|20)\d{2}\b/g)].map(Number)
 const latest = (years: readonly number[]) => (years.length > 0 ? Math.max(...years) : null)
 
-/** « October 10, 2026 », « August 2025 », « c. 2025 » → une date, ou null. */
+/**
+ * « October 10, 2026 », « August 2025 », « c. 2025 » → une date, ou null. La dernière quand il y en
+ * a plusieurs : I.O.I s'est séparé en 2017, puis de nouveau en 2026.
+ */
 function looseDate(text: string): string | null {
-  const day = parseWikiDates(text)[0]
-  if (day) return day
-  const month = parseWikiDate(text.replace(/^([A-Za-z]+)\s+(\d{4})/, '$1 1, $2'))
-  if (month) return month
   const year = latest(yearsOf(text))
-  return year ? `${year}-12-31` : null
+  if (!year) return null
+  const day = parseWikiDates(text)
+    .filter((date) => date.startsWith(`${year}-`))
+    .toSorted()
+    .at(-1)
+  const month = new RegExp(`([A-Za-z]+)\\s+${year}\\b`).exec(text)?.[1]
+  return day ?? (month && parseWikiDate(`${month} 1, ${year}`)) ?? `${year}-12-31`
 }
 
 const inCategories = (categories: readonly string[], kind: 'disbandments' | 'reformations') =>
@@ -40,19 +45,25 @@ const inCategories = (categories: readonly string[], kind: 'disbandments' | 'ref
 
 /**
  * Pur. Un groupe reformé (BESTie, 2018 puis 2026) est en activité : ses années
- * dépassent celle de la séparation, ou finissent par « present ».
+ * dépassent celle de la séparation, ou finissent par « present ». À moins de s'être
+ * séparé encore après, comme I.O.I : reformé en février 2026, fini en décembre.
  */
 export function readStatus({ wikitext, categories }: WikiLead, today: string): GroupStatus {
   const active = infoboxField(wikitext, 'years') ?? ''
-  const field = looseDate(stripMarkup(infoboxField(wikitext, 'disbanded') ?? ''))
-  const year = inCategories(categories, 'disbandments')
-  const announced = field ?? (year ? `${year}-12-31` : null)
-  const reformed = inCategories(categories, 'reformations')
+  const dated = (field: 'disbanded' | 'reformed', kind: 'disbandments' | 'reformations') => {
+    const year = inCategories(categories, kind)
+    return (
+      looseDate(stripMarkup(infoboxField(wikitext, field) ?? '')) ?? (year ? `${year}-12-31` : null)
+    )
+  }
+  const announced = dated('disbanded', 'disbandments')
+  const reformed = dated('reformed', 'reformations')
 
-  const over = announced ? Number(announced.slice(0, 4)) : null
   const goesOn =
     /present/i.test(active) ||
-    (over !== null && ((latest(yearsOf(active)) ?? 0) > over || (reformed ?? 0) >= over))
+    (announced !== null &&
+      ((latest(yearsOf(active)) ?? 0) > Number(announced.slice(0, 4)) ||
+        (reformed ?? '') >= announced))
   // « 31 décembre 2026 » lu en juillet : une séparation n'est pas datée dans l'avenir.
   if (announced && !goesOn)
     return { disbandedOn: announced > today ? today : announced, onHiatus: false, reformed: false }

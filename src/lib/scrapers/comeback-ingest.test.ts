@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest'
+import { fakeDb } from '../../../tests/helpers/fake-db'
 import {
+  ingestComebacks,
   isPlaceholderTitle,
   isUntitledRelease,
   matchGroups,
@@ -250,5 +252,47 @@ describe('resolveMovedDate — report annoncé par la même source', () => {
     expect(resolveMovedDate(at('2027-01-10T15:00:00+00:00'), to(jan11), now)).toBeNull()
     expect(resolveMovedDate(at(jan11), to('2026-12-01T15:00:00.000Z'), now)).toBeNull()
     expect(resolveMovedDate(at('2027-01-11T09:00:00.000Z', 'confirmed'), to(jan11), now)).toBeNull()
+  })
+})
+
+describe('ingestComebacks', () => {
+  const page = 'https://kpop.fandom.com/wiki/The_Energy_Part.1'
+  const artists = [
+    { id: 'boyz', slug: 'the-boyz', name: 'The Boyz', members: ['Eric'] },
+    { id: 'eric', slug: 'eric', name: 'Eric', homes: ['The Boyz'] },
+  ]
+  const announced = (artist: string) => ({
+    artist,
+    title: 'The Energy Part.1',
+    sourceUrl: page,
+    startAt: '2099-01-20T09:00:00.000Z',
+    status: 'confirmed' as const,
+    imageUrl: null,
+  })
+  const known = (group_id: string, hidden = false) => ({
+    id: 'e1',
+    group_id,
+    type: 'release',
+    source_url: page,
+    title: 'The Energy Part.1',
+    start_at: '2099-01-20T09:00:00.000Z',
+    status: 'confirmed',
+    hidden,
+  })
+  const ownersAfter = async (artist: string, events: ReturnType<typeof known>[]) => {
+    await ingestComebacks([announced(artist)], 'wiki', artists, fakeDb({ events }), {
+      crossSourceDedupeDays: 3,
+    })
+    return events.map(({ group_id }) => group_id)
+  }
+
+  it('annoncée chez son groupe avant qu’il ait sa page : elle le suit, une seule fois', async () => {
+    expect(await ownersAfter('Eric (The Boyz)', [known('boyz')])).toEqual(['eric'])
+    // Masquée chez le groupe : elle y reste, et la sienne arrive.
+    expect(await ownersAfter('Eric (The Boyz)', [known('boyz', true)])).toEqual(['boyz', 'eric'])
+  })
+
+  it('à deux, chacun garde la sienne', async () => {
+    expect(await ownersAfter('Eric x The Boyz', [known('boyz')])).toEqual(['boyz', 'eric'])
   })
 })

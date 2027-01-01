@@ -4,6 +4,22 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-01 — BIGBANG et I.O.I arrivent, et cinq oublis avec
+
+**Branche** : `feat/bigbang-ioi`.
+
+**Demandé** par Rudy : les deux ont gagné des émissions en 2026, et n'avaient pas de page. Posés directement en base, avec leurs membres (G-Dragon, Chung Ha et Jeon Somi reliés à la leur), leurs liens ouverts un par un, leurs sept victoires, leurs sorties de 2026, et les cinq dernières villes de la tournée de BIGBANG, billets compris. Les robots font le reste : clips, disques, portraits, puis une page pour les membres qui chantent seuls.
+
+| Erreur                                                                                        | Cause                                                                                                                                                          | Garde-fou                                                                                                                                            |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| I.O.I aurait été lue « en activité », alors que sa réunion s'est terminée fin décembre        | Le wiki donne deux séparations, 2017 et 2026 : le robot gardait la première. Et s'être reformé la même année suffisait                                         | La dernière date, comparée à celle de la reformation. Essayé sur 346 pages : quatre groupes changent (I.O.I, Astell, DUSTIN, NTB), avec raison. Test |
+| Le bandeau de 53 groupes ne suivait plus leurs comebacks, BTS, BLACKPINK et TWICE compris     | Il ne vient que d'une chaîne qu'aucun autre artiste ne lit. Depuis que leurs membres ont leur page, ils la lisent aussi, et elle passait pour celle d'un label | Un soliste ne prend pas la chaîne de son groupe. Test                                                                                                |
+| Les victoires d'avant l'arrivée d'un artiste restaient sans page : sept ici, quinze la veille | Les pages des vainqueurs ne sont relues que sur quatre semaines                                                                                                | À chaque passage, celles qui n'ont pas d'artiste sont comparées à tous les nôtres. Test                                                              |
+| « The Energy Part.1 » d'Eric, chez lui et chez THE BOYZ                                       | Annoncée avant qu'il ait sa page, puis relue chez lui                                                                                                          | Elle le suit, au lieu d'exister deux fois. Test                                                                                                      |
+| « Left the group in May 2023 », en anglais dans les sept langues                              | La phrase est gardée telle quelle en base                                                                                                                      | Traduite à l'affichage, avec le mois. Test                                                                                                           |
+
+**Vérification** : chaque test échoue sans sa correction. Les cinq pages de billets ouvertes, les liens d'écoute aussi. « Séparé en 2026 » pour I.O.I vient de Kpop Wiki ; leur espace officiel b.stage ne répond plus.
+
 ## 2027-01-01 — La tournée d'Evan n'était à personne
 
 **Branche** : `fix/tournees-des-solistes`.
