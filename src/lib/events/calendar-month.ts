@@ -27,9 +27,6 @@ async function loadMonth(
   timeZone: string,
 ): Promise<GroupedUpcomingEvent[]> {
   const [dbEvents, anniversaries, schedule, soloists] = await Promise.all([
-    // La fenêtre suit le fuseau du viewer : la grille range les events par
-    // jour civil LOCAL (groupEventsByEventDay), donc une fenêtre KST laissait
-    // les bords du mois sans cellule nulle part.
     getEventsForMonth({ year, month, timeZone, withDiscreet: true }),
     // Les anniversaires sont des dates pures ancrées minuit KST et relus en
     // KST par eventDayKey : leur mois se calcule bien en KST.
