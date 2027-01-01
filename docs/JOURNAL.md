@@ -4,6 +4,21 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-01 — Des bandeaux vides, morts, ou de quelqu'un d'autre
+
+**Branche** : `fix/bandeaux`.
+
+**Trouvé** en ouvrant la page de BIGBANG : son bandeau flottait entre deux bandes noires. Les 323 bandeaux ont alors été mesurés un par un.
+
+| Erreur                                                                                | Cause                                                                                    | Garde-fou                                                                                                           |
+| ------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Des bandes noires ou blanches chez 23 artistes : BIGBANG, FTISLAND, NOWZ, iKON, Rosé… | YouTube demande un bandeau en 16:9, et beaucoup n'en remplissent que le milieu           | On garde alors la bande du milieu, celle qu'un ordinateur montre sur YouTube. Les 23 comparés, avant et après. Test |
+| Kevin, de THE BOYZ, montrait un décor de western                                      | Le bandeau venait de Kevin Kade, un homonyme. Sa chaîne avait été retirée, pas son image | Sans chaîne, pas de bandeau. Test                                                                                   |
+| Une image cassée en haut de la page de VVS                                            | La chaîne a fermé, et le robot ne regardait que celles qui répondent                     | Le bandeau part avec sa chaîne. Si YouTube ne répond rien du tout, on ne touche à rien. Test                        |
+| Un rectangle tout blanc chez Kim Ji Woong et NBIG                                     | Leur chaîne a un bandeau, mais vide                                                      | Une image unie ne compte pas : celle de l'artiste prend la place. Test                                              |
+
+**Base** : 23 bandeaux recadrés, cinq retirés.
+
 ## 2027-01-01 — BIGBANG et I.O.I arrivent, et cinq oublis avec
 
 **Branche** : `feat/bigbang-ioi`.

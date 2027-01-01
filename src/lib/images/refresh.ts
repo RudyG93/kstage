@@ -11,6 +11,7 @@
 // est flou (480x360). Fandom expose un cache-buster `cb=` = clé de changement.
 
 import { isSameArtistName, mentionsArtist } from '@/lib/scrapers/group-match'
+import { shapeOf } from '@/lib/images/cloudinary'
 import { optimizeImageBuffer } from '@/lib/images/optimize'
 import {
   isChosenByHand,
@@ -184,6 +185,23 @@ function bannerChannels(
   return best
 }
 
+/** La bande du milieu, celle qu'un ordinateur montre sur YouTube. */
+const DESKTOP_BAND = '-fcrop64=1,00005a57ffffa5a8'
+
+/** Le bandeau d'une chaîne, sans ses bandes unies ; `null` si elle n'en a pas, ou s'il est vide. */
+async function bannerFrom(
+  channel: BrandingItem | undefined,
+  current: string | null,
+): Promise<string | null> {
+  const raw = channel?.brandingSettings?.image?.bannerExternalUrl
+  if (!raw) return null
+  if (current?.startsWith(`${raw}=`)) return current
+  const whole = `${raw}=w2560`
+  const shape = await shapeOf(whole)
+  if (shape === 'blank') return null
+  return shape === 'strip' ? `${whole}${DESKTOP_BAND}` : whole
+}
+
 export async function refreshYtBanners(
   supabase: ServiceClient,
   apiKey: string,
@@ -236,25 +254,46 @@ export async function refreshYtBanners(
       console.error(`refresh-images banners: channels.list HTTP ${res.status}`)
       continue
     }
-    const data = (await res.json()) as { items?: BrandingItem[] }
-    for (const item of data.items ?? []) {
-      const group = groupById.get(groupByChannel.get(item.id) ?? '')
+    const { items = [] } = (await res.json()) as { items?: BrandingItem[] }
+    // Cinquante chaînes fermées d'un coup : c'est YouTube qui ne répond pas.
+    if (items.length === 0) continue
+    for (const channel of batch) {
+      const group = groupById.get(groupByChannel.get(channel) ?? '')
       if (!group) continue
-      const patch: { banner_yt_url?: string; image_url?: string } = {}
-      const raw = item.brandingSettings?.image?.bannerExternalUrl
-      if (raw && group.banner_yt_url !== `${raw}=w2560`) patch.banner_yt_url = `${raw}=w2560`
-      const avatar = avatarForGroup(group, item.snippet)
+      // Chaîne fermée : YouTube ne la rend plus, et son bandeau ne s'affiche plus non plus.
+      const item = items.find(({ id }) => id === channel)
+      const banner = await bannerFrom(item, group.banner_yt_url)
+      const patch: { banner_yt_url?: string | null; image_url?: string } = {}
+      if (banner !== group.banner_yt_url) patch.banner_yt_url = banner
+      const avatar = avatarForGroup(group, item?.snippet)
       if (avatar) patch.image_url = avatar
-      if (!patch.banner_yt_url && !patch.image_url) continue
+      if (Object.keys(patch).length === 0) continue
 
       const { error: upErr } = await supabase.from('groups').update(patch).eq('id', group.id)
       if (upErr) {
         console.error(`refresh-images chaîne ${group.name}: ${upErr.message}`)
         continue
       }
-      if (patch.banner_yt_url) summary.updated++
+      if (patch.banner_yt_url !== undefined) summary.updated++
       if (patch.image_url) summary.avatars++
     }
+  }
+
+  // Un bandeau sans chaîne vient d'une chaîne qu'on lui a retirée : Kevin, de THE BOYZ, montrait
+  // le décor de western d'un homonyme.
+  const orphans = groups.filter(
+    ({ id, banner_yt_url }) => banner_yt_url && !bestChannelByGroup.has(id),
+  )
+  if (orphans.length > 0) {
+    const { error } = await supabase
+      .from('groups')
+      .update({ banner_yt_url: null })
+      .in(
+        'id',
+        orphans.map(({ id }) => id),
+      )
+    if (error) throw new Error(`bandeaux sans chaîne : ${error.message}`)
+    summary.updated += orphans.length
   }
   return summary
 }

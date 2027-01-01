@@ -68,6 +68,28 @@ export async function countFaces(url: string): Promise<number | null> {
 }
 
 /**
+ * Que reste-t-il d'une image sans ses bords unis ? YouTube demande un bandeau en 16:9, et beaucoup
+ * d'artistes n'en remplissent que le milieu : BIGBANG flottait entre deux bandes noires. D'autres
+ * en laissent un tout blanc, comme Kim Ji Woong.
+ */
+export async function shapeOf(url: string): Promise<'blank' | 'strip' | 'full'> {
+  if (!CLOUD || !isRemote(url)) return 'full'
+  const res = await fetch(
+    `https://res.cloudinary.com/${CLOUD}/image/fetch/e_trim:10/fl_getinfo/${encodeURIComponent(url)}`,
+    { signal: AbortSignal.timeout(20_000) },
+  ).catch(() => null)
+  if (res?.headers.get('x-cld-error')?.startsWith('Entire image was trimmed')) return 'blank'
+  if (!res?.ok) return 'full'
+  const { input, output } = (await res.json()) as Record<
+    'input' | 'output',
+    { width: number; height: number }
+  >
+  // Un logo sur un fond uni perd aussi ses côtés : ce n'est pas une bande, on le laisse entier.
+  const isStrip = output.width >= input.width * 0.9 && output.height * 3.2 < output.width
+  return isStrip ? 'strip' : 'full'
+}
+
+/**
  * Proxy l'image entière (sans recadrage) via Cloudinary — sert à charger une
  * source distante avec CORS activé (Access-Control-Allow-Origin: *) pour
  * pouvoir l'exporter sur un canvas (cropper admin).
