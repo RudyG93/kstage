@@ -301,6 +301,8 @@ export const ko: Dictionary = {
   'Artist not found': '아티스트를 찾을 수 없음',
   '{n} member': '멤버 {n}명',
   '{n} members': '멤버 {n}명',
+  Fandom: '팬덤',
+  'Fandom: {name}': '팬덤: {name}',
   'debut {year}': '{year}년 데뷔',
   'Pre-debut': '데뷔 전',
   'Disbanded {year}': '{year}년 해체',

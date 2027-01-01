@@ -3,6 +3,7 @@ import { fakeDb } from '../../../../tests/helpers/fake-db'
 import type { HealthContext } from './context'
 import {
   disputedBirthdays,
+  disputedDebuts,
   findDuplicatePersonCandidates,
   peopleHiddenBySolo,
   type MemberRow,
@@ -175,4 +176,30 @@ it('disputedBirthdays : celle de Gunwook, jusqu’à ce qu’elle soit corrigée
     groupById: new Map([['g', { name: 'ZEROBASEONE' }]]),
   } as unknown as HealthContext)
   expect(check.sample).toEqual(['Gunwook (ZEROBASEONE) : 2005-10-01, 2005-01-10 au wiki'])
+})
+
+it('disputedDebuts : le calendrier fêtait THE BOYZ le 31 décembre', async () => {
+  const supabase = fakeDb({
+    scrape_log: [
+      {
+        source: 'group_status',
+        started_at: '2027-01-02T03:29:00Z',
+        details: {
+          disputedDebuts: [
+            { id: 'theboyz', name: 'THE BOYZ', wiki: '2017-12-06' },
+            { id: 'newjeans', name: 'NewJeans', wiki: '2022-07-22' },
+          ],
+        },
+      },
+    ],
+  })
+  const [check] = await disputedDebuts({
+    supabase,
+    now: new Date('2027-01-03T00:00:00Z'),
+    groups: [
+      { id: 'theboyz', name: 'THE BOYZ', debut_date: '2017-12-31' },
+      { id: 'newjeans', name: 'NewJeans', debut_date: '2022-07-22' },
+    ],
+  } as unknown as HealthContext)
+  expect(check.sample).toEqual(['THE BOYZ : 2017-12-31, 2017-12-06 au wiki'])
 })

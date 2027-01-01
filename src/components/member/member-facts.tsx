@@ -20,6 +20,7 @@ interface Fact {
 export function MemberFacts({
   member,
   debutDate,
+  fandomName,
   isMaknae = false,
   timeZone,
 }: {
@@ -31,6 +32,7 @@ export function MemberFacts({
     status: string
   }
   debutDate?: string | null
+  fandomName?: string | null
   isMaknae?: boolean
   timeZone: string
 }) {
@@ -71,6 +73,7 @@ export function MemberFacts({
   if (member.position && member.position !== 'Soloist')
     facts.push({ label: t('Position'), value: member.position })
   if (debutDate) facts.push({ label: t('Debut'), value: monthYear(debutDate, t.locale) })
+  if (fandomName) facts.push({ label: t('Fandom'), value: fandomName })
 
   if (facts.length === 0) return null
   return (

@@ -2,9 +2,20 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import type { ReactElement } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+const drawn = vi.hoisted(() => ({ element: null as ReactElement | null }))
 vi.mock('next/og', () => ({
   ImageResponse: class {
-    constructor(public element: ReactElement) {}
+    constructor(element: ReactElement) {
+      drawn.element = element
+    }
+    // Un PNG d'un seul point.
+    arrayBuffer = async () =>
+      Uint8Array.from(
+        atob(
+          'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+        ),
+        (c) => c.charCodeAt(0),
+      ).buffer
   },
 }))
 
@@ -16,8 +27,11 @@ const CREDIT = {
   licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0',
   sourceUrl: 'https://commons.wikimedia.org/wiki/File:X.jpg',
 }
-const draw = async (card: Parameters<typeof shareCard>[0]) =>
-  renderToStaticMarkup(((await shareCard(card)) as unknown as { element: ReactElement }).element)
+const draw = async (card: Parameters<typeof shareCard>[0]) => {
+  const response = await shareCard(card)
+  expect(response.headers.get('content-type')).toBe('image/jpeg')
+  return renderToStaticMarkup(drawn.element)
+}
 
 afterEach(() => vi.unstubAllGlobals())
 

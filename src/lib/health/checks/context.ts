@@ -53,7 +53,7 @@ export async function loadHealthContext(supabase: ServiceClient) {
     supabase
       .from('groups')
       .select(
-        'id, name, name_aliases, slug, artist_slug, is_solo, created_at, debut_date, disbanded_on, image_url, image_landscape, banner_yt_url, part_of, links',
+        'id, name, name_aliases, slug, artist_slug, is_solo, created_at, debut_date, disbanded_on, image_url, image_landscape, banner_yt_url, part_of, links, agency',
       ),
     fetchAllMembers(supabase),
     fetchAllMvEvents(supabase),

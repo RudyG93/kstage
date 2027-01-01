@@ -418,6 +418,7 @@ export default async function GroupPage({ params }: { params: Promise<{ slug: st
       koreanName(group.name_aliases),
       agencyLabel(group.agency, t),
       debutYear ? t('debut {year}', { year: debutYear }) : null,
+      group.fandom_name ? t('Fandom: {name}', { name: group.fandom_name }) : null,
     ]
       .filter(Boolean)
       .join(' · ') || null

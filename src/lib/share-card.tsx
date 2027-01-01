@@ -1,6 +1,7 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { ImageResponse } from 'next/og'
+import sharp from 'sharp'
 import { formatKst } from '@/lib/events/date'
 import { isMainOrNonMv } from '@/lib/events/queries'
 import { displayEventTitle } from '@/lib/events/title'
@@ -10,6 +11,7 @@ import { shareCrop } from '@/lib/images/cloudinary'
 import { createPublicClient } from '@/lib/supabase/public'
 
 export const SHARE_SIZE = { width: 1200, height: 630 }
+export const SHARE_TYPE = 'image/jpeg'
 const PHOTO_WIDTH = 640
 const PADDING = 64
 const TITLE_HEIGHT = 262
@@ -130,7 +132,7 @@ export async function shareCard({
   const [photo, [text, heading]] = await Promise.all([firstPhoto(photos), loadFonts()])
   const shownTitle = title.length > 64 ? `${title.slice(0, 62).trimEnd()}…` : title
   const room = SHARE_SIZE.width - 2 * PADDING - (photo ? PHOTO_WIDTH - 110 : 0)
-  return new ImageResponse(
+  const drawn = new ImageResponse(
     <div
       style={{
         width: '100%',
@@ -229,12 +231,22 @@ export async function shareCard({
     </div>,
     {
       ...SHARE_SIZE,
-      // Un lien collé dans un salon est ouvert par des centaines de robots à la fois.
-      headers: { 'cache-control': 'public, s-maxage=3600, stale-while-revalidate=86400' },
       fonts: [
         { name: 'Geist', data: text, weight: 500 },
         { name: 'Bricolage', data: heading, weight: 800 },
       ],
     },
   )
+  // `next/og` ne sait faire que du PNG : 800 Ko avec une photo, et WhatsApp n'en montre pas plus de
+  // 600. En JPEG, dix fois moins.
+  const jpeg = await sharp(Buffer.from(await drawn.arrayBuffer()))
+    .jpeg({ quality: 84, mozjpeg: true })
+    .toBuffer()
+  return new Response(new Uint8Array(jpeg), {
+    headers: {
+      'content-type': SHARE_TYPE,
+      // Un lien collé dans un salon est ouvert par des centaines de robots à la fois.
+      'cache-control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+    },
+  })
 }

@@ -302,6 +302,8 @@ export const id: Dictionary = {
   'Artist not found': 'Artis tidak ditemukan',
   '{n} member': '{n} member',
   '{n} members': '{n} member',
+  Fandom: 'Fandom',
+  'Fandom: {name}': 'Fandom: {name}',
   'debut {year}': 'debut {year}',
   'Pre-debut': 'Pra-debut',
   'Disbanded {year}': 'Bubar {year}',

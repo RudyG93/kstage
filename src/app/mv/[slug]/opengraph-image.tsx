@@ -2,11 +2,11 @@ import { createPublicClient } from '@/lib/supabase/public'
 import { formatKst } from '@/lib/events/date'
 import { artistOf } from '@/lib/events/listen'
 import { displaySongTitle } from '@/lib/events/title'
-import { clipPhotos, shareCard, SHARE_SIZE } from '@/lib/share-card'
+import { clipPhotos, shareCard, SHARE_SIZE, SHARE_TYPE } from '@/lib/share-card'
 
 export const alt = 'Music video on KStage'
 export const size = SHARE_SIZE
-export const contentType = 'image/png'
+export const contentType = SHARE_TYPE
 
 export default async function OpengraphImage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params

@@ -4,7 +4,6 @@ import { refreshGroupImages } from '@/lib/images/group-image'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import type { Database, Json } from '@/types/database'
-import { parseAgency } from './debuts/fandom'
 import { parseBirthdayFromWikitext } from './debuts/fandom-birthdays'
 import { moveEvents } from './debuts/member-events'
 import { bearsName, namesSoloist, normalize, withoutSong } from './group-match'
@@ -18,6 +17,7 @@ import {
   soloCareer,
   type SoloCareer,
 } from './kpop-wiki/solo-career'
+import { parseAgency, parseFandom } from './kpop-wiki/profile'
 import { infoboxField } from './kpop-wiki/wikitext'
 import { recoverMvsFromFandom } from './mv-recovery'
 
@@ -337,9 +337,6 @@ async function createSoloist(
   )
   const slug = freeSlug(name, soloist, taken, everyone)
   taken.add(slug)
-  const agency = parseAgency(infoboxField(wikitext, 'agency') ?? '')
-    ?.replace(/\s*\([^)]*\d{4}[^)]*\)/g, '')
-    .trim()
   const instagram = instagramOf(wikitext)
   const { data: group, error } = await supabase
     .from('groups')
@@ -348,7 +345,8 @@ async function createSoloist(
       name,
       name_aliases: aliases,
       is_solo: true,
-      agency: agency && !/unrevealed/i.test(agency) ? agency : null,
+      agency: parseAgency(infoboxField(wikitext, 'agency') ?? ''),
+      fandom_name: parseFandom(infoboxField(wikitext, 'fandom') ?? '')?.name ?? null,
       image_url: portrait.photo_url,
       links: { ...(instagram ? { instagram } : {}), ...(seat.links as Record<string, string>) },
       wiki_page: page,

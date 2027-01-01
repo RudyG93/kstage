@@ -302,6 +302,8 @@ export const fr = {
   'Artist not found': 'Artiste introuvable',
   '{n} member': '{n} membre',
   '{n} members': '{n} membres',
+  Fandom: 'Fandom',
+  'Fandom: {name}': 'Fandom : {name}',
   'debut {year}': 'débuts en {year}',
   'Pre-debut': 'Avant les débuts',
   'Disbanded {year}': 'Séparé en {year}',

@@ -301,6 +301,8 @@ export const ja: Dictionary = {
   'Artist not found': 'アーティストが見つかりません',
   '{n} member': 'メンバー{n}人',
   '{n} members': 'メンバー{n}人',
+  Fandom: 'ファンダム',
+  'Fandom: {name}': 'ファンダム：{name}',
   'debut {year}': '{year}年デビュー',
   'Pre-debut': 'デビュー前',
   'Disbanded {year}': '{year}年解散',
