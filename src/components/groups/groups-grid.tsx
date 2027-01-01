@@ -1,8 +1,8 @@
 'use client'
 
-import { startTransition, useEffect, useRef, useState } from 'react'
 import type { Route } from 'next'
 import { GroupCard, type GroupCardData, type NextEventInfo } from '@/components/groups/group-card'
+import { useGrowingList } from '@/hooks/use-growing-list'
 import { cn } from '@/lib/utils'
 
 export type GroupGridItem = {
@@ -12,47 +12,26 @@ export type GroupGridItem = {
   activity?: string | null
 }
 
-/**
- * Lot initial rendu (SSR + premier paint) ; la suite arrive au scroll. Chaque
- * tuile rendue charge sa photo aussitôt : les lots sont donc petits, et prêts
- * bien avant qu'on y arrive.
- */
-const INITIAL_WINDOW = 24
-const WINDOW_STEP = 24
+/** Chaque tuile dessinée charge sa photo aussitôt : de petits lots, prêts bien avant qu'on y arrive. */
+const STEP = 24
 /** Environ trois écrans d'avance. */
 const AHEAD = '2400px'
 
 /** Grille de groupes, rendue par lots : 264 tuiles d'un coup alourdissaient la page. */
 export function GroupsGrid({
+  name,
   items,
   timeZone,
   followedIds,
 }: {
+  /** Une page a plusieurs grilles : chacune retrouve la sienne au retour. */
+  name: string
   items: GroupGridItem[]
   timeZone: string
   followedIds: ReadonlySet<string>
 }) {
-  const [visible, setVisible] = useState(INITIAL_WINDOW)
-  const sentinelRef = useRef<HTMLDivElement | null>(null)
-  const shown = items.slice(0, visible)
-  const hasMore = shown.length < items.length
-
-  useEffect(() => {
-    const el = sentinelRef.current
-    if (!el) return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        // Transition : ces tuiles se préparent sans bloquer le défilement.
-        if (entries.some((e) => e.isIntersecting))
-          startTransition(() => setVisible((v) => v + WINDOW_STEP))
-      },
-      // Tôt : arrivé au bout de la page, Chrome « suit » ce qui est dessous et saute.
-      { rootMargin: AHEAD },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-    // `shown.length` : après chaque lot, on regarde s'il en faut déjà un autre.
-  }, [hasMore, shown.length])
+  const { count, sentinel } = useGrowingList(`grid ${name}`, { step: STEP, ahead: AHEAD })
+  const shown = items.slice(0, count)
 
   return (
     <>
@@ -76,7 +55,7 @@ export function GroupsGrid({
           </div>
         ))}
       </div>
-      {hasMore && <div ref={sentinelRef} className="h-px" aria-hidden />}
+      {shown.length < items.length && <div ref={sentinel} className="h-px" aria-hidden />}
     </>
   )
 }

@@ -1,8 +1,8 @@
 'use client'
 
-import { useState } from 'react'
 import { ReleaseList } from '@/components/events/release-list'
 import { MineToggle } from '@/components/ui/mine-toggle'
+import { useKeptState } from '@/hooks/use-kept-state'
 import type { ComebackEntry } from '@/lib/events/comeback-months'
 import { useT } from '#i18n'
 
@@ -22,7 +22,7 @@ export function MonthReleases({
   mine: readonly string[] | null
 }) {
   const t = useT()
-  const [isMine, setIsMine] = useState(false)
+  const [isMine, setIsMine] = useKeptState('mine', false)
   const shown = isMine ? entries.filter(({ id }) => mine?.includes(id)) : entries
   const upcoming = shown.filter(({ day }) => day >= today)
   const released = shown.filter(({ day }) => day < today)

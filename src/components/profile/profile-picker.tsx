@@ -7,7 +7,9 @@ import { toast } from 'sonner'
 import { Avatar } from '@/components/avatar'
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useGrowingList } from '@/hooks/use-growing-list'
 import type { BiasChoice } from '@/lib/members/bias-choices'
+import { reachable } from '@/lib/reachable'
 import { findByName } from '@/lib/search/by-name'
 import { useT } from '#i18n'
 import type { PlainMessage } from '@/lib/i18n/translate'
@@ -15,12 +17,6 @@ import type { PlainMessage } from '@/lib/i18n/translate'
 /** Un membre ou un groupe : le même choix. */
 export type PickerItem = BiasChoice
 type Current = { name: string; avatar: string | null } | null
-
-// Rendu incrémental : l'ancien cap dur `.slice(0, 60)` tronquait la liste par
-// défaut à « Chanelle Moon » (rang 60/841 — retour Rudy 2026-07-17). On rend
-// par tranches de 100, étendues quand la sentinelle de bas de liste entre dans
-// le viewport — la liste COMPLÈTE reste atteignable au scroll.
-const PAGE = 100
 
 /** Cadre éditable Bias / Favorite : ouvre une fenêtre de recherche. La liste ne se
     charge qu'à ce moment-là (`/api/picker`), ou dès que le doigt se pose. */
@@ -44,59 +40,34 @@ export function ProfilePicker({
   const loading = useRef(false)
   const [q, setQ] = useState('')
   const [, startTransition] = useTransition()
-  const [visibleCount, setVisibleCount] = useState(PAGE)
   // Saisie fluide sur 841 items : le filtre suit la frappe en différé.
   const deferredQ = useDeferredValue(q)
-  const observerRef = useRef<IntersectionObserver | null>(null)
-
-  // Nouvelle recherche → repartir de la première tranche (ajustement d'état
-  // pendant le render, pattern React officiel — pas de setState-in-effect).
-  const [lastQ, setLastQ] = useState(deferredQ)
-  if (lastQ !== deferredQ) {
-    setLastQ(deferredQ)
-    setVisibleCount(PAGE)
-  }
+  const { count, sentinel } = useGrowingList(`picker ${source}`, { step: 100, list: deferredQ })
 
   async function load() {
     if (items || loading.current) return
     loading.current = true
     setFailed(false)
-    try {
-      const res = await fetch(`/api/picker/${source}`)
-      if (!res.ok) throw new Error(String(res.status))
-      setItems(await res.json())
-    } catch {
-      setFailed(true)
-    } finally {
-      loading.current = false
-    }
+    const found = await fetch(`/api/picker/${source}`)
+      .then((res) => (res.ok ? (res.json() as Promise<PickerItem[]>) : null))
+      .catch(() => null)
+    if (found) setItems(found)
+    else setFailed(true)
+    loading.current = false
   }
 
   const filtered = useMemo(() => {
     if (!items) return []
     return deferredQ.trim() ? findByName(items, deferredQ, (item) => item) : items
   }, [items, deferredQ])
-  const visible = filtered.slice(0, visibleCount)
-
-  // Sentinelle via callback-ref : observée à son montage, déconnectée à son
-  // retrait (elle disparaît quand toute la liste est rendue).
-  const sentinelRef = (node: HTMLLIElement | null) => {
-    observerRef.current?.disconnect()
-    observerRef.current = null
-    if (!node) return
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) setVisibleCount((c) => c + PAGE)
-    })
-    io.observe(node)
-    observerRef.current = io
-  }
+  const visible = filtered.slice(0, count)
 
   function pick(item: PickerItem | null) {
     const previous = value
     setValue(item ? { name: item.name, avatar: item.avatar } : null)
     setOpen(false)
     startTransition(async () => {
-      const res = await onSelect(item?.id ?? null)
+      const res = await reachable(onSelect)(item?.id ?? null)
       if ('error' in res) {
         setValue(previous)
         toast.error(t(res.error))
@@ -194,7 +165,7 @@ export function ProfilePicker({
                   </li>
                 ))}
                 {visible.length < filtered.length && (
-                  <li ref={sentinelRef} aria-hidden className="h-10" />
+                  <li ref={sentinel} aria-hidden className="h-10" />
                 )}
               </>
             )}

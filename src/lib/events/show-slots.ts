@@ -15,7 +15,7 @@ const KST_OFFSET_MS = 9 * 60 * 60 * 1000
 const DAY_MS = 24 * 60 * 60 * 1000
 
 /** Un slot synthétique se reconnaît à son id — utilisé par QueueRow pour le
- *  href (le « lieu » d'un slot est son jour de calendrier) et le sous-titre. */
+ *  lien (l’émission, pas un épisode) et le sous-titre. */
 export function isSyntheticSlot(event: { id: string }): boolean {
   return event.id.startsWith('slot-')
 }

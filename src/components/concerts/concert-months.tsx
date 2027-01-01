@@ -1,10 +1,11 @@
 'use client'
 
-import { useId, useState } from 'react'
+import { useId } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { ConcertRows } from '@/components/concerts/concert-rows'
 import { MineToggle } from '@/components/ui/mine-toggle'
 import { Panel } from '@/components/ui/panel'
+import { useKeptState } from '@/hooks/use-kept-state'
 import type { ConcertMonth } from '@/lib/events/concert-rows'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
@@ -25,7 +26,7 @@ export function ConcertMonths({
   /** Adresses des artistes suivis par le visiteur. */
   mine: readonly string[]
 }) {
-  const [isMine, setIsMine] = useState(false)
+  const [isMine, setIsMine] = useKeptState('mine', false)
   const followed = new Set(mine)
   const shown = isMine
     ? months
@@ -42,6 +43,7 @@ export function ConcertMonths({
       {shown.map((month, i) => (
         <Month
           key={`${month.label}-${isMine}`}
+          name={`${month.label}-${isMine}`}
           month={month}
           startsOpen={total <= ALL_OPEN || i < OPEN_MONTHS}
         />
@@ -50,10 +52,18 @@ export function ConcertMonths({
   )
 }
 
-function Month({ month, startsOpen }: { month: ConcertMonth; startsOpen: boolean }) {
+function Month({
+  name,
+  month,
+  startsOpen,
+}: {
+  name: string
+  month: ConcertMonth
+  startsOpen: boolean
+}) {
   const t = useT()
   const id = useId()
-  const [isOpen, setIsOpen] = useState(startsOpen)
+  const [isOpen, setIsOpen] = useKeptState(name, startsOpen)
   return (
     <section>
       <h2>

@@ -24,7 +24,7 @@ export function TourDates({ concerts }: { concerts: readonly Concert[] }) {
       />
       <ConcertRows rows={rows.slice(0, shown)} showGroup={false} />
       {rest.length > 0 && (
-        <Expandable more={t('Show {n} more', { n: rest.length })}>
+        <Expandable name="tour dates" more={t('Show {n} more', { n: rest.length })}>
           <ConcertRows rows={rest} showGroup={false} />
         </Expandable>
       )}

@@ -16,6 +16,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useT } from '#i18n'
 import { getT } from '@/lib/i18n/server'
 import { INTL_LOCALES, type Locale } from '@/lib/i18n/config'
+import { dateFormat } from '@/lib/i18n/formats'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT()
@@ -38,7 +39,7 @@ const SHOWS = SHOW_DESCRIPTORS.toSorted((a, b) => Number(b.weekly) - Number(a.we
 
 /** 0 = dimanche. Le 1er janvier 2023 en était un. */
 const weekdayName = (weekday: number, locale: Locale) =>
-  new Intl.DateTimeFormat(INTL_LOCALES[locale], { weekday: 'long', timeZone: 'UTC' }).format(
+  dateFormat(INTL_LOCALES[locale], { weekday: 'long', timeZone: 'UTC' }).format(
     Date.UTC(2023, 0, 1 + weekday),
   )
 
@@ -101,7 +102,7 @@ export default async function ShowsPage() {
         const shown = shownFirst(episodes.length, RECENT_COUNT)
         const older = episodes.slice(shown)
         return (
-          <Panel key={show.id}>
+          <Panel key={show.id} id={show.id} className="scroll-mt-20">
             <PanelHeader label={show.displayName} />
             <div className="flex items-center gap-3 border-b p-3">
               <Image
@@ -131,7 +132,7 @@ export default async function ShowsPage() {
               <>
                 <EpisodeList showId={show.id} episodes={episodes.slice(0, shown)} />
                 {older.length > 0 && (
-                  <Expandable more={t('Show {n} older', { n: older.length })}>
+                  <Expandable name={show.id} more={t('Show {n} older', { n: older.length })}>
                     <EpisodeList showId={show.id} episodes={older} />
                   </Expandable>
                 )}

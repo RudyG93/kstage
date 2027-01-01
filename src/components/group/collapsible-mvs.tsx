@@ -1,9 +1,10 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { flushSync } from 'react-dom'
 import { Button } from '@/components/ui/button'
 import { MvsGrid, type RatingMap } from './mvs-grid'
+import { useKeptState } from '@/hooks/use-kept-state'
 import type { MvEvent } from '@/lib/events/queries'
 import { shownFirst } from '@/lib/utils'
 import { useT } from '#i18n'
@@ -21,7 +22,7 @@ export function CollapsibleMvs({
   timeZone: string
 }) {
   const t = useT()
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useKeptState('all clips', false)
   const button = useRef<HTMLButtonElement>(null)
 
   function toggle() {

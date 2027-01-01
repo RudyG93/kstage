@@ -6,7 +6,6 @@ import { Countdown } from '@/components/home/countdown'
 import {
   dayRange,
   eventDDay,
-  eventDayKey,
   isEventToday,
   isOut,
   isTimeTBA,
@@ -16,7 +15,7 @@ import {
 import { EVENT_TYPE_COLORS, EVENT_TYPE_LABELS, eventTypeTint } from '@/lib/events/labels'
 import { artistOf, nameInLineup } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
-import { episodeHref, eventHref, isExternalHref } from '@/lib/events/href'
+import { episodeHref, eventHref, isExternalHref, showHref } from '@/lib/events/href'
 import { lineupLabel, type GroupedUpcomingEvent } from '@/lib/events/grouping'
 import { isDoubtful, isSyntheticSlot } from '@/lib/events/show-slots'
 import { LocalTime } from '@/components/local-time'
@@ -48,21 +47,15 @@ export function QueueRow({
   const color = EVENT_TYPE_COLORS[event.type]
   const group = event.groups
   const lineup = event.lineup && event.lineup.length >= 2 ? event.lineup : null
-  // Épisode groupé (music show multi-groupes, cf. foldEvents) :
-  // le seul « lieu » commun au lineup est le jour dans le calendrier — jamais
-  // la page d'un groupe arbitraire. Une chanson à plusieurs, elle, a sa page.
+  // Une émission appartient à tous ceux qui y passent : jamais la page d'un seul. Une chanson à
+  // plusieurs, elle, a sa page.
   const isEpisode = lineup !== null && event.type === 'music_show'
-  // Slot synthétique (show-slots.ts) : pas de groupe → son « lieu » est le
-  // jour dans le calendrier, comme un épisode groupé.
+  // Sans programme, l'épisode n'a pas encore de page (cf. show-slots.ts).
   const slot = isSyntheticSlot(event)
-  const dayKey = isEpisode || slot ? eventDayKey(event, timeZone) : null
-  // Épisode groupé réel → page épisode ; slot synthétique
-  // « Lineup TBA » → jour du calendrier (pas de page tant que rien n'est connu).
-  const calendarHref = dayKey ? `/calendar?month=${dayKey.slice(0, 7)}&day=${dayKey}` : null
   const href = slot
-    ? (calendarHref ?? eventHref(event))
+    ? showHref(event.title)
     : isEpisode
-      ? (episodeHref(event) ?? calendarHref ?? eventHref(event))
+      ? (episodeHref(event) ?? showHref(event.title))
       : eventHref(event)
   const external = isExternalHref(href)
   // Dates pures : aucune heure à afficher (le « 00:00 KST » de l'ancrage

@@ -72,7 +72,7 @@ export function Discography({
       )}
       {rows(discs.slice(0, shown))}
       {discs.length > shown && (
-        <Expandable more={t('All releases ({n})', { n: discs.length })}>
+        <Expandable name="releases" more={t('All releases ({n})', { n: discs.length })}>
           {rows(discs.slice(shown))}
         </Expandable>
       )}
