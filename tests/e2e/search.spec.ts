@@ -14,7 +14,9 @@ test.describe('Search', () => {
   test('empty state : hint visible + input focus', async ({ page }) => {
     await page.goto('/search')
     const main = page.getByRole('main')
-    await expect(main.getByText(/search covers groups, artists, mvs and events/i)).toBeVisible()
+    await expect(
+      main.getByText(/search covers groups, artists, comebacks, mvs and events/i),
+    ).toBeVisible()
     await expect(main.getByRole('searchbox', { name: 'Search' })).toBeFocused()
   })
 
@@ -67,7 +69,9 @@ test.describe('Search', () => {
     await expect(main.getByText('Top result')).toBeVisible()
     await main.getByRole('button', { name: 'Clear search' }).click()
     await expect(page).not.toHaveURL(/[?&]q=/)
-    await expect(main.getByText(/search covers groups, artists, mvs and events/i)).toBeVisible()
+    await expect(
+      main.getByText(/search covers groups, artists, comebacks, mvs and events/i),
+    ).toBeVisible()
   })
 
   test('les groupes répondent sans attendre le serveur', async ({ page }) => {

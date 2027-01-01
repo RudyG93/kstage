@@ -151,7 +151,9 @@ export default async function SearchPage({
           {!q ? (
             <>
               <p className="text-faint pt-2 text-center text-xs">
-                {t('Search covers groups, artists, MVs and events — one box for everything.')}
+                {t(
+                  'Search covers groups, artists, comebacks, MVs and events — one box for everything.',
+                )}
               </p>
               {/* Une recherche vide rendait UNE phrase grise sur tout l'écran.
                 Ces trois blocs existent déjà, sont cachés et vivants en prod —
@@ -395,7 +397,9 @@ export default async function SearchPage({
 
           {q && hasResults && (
             <p className="text-faint pt-2 text-center text-[11px]">
-              {t('Search covers groups, artists, MVs and events — one box for everything.')}
+              {t(
+                'Search covers groups, artists, comebacks, MVs and events — one box for everything.',
+              )}
             </p>
           )}
         </div>

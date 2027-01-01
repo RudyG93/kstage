@@ -23,6 +23,11 @@ updates:
       # ligne et bumper les deux ensemble. (PR #112, écartée le 2026-08-23.)
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
+      # eslint-plugin-jsx-a11y, dernière version, refuse ESLint 10 : la PR ne
+      # peut pas passer. Retirer cette ligne quand il l'accepte. (PR #268,
+      # écartée le 2027-01-02.)
+      - dependency-name: 'eslint'
+        update-types: ['version-update:semver-major']
     open-pull-requests-limit: 5
 
   - package-ecosystem: github-actions

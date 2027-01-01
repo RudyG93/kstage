@@ -458,8 +458,8 @@ export const pt: Dictionary = {
   Artist: 'Artista',
   MVs: 'MVs',
   Events: 'Eventos',
-  'Search covers groups, artists, MVs and events — one box for everything.':
-    'Grupos, artistas, MVs e eventos: tudo se busca aqui.',
+  'Search covers groups, artists, comebacks, MVs and events — one box for everything.':
+    'Grupos, artistas, comebacks, MVs e eventos: tudo se busca aqui.',
   'No results for “{query}”': 'Nenhum resultado para “{query}”',
   'Try another spelling, or browse the full directory.':
     'Tente outra grafia ou veja todos os grupos.',

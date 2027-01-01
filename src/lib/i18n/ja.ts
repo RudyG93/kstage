@@ -454,8 +454,8 @@ export const ja: Dictionary = {
   Artist: 'アーティスト',
   MVs: 'MV',
   Events: '予定',
-  'Search covers groups, artists, MVs and events — one box for everything.':
-    'グループ、アーティスト、MV、予定をまとめて検索できます。',
+  'Search covers groups, artists, comebacks, MVs and events — one box for everything.':
+    'グループ、アーティスト、カムバック、MV、予定をまとめて検索できます。',
   'No results for “{query}”': '「{query}」の検索結果はありません',
   'Try another spelling, or browse the full directory.':
     '別のつづりで試すか、グループ一覧をご覧ください。',

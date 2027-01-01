@@ -4,6 +4,13 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Un français qui s'écrit comme il se dit
+
+**Branche** : `fix/francais-naturel` (#318).
+
+- **Élision** : « Les clips de ALLDAY PROJECT », « Les membres de IVE ». Le nom arrive dans un trou de la phrase, et « de » ne voyait pas la voyelle. `translate.ts` écrit « d’IVE », sauf devant ce qui se dit « oua » (ONEUS, ONE PACT) ou « yeu » (Yeonjun). Test.
+- **ESLint 10 attend** : `eslint-plugin-jsx-a11y` le refuse. Dependabot ne le propose plus (#268 fermée) ; jsdom 31 est passé (#267).
+
 ## 2027-01-02 — La recherche trouve les comebacks
 
 **Branche** : `fix/recherche-comebacks` (#317).
