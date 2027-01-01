@@ -22,6 +22,7 @@ import { HeaderViewer } from '@/components/layout/header-viewer'
 import { LanguageMenu } from '@/components/layout/language-menu'
 import { MoreMenu } from '@/components/layout/more-menu'
 import { getT } from '@/lib/i18n/server'
+import { getDeviceTimeZone } from '@/lib/profiles/timezone'
 import { LocaleProvider } from '@/lib/i18n/provider'
 
 const geistSans = Geist({
@@ -158,7 +159,7 @@ export default async function RootLayout({
             <SiteNav variant="bottom" />
             <Footer />
             <Toaster position="bottom-right" richColors closeButton />
-            <TimezoneCookie />
+            <TimezoneCookie served={await getDeviceTimeZone()} />
             <InstallListener />
             <Suspense fallback={null}>
               <InstantNavigation />
