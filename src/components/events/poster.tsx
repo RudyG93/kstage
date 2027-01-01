@@ -28,12 +28,14 @@ export function Poster({
   image,
   colorHex,
   size,
+  priority = size === 'hero',
   children,
 }: {
   image: PosterImage | null
   colorHex: string | null
   /** `hero` : l'accueil. `feature` : en tête de la page d'un groupe. */
   size: 'hero' | 'feature'
+  priority?: boolean
   children: ReactNode
 }) {
   const accent = colorHex ?? 'var(--primary)'
@@ -56,7 +58,7 @@ export function Poster({
           <HeroBackdrop
             key={image.src}
             {...image}
-            priority={size === 'hero'}
+            priority={priority}
             sizes={
               size === 'hero'
                 ? '(min-width: 1152px) 1152px, 100vw'
