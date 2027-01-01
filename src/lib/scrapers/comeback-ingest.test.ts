@@ -192,6 +192,21 @@ describe('matchGroups', () => {
     expect(slugs('HEESEUNG (ENHYPEN)')).toEqual(['evan'])
   })
 
+  it('le titre de sa page sur le wiki le désigne, quelle que soit la parenthèse', () => {
+    const artists = [
+      { id: 'e', slug: 'evan', name: 'Evan', homes: ['ENHYPEN'], wikiPage: 'Evan (born 2001)' },
+      { id: 'w', slug: 'wonho', name: 'Wonho', homes: ['MONSTA X'], wikiPage: 'Wonho (singer)' },
+      { id: 'm', slug: 'mark', name: 'Mark', homes: ['NCT 127'], wikiPage: 'Mark Lee' },
+      { id: 's', slug: 'somi', name: 'Somi', wikiPage: null },
+    ]
+    const slugs = (credit: string) => matchGroups(credit, artists).map(({ slug }) => slug)
+    expect(slugs('Evan (born 2001)')).toEqual(['evan'])
+    expect(slugs('Wonho (singer)')).toEqual(['wonho'])
+    expect(slugs('Mark Lee')).toEqual(['mark'])
+    // Un autre Evan reste un inconnu.
+    expect(slugs('Evan (born 1999)')).toEqual([])
+  })
+
   it('un artiste inconnu ne rattache rien', () => {
     expect(matchGroups('Groupe Inexistant', G)).toEqual([])
   })

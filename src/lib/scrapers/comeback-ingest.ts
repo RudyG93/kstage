@@ -17,6 +17,8 @@ export interface GroupRef {
   homes?: readonly string[]
   /** Leurs noms de scène. */
   members?: readonly string[]
+  /** Titre de sa page sur Kpop Wiki. */
+  wikiPage?: string | null
 }
 
 export interface ParsedComeback {
@@ -65,6 +67,11 @@ const EDITION_SUFFIX_RE =
  * 3. Solo de membre « HAN (Stray Kids) » → rattaché au groupe parent.
  */
 export function matchGroups(artist: string, groups: readonly GroupRef[]): GroupRef[] {
+  // Un lien du wiki mène à une page : « Evan (born 2001) », « Wonho (singer) ». La parenthèse n'y
+  // est pas un groupe, et la tournée d'Evan n'était à personne.
+  const itsPage = groups.find((g) => g.wikiPage === artist)
+  if (itsPage) return [itsPage]
+
   const direct = matchGroup(artist, groups)
   if (direct) return [direct]
 
