@@ -1,6 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeDb } from '../../../tests/helpers/fake-db'
-import { avatarForGroup, photosBroken, refreshYtBanners, type MemberPhotosSummary } from './refresh'
+import type { MemberPhotosSummary } from './refresh'
+
+vi.hoisted(() => (process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME = 'nuage'))
+const { avatarForGroup, photosBroken, refreshYtBanners } = await import('./refresh')
 
 const run = (over: Partial<MemberPhotosSummary>): MemberPhotosSummary => ({
   checked: 100,
@@ -70,47 +73,70 @@ describe('avatarForGroup', () => {
 describe('refreshYtBanners', () => {
   afterEach(() => vi.unstubAllGlobals())
 
-  const artist = (id: string, is_solo = false) => ({
+  const artist = (id: string, is_solo = false, banner_yt_url: string | null = null) => ({
     id,
     name: id,
     name_aliases: [],
     image_url: 'https://i.ytimg.com/vi/x/hq720.jpg',
-    banner_yt_url: null,
+    banner_yt_url,
     is_solo,
   })
-  const source = (group_id: string, channel_id: string, subscriber_count: number) => ({
+  const source = (group_id: string, channel_id: string, subscriber_count = 1) => ({
     id: `${group_id}-${channel_id}`,
     type: 'youtube_api',
     group_id,
     channel_id,
     subscriber_count,
   })
+  const bannerOf = (channel: string) => `https://yt3.googleusercontent.com/${channel}`
 
-  it('le bandeau d’un groupe suit sa chaîne, même si ses membres la lisent aussi', async () => {
+  /** `sizes` : ce qui reste d'un bandeau de 2560 × 1440 sans ses bords unis. */
+  const bannersAfter = async (
+    groups: ReturnType<typeof artist>[],
+    sources: ReturnType<typeof source>[],
+    { closed = [], sizes = {} }: { closed?: string[]; sizes?: Record<string, number[]> } = {},
+  ) => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async (url: string) => ({
-        ok: true,
-        json: async () => ({
-          items: new URL(url).searchParams
-            .get('id')!
-            .split(',')
-            .map((id) => ({
-              id,
-              brandingSettings: { image: { bannerExternalUrl: `https://yt3/${id}` } },
-            })),
-        }),
-      })),
+      vi.fn(async (address: string) => {
+        const url = new URL(address)
+        if (url.hostname === 'res.cloudinary.com') {
+          const channel = Object.keys(sizes).find((id) => address.includes(id))
+          const [width, height] = channel ? sizes[channel] : [2560, 1440]
+          const headers = new Headers(
+            width === 0 ? { 'x-cld-error': 'Entire image was trimmed.' } : {},
+          )
+          const body = { input: { width: 2560, height: 1440 }, output: { width, height } }
+          return { ok: width > 0, headers, json: async () => body }
+        }
+        const items = url.searchParams
+          .get('id')!
+          .split(',')
+          .filter((id) => !closed.includes(id))
+          .map((id) => ({
+            id,
+            brandingSettings: { image: { bannerExternalUrl: bannerOf(id) } },
+          }))
+        return { ok: true, json: async () => ({ items }) }
+      }),
     )
-    const tables = {
-      groups: [
+    const { sharedOnly } = await refreshYtBanners(fakeDb({ groups, sources }), 'clé')
+    return {
+      sharedOnly,
+      banners: Object.fromEntries(groups.map(({ id, banner_yt_url }) => [id, banner_yt_url])),
+    }
+  }
+
+  it('le bandeau d’un groupe suit sa chaîne, même si ses membres la lisent aussi', async () => {
+    const { banners, sharedOnly } = await bannersAfter(
+      [
         artist('BLACKPINK'),
         artist('Jisoo', true),
         artist('Rosé', true),
         artist('AKMU'),
         artist('Lone', true),
       ],
-      sources: [
+      [
         source('BLACKPINK', 'UC-blackpink', 102),
         source('Jisoo', 'UC-blackpink', 102),
         source('Rosé', 'UC-blackpink', 102),
@@ -118,19 +144,53 @@ describe('refreshYtBanners', () => {
         // La chaîne de YG, que lisent deux groupes.
         source('BLACKPINK', 'UC-yg', 8),
         source('AKMU', 'UC-yg', 8),
-        source('Lone', 'UC-lone', 1),
+        source('Lone', 'UC-lone'),
       ],
-    }
-    const { sharedOnly } = await refreshYtBanners(fakeDb(tables), 'clé')
-    expect(
-      Object.fromEntries(tables.groups.map(({ id, banner_yt_url }) => [id, banner_yt_url])),
-    ).toEqual({
-      BLACKPINK: 'https://yt3/UC-blackpink=w2560',
+    )
+    expect(banners).toEqual({
+      BLACKPINK: `${bannerOf('UC-blackpink')}=w2560`,
       Jisoo: null,
-      Rosé: 'https://yt3/UC-rose=w2560',
+      Rosé: `${bannerOf('UC-rose')}=w2560`,
       AKMU: null,
-      Lone: 'https://yt3/UC-lone=w2560',
+      Lone: `${bannerOf('UC-lone')}=w2560`,
     })
     expect(sharedOnly).toBe(2)
+  })
+
+  it('sans ses bandes noires, et jamais vide', async () => {
+    const kept = `${bannerOf('UC-verivery')}=w2560-fcrop64=1,00005a57ffffa5a8`
+    const { banners } = await bannersAfter(
+      [
+        artist('BIGBANG'),
+        artist('ASTRO'),
+        artist('Kim Ji Woong', true),
+        artist('VERIVERY', false, kept),
+      ],
+      [
+        source('BIGBANG', 'UC-bigbang'),
+        source('ASTRO', 'UC-astro'),
+        source('Kim Ji Woong', 'UC-jiwoong'),
+        source('VERIVERY', 'UC-verivery'),
+      ],
+      // ASTRO : un logo sur un fond uni. Kim Ji Woong : une image toute blanche.
+      { sizes: { 'UC-bigbang': [2560, 504], 'UC-astro': [684, 130], 'UC-jiwoong': [0, 0] } },
+    )
+    expect(banners).toEqual({
+      BIGBANG: `${bannerOf('UC-bigbang')}=w2560-fcrop64=1,00005a57ffffa5a8`,
+      ASTRO: `${bannerOf('UC-astro')}=w2560`,
+      'Kim Ji Woong': null,
+      VERIVERY: kept,
+    })
+  })
+
+  it('s’en va avec sa chaîne : fermée, ou retirée parce que c’était celle d’un homonyme', async () => {
+    const old = `${bannerOf('old')}=w2560`
+    const artists = () => [artist('VVS', false, old), artist('Kevin', true, old), artist('IVE')]
+    const sources = [source('VVS', 'UC-vvs'), source('IVE', 'UC-ive')]
+    const { banners } = await bannersAfter(artists(), sources, { closed: ['UC-vvs'] })
+    expect(banners).toEqual({ VVS: null, Kevin: null, IVE: `${bannerOf('UC-ive')}=w2560` })
+    // YouTube ne répond rien : on ne touche à rien.
+    const silent = await bannersAfter(artists(), sources, { closed: ['UC-vvs', 'UC-ive'] })
+    expect(silent.banners).toMatchObject({ VVS: old, IVE: null })
   })
 })
