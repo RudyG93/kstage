@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest'
-import { avatarForGroup, photosBroken, type MemberPhotosSummary } from './refresh'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fakeDb } from '../../../tests/helpers/fake-db'
+import { avatarForGroup, photosBroken, refreshYtBanners, type MemberPhotosSummary } from './refresh'
 
 const run = (over: Partial<MemberPhotosSummary>): MemberPhotosSummary => ({
   checked: 100,
@@ -63,5 +64,73 @@ describe('avatarForGroup', () => {
 
   it('refuse le logo d’un label', () => {
     expect(avatarForGroup(group('Cluez', null), channel('카론 유니버스 W'))).toBeNull()
+  })
+})
+
+describe('refreshYtBanners', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  const artist = (id: string, is_solo = false) => ({
+    id,
+    name: id,
+    name_aliases: [],
+    image_url: 'https://i.ytimg.com/vi/x/hq720.jpg',
+    banner_yt_url: null,
+    is_solo,
+  })
+  const source = (group_id: string, channel_id: string, subscriber_count: number) => ({
+    id: `${group_id}-${channel_id}`,
+    type: 'youtube_api',
+    group_id,
+    channel_id,
+    subscriber_count,
+  })
+
+  it('le bandeau d’un groupe suit sa chaîne, même si ses membres la lisent aussi', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => ({
+        ok: true,
+        json: async () => ({
+          items: new URL(url).searchParams
+            .get('id')!
+            .split(',')
+            .map((id) => ({
+              id,
+              brandingSettings: { image: { bannerExternalUrl: `https://yt3/${id}` } },
+            })),
+        }),
+      })),
+    )
+    const tables = {
+      groups: [
+        artist('BLACKPINK'),
+        artist('Jisoo', true),
+        artist('Rosé', true),
+        artist('AKMU'),
+        artist('Lone', true),
+      ],
+      sources: [
+        source('BLACKPINK', 'UC-blackpink', 102),
+        source('Jisoo', 'UC-blackpink', 102),
+        source('Rosé', 'UC-blackpink', 102),
+        source('Rosé', 'UC-rose', 20),
+        // La chaîne de YG, que lisent deux groupes.
+        source('BLACKPINK', 'UC-yg', 8),
+        source('AKMU', 'UC-yg', 8),
+        source('Lone', 'UC-lone', 1),
+      ],
+    }
+    const { sharedOnly } = await refreshYtBanners(fakeDb(tables), 'clé')
+    expect(
+      Object.fromEntries(tables.groups.map(({ id, banner_yt_url }) => [id, banner_yt_url])),
+    ).toEqual({
+      BLACKPINK: 'https://yt3/UC-blackpink=w2560',
+      Jisoo: null,
+      Rosé: 'https://yt3/UC-rose=w2560',
+      AKMU: null,
+      Lone: 'https://yt3/UC-lone=w2560',
+    })
+    expect(sharedOnly).toBe(2)
   })
 })

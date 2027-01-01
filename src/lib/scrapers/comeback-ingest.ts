@@ -270,19 +270,39 @@ export async function ingestComebacks(
   // insert par paquets — même pattern que le pipeline YouTube.
   const urls = [...new Set(candidates.map((c) => c.cb.sourceUrl))]
   const groupIds = [...new Set(candidates.map((c) => c.group.id))]
+  const homeIdsOf = ({ homes = [] }: GroupRef) =>
+    groups.filter(({ name }) => homes.includes(name)).map(({ id }) => id)
 
   // 1) Idempotence (source_url, group_id) — sans filtre de type, comme l'eq
   //    unitaire d'origine.
   const { data: existingRows } = await supabase
     .from('events')
-    .select('id, source_url, group_id, start_at, status, title')
+    .select('id, source_url, group_id, start_at, status, title, hidden')
     .in('source_url', urls)
-    .in('group_id', groupIds)
+    .in('group_id', [...new Set([...groupIds, ...candidates.flatMap((c) => homeIdsOf(c.group))])])
   const existingByKey = new Map(
     (existingRows ?? []).map((r) => [`${r.source_url}|${r.group_id}`, r]),
   )
   const existing = new Set(existingByKey.keys())
   const nowIso = new Date().toISOString()
+
+  // Annoncée chez son groupe avant qu'il ait sa page : elle le suit. « The Energy Part.1 »
+  // d'Eric était à la fois chez lui et chez THE BOYZ (2027-01-01).
+  for (const { cb, group } of candidates) {
+    if (existing.has(`${cb.sourceUrl}|${group.id}`)) continue
+    const left = homeIdsOf(group)
+      .filter((home) => !candidates.some((c) => c.cb === cb && c.group.id === home))
+      .flatMap((home) => existingByKey.get(`${cb.sourceUrl}|${home}`) ?? [])
+      .find(({ hidden }) => !hidden)
+    if (!left) continue
+    const { error } = await supabase.from('events').update({ group_id: group.id }).eq('id', left.id)
+    if (error) {
+      console.error(`comeback-ingest follow ${left.id}: ${error.message}`)
+      continue
+    }
+    existing.add(`${cb.sourceUrl}|${group.id}`)
+    existingByKey.set(`${cb.sourceUrl}|${group.id}`, left)
+  }
 
   // 2) Fenêtre near-dup : toutes les releases des groupes concernés dans
   //    l'enveloppe [min-N j, max+N j] des candidats, indexées par groupe.

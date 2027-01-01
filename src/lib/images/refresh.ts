@@ -1,8 +1,8 @@
 // Les bandeaux et les portraits à jour. Appelé par le robot Images
 // (/api/cron/refresh-images) ; l'image de chaque artiste, elle, vient de `group-image.ts`.
 //
-//   1. groups.banner_yt_url  ← bannière de la chaîne YouTube EXCLUSIVE au
-//                              groupe (brandingSettings, '=w2560' = 2560x1440)
+//   1. groups.banner_yt_url  ← bannière de SA chaîne YouTube, jamais celle
+//                              d'un label (brandingSettings, '=w2560' = 2560x1440)
 //   2. members.photo_url     ← kpop.fandom (MediaWiki API), photos d'ère
 //                              courante, self-hostées, rotation par lots
 //
@@ -20,6 +20,7 @@ import {
   type RosterMember,
 } from '@/lib/images/portraits'
 import { uploadVerified } from '@/lib/images/upload'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 
@@ -107,7 +108,7 @@ async function searchFandomPhoto(
 }
 
 // ---------------------------------------------------------------------------
-// Phase 1 — bannières larges, chaîne YouTube exclusive au groupe
+// Phase 1 — bannières larges, depuis la chaîne YouTube de l'artiste
 // ---------------------------------------------------------------------------
 
 export interface YtBannersSummary {
@@ -146,55 +147,82 @@ export function avatarForGroup(
   return url === group.image_url ? null : url
 }
 
+interface ChannelSource {
+  group_id: string | null
+  channel_id: string | null
+  subscriber_count: number | null
+}
+
+/**
+ * Pur : la chaîne qui donne son bandeau à chaque artiste, la plus suivie d'abord. Celle que se
+ * partagent plusieurs groupes est celle d'un label (SMTOWN, HYBE LABELS) : elle ne montre aucun
+ * d'eux. Un soliste qui lit la chaîne de son groupe ne la lui prend pas : Jisoo sur celle de
+ * BLACKPINK. Sans cette distinction, le bandeau de 53 groupes ne changeait plus depuis que leurs
+ * membres ont leur page (2026-12-31).
+ */
+function bannerChannels(
+  sources: readonly ChannelSource[],
+  soloists: ReadonlySet<string>,
+): Map<string, string> {
+  const ownersOf = new Map<string, Set<string>>()
+  for (const { group_id, channel_id } of sources)
+    if (group_id && channel_id)
+      ownersOf.set(channel_id, (ownersOf.get(channel_id) ?? new Set()).add(group_id))
+  const ownerOf = (channel: string): string | undefined => {
+    const all = [...(ownersOf.get(channel) ?? [])]
+    const bands = all.filter((id) => !soloists.has(id))
+    const owners = bands.length > 0 ? bands : all
+    return owners.length === 1 ? owners[0] : undefined
+  }
+
+  const best = new Map<string, string>()
+  for (const { group_id, channel_id } of sources.toSorted(
+    (a, b) => (b.subscriber_count ?? 0) - (a.subscriber_count ?? 0),
+  ))
+    if (group_id && channel_id && !best.has(group_id) && ownerOf(channel_id) === group_id)
+      best.set(group_id, channel_id)
+  return best
+}
+
 export async function refreshYtBanners(
   supabase: ServiceClient,
   apiKey: string,
 ): Promise<YtBannersSummary> {
-  const { data: sources, error } = await supabase
-    .from('sources')
-    .select('group_id, channel_id, subscriber_count')
-    .eq('type', 'youtube_api')
-    .not('group_id', 'is', null)
-    .not('channel_id', 'is', null)
-  if (error) throw new Error(`sources select: ${error.message}`)
-
-  // Une chaîne partagée par plusieurs groupes est une chaîne de LABEL (SMTOWN,
-  // HYBE LABELS…) : sa bannière ne représente aucun groupe en particulier.
-  // On ne pose banner_yt_url que depuis une chaîne exclusive au groupe.
-  const groupsByChannel = new Map<string, Set<string>>()
-  for (const s of sources ?? []) {
-    const set = groupsByChannel.get(s.channel_id!) ?? new Set()
-    set.add(s.group_id!)
-    groupsByChannel.set(s.channel_id!, set)
-  }
-  const bestChannelByGroup = new Map<string, { channelId: string; subs: number }>()
-  const sharedOnlyGroups = new Set<string>()
-  for (const s of sources ?? []) {
-    if (groupsByChannel.get(s.channel_id!)!.size > 1) {
-      sharedOnlyGroups.add(s.group_id!)
-      continue
-    }
-    const subs = s.subscriber_count ?? 0
-    const cur = bestChannelByGroup.get(s.group_id!)
-    if (!cur || subs > cur.subs)
-      bestChannelByGroup.set(s.group_id!, { channelId: s.channel_id!, subs })
-  }
-  for (const gid of bestChannelByGroup.keys()) sharedOnlyGroups.delete(gid)
-
-  const { data: groups } = await supabase
-    .from('groups')
-    .select('id, name, name_aliases, image_url, banner_yt_url')
-  const groupById = new Map((groups ?? []).map((g) => [g.id, g]))
-
-  const groupByChannel = new Map(
-    [...bestChannelByGroup.entries()].map(([gid, c]) => [c.channelId, gid]),
+  const [sources, groups] = await Promise.all([
+    fetchAllRows((from, to) =>
+      supabase
+        .from('sources')
+        .select('id, group_id, channel_id, subscriber_count')
+        .eq('type', 'youtube_api')
+        .not('group_id', 'is', null)
+        .not('channel_id', 'is', null)
+        .order('id')
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('groups')
+        .select('id, name, name_aliases, image_url, banner_yt_url, is_solo')
+        .order('id')
+        .range(from, to),
+    ),
+  ])
+  const soloists = new Set(groups.filter(({ is_solo }) => is_solo).map(({ id }) => id))
+  const bestChannelByGroup = bannerChannels(sources, soloists)
+  const withoutChannel = new Set(
+    sources.flatMap(({ group_id }) =>
+      group_id && !bestChannelByGroup.has(group_id) ? [group_id] : [],
+    ),
   )
+  const groupById = new Map(groups.map((g) => [g.id, g]))
+
+  const groupByChannel = new Map([...bestChannelByGroup].map(([id, channel]) => [channel, id]))
   const channelIds = [...groupByChannel.keys()]
   const summary: YtBannersSummary = {
     channels: channelIds.length,
     updated: 0,
     avatars: 0,
-    sharedOnly: sharedOnlyGroups.size,
+    sharedOnly: withoutChannel.size,
     units: 0,
   }
 

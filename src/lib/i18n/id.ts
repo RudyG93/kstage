@@ -303,6 +303,7 @@ export const id: Dictionary = {
   'Sub-unit of {name}': 'Sub-unit {name}',
   'Former & pre-debut': 'Mantan member dan pra-debut',
   Former: 'Mantan member',
+  'Left the group in {date}': 'Keluar dari grup pada {date}',
   'Former member': 'Mantan member',
   Active: 'Aktif',
   'Your bias': 'Bias kamu',

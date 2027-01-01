@@ -1,6 +1,7 @@
 import type { Route } from 'next'
 import Link from '@/components/ui/link'
 import { groupHref } from '@/lib/events/href'
+import { departure } from '@/lib/members/departure'
 import type { getCareerPath } from '@/lib/members/queries'
 import { useT } from '#i18n'
 
@@ -58,7 +59,9 @@ export function CareerSection({
               )}
               <span className="text-muted-foreground"> — {label}</span>
               {step.former_reason && (
-                <p className="text-muted-foreground mt-0.5 ml-4 text-xs">{step.former_reason}</p>
+                <p className="text-muted-foreground mt-0.5 ml-4 text-xs">
+                  {departure(step.former_reason, t)}
+                </p>
               )}
             </li>
           )

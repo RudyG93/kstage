@@ -303,6 +303,7 @@ export const ja: Dictionary = {
   'Sub-unit of {name}': '{name}のユニット',
   'Former & pre-debut': '元メンバー・デビュー前',
   Former: '元メンバー',
+  'Left the group in {date}': '{date}にグループを脱退',
   'Former member': '元メンバー',
   Active: '活動中',
   'Your bias': 'あなたの推し',
