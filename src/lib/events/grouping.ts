@@ -95,8 +95,10 @@ function foldReleases(events: readonly GroupedUpcomingEvent[]): GroupedUpcomingE
  * « Lowkey », de PLAVE et RIIZE : une seule chanson, rangée chez chacun. La même page à la source,
  * le même jour : ils vont ensemble, à la place du premier.
  */
-export function byRelease<T extends UpcomingEvent>(events: readonly T[]): T[][] {
-  const key = (e: UpcomingEvent) =>
+export function byRelease<T extends Pick<UpcomingEvent, 'id' | 'type' | 'source_url' | 'start_at'>>(
+  events: readonly T[],
+): T[][] {
+  const key = (e: T) =>
     e.type === 'release' && e.source_url ? `${e.source_url}|${kstDayKey(e.start_at)}` : e.id
   return [...Map.groupBy(events, key).values()]
 }

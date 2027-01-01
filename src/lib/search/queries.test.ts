@@ -14,9 +14,18 @@ vi.mock('@/lib/supabase/public', () => ({
         select: () => query,
         order: () => query,
         range: () => query,
-        gte: () => query,
+        gte: (column: string, value: string) => (
+          (rows = rows.filter((r) => String(r[column]) >= value)),
+          query
+        ),
         limit: () => query,
-        not: () => query,
+        // « not.in.(mv,release) » ; l'autre forme, « not.is.null », ne trie rien ici.
+        not: (column: string, operator: string, values: unknown) => (
+          (rows = rows.filter(
+            (r) => operator !== 'in' || !String(values).includes(String(r[column])),
+          )),
+          query
+        ),
         is: (column: string, value: unknown) => (
           (rows = rows.filter((r) => (r[column] ?? null) === value)),
           query
@@ -34,8 +43,8 @@ vi.mock('@/lib/supabase/public', () => ({
           query
         ),
         ilike: (column: string, pattern: string) => {
-          const words = pattern.slice(1, -1).toLowerCase()
-          rows = rows.filter((r) => String(r[column]).toLowerCase().includes(words))
+          const words = new RegExp(pattern.slice(1, -1).replaceAll('_', '.'), 'i')
+          rows = rows.filter((r) => words.test(String(r[column])))
           return query
         },
         then: (resolve: (answer: { data: Row[]; error: null }) => void) =>
@@ -112,19 +121,22 @@ beforeEach(() => {
       event('mv-15', 'apink', 'mv', 'Apink ‘15th Season’ M/V', inDays(-20)),
       event('mv-seulgi', 'seulgi', 'mv', "SEULGI 'Baby' MV", inDays(-200)),
       event('album', 'iu', 'release', 'Unknown Person', inDays(2)),
+      event('deadline', 'bp', 'release', 'Deadline', inDays(-310)),
+      event('bailey', 'apink', 'release', 'BAILEY Single – CAN’T KILL ME (2026)', inDays(-100)),
       event('old', 'bp', 'concert', 'Seoul — Deadline', inDays(-10)),
       event('soon', 'bp', 'concert', 'Seoul — Encore', inDays(10)),
     ],
   }
 })
 
-const LIMITS = { groups: 5, members: 9, mvs: 6, events: 6 }
+const LIMITS = { groups: 5, members: 9, releases: 5, mvs: 6, events: 6 }
 const search = async (query: string) => {
-  const { groups, members, mvs, events } = await searchAll(query, LIMITS)
+  const { groups, members, mvs, releases, events } = await searchAll(query, LIMITS)
   return {
     groups: groups.map(({ name }) => name),
     members: members.map(({ slug }) => slug),
     mvs: mvs.map(({ id }) => id),
+    releases: releases.map(({ id }) => id),
     events: events.map(({ id }) => id),
   }
 }
@@ -135,13 +147,21 @@ describe('searchAll', () => {
       groups: ['Blackpink'],
       members: ['jennie', 'blackpink-rose'],
       mvs: ['mv-go'],
+      releases: ['deadline'],
       // À venir d'abord.
       events: ['soon', 'old'],
     })
   })
 
-  it('un album annoncé se trouve par son titre', async () => {
-    expect((await search('unknown person')).events).toEqual(['album'])
+  it('une sortie se trouve par son titre : annoncée, ou parue l’an dernier', async () => {
+    expect((await search('unknown person')).releases).toEqual(['album'])
+    // « Lemonade » ne trouvait que des clips : passé un mois, une sortie n'était plus cherchée.
+    expect(await search('deadline')).toMatchObject({ releases: ['deadline'], events: ['old'] })
+    expect((await search('bailey')).releases).toEqual(['bailey'])
+  })
+
+  it('une apostrophe vaut l’autre', async () => {
+    expect((await search("can't kill me")).releases).toEqual(['bailey'])
   })
 
   it('« Séoul » est une ville, pas Seulgi', async () => {
@@ -149,6 +169,7 @@ describe('searchAll', () => {
       groups: [],
       members: [],
       mvs: [],
+      releases: [],
       events: ['soon', 'old'],
     })
   })

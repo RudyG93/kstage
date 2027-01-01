@@ -9,11 +9,13 @@ import { getYoutubeFans } from '@/lib/sources/queries'
 /**
  * Échappe une saisie user pour un `.ilike()` PostgREST : neutralise les
  * wildcards `%`/`_` et retire les virgules (elles cassent les chaînes `.or()`).
+ * Une apostrophe vaut toutes les autres : « can't kill me » est écrit « CAN’T KILL ME ».
  */
 export function sanitizeIlike(q: string): string {
   return q
     .replace(/,/g, ' ')
     .replace(/[\\%_]/g, (m) => `\\${m}`)
+    .replace(/['‘’ʼ´`′]/g, '_')
     .trim()
     .slice(0, 80)
 }
@@ -122,6 +124,7 @@ export interface SearchLimits {
   groups: number
   members: number
   mvs: number
+  releases: number
   events: number
 }
 
@@ -131,23 +134,24 @@ interface Found<T> {
   theirs: T[]
 }
 
-/** Tout ce qui répond à une saisie. Ce qu'elle désigne se décide une seule fois, pour les quatre. */
+/** Tout ce qui répond à une saisie. Ce qu'elle désigne se décide une seule fois, pour tous. */
 export async function searchAll(query: string, limits: SearchLimits) {
   const q = query.trim()
-  if (!q) return { groups: [], members: [], mvs: [], events: [] }
+  if (!q) return { groups: [], members: [], mvs: [], releases: [], events: [] }
   const [all, fans] = await Promise.all([searchGroupList(), getYoutubeFans()])
   const resolved = resolveQuery(q, all)
   const { confidence, groupIds } = resolved
   const nothing = { written: [], theirs: [] }
-  const [people, mvs, events] = await Promise.all([
+  const [people, mvs, releases, events] = await Promise.all([
     limits.members > 0 ? findMembers(q, resolved) : { members: [], isGuess: false },
     limits.mvs > 0 ? findMvs(q, resolved, limits.mvs) : nothing,
+    limits.releases > 0 ? findReleases(q, resolved) : nothing,
     limits.events > 0 ? findEvents(q, resolved) : nothing,
   ])
 
   // « séoul » ressemble à Seulgi, mais c'est la ville : une faute de frappe ne se suppose que
   // si les mots ne sont écrits nulle part.
-  const isWritten = mvs.written.length + events.written.length > 0
+  const isWritten = [mvs, releases, events].some(({ written }) => written.length > 0)
   const pick = <T extends { id: string }>({ written, theirs }: Found<T>, limit: number): T[] => {
     if (confidence === 'named') return byId([...theirs, ...written]).slice(0, limit)
     if (confidence === 'guess' && isWritten) return written.slice(0, limit)
@@ -162,6 +166,7 @@ export async function searchAll(query: string, limits: SearchLimits) {
     groups: groups.slice(0, limits.groups),
     members: people.isGuess && isWritten ? [] : people.members.slice(0, limits.members),
     mvs: pick(mvs, limits.mvs),
+    releases: pick(releases, limits.releases),
     events: pick(events, limits.events),
   }
 }
@@ -199,16 +204,47 @@ const PAST_DAYS = 30
 /** Une tournée mondiale a 26 dates. */
 const POOL = 60
 
-/** Ce qui vient, du plus proche au plus lointain, puis ce qui vient de passer. */
+type Dated = { start_at: string; end_at: string | null }
+// Un concert de deux soirs est encore à venir le second.
+const isPast = (e: Dated) => Date.parse(e.end_at ?? e.start_at) < Date.now() - 86_400_000
+
+/** Ce qui vient, du plus proche au plus lointain, puis ce qui est passé, du plus récent. */
+function soonFirst<T extends Dated>(rows: readonly T[]): T[] {
+  const sorted = rows.toSorted((a, b) => a.start_at.localeCompare(b.start_at))
+  return [...sorted.filter((e) => !isPast(e)), ...sorted.filter(isPast).reverse()]
+}
+
+/** Les sorties, sans limite d'âge : elles ont leur page. « Lemonade » n'en trouvait aucune. */
+async function findReleases(q: string, resolved: Resolved) {
+  const releases = () =>
+    createPublicClient()
+      .from('events')
+      .select(`${EVENT_SELECT}, release_pages(kind)`)
+      .eq('type', 'release')
+      .eq('hidden', false)
+      .order('start_at', { ascending: false })
+      .limit(POOL)
+  const written = isTooShort(q, resolved)
+    ? []
+    : spellingsOf(q).map((words) => releases().ilike('title', `%${words}%`))
+  const { groupIds, titleWords } = resolved
+  const theirs = titleWords.reduce(
+    (query, word) => query.ilike('title', `%${sanitizeIlike(word)}%`),
+    releases().in('group_id', groupIds),
+  )
+  const found = await read(written, groupIds.length > 0 ? theirs : null)
+  return { written: soonFirst(found.written), theirs: soonFirst(found.theirs) }
+}
+
+/** Les émissions et les concerts : ce qui vient, et le mois passé. */
 async function findEvents(q: string, resolved: Resolved) {
-  const now = Date.now()
   const events = () =>
     createPublicClient()
       .from('events')
       .select(EVENT_SELECT)
-      .neq('type', 'mv')
+      .not('type', 'in', '(mv,release)')
       .eq('hidden', false)
-      .gte('start_at', new Date(now - PAST_DAYS * 86_400_000).toISOString())
+      .gte('start_at', new Date(Date.now() - PAST_DAYS * 86_400_000).toISOString())
       .order('start_at')
       .limit(POOL)
   const written = isTooShort(q, resolved)
@@ -220,13 +256,6 @@ async function findEvents(q: string, resolved: Resolved) {
     events().in('group_id', groupIds),
   )
   const found = await read(written, groupIds.length > 0 ? theirs : null)
-  // Un concert de deux soirs est encore à venir le second.
-  const isPast = (e: { start_at: string; end_at: string | null }) =>
-    Date.parse(e.end_at ?? e.start_at) < now - 86_400_000
-  const soonFirst = <T extends { start_at: string; end_at: string | null }>(rows: readonly T[]) => [
-    ...rows.filter((e) => !isPast(e)),
-    ...rows.filter(isPast).reverse(),
-  ]
   return { written: soonFirst(found.written), theirs: soonFirst(found.theirs) }
 }
 
