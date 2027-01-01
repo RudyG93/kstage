@@ -64,8 +64,12 @@ export async function generateMetadata(): Promise<Metadata> {
     // qu'il reconnaissait. Les nôtres sont là pour toutes les salles.
     formatDetection: { address: false, date: false, telephone: false, email: false },
     appleWebApp: { capable: true, title: 'KStage', statusBarStyle: 'black-translucent' },
-    openGraph: { type: 'website', siteName: 'KStage', title, description, url: SITE_URL },
-    twitter: { card: 'summary_large_image', title, description },
+    // L'adresse de chaque page, sans ses réglages (« ?month= », « ?q= »), pour Google et pour un lien
+    // partagé. Titre et description sont ceux de la page. Ne rien en redire ailleurs : une page qui
+    // déclare `openGraph` perd le nom et l'image du site.
+    alternates: { canonical: './' },
+    openGraph: { type: 'website', siteName: 'KStage', url: './' },
+    twitter: { card: 'summary_large_image' },
   }
 }
 

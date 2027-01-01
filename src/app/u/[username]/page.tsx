@@ -244,7 +244,6 @@ export async function generateMetadata({
   const { username } = await params
   return {
     title: `@${username}`,
-    alternates: { canonical: `/u/${username}` },
     robots: { index: false, follow: true },
   }
 }

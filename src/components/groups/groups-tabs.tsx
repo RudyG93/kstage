@@ -6,6 +6,7 @@ import { GroupCard } from '@/components/groups/group-card'
 import { GroupsGrid, type GroupGridItem } from '@/components/groups/groups-grid'
 import { SpotlightLine } from '@/components/group/spotlight-line'
 import { GroupSort } from '@/components/home/group-sort'
+import { hideKeyboard } from '@/components/search/hide-keyboard'
 import { useAliases } from '@/components/search/use-aliases'
 import { useKeptState } from '@/hooks/use-kept-state'
 import type { SpotlightNews } from '@/lib/groups/spotlight'
@@ -94,7 +95,7 @@ export function GroupsTabs({
             </SegmentButton>
           </nav>
         </div>
-        <div className="relative">
+        <form className="relative" onSubmit={hideKeyboard}>
           <Search
             className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
             aria-hidden
@@ -107,7 +108,7 @@ export function GroupsTabs({
             aria-label={t('Search groups')}
             className="border-input bg-background focus-visible:ring-ring/50 h-11 w-full rounded-lg border pr-3 pl-9 text-sm outline-none focus-visible:ring-2"
           />
-        </div>
+        </form>
       </div>
 
       {needle ? (

@@ -31,7 +31,6 @@ export async function generateMetadata() {
   return {
     title: t('Calendar'),
     description: t('Every k-pop comeback, MV drop, music show and birthday — day by day, in KST.'),
-    alternates: { canonical: '/calendar' },
   }
 }
 

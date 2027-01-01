@@ -298,7 +298,6 @@ export const ja: Dictionary = {
     '{name}の予定、カムバック、MV、メンバーの誕生日。',
   '{name} — profile & schedule': '{name} — プロフィールとスケジュール',
   '{name} — upcoming events, MVs and profile on KStage.': '{name}の予定、MV、プロフィール。',
-  '{name} on KStage.': 'KStageの{name}。',
   'Artist not found': 'アーティストが見つかりません',
   '{n} member': 'メンバー{n}人',
   '{n} members': 'メンバー{n}人',
@@ -425,10 +424,8 @@ export const ja: Dictionary = {
   'Full calendar →': 'カレンダー全体 →',
 
   // ── Émissions musicales ────────────────────────────────────────────────────
-  'Music shows — KStage': '音楽番組 — KStage',
   'Every music show episode covered by KStage — lineups, winners and stages.':
     '韓国の音楽番組の出演者、1位、ステージ動画をまとめて。',
-  'Every music show episode covered by KStage.': '韓国の音楽番組の放送回一覧。',
   'Winners, lineups and stages from the six Korean music shows.':
     '韓国の音楽番組6つの1位、出演者、ステージ。',
   '{weekday}s': '毎週{weekday}',
@@ -453,6 +450,8 @@ export const ja: Dictionary = {
   '{n} stages': '{n}回',
 
   // ── Recherche ──────────────────────────────────────────────────────────────
+  'Every k-pop group and soloist: next comebacks, music videos, concerts and birthdays.':
+    'K-POPのグループとソロ歌手をすべて掲載。次のカムバック、MV、コンサート、誕生日がわかります。',
   'Search k-pop groups, artists, MVs and events on KStage.':
     'K-POPのグループ、アーティスト、MV、予定を検索。',
   'Groups, MVs, events…': 'グループ、MV、予定…',

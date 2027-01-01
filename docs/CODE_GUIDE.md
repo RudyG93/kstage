@@ -94,13 +94,14 @@ Les polices ne couvrent que l'alphabet latin : ailleurs, l'appareil prend la sie
 
 ## 5. Un écran qui tient le coup
 
-| Pour…                                       | Utilise                                                  | Sinon                                                                |
-| ------------------------------------------- | -------------------------------------------------------- | -------------------------------------------------------------------- |
-| une recherche, un filtre, une liste dépliée | `useKeptState`, à la place de `useState`                 | tout repart de zéro au bouton retour                                 |
-| une liste de plus d'une trentaine de lignes | `useGrowingList`                                         | chaque ligne pèse, même celles que personne ne voit                  |
-| un formulaire                               | `useServerForm(action)`                                  | React le vide quand le serveur refuse                                |
-| une action au clic                          | `reachable(action)(…)`, puis lire `error`                | sans réseau, toute la page devient l'écran d'erreur                  |
-| une date, un nombre, un pays                | `events/date.ts`, sinon `dateFormat` (`i18n/formats.ts`) | un format neuf à chaque fois : le calendrier y passait deux secondes |
+| Pour…                                       | Utilise                                                                         | Sinon                                                                |
+| ------------------------------------------- | ------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| une recherche, un filtre, une liste dépliée | `useKeptState`, à la place de `useState`                                        | tout repart de zéro au bouton retour                                 |
+| une liste de plus d'une trentaine de lignes | `useGrowingList`                                                                | chaque ligne pèse, même celles que personne ne voit                  |
+| un formulaire                               | `useServerForm(action)`                                                         | React le vide quand le serveur refuse                                |
+| une action au clic                          | `reachable(action)(…)`, puis lire `error`                                       | sans réseau, toute la page devient l'écran d'erreur                  |
+| une date, un nombre, un pays                | `events/date.ts`, sinon `dateFormat` (`i18n/formats.ts`)                        | un format neuf à chaque fois : le calendrier y passait deux secondes |
+| un titre d'onglet, un lien partagé          | `generateMetadata` : titre et description, rien d'autre ; l'image : `shareCard` | la page perd son adresse ou son image chez X et Google               |
 
 Les contrats `fast-screens` et `reachable-actions` le vérifient.
 

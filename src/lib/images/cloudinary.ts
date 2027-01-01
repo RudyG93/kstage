@@ -43,6 +43,10 @@ export function faceCrop(url: string, width: number, height: number): string {
   return `https://res.cloudinary.com/${CLOUD}/image/fetch/${t}/${encodeURIComponent(url)}`
 }
 
+/** Même cadrage, en JPEG : l'image de partage ne lit ni le WebP ni l'AVIF que `f_auto` choisirait. */
+export const shareCrop = (url: string, width: number, height: number): string =>
+  faceCrop(url, width, height).replace('f_auto', 'f_jpg')
+
 /** Au-delà de trois visages, une photo de groupe reste une photo de groupe. */
 const MOST_FACES = 3
 

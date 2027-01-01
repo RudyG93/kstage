@@ -17,6 +17,15 @@ export type PhotoCredit = {
   sourceUrl: string
 }
 
+/** Lu en base, écrit depuis un site tiers : les adresses doivent être de vraies adresses web. */
+export function readCredit(value: unknown): PhotoCredit | null {
+  const { author, license, sourceUrl, licenseUrl } = (value ?? {}) as Partial<PhotoCredit>
+  const isWeb = (url: unknown) => typeof url === 'string' && /^https?:\/\//.test(url)
+  const isWhole =
+    author && license && isWeb(sourceUrl) && (licenseUrl === null || isWeb(licenseUrl))
+  return isWhole ? (value as PhotoCredit) : null
+}
+
 /** Une photo libre se reconnaît à sa clé ; la base exige alors son crédit (migration 0086). */
 export const COMMONS_KEY = 'commons:'
 /** Portrait choisi dans une vidéo officielle : même exigence (migration 0087). */

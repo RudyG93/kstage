@@ -55,8 +55,6 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical: `/comeback/${slug}` },
-    openGraph: { title, description },
     ...(isThin || group.confidence === 'candidate'
       ? { robots: { index: false, follow: true } }
       : {}),

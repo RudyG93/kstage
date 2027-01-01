@@ -299,7 +299,6 @@ export const id: Dictionary = {
   '{name} — profile & schedule': '{name} — profil dan jadwal',
   '{name} — upcoming events, MVs and profile on KStage.':
     '{name}: jadwal mendatang, MV, dan profil di KStage.',
-  '{name} on KStage.': '{name} di KStage.',
   'Artist not found': 'Artis tidak ditemukan',
   '{n} member': '{n} member',
   '{n} members': '{n} member',
@@ -426,10 +425,8 @@ export const id: Dictionary = {
   'Full calendar →': 'Kalender lengkap →',
 
   // ── Émissions musicales ────────────────────────────────────────────────────
-  'Music shows — KStage': 'Acara musik — KStage',
   'Every music show episode covered by KStage — lineups, winners and stages.':
     'Semua episode acara musik di KStage: lineup, pemenang, dan penampilan.',
-  'Every music show episode covered by KStage.': 'Semua episode acara musik di KStage.',
   'Winners, lineups and stages from the six Korean music shows.':
     'Pemenang, lineup, dan penampilan dari enam acara musik Korea.',
   '{weekday}s': 'Setiap {weekday}',
@@ -456,6 +453,8 @@ export const id: Dictionary = {
   '{n} stages': '{n} penampilan',
 
   // ── Recherche ──────────────────────────────────────────────────────────────
+  'Every k-pop group and soloist: next comebacks, music videos, concerts and birthdays.':
+    'Semua grup dan solois k-pop: comeback berikutnya, video musik, konser, dan ulang tahun.',
   'Search k-pop groups, artists, MVs and events on KStage.':
     'Cari grup, artis, MV, dan jadwal K-pop di KStage.',
   'Groups, MVs, events…': 'Grup, MV, jadwal…',

@@ -21,11 +21,6 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
     description: t('{name} — upcoming events, MVs and profile on KStage.', {
       name: member.stage_name + context,
     }),
-    alternates: { canonical: `/artists/${slug}` },
-    openGraph: {
-      title: t('{name} — profile & schedule', { name: member.stage_name }),
-      description: t('{name} on KStage.', { name: member.stage_name + context }),
-    },
   }
 }
 

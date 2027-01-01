@@ -77,8 +77,6 @@ export async function generateMetadata({
   return {
     title: `${title} — ${artist}`,
     description,
-    alternates: { canonical: `/mv/${slug}` },
-    openGraph: { title: `${title} — ${artist}`, description },
     // Tier `candidate` : les MVs d'une identité encore ambiguë
     // ne s'indexent pas — cohérent avec la page groupe et le sitemap.
     ...(group?.confidence === 'candidate' ? { robots: { index: false, follow: true } } : {}),

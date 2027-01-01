@@ -4,6 +4,26 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Un lien partagé montre la photo, et mène à la bonne page
+
+**Branche** : `feat/cartes-de-partage` (#331).
+
+**Pourquoi** : sur X, Discord ou KakaoTalk, un lien KStage n'était que du texte sur un fond sombre. La carte porte maintenant la photo de l'artiste ou la vignette du clip, le titre en gros, l'agence ou le prochain comeback.
+
+- **Une seule carte**, `src/lib/share-card.tsx`, pour les six sortes de pages. Le titre prend la plus grande taille où aucun mot n'est coupé. Une photo qui n'arrive pas laisse la carte en texte.
+- **Une photo libre** porte son auteur et sa licence, sur l'image même.
+- **Polices** : Bricolage Grotesque et Geist, celles du site, dans `assets/fonts` avec leur licence (OFL). Le coréen et le japonais viennent de Google Fonts, comme avant.
+- **Gardée une heure** par Vercel : un lien collé dans un salon est ouvert par des centaines de robots d'un coup.
+
+| Erreur                                                                                                                    | Cause                                                                            | Garde-fou                                                                                           |
+| ------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Partager une émission, le calendrier, les concerts d'un pays : la carte disait « KStage », et Facebook menait à l'accueil | Le layout donnait le titre et l'adresse de l'accueil, et chaque page en héritait | Le layout dit « l'adresse de cette page », une fois pour toutes ; contrat `page-metadata`           |
+| La page Émissions n'avait pas d'image du tout                                                                             | Une page qui déclare son propre `openGraph` perd celui du layout, image comprise | Même contrat : aucune page n'en déclare                                                             |
+| Au clavier japonais ou coréen, Entrée lançait la recherche au moment de valider le mot                                    | La touche était lue à la main ; or Entrée sert d'abord à valider le mot          | Un vrai formulaire : le navigateur sait distinguer les deux. Test, et essai dans un vrai navigateur |
+| Sur téléphone, « Rechercher » ne faisait rien et le clavier cachait les résultats                                         | Aucun des quatre champs de recherche n'était dans un formulaire                  | `hideKeyboard`, sur les trois pages. Test                                                           |
+
+**Au passage** : la recherche de l'en-tête marche avant même que la page soit prête. La page Groupes a sa description pour Google.
+
 ## 2027-01-02 — L'appli installée s'ouvre sans réseau
 
 **Branche** : `feat/sans-reseau` (#330).

@@ -21,7 +21,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t('Drops'),
     description: t('Browse all k-pop music videos tracked on KStage.'),
-    alternates: { canonical: '/mvs' },
   }
 }
 

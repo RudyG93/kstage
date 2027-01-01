@@ -67,7 +67,6 @@ export async function generateMetadata({
             'All {n} k-pop comebacks and new releases in {month}, with {artists}. Dates in Korea time, updated daily.',
             { n: entries.length, month: label, artists: leadArtists(entries, t.locale) },
           ),
-    alternates: { canonical: `/comebacks/${month}` },
     // Un mois encore vide n'a rien à offrir à un moteur de recherche.
     ...(entries.length === 0 ? { robots: { index: false, follow: true } } : {}),
   }
