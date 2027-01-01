@@ -70,8 +70,6 @@ export async function generateMetadata({
   return {
     title,
     description,
-    alternates: { canonical: `/groups/${slug}` },
-    openGraph: { title: `${title} · KStage`, description, url: `/groups/${slug}` },
     // Pré-debut : page atteignable (calendrier/follow) mais hors index
     // tant que le groupe n'a pas de contenu — cohérent avec le page-pruning.
     // + tier `candidate` : identité encore ambiguë → jamais

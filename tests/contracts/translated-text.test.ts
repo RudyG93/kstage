@@ -12,7 +12,7 @@ import { expect, it } from 'vitest'
 // Pages légales : un texte par langue, dans la page. global-error : dernier
 // recours, s'affiche même quand le reste est en panne.
 const NOT_TRANSLATED =
-  /^app\/(admin|about|terms|privacy)\/|opengraph-image|global-error|^components\/admin/
+  /^app\/(admin|about|terms|privacy)\/|share-card|global-error|^components\/admin/
 const NAMES = new Set([
   // La mention que KOPIS impose, mot pour mot.
   '(재)예술경영지원센터 공연예술통합전산망 (www.kopis.or.kr)',

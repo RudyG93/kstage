@@ -36,7 +36,6 @@ export async function generateMetadata({
         artists,
       },
     ),
-    alternates: { canonical: `/concerts/${country.slug}` },
   }
 }
 

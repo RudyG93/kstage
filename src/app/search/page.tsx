@@ -36,10 +36,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t('Search'),
     description: t('Search k-pop groups, artists, MVs and events on KStage.'),
-    // Une seule URL canonique pour les 4 variantes `?seg=` et n'importe quel
-    // `?q=` reçu en backlink — sinon chaque requête indexée est une page mince
-    // de plus en concurrence avec les vraies.
-    alternates: { canonical: '/search' },
   }
 }
 

@@ -13,6 +13,7 @@ import { followMany } from '@/lib/follows/actions'
 import { reachable } from '@/lib/reachable'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { cn } from '@/lib/utils'
+import { hideKeyboard } from '@/components/search/hide-keyboard'
 import { useAliases } from '@/components/search/use-aliases'
 import { filterGroups, type OnboardingGroup } from './filter-groups'
 import { useT } from '#i18n'
@@ -132,7 +133,7 @@ export function OnboardingGrid({
         </p>
       </div>
 
-      <div className="relative">
+      <form className="relative" onSubmit={hideKeyboard}>
         <SearchIcon
           className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
           aria-hidden
@@ -145,7 +146,7 @@ export function OnboardingGrid({
           aria-label={t('Search groups')}
           className="bg-secondary focus-visible:ring-ring/50 h-10 w-full rounded-lg border pl-9 text-base outline-none focus-visible:ring-2 sm:text-sm"
         />
-      </div>
+      </form>
 
       {shown.length === 0 && (
         <p className="text-muted-foreground py-6 text-center text-sm">

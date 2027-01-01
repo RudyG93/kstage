@@ -8,7 +8,6 @@ import { Expandable } from '@/components/ui/expandable'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
 import { formatKst, isFutureDate, isOlderThanDays } from '@/lib/events/date'
-import { SITE_URL } from '@/lib/site'
 import { shownFirst } from '@/lib/utils'
 import { ShowWinsBlock } from '@/components/rails/recap-blocks'
 import { NextEpisodes } from '@/components/show/next-episodes'
@@ -23,12 +22,6 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title: t('Music shows'),
     description: t('Every music show episode covered by KStage — lineups, winners and stages.'),
-    alternates: { canonical: '/shows' },
-    openGraph: {
-      title: t('Music shows — KStage'),
-      description: t('Every music show episode covered by KStage.'),
-      url: `${SITE_URL}/shows`,
-    },
   }
 }
 

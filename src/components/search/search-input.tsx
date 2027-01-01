@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { SearchIcon, XIcon } from 'lucide-react'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { faceCrop } from '@/lib/images/cloudinary'
+import { hideKeyboard } from './hide-keyboard'
 import { filterGroups, instantGroupHref, loadGroups, type InstantGroup } from './instant-groups'
 import { useT } from '#i18n'
 
@@ -87,11 +88,20 @@ export function SearchInput() {
     >
       {/* Ring porté par focus-within (comme header-search), pas statique : un
           ring permanent rend le focus clavier invisible (WCAG 2.4.7). */}
-      <div className="focus-within:border-primary/50 focus-within:ring-primary/15 bg-secondary flex h-10 items-center gap-2 rounded-lg border px-3 transition-shadow focus-within:ring-2">
+      <form
+        action="/search"
+        onSubmit={(e) => {
+          hideKeyboard(e)
+          clearTimeout(timer.current ?? undefined)
+          commit(value)
+        }}
+        className="focus-within:border-primary/50 focus-within:ring-primary/15 bg-secondary flex h-10 items-center gap-2 rounded-lg border px-3 transition-shadow focus-within:ring-2"
+      >
         <SearchIcon className="text-muted-foreground size-4 shrink-0" aria-hidden />
         <input
           ref={inputRef}
           type="search"
+          name="q"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           placeholder={t('Groups, MVs, events…')}
@@ -113,7 +123,7 @@ export function SearchInput() {
             <XIcon className="size-3.5" />
           </button>
         )}
-      </div>
+      </form>
 
       {matches.length > 0 && (
         <Panel>

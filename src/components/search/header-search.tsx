@@ -121,14 +121,24 @@ export function HeaderSearch() {
 
   return (
     <div ref={rootRef} className="relative w-full">
-      <div className="bg-secondary focus-within:border-primary/50 focus-within:ring-primary/15 flex h-[33px] items-center gap-2 rounded-md border px-3 transition-shadow focus-within:ring-2">
+      {/* Un vrai formulaire : en japonais et en coréen, Entrée valide d'abord le mot en cours, et
+          seul le navigateur sait distinguer les deux. Il cherche aussi avant que la page réponde. */}
+      <form
+        action="/search"
+        role="search"
+        onSubmit={(e) => {
+          e.preventDefault()
+          submit()
+        }}
+        className="bg-secondary focus-within:border-primary/50 focus-within:ring-primary/15 flex h-[33px] items-center gap-2 rounded-md border px-3 transition-shadow focus-within:ring-2"
+      >
         <SearchIcon className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
         <input
           type="search"
+          name="q"
           value={q}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter') submit()
             if (e.key === 'Escape') setOpen(false)
             // ↓ entre dans les résultats (navigation clavier, audit UX 2026-07-04).
             if (e.key === 'ArrowDown' && open) {
@@ -150,7 +160,7 @@ export function HeaderSearch() {
           aria-autocomplete="list"
           className="placeholder:text-faint w-full bg-transparent text-base outline-none md:text-xs [&::-webkit-search-cancel-button]:hidden"
         />
-      </div>
+      </form>
 
       {/* Annonce du nombre de résultats (4.1.3) — la mise à jour async du
           dropdown est silencieuse pour un lecteur d'écran sans live region. */}

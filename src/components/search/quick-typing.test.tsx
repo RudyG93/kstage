@@ -30,6 +30,8 @@ const at = (address: string) => window.history.replaceState(null, '', address)
 const wait = () => act(() => vi.advanceTimersByTimeAsync(2000))
 const type = (text: string) =>
   fireEvent.change(screen.getByLabelText('Search'), { target: { value: text } })
+/** Ce que fait le navigateur quand Entrée est tapée hors d'un mot en cours. */
+const pressEnter = () => fireEvent.submit(screen.getByLabelText<HTMLInputElement>('Search').form!)
 
 // Entrée, puis la réponse : la liste se rouvrait par-dessus la page des résultats.
 it('une réponse en retard ne rouvre pas la liste de l’en-tête', async () => {
@@ -40,7 +42,7 @@ it('une réponse en retard ne rouvre pas la liste de l’en-tête', async () => 
   expect(screen.getByRole('listbox')).toHaveTextContent('TT')
 
   type('twice tt')
-  fireEvent.keyDown(screen.getByLabelText('Search'), { key: 'Enter' })
+  pressEnter()
   expect(window.location.search).toBe('?q=twice%20tt')
   await wait()
   expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
@@ -49,6 +51,26 @@ it('une réponse en retard ne rouvre pas la liste de l’en-tête', async () => 
   type('')
   await wait()
   expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+})
+
+// Au clavier japonais ou coréen, Entrée valide d'abord le mot en cours d'écriture.
+it('valider un mot japonais ne lance pas la recherche', () => {
+  at('/')
+  render(<HeaderSearch />)
+  type('かりな')
+  fireEvent.keyDown(screen.getByLabelText('Search'), { key: 'Enter', isComposing: true })
+  expect(window.location.search).toBe('')
+  pressEnter()
+  expect(window.location.search).toBe(`?q=${encodeURIComponent('かりな')}`)
+})
+
+it('la touche « Rechercher » d’un téléphone cherche tout de suite et range le clavier', () => {
+  at('/search')
+  render(<SearchInput />)
+  type('twice')
+  pressEnter()
+  expect(window.location.search).toBe('?q=twice')
+  expect(screen.getByLabelText('Search')).not.toHaveFocus()
 })
 
 // On cliquait TWICE, et un quart de seconde après on était renvoyé à la recherche.

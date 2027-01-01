@@ -1,12 +1,13 @@
 import { getT } from '@/lib/i18n/server'
-import type { PhotoCredit as Credit } from '@/lib/images/portraits'
+import { readCredit } from '@/lib/images/portraits'
 
 /**
  * L'auteur et la licence d'une photo libre : c'est la condition pour l'afficher.
  * Les vignettes mènent à cette page, où le crédit se lit.
  */
-export async function PhotoCredit({ credit }: { credit: unknown }) {
-  if (!isCredit(credit)) return null
+export async function PhotoCredit({ credit: found }: { credit: unknown }) {
+  const credit = readCredit(found)
+  if (!credit) return null
   const t = await getT()
   return (
     <p className="text-muted-foreground text-xs">
@@ -34,11 +35,4 @@ function Source({ href, children }: { href: string; children: string }) {
       {children}
     </a>
   )
-}
-
-/** Lu en base, écrit depuis un site tiers : les adresses doivent être de vraies adresses web. */
-function isCredit(value: unknown): value is Credit {
-  const { author, license, sourceUrl, licenseUrl } = (value ?? {}) as Partial<Credit>
-  const isWeb = (url: unknown) => typeof url === 'string' && /^https?:\/\//.test(url)
-  return !!author && !!license && isWeb(sourceUrl) && (licenseUrl === null || isWeb(licenseUrl))
 }

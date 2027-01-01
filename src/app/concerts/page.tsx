@@ -13,7 +13,6 @@ export async function generateMetadata(): Promise<Metadata> {
     description: t(
       'Every upcoming k-pop concert in one list: world tours, venues and dates, by month and by country.',
     ),
-    alternates: { canonical: '/concerts' },
   }
 }
 

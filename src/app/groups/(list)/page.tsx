@@ -23,7 +23,12 @@ import { getT } from '@/lib/i18n/server'
 
 export async function generateMetadata() {
   const t = await getT()
-  return { title: t('Groups') }
+  return {
+    title: t('Groups'),
+    description: t(
+      'Every k-pop group and soloist: next comebacks, music videos, concerts and birthdays.',
+    ),
+  }
 }
 
 /** `popular` : les groupes en activité d'abord, du plus suivi au moins suivi sur YouTube. */
