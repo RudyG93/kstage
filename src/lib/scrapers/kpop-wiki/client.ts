@@ -3,13 +3,9 @@
  * 50 pages AVEC leur contenu. Contenu sous licence CC BY-SA : afficher la
  * source avec un lien partout où il sert (pages /comebacks et /concerts).
  */
-import { USER_AGENT } from '@/lib/user-agent'
+import { patientFetch } from '../patient-fetch'
 
 const API = 'https://kpop.fandom.com/api.php'
-const HEADERS = {
-  'user-agent': USER_AGENT,
-  accept: 'application/json',
-}
 const PAGE_SIZE = 50
 
 export interface WikiPage {
@@ -47,12 +43,11 @@ async function fetchPages(
       rvslots: 'main',
       ...next,
     })
-    const res = await fetch(`${API}?${params}`, {
-      headers: HEADERS,
-      signal: AbortSignal.timeout(20_000),
-    })
-    if (!res.ok)
-      return { pages: toPages(found), error: `kpop.fandom « ${label} » → HTTP ${res.status}` }
+    const res = await patientFetch(`${API}?${params}`).catch((e: unknown) => String(e))
+    if (typeof res === 'string' || !res.ok) {
+      const why = typeof res === 'string' ? res : `HTTP ${res.status}`
+      return { pages: toPages(found), error: `kpop.fandom « ${label} » → ${why}` }
+    }
     const data = (await res.json()) as ApiResponse
     // Une réponse trop lourde arrive en plusieurs fois : la même page, d'abord sans contenu.
     for (const p of data.query?.pages ?? []) {
@@ -143,10 +138,7 @@ export async function fetchLeads(
         titles: batch.join('|'),
         ...next,
       })
-      const res = await fetch(`${API}?${params}`, {
-        headers: HEADERS,
-        signal: AbortSignal.timeout(20_000),
-      })
+      const res = await patientFetch(`${API}?${params}`)
       if (!res.ok) throw new Error(`kpop.fandom → HTTP ${res.status}`)
       const data = (await res.json()) as LeadResponse
       for (const { from, to } of [

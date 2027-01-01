@@ -1,8 +1,8 @@
 import { kstDayKey } from '@/lib/events/date'
 import { creditOf, type Release } from '@/lib/events/listen'
 import type { ServiceClient } from '@/lib/supabase/service'
-import { USER_AGENT } from '@/lib/user-agent'
 import { normalize } from './group-match'
+import { patientFetch } from './patient-fetch'
 
 // L'album d'une sortie chez Apple Music, reconnu par son nom ET sa date. L'API de
 // recherche est ouverte, sans clé, à 20 demandes par minute.
@@ -77,10 +77,7 @@ export type Store = 'JP' | 'US'
 /** Lève si Apple refuse : le passage s'arrête au lieu d'insister. */
 async function searchStore(term: string, store: Store, limit: number): Promise<StoreAlbum[]> {
   const query = new URLSearchParams({ term, entity: 'album', country: store, limit: `${limit}` })
-  const res = await fetch(`https://itunes.apple.com/search?${query}`, {
-    headers: { 'User-Agent': USER_AGENT },
-    signal: AbortSignal.timeout(10_000),
-  })
+  const res = await patientFetch(`https://itunes.apple.com/search?${query}`, { timeoutMs: 10_000 })
   if (!res.ok) throw new Error(`Apple Music répond ${res.status}`)
   const { results } = (await res.json()) as { results?: StoreAlbum[] }
   return results ?? []

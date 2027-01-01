@@ -26,7 +26,7 @@ const serveGrid = (grid: Record<string, Row[] | undefined> = GRID) =>
     vi.fn(async (address: string) => {
       const url = new URL(address)
       const day = grid[`${url.pathname.split('/').pop()} ${url.searchParams.get('sDate')}`]
-      return day ? Response.json(day) : new Response('', { status: 500 })
+      return day ? Response.json(day) : new Response('', { status: 404 })
     }),
   )
 
@@ -94,10 +94,10 @@ describe('la grille officielle de MBC', () => {
     const db = database()
     const { errors } = await syncBroadcastGrid(fakeDb(db), now)
     expect(errors).toEqual([
-      'Music Core 2027-01-02 : HTTP 500',
-      'Music Core 2027-01-09 : HTTP 500',
+      'Music Core 2027-01-02 : HTTP 404',
+      'Music Core 2027-01-09 : HTTP 404',
       'Show Champion 2027-01-06 : grille vide',
-      'Show Champion 2027-01-13 : HTTP 500',
+      'Show Champion 2027-01-13 : HTTP 404',
     ])
     expect(db.show_preemptions).toEqual([])
     expect(db.events).toHaveLength(1)

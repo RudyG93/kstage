@@ -6,6 +6,7 @@
  * projet nugu de la catégorie fandom n'y figure pas (protège le page-pruning
  * acté : pas de re-création de pages vides).
  */
+import { patientFetch } from '@/lib/scrapers/patient-fetch'
 import { wikitextUrl } from '@/lib/scrapers/wikipedia-releases'
 
 const norm = (s: string) =>
@@ -20,7 +21,7 @@ const norm = (s: string) =>
  */
 export async function fetchWikipediaDebutNames(year: number): Promise<Set<string>> {
   try {
-    const res = await fetch(wikitextUrl(year))
+    const res = await patientFetch(wikitextUrl(year))
     if (!res.ok) return new Set()
     const wt = await res.text()
     const names = new Set<string>()

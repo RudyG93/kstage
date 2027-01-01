@@ -8,7 +8,7 @@
  */
 import { kstDayKey } from '@/lib/events/date'
 import type { ServiceClient } from '@/lib/supabase/service'
-import { USER_AGENT } from '@/lib/user-agent'
+import { patientFetch } from '@/lib/scrapers/patient-fetch'
 import { cancelEpisode } from './preemptions'
 import { kstDateTimeToIso } from './slots'
 import { SHOW_DESCRIPTORS, type ShowId } from './types'
@@ -66,10 +66,7 @@ export function newEpisodeStart(
 }
 
 async function readGrid(url: string): Promise<Program[]> {
-  const res = await fetch(url, {
-    headers: { 'user-agent': USER_AGENT },
-    signal: AbortSignal.timeout(20_000),
-  })
+  const res = await patientFetch(url)
   if (!res.ok) throw new Error(`HTTP ${res.status}`)
   return parseGrid(await res.json())
 }

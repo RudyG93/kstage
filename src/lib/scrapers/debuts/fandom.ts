@@ -9,7 +9,7 @@
 
 import { normalize } from '@/lib/scrapers/group-match'
 import { foreignNames, koreanNames } from '@/lib/scrapers/kpop-wiki/names'
-import { USER_AGENT } from '@/lib/user-agent'
+import { patientFetch } from '@/lib/scrapers/patient-fetch'
 
 const API = 'https://kpop.fandom.com/api.php'
 
@@ -17,9 +17,7 @@ async function api<T>(
   params: Record<string, string>,
 ): Promise<{ data: T | null; blocked: boolean }> {
   const qs = new URLSearchParams({ ...params, format: 'json' })
-  const res = await fetch(`${API}?${qs}`, {
-    headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' },
-  })
+  const res = await patientFetch(`${API}?${qs}`)
   if (res.status === 403) return { data: null, blocked: true }
   if (!res.ok) return { data: null, blocked: false }
   return { data: (await res.json()) as T, blocked: false }

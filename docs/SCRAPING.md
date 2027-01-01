@@ -28,6 +28,8 @@ Table `sources` (cf. `supabase/migrations/0001_init.sql` + `0003_scraping.sql`) 
 
 > **Nouvelle source : l'essayer d'abord depuis Vercel**, avant d'écrire son robot. Un site peut répondre au navigateur et se taire face à notre serveur : dbkpop (403), les images de Fandom (403), Lawson Ticket (aucune réponse).
 
+> **Une page se lit avec `patientFetch`** (`lib/scrapers/patient-fetch.ts`), jamais avec `fetch` : trois essais, et la page entière avant de rendre la main. Un passage en lit souvent une quarantaine ; un seul accroc les perdait toutes. Le contrat `robots` le vérifie.
+
 ## 2. Stratégie de scraping (YouTube, `playlistItems`)
 
 Le scraper (`src/lib/scrapers/youtube.ts:scrapeGroup`) enchaîne :
@@ -502,7 +504,7 @@ Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-aud
 
 ### Sorties et pages comeback (2026-12-30, 2027-01-02)
 
-`lib/scrapers/release-pages.ts`, table `release_pages`, robot `comeback-pages` deux fois par jour. Il lit toutes les pages « {année} releases » de Kpop Wiki (1 823 pour 2026, une quarantaine de demandes, quinze secondes). Il fait entrer au calendrier celles qui n'y sont pas (`kpop-wiki/releases.ts`), puis complète chacune :
+`lib/scrapers/release-pages.ts`, table `release_pages`, robot `comeback-pages` deux fois par jour, la nuit juste après celui des solistes : une page créée ce soir a ses disques ce soir. Il lit toutes les pages « {année} releases » de Kpop Wiki (1 823 pour 2026, une quarantaine de demandes, quinze secondes). Il fait entrer au calendrier celles qui n'y sont pas (`kpop-wiki/releases.ts`), puis complète chacune :
 
 - **La moitié des pages du wiki naissent le jour de la sortie, ou après.** Un robot qui ne prend que l'avenir ne voit donc jamais un single surprise. Ici, pas de fenêtre : ce qui manque entre, passé compris, 300 par passage, les plus récentes d'abord.
 - **« Infobox song » n'est pas une sortie** : chaque titre d'un album a sa page, au jour de l'album. HEART OF WOMAN en a treize, et « Heavy Serenade », la chanson, prenait la place de l'EP de NMIXX. `parseReleasePage` les écarte.

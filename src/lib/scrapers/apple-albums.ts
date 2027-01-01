@@ -3,9 +3,9 @@ import { daysApart, sameTitle, type AppleAlbum } from '@/lib/discs/merge'
 import { STORES, type Store } from '@/lib/discs/stores'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
-import { USER_AGENT } from '@/lib/user-agent'
 import { isSameArtist, knownSongs } from './discography'
 import { bearsName, isSameArtistName, normalize } from './group-match'
+import { patientFetch } from './patient-fetch'
 
 // Tous les disques de tous les artistes chez Apple Music, pays par pays. L'API est
 // ouverte, sans clé, à 20 demandes par minute, et répond pour 25 artistes à la fois :
@@ -34,10 +34,7 @@ async function ask(path: string): Promise<Result[]> {
   const wait = lastReadAt + PAUSE_MS - Date.now()
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
   lastReadAt = Date.now()
-  const res = await fetch(`https://itunes.apple.com/${path}`, {
-    headers: { 'User-Agent': USER_AGENT },
-    signal: AbortSignal.timeout(30_000),
-  })
+  const res = await patientFetch(`https://itunes.apple.com/${path}`, { timeoutMs: 30_000 })
   if (!res.ok) throw new Error(`Apple Music répond ${res.status}`)
   return ((await res.json()) as { results?: Result[] }).results ?? []
 }

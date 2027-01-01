@@ -3,7 +3,7 @@ import { kstDayBounds, kstToUtcISO } from '@/lib/events/date'
 import { ingestComebacks, type GroupRef, type ParsedComeback } from './comeback-ingest'
 import { attribute, elementsIn, hasClass, textOf } from './html'
 import type { ServiceClient } from '@/lib/supabase/service'
-import { USER_AGENT } from '@/lib/user-agent'
+import { patientFetch } from '@/lib/scrapers/patient-fetch'
 
 // Matching + types vivent dans comeback-ingest (partagés avec la source
 // Wikipedia) ; réexportés ici pour la compat des imports/tests existants.
@@ -218,9 +218,7 @@ export async function scrapeComebacks(
 
   for (const page of pagesToRead(now)) {
     pagesTried++
-    const res = await fetch(page.url, {
-      headers: { 'user-agent': USER_AGENT },
-    })
+    const res = await patientFetch(page.url)
     if (!res.ok) {
       // Un mois peut ne pas avoir encore sa page (404) ; la route fait le tri :
       // aucune page lue, c'est une panne.

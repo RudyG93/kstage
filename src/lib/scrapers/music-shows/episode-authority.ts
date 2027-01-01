@@ -18,7 +18,7 @@ import { recordBreaks } from './preemptions'
 import type { Break } from './types'
 import { normalize } from '@/lib/scrapers/group-match'
 import type { ServiceClient } from '@/lib/supabase/service'
-import { USER_AGENT } from '@/lib/user-agent'
+import { patientFetch } from '@/lib/scrapers/patient-fetch'
 
 /** show_title DB → page « List of … Chart winners (YYYY) ». */
 const WIKI_PAGES: Record<string, (year: number) => string> = {
@@ -101,9 +101,7 @@ async function fetchWikitext(pageTitle: string): Promise<string | null> {
   const url = `https://en.wikipedia.org/w/api.php?action=parse&page=${encodeURIComponent(
     pageTitle,
   )}&prop=wikitext&format=json`
-  const res = await fetch(url, {
-    headers: { 'User-Agent': USER_AGENT },
-  })
+  const res = await patientFetch(url)
   if (!res.ok) return null
   const data = (await res.json()) as { parse?: { wikitext?: { '*': string } } }
   return data.parse?.wikitext?.['*'] ?? null

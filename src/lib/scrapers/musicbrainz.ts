@@ -33,7 +33,12 @@ export async function mbFetch(path: string): Promise<unknown> {
     const res = await fetch(`${MB_API}${path}`, {
       headers: { 'User-Agent': USER_AGENT },
       signal: AbortSignal.timeout(20_000),
+    }).catch((error: unknown) => {
+      // Une réponse perdue en route ne vaut pas un passage entier.
+      if (attempt >= 2) throw error
+      return null
     })
+    if (!res) continue
     if (res.status === 404) return null
     if (res.status === 503 && attempt < BUSY_RETRIES) continue
     if (!res.ok) throw new Error(`musicbrainz ${res.status} on ${path}`)
