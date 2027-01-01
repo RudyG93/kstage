@@ -13,7 +13,7 @@ const group = (name: string, over: Partial<InstantGroup> = {}): InstantGroup => 
 
 const GROUPS = [
   group('BTS', { aliases: ['방탄소년단'] }),
-  group('i-dle'),
+  group('i-dle', { slug: 'idle' }),
   group('ZEROBASEONE', { aliases: ['zb1'] }),
   group('IU', { isSolo: true, artistSlug: 'iu' }),
 ]
@@ -28,6 +28,16 @@ describe('filterGroups', () => {
     expect(names('방탄')).toEqual(['BTS'])
     expect(names('ZB1')).toEqual(['ZEROBASEONE'])
     expect(names('(G)I-DLE')).toEqual(['i-dle'])
+  })
+  it('comprend les surnoms, et met le nom exact devant', () => {
+    const some = [
+      group('KANG DANIEL', { slug: 'kangdaniel' }),
+      group('G-Dragon', { slug: 'gdragon' }),
+      group('Kai', { slug: 'kai-exo' }),
+      group('EXO'),
+    ]
+    expect(filterGroups(some, 'gd').map((g) => g.name)).toEqual(['G-Dragon', 'KANG DANIEL'])
+    expect(filterGroups(some, 'exo').map((g) => g.name)).toEqual(['EXO', 'Kai'])
   })
   it('ne renvoie rien pour une saisie sans lettre ni chiffre', () => {
     expect(names('--')).toEqual([])

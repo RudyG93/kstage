@@ -1,6 +1,160 @@
-import { describe, it, expect } from 'vitest'
-import { aliasMatches, sanitizeIlike, tokenize, resolveGroupTokens } from './queries'
-import { normalize } from '@/lib/scrapers/group-match'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+// Une base minuscule : ce que la recherche demande, et ce qu'un visiteur lit ensuite.
+type Row = Record<string, unknown>
+const tables = vi.hoisted(() => ({ rows: {} as Record<string, Record<string, unknown>[]> }))
+vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }))
+vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
+vi.mock('@/lib/sources/queries', () => ({ getYoutubeFans: async () => new Map() }))
+vi.mock('@/lib/supabase/public', () => ({
+  createPublicClient: () => ({
+    from: (table: string) => {
+      let rows = tables.rows[table] ?? []
+      const query = {
+        select: () => query,
+        order: () => query,
+        range: () => query,
+        gte: () => query,
+        limit: () => query,
+        not: () => query,
+        is: (column: string, value: unknown) => (
+          (rows = rows.filter((r) => (r[column] ?? null) === value)),
+          query
+        ),
+        eq: (column: string, value: unknown) => (
+          (rows = rows.filter((r) => r[column] === undefined || r[column] === value)),
+          query
+        ),
+        neq: (column: string, value: unknown) => (
+          (rows = rows.filter((r) => r[column] !== value)),
+          query
+        ),
+        in: (column: string, values: readonly unknown[]) => (
+          (rows = rows.filter((r) => values.includes(r[column]))),
+          query
+        ),
+        ilike: (column: string, pattern: string) => {
+          const words = pattern.slice(1, -1).toLowerCase()
+          rows = rows.filter((r) => String(r[column]).toLowerCase().includes(words))
+          return query
+        },
+        then: (resolve: (answer: { data: Row[]; error: null }) => void) =>
+          resolve({ data: rows, error: null }),
+      }
+      return query
+    },
+  }),
+}))
+
+const { sanitizeIlike, searchAll } = await import('./queries')
+
+const group = (id: string, name: string, over: Row = {}) => ({
+  id,
+  slug: id,
+  artist_slug: null,
+  name,
+  name_aliases: null,
+  ...over,
+})
+const member = (id: string, group_id: string, stage_name: string, over: Row = {}) => ({
+  id,
+  group_id,
+  slug: id,
+  stage_name,
+  real_name: null,
+  photo_url: null,
+  status: 'active',
+  canonical_id: null,
+  canonical: null,
+  groups: { name: group_id },
+  ...over,
+})
+const event = (id: string, group_id: string, type: string, title: string, start_at: string) => ({
+  id,
+  group_id,
+  type,
+  title,
+  start_at,
+  end_at: null,
+  groups: { name: group_id },
+})
+
+const DAY = 86_400_000
+const inDays = (days: number) => new Date(Date.now() + days * DAY).toISOString()
+
+beforeEach(() => {
+  tables.rows = {
+    groups: [
+      group('bp', 'Blackpink'),
+      group('apink', 'Apink'),
+      group('jennie', 'Jennie', { artist_slug: 'jennie' }),
+      group('seulgi', 'Seulgi', { artist_slug: 'seulgi' }),
+      group('ampers-one', 'AMPERS&ONE'),
+      group('iu', 'IU', { artist_slug: 'iu' }),
+    ],
+    members: [
+      member('blackpink-jennie', 'bp', 'Jennie', {
+        canonical_id: 'jennie',
+        canonical: { id: 'jennie', slug: 'jennie', photo_url: 'jennie.webp' },
+      }),
+      member('blackpink-rose', 'bp', 'Rosé'),
+      member('jennie', 'jennie', 'Jennie'),
+      member('apink-bomi', 'apink', 'Bomi'),
+    ],
+    events: [
+      event('mv-go', 'bp', 'mv', 'BLACKPINK - ‘GO’ M/V', inDays(-300)),
+      event('mv-15', 'apink', 'mv', 'Apink ‘15th Season’ M/V', inDays(-20)),
+      event('mv-seulgi', 'seulgi', 'mv', "SEULGI 'Baby' MV", inDays(-200)),
+      event('album', 'iu', 'release', 'Unknown Person', inDays(2)),
+      event('old', 'bp', 'concert', 'Seoul — Deadline', inDays(-10)),
+      event('soon', 'bp', 'concert', 'Seoul — Encore', inDays(10)),
+    ],
+  }
+})
+
+const LIMITS = { groups: 5, members: 9, mvs: 6, events: 6 }
+const search = async (query: string) => {
+  const { groups, members, mvs, events } = await searchAll(query, LIMITS)
+  return {
+    groups: groups.map(({ name }) => name),
+    members: members.map(({ slug }) => slug),
+    mvs: mvs.map(({ id }) => id),
+    events: events.map(({ id }) => id),
+  }
+}
+
+describe('searchAll', () => {
+  it('« black pink » : ses clips et ses membres, celle qui a sa page comprise, et rien d’Apink', async () => {
+    expect(await search('black pink')).toEqual({
+      groups: ['Blackpink'],
+      members: ['jennie', 'blackpink-rose'],
+      mvs: ['mv-go'],
+      // À venir d'abord.
+      events: ['soon', 'old'],
+    })
+  })
+
+  it('un album annoncé se trouve par son titre', async () => {
+    expect((await search('unknown person')).events).toEqual(['album'])
+  })
+
+  it('« Séoul » est une ville, pas Seulgi', async () => {
+    expect(await search('Séoul')).toEqual({
+      groups: [],
+      members: [],
+      mvs: [],
+      events: ['soon', 'old'],
+    })
+  })
+
+  it('une faute de frappe trouve quand même, si rien d’autre ne répond', async () => {
+    expect(await search('blakpink')).toMatchObject({ groups: ['Blackpink'], mvs: ['mv-go'] })
+  })
+
+  it('« blackpink go » nomme le groupe, même si personne ne s’appelle ainsi', async () => {
+    expect((await search('blackpink go')).groups).toEqual(['Blackpink'])
+  })
+})
 
 describe('sanitizeIlike', () => {
   it('escapes ilike wildcards', () => {
@@ -16,128 +170,5 @@ describe('sanitizeIlike', () => {
   it('trims and caps the length', () => {
     expect(sanitizeIlike('  aespa  ')).toBe('aespa')
     expect(sanitizeIlike('x'.repeat(200))).toHaveLength(80)
-  })
-
-  it('returns an empty string for whitespace-only input', () => {
-    expect(sanitizeIlike('   ')).toBe('')
-  })
-})
-
-describe('tokenize', () => {
-  it('splits on whitespace and drops single chars', () => {
-    expect(tokenize('Music Bank aespa')).toEqual(['Music', 'Bank', 'aespa'])
-    expect(tokenize('a  bb')).toEqual(['bb'])
-  })
-})
-
-describe('resolveGroupTokens (« Music Bank aespa », retour Rudy 2026-07-03)', () => {
-  const groups = [
-    { id: 'g-aespa', name: 'aespa' },
-    { id: 'g-ive', name: 'IVE' },
-    { id: 'g-skz', name: 'Stray Kids' },
-    { id: 'g-dc', name: 'Dreamcatcher' },
-  ]
-
-  it('sépare les tokens groupe des tokens titre', () => {
-    const { groupIds, titleTokens } = resolveGroupTokens(['Music', 'Bank', 'aespa'], groups)
-    expect(groupIds).toEqual(['g-aespa'])
-    expect(titleTokens).toEqual(['Music', 'Bank'])
-  })
-
-  it('matche par égalité normalisée même pour les noms courts (IVE) sans faux amis', () => {
-    const { groupIds, titleTokens } = resolveGroupTokens(['ive', 'inkigayo'], groups)
-    expect(groupIds).toEqual(['g-ive'])
-    expect(titleTokens).toEqual(['inkigayo'])
-  })
-
-  it('matche un nom multi-mots par containment (≥ 4 chars)', () => {
-    const { groupIds } = resolveGroupTokens(['stray', 'comeback'], groups)
-    expect(groupIds).toEqual(['g-skz'])
-  })
-
-  it('sans token groupe, tout part en tokens titre', () => {
-    const { groupIds, titleTokens } = resolveGroupTokens(['music', 'bank'], groups)
-    expect(groupIds).toEqual([])
-    expect(titleTokens).toEqual(['music', 'bank'])
-  })
-})
-
-describe('resolveGroupTokens — tolérance aux fautes (retour Rudy 2026-08-21)', () => {
-  const groups = [
-    { id: 'bm', name: 'BABYMONSTER' },
-    { id: 'ae', name: 'aespa' },
-    { id: 'sk', name: 'Stray Kids' },
-  ]
-
-  it('rattrape une lettre écorchée ou inversée sur le nom du groupe', () => {
-    expect(resolveGroupTokens(['babymonstre'], groups).groupIds).toEqual(['bm'])
-    expect(resolveGroupTokens(['aepsa'], groups).groupIds).toEqual(['ae'])
-  })
-
-  it('laisse la correspondance FRANCHE primer sur l’approximative', () => {
-    // « aespa » est exact : il ne doit pas ramener aussi un voisin.
-    expect(resolveGroupTokens(['aespa'], groups).groupIds).toEqual(['ae'])
-  })
-
-  it('sépare le token membre du token groupe (« asa babymonster »)', () => {
-    const { groupIds, titleTokens } = resolveGroupTokens(['asa', 'babymonster'], groups)
-    expect(groupIds).toEqual(['bm'])
-    expect(titleTokens).toEqual(['asa'])
-  })
-
-  it('ne transforme pas un mot quelconque en groupe', () => {
-    expect(resolveGroupTokens(['comeback'], groups).groupIds).toEqual([])
-    expect(resolveGroupTokens(['comeback'], groups).titleTokens).toEqual(['comeback'])
-  })
-})
-
-describe('aliasMatches (hangul, abréviations, ancien nom — 2026-08-23)', () => {
-  it('reconnaît une abréviation du fandom', () => {
-    expect(aliasMatches('zb1', ['제로베이스원', 'ZB1'])).toBe(true)
-  })
-
-  it('reconnaît le hangul', () => {
-    expect(aliasMatches(normalize('방탄소년단'), ['방탄소년단'])).toBe(true)
-    expect(aliasMatches(normalize('에스파'), ['에스파'])).toBe(true)
-  })
-
-  it("reconnaît l'ancien nom en containment", () => {
-    expect(aliasMatches('tomorrowxtogether', ['투모로우바이투게더', 'TOMORROW X TOGETHER'])).toBe(
-      true,
-    )
-  })
-
-  it('ne matche PAS de façon approximative', () => {
-    // « Kiseu obeu raipeu Kisuoburaifu » est un alias réel de Kiss of Life :
-    // une tolérance aux fautes dessus ferait matcher à peu près n'importe quoi.
-    expect(aliasMatches('kiseuxbeu', ['Kiseu obeu raipeu Kisuoburaifu'])).toBe(false)
-  })
-
-  it('ignore les listes vides et les needles vides', () => {
-    expect(aliasMatches('', ['ZB1'])).toBe(false)
-    expect(aliasMatches('zb1', null)).toBe(false)
-    expect(aliasMatches('zb1', [])).toBe(false)
-  })
-})
-
-describe('resolveGroupTokens — les alias comptent comme le nom', () => {
-  const groups = [
-    { id: 'zb1', name: 'ZEROBASEONE', name_aliases: ['제로베이스원', 'ZB1'] },
-    { id: 'txt', name: 'TXT', name_aliases: ['TOMORROW X TOGETHER'] },
-    { id: 'ae', name: 'aespa', name_aliases: null },
-  ]
-
-  it('« zb1 » désigne ZEROBASEONE', () => {
-    expect(resolveGroupTokens(['zb1'], groups).groupIds).toEqual(['zb1'])
-  })
-
-  it('« tomorrow x together » désigne TXT sans laisser de token de titre', () => {
-    const { groupIds, titleTokens } = resolveGroupTokens(['tomorrow', 'together'], groups)
-    expect(groupIds).toEqual(['txt'])
-    expect(titleTokens).toEqual([])
-  })
-
-  it('un groupe sans alias reste inchangé', () => {
-    expect(resolveGroupTokens(['aespa'], groups).groupIds).toEqual(['ae'])
   })
 })

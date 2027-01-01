@@ -61,6 +61,11 @@ export function allowedEdits(len: number): number {
 /** Longueur minimale d'une saisie pour tenter l'approximation. */
 export const MIN_FUZZY_LEN = 4
 
+/** Le nom entier, à une ou deux fautes près : « blakpink », « strey kids ». */
+export const isMisspelt = (needle: string, target: string): boolean =>
+  needle.length >= MIN_FUZZY_LEN &&
+  boundedEditDistance(needle, target, allowedEdits(needle.length)) !== null
+
 /**
  * `needle` approche-t-il `target` ? (les deux normalisés)
  *
@@ -74,8 +79,10 @@ export function fuzzyMatches(needle: string, target: string): boolean {
   if (!needle || !target) return false
   if (target.includes(needle)) return true
   if (needle.length < MIN_FUZZY_LEN) return false
+  if (isMisspelt(needle, target)) return true
+  // « hybe » n'est pas « hye… » (HyeJu) : à quatre lettres, un début approché ressemble à tout.
+  if (needle.length === MIN_FUZZY_LEN) return false
   const max = allowedEdits(needle.length)
-  if (boundedEditDistance(needle, target, max) !== null) return true
   // Frappe partielle ET fautive : on compare au DÉBUT de la cible, à quelques
   // longueurs près — « stary » doit retrouver « straykids » via le début
   // « stray » (inversion), pas via « strayk » qui coûterait une insertion de

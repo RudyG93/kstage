@@ -4,7 +4,7 @@
 // pouvait les trouver (retour Rudy, 2026-12-24).
 import { groupHref } from '@/lib/events/href'
 import { normalize } from '@/lib/scrapers/group-match'
-import { rankGroups } from '@/lib/search/queries'
+import { rankGroups } from '@/lib/search/resolve'
 import { SITE_URL } from '@/lib/site'
 import { getYoutubeFans } from '@/lib/sources/queries'
 import { createPublicClient } from '@/lib/supabase/public'
