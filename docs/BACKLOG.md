@@ -9,11 +9,12 @@
 - **Billets de concerts** : nouvelle recherche à la main vers le 12, pour les ventes qui auront ouvert (XLOV à Melbourne ce jour-là). 62 dates sur 366 sans lien au 1er janvier, presque toutes pas encore en vente. FLARE U à Singapour, le 23 : la page de la billetterie est morte.
 - **Artistes sans page** : recompter ceux qui n'ont ni page Apple (31 au 27/12) ni lien Spotify, une fois tous relus chez MusicBrainz.
 - **Mesurer** : clics sur « Choisir ses groupes », calendriers ouverts sans compte, abonnés aux notifications (`/admin/stats`).
-- **`calendar-filters.tsx`** : dernier avertissement ESLint (`fetchMonth`), exercice n° 3 du guide.
 
 ## À décider (Rudy)
 
 - **Couleur de marque** : garder le violet `#7d7aff`, ou en changer (`--primary` dans `globals.css`, et l'icône).
+
+- **Migration 0114** : elle retire de `profiles`, table publique, le fuseau, la langue, le rôle et la formule. Rien ne les lit plus, les valeurs utiles sont dans `account_settings`. Pas encore appliquée : elle supprime des colonnes, Rudy doit dire oui.
 
 ## Réglages à faire (Rudy, sans urgence)
 
