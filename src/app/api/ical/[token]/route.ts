@@ -6,7 +6,9 @@ import { buildCalendarFeed } from '@/lib/ical/feed'
 import { SITE_URL } from '@/lib/site'
 import { loadSoloists, withSoloists } from '@/lib/follows/soloists'
 import { createServiceClient } from '@/lib/supabase/service'
+import { isInCountryOf } from '@/lib/i18n/country'
 import { translatorFor } from '@/lib/i18n/dictionaries'
+import { readersOf } from '@/lib/notifications/readers'
 
 // Feed iCal perso par token-capability. Public par design : le token
 // uuid (122 bits) EST l'authentification — guard de forme + 404 uniforme
@@ -51,14 +53,18 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
   if (!feed) return notFound()
 
   // Service role = bypass RLS → filtres user_id EXPLICITES partout.
-  const [{ data: follows, error: followsErr }, { data: profile }] = await Promise.all([
+  const [{ data: follows, error: followsErr }, { data: settings }] = await Promise.all([
     supabase.from('user_follows').select('group_id').eq('user_id', feed.user_id),
-    supabase.from('profiles').select('locale').eq('id', feed.user_id).maybeSingle(),
+    supabase
+      .from('account_settings')
+      .select('user_id, time_zone, device_time_zone, locale')
+      .eq('user_id', feed.user_id),
   ])
   // Sans ce garde, une lecture en échec devient « 0 follow » donc un
   // calendrier vide, indiscernable d'un compte qui ne suit personne.
   if (followsErr) return unavailable()
   const groupIds = (follows ?? []).map((f) => f.group_id)
+  const { timeZones, locales } = readersOf(settings ?? [])
   const soloists = await loadSoloists(supabase).catch(() => null)
   if (!soloists) return unavailable()
 
@@ -71,17 +77,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
       supabase
         .from('events')
         .select(
-          'id, group_id, slug, title, singers, type, start_at, end_at, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, apple_music_world_id, created_at, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, discreet)',
+          'id, group_id, slug, title, singers, type, start_at, end_at, venue, city, country, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, apple_music_world_id, created_at, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, discreet)',
         )
         .in('group_id', [...withSoloists(groupIds, soloists)])
         .gte('start_at', since)
         .neq('status', 'cancelled')
-        // Une tournée mondiale remplirait l'agenda perso de dates inaccessibles.
-        .neq('type', 'concert')
         .or(isMainOrNonMv)
         .eq('hidden', false)
         .order('start_at', { ascending: true })
-        .limit(500),
+        .limit(1000),
       supabase
         .from('groups')
         .select(
@@ -92,7 +96,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     ])
 
     if (eventsRes.error || groupsRes.error) return unavailable()
-    events = eventsRes.data ?? []
+    // D'une tournée mondiale, seulement les dates de son pays : les autres rempliraient l'agenda.
+    const home = timeZones.get(feed.user_id)
+    events = (eventsRes.data ?? []).filter(
+      ({ type, country }) => type !== 'concert' || isInCountryOf(home, country),
+    )
     anniversaries = generateAnniversaries(groupsRes.data ?? [], members, {
       todayKey: kstDayKey(new Date().toISOString()),
       days: 90,
@@ -104,7 +112,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     events,
     anniversaries,
     siteUrl: SITE_URL,
-    t: translatorFor(profile?.locale),
+    t: translatorFor(locales.get(feed.user_id)),
   })
 
   return new NextResponse(ics, {

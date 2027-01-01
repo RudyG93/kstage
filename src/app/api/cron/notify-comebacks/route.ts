@@ -6,16 +6,13 @@ import {
   buildComebackNotifications,
   JUST_OUT_MS,
   type ComebackEvent,
-  type ComebackSubscription,
 } from '@/lib/notifications/comebacks'
+import { loadReaders } from '@/lib/notifications/load'
 import { sendPush } from '@/lib/notifications/send'
-import { disabledTypesByUser } from '@/lib/notifications/prefs'
 import { eventHref } from '@/lib/events/href'
 import { artistOf } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
-import { followsWithSoloists, loadSoloists } from '@/lib/follows/soloists'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
-import { isValidTimeZone } from '@/lib/profiles/timezone'
 import { createServiceClient } from '@/lib/supabase/service'
 
 // Push datés par comeback : « J-1 / jour J » pour les groupes suivis
@@ -46,14 +43,8 @@ export async function GET(req: Request) {
 
   // Ce qui vient de sortir, et ce qui sort d'ici demain chez n'importe qui : la
   // fenêtre couvre tous les fuseaux (UTC-12 → UTC+14), le tri est au builder.
-  const [subsRes, followsRes, prefsRes, upcomingRes, profilesRes, soloists] = await Promise.all([
-    supabase.from('push_subscriptions').select('user_id, endpoint, p256dh, auth'),
-    supabase.from('user_follows').select('user_id, group_id'),
-    supabase
-      .from('user_notification_settings')
-      .select('user_id, event_type')
-      .eq('enabled', false)
-      .eq('channel', 'push'),
+  const [readers, upcomingRes] = await Promise.all([
+    loadReaders(supabase),
     supabase
       .from('events')
       .select(EVENT_FIELDS)
@@ -63,25 +54,9 @@ export async function GET(req: Request) {
       .eq('hidden', false)
       .gte('start_at', new Date(now.getTime() - JUST_OUT_MS).toISOString())
       .lt('start_at', new Date(now.getTime() + 3 * DAY_MS).toISOString()),
-    supabase
-      .from('profiles')
-      .select('id, timezone, locale')
-      .or('timezone.not.is.null,locale.not.is.null'),
-    loadSoloists(supabase),
   ])
-
-  const err =
-    subsRes.error ?? followsRes.error ?? prefsRes.error ?? upcomingRes.error ?? profilesRes.error
-  if (err) return NextResponse.json({ error: err.message }, { status: 500 })
-
-  // Fuseau par abonné : profiles.timezone validé ; les abonnés sans
-  // réglage restent en KST (défaut du builder). Le cookie tz des anonymes est
-  // hors de portée d'un cron — assumé, le réglage existe dans /account.
-  const timeZones = new Map<string, string>()
-  const locales = new Map<string, string>()
-  for (const p of profilesRes.data ?? []) {
-    if (isValidTimeZone(p.timezone)) timeZones.set(p.id, p.timezone)
-    if (p.locale) locales.set(p.id, p.locale)
+  if (upcomingRes.error) {
+    return NextResponse.json({ error: upcomingRes.error.message }, { status: 500 })
   }
 
   // Mapping vers ComebackEvent (url + titre nettoyés ici pour garder le
@@ -120,19 +95,14 @@ export async function GET(req: Request) {
   )
 
   const messages = buildComebackNotifications(
-    (subsRes.data ?? []).map((s): ComebackSubscription => ({
-      userId: s.user_id,
-      endpoint: s.endpoint,
-      p256dh: s.p256dh,
-      auth: s.auth,
-    })),
-    followsWithSoloists(followsRes.data ?? [], soloists),
+    readers.subscriptions,
+    readers.follows,
     events,
     alreadySent,
     now,
-    disabledTypesByUser(prefsRes.data ?? []),
-    timeZones,
-    locales,
+    readers.disabledTypes,
+    readers.timeZones,
+    readers.locales,
   )
 
   let sent = 0

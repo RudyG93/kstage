@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, fireEvent, waitFor } from '@testing-library/react'
+import { hydrateRoot } from 'react-dom/client'
+import { renderToString } from 'react-dom/server'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import type { Route } from 'next'
 
@@ -33,6 +35,7 @@ window.matchMedia = vi.fn().mockImplementation((query: string) => ({
 
 const groups = Array.from({ length: 40 }, (_, i) => ({
   id: `id-${i}`,
+  slug: `group-${i}`,
   name: `Group ${i}`,
   image: null,
 }))
@@ -109,5 +112,27 @@ describe('OnboardingGrid', () => {
     render(<OnboardingGrid groups={groups} />)
     fireEvent.click(screen.getByRole('button', { name: 'Skip for now' }))
     expect(followManyMock).not.toHaveBeenCalled()
+  })
+})
+
+describe('l’étape des notifications, dessinée par le serveur', () => {
+  const capabilities = ['PushManager', 'Notification'] as const
+
+  /** Qui suivait des groupes avant d'avoir un compte arrive droit dessus (2027-01-02). */
+  it('est la même dans le navigateur, qu’il sache ou non recevoir des notifications', async () => {
+    const step = <OnboardingGrid groups={groups} followedCount={1} />
+    for (const isCapable of [true, false]) {
+      const container = document.createElement('div')
+      container.innerHTML = renderToString(step)
+      if (isCapable) {
+        for (const name of capabilities) vi.stubGlobal(name, class {})
+        vi.stubGlobal('navigator', { ...navigator, userAgent: 'Chrome', serviceWorker: {} })
+      }
+      const onRecoverableError = vi.fn()
+      await act(async () => hydrateRoot(container, step, { onRecoverableError }))
+      expect(onRecoverableError).not.toHaveBeenCalled()
+      expect(container.textContent).toContain(isCapable ? 'Turn on notifications' : 'Continue')
+      vi.unstubAllGlobals()
+    }
   })
 })

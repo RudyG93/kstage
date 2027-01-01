@@ -26,7 +26,8 @@ export type CatalogueTable = keyof typeof CATALOGUE
 
 /** Laissé de côté exprès : les personnes, et les journaux des robots. */
 export const LEFT_OUT = [
-  ...['profiles', 'user_follows', 'user_notification_settings', 'push_subscriptions'],
+  ...['profiles', 'account_settings', 'user_follows'],
+  ...['user_notification_settings', 'push_subscriptions'],
   ...['comments', 'comment_votes', 'comment_report', 'comment_edit_history'],
   ...['event_ratings', 'mv_like', 'calendar_feeds', 'event_notifications', 'digest_log'],
   ...['feedback', 'rate_limit_hits'],

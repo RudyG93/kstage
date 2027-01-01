@@ -3,6 +3,8 @@ import { sharedCache } from '@/lib/cache'
 import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
 import { localDayKey } from '@/lib/events/date'
+import { fetchAllRows } from '@/lib/supabase/paginate'
+import { biasChoices } from './bias-choices'
 
 /**
  * Récupère un membre par son slug composite (`{groupSlug}-{stageName}`).
@@ -125,40 +127,22 @@ export function ageFromBirthday(
   return age >= 0 && age < 100 ? age : null
 }
 
-/**
- * Liste tous les membres canoniques cliquables (un par artiste) — pour le picker
- * Bias du profil. `canonical_id is null` = identité actuelle ; `slug not null`
- * pour pouvoir lier vers /artists/[slug].
- */
-export const getAllMembers = sharedCache(
+/** Tout le monde, pour choisir son bias : un choix par artiste, avec son groupe. */
+export const getBiasChoices = sharedCache(
   async () => {
-    // Client anon sans cookies (requis par unstable_cache) : members = données
-    // publiques quasi statiques sérialisées dans le payload du profil
-    // → cache 1h pour éviter le hit Supabase à chaque visite de profil.
-    // PAGINÉ : les canoniques ont franchi le cap PostgREST de 1000 rows
-    // (1108 au 2026-08-08) — sans .range, le picker Bias perdait ~108 artistes.
     const supabase = createPublicClient()
-    const rows: {
-      id: string
-      slug: string
-      stage_name: string
-      photo_url: string | null
-      groups: { name: string } | null
-    }[] = []
-    for (let from = 0; ; from += 1000) {
-      const { data, error } = await supabase
+    const members = await fetchAllRows((from, to) =>
+      supabase
         .from('members')
-        .select('id, slug, stage_name, photo_url, groups!inner(name)')
-        .is('canonical_id', null)
-        .not('slug', 'is', null)
-        .order('stage_name', { ascending: true })
-        .range(from, from + 999)
-      if (error) throw error
-      rows.push(...((data ?? []) as unknown as typeof rows))
-      if (!data || data.length < 1000) break
-    }
-    return rows
+        .select(
+          'id, slug, stage_name, real_name, other_names, photo_url, status, canonical_id, groups!inner(name, is_solo)',
+        )
+        .order('stage_name')
+        .order('id')
+        .range(from, to),
+    )
+    return biasChoices(members)
   },
-  ['all-members'],
+  ['bias-choices'],
   { revalidate: 3600, tags: ['members'] },
 )

@@ -28,6 +28,7 @@ const items: PickerItem[] = Array.from({ length: 250 }, (_, i) => ({
   id: `m${i}`,
   name: `Member ${String(i).padStart(3, '0')}`,
   avatar: null,
+  aliases: i === 249 ? ['블랙핑크', 'blackpink'] : [],
 }))
 
 const noop = async () => ({ ok: true }) as const
@@ -76,6 +77,13 @@ describe('ProfilePicker', () => {
     await openPicker()
     fireEvent.change(screen.getByPlaceholderText('Search…'), { target: { value: '249' } })
     expect(screen.getByText('Member 249')).toBeInTheDocument()
+    // Par son groupe, même écrit en deux mots ou en coréen.
+    for (const value of ['Black Pink', '블랙핑크']) {
+      fireEvent.change(screen.getByPlaceholderText('Search…'), { target: { value } })
+      expect(screen.getAllByText(/^Member \d+$/).map((el) => el.textContent)).toEqual([
+        'Member 249',
+      ])
+    }
   })
 
   it('ne demande la liste qu’une fois', async () => {

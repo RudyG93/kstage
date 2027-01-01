@@ -354,4 +354,26 @@ describe('buildDigest', () => {
     expect(messages.map((m) => m.subscription.userId)).toEqual(['u2'])
     expect(messages[0].payload.title).toBe('aespa — Karina — 27 · today')
   })
+
+  /** Ils n'y étaient pas du tout : une date à l'autre bout du monde n'intéresse personne. */
+  it('concerts : ceux du pays de l’abonné, et rien si on ne sait pas où il vit', () => {
+    const concert = (city: string, country: string): DigestEvent => ({
+      ...ev('g1', `${city} — Steal the Wind`, '2026-05-26T15:00:00Z', 'TXT'),
+      type: 'concert',
+      city,
+      country,
+    })
+    const events = [concert('Tokyo', 'Japan'), concert('Paris', 'France')]
+    const titles = (timeZone?: string) =>
+      daily(
+        [sub('u1')],
+        [{ userId: 'u1', groupId: 'g1' }],
+        events,
+        undefined,
+        timeZone ? new Map([['u1', timeZone]]) : undefined,
+      ).map(({ payload }) => payload.title)
+    expect(titles('Asia/Tokyo')).toEqual(['TXT in concert, Tokyo · tomorrow'])
+    expect(titles('Europe/Paris')).toEqual(['TXT in concert, Paris · tomorrow'])
+    expect(titles()).toEqual([])
+  })
 })

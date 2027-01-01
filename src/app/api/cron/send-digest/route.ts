@@ -1,16 +1,9 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import webpush from 'web-push'
-import {
-  buildDigest,
-  type DigestEdition,
-  type DigestEvent,
-  type DigestSubscription,
-} from '@/lib/notifications/digest'
-import { followsWithSoloists, loadSoloists } from '@/lib/follows/soloists'
+import { buildDigest, type DigestEdition, type DigestEvent } from '@/lib/notifications/digest'
+import { loadReaders } from '@/lib/notifications/load'
 import { sendPush } from '@/lib/notifications/send'
-import { disabledTypesByUser } from '@/lib/notifications/prefs'
-import { isValidTimeZone } from '@/lib/profiles/timezone'
 import { artistOf } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
 import { fetchActiveMembersWithBirthday, generateAnniversaries } from '@/lib/events/anniversaries'
@@ -53,52 +46,23 @@ export async function GET(req: Request) {
   // servi — un re-run du cron ne renvoie pas le digest aux users déjà servis.
   const dayKey = now.toISOString().slice(0, 10)
 
-  const [subsRes, followsRes, prefsRes, eventsRes, sentRes, profilesRes, soloists] =
-    await Promise.all([
-      supabase.from('push_subscriptions').select('user_id, endpoint, p256dh, auth'),
-      supabase.from('user_follows').select('user_id, group_id'),
-      supabase
-        .from('user_notification_settings')
-        .select('user_id, event_type')
-        .eq('enabled', false)
-        .eq('channel', 'push'),
-      supabase
-        .from('events')
-        .select(
-          'group_id, title, singers, start_at, type, status, groups!inner(name, artist_slug, confidence), sources(type)',
-        )
-        .gte('start_at', now.toISOString())
-        .lt('start_at', until.toISOString())
-        .neq('status', 'cancelled')
-        // Une date à l'autre bout du monde ne mérite pas une notification.
-        .neq('type', 'concert')
-        .eq('hidden', false),
-      supabase.from('digest_log').select('user_id').eq('day_key', dayKey).eq('edition', edition),
-      supabase
-        .from('profiles')
-        .select('id, timezone, locale')
-        .or('timezone.not.is.null,locale.not.is.null'),
-      loadSoloists(supabase),
-    ])
+  const [readers, eventsRes, sentRes] = await Promise.all([
+    loadReaders(supabase),
+    supabase
+      .from('events')
+      .select(
+        'group_id, title, singers, start_at, type, status, city, country, groups!inner(name, artist_slug, confidence), sources(type)',
+      )
+      .gte('start_at', now.toISOString())
+      .lt('start_at', until.toISOString())
+      .neq('status', 'cancelled')
+      .eq('hidden', false),
+    supabase.from('digest_log').select('user_id').eq('day_key', dayKey).eq('edition', edition),
+  ])
 
-  const err =
-    subsRes.error ??
-    followsRes.error ??
-    prefsRes.error ??
-    eventsRes.error ??
-    sentRes.error ??
-    profilesRes.error
+  const err = eventsRes.error ?? sentRes.error
   if (err) return NextResponse.json({ error: err.message }, { status: 500 })
   const alreadyServed = new Set((sentRes.data ?? []).map((r) => r.user_id))
-
-  // Fuseau par abonné (même règle que notify-comebacks) : profiles.timezone
-  // validé, sans réglage = KST — sert les étiquettes today/tomorrow du payload.
-  const timeZones = new Map<string, string>()
-  const locales = new Map<string, string>()
-  for (const p of profilesRes.data ?? []) {
-    if (isValidTimeZone(p.timezone)) timeZones.set(p.id, p.timezone)
-    if (p.locale) locales.set(p.id, p.locale)
-  }
 
   // Anniversaires des groupes suivis par ≥1 abonné : générés à la volée (jamais
   // en DB) — sans cette injection, le toggle « Birthdays & anniversaries » des
@@ -106,7 +70,7 @@ export async function GET(req: Request) {
   // triage BACKLOG 2026-07-20 ; décision Rudy 2026-08-07 : tenir la promesse).
   // Fenêtre alignée sur l'édition, jours civils KST (référence produit) — les
   // étiquettes today/tomorrow par fuseau restent au builder.
-  const followedGroupIds = [...new Set((followsRes.data ?? []).map((f) => f.group_id))]
+  const { followedGroupIds } = readers
   let annivEvents: DigestEvent[] = []
   if (followedGroupIds.length > 0) {
     // Membres via le lecteur partagé : ACTIFS et datés. Un digest est une
@@ -146,13 +110,8 @@ export async function GET(req: Request) {
   }
 
   const built = buildDigest(
-    (subsRes.data ?? []).map((s): DigestSubscription => ({
-      userId: s.user_id,
-      endpoint: s.endpoint,
-      p256dh: s.p256dh,
-      auth: s.auth,
-    })),
-    followsWithSoloists(followsRes.data ?? [], soloists),
+    readers.subscriptions,
+    readers.follows,
     // Défense en profondeur : candidate écarté dès la route (le builder
     // ré-applique le gate — passesConfidenceGate). Les anniversaires générés
     // rejoignent les events DB — buildDigest trie et filtre par type/prefs.
@@ -171,14 +130,16 @@ export async function GET(req: Request) {
           status: e.status,
           confidence: e.groups?.confidence ?? null,
           sourceType: e.sources?.type ?? null,
+          city: e.city,
+          country: e.country,
         })),
       ...annivEvents,
     ],
     edition,
-    disabledTypesByUser(prefsRes.data ?? []),
-    timeZones,
+    readers.disabledTypes,
+    readers.timeZones,
     now.toISOString(),
-    locales,
+    readers.locales,
   )
   // Filtrage idempotence dans la route (le builder reste pur).
   const messages = built.filter((m) => !alreadyServed.has(m.subscription.userId))

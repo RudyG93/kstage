@@ -18,12 +18,13 @@ export function AccountForm({
   email,
   username,
   avatarUrl,
-  timezone,
+  timeZone,
 }: {
   email: string
   username: string
   avatarUrl: string | null
-  timezone: string
+  /** Vide : celui de l'appareil. */
+  timeZone: string | null
 }) {
   const t = useT()
   const router = useRouter()
@@ -105,7 +106,13 @@ export function AccountForm({
           <label htmlFor="timezone" className="text-sm font-medium">
             {t('Timezone')}
           </label>
-          <select id="timezone" name="timezone" defaultValue={timezone} className={inputClass}>
+          <select
+            id="timezone"
+            name="timezone"
+            defaultValue={timeZone ?? ''}
+            className={inputClass}
+          >
+            <option value="">{t('Automatic, from your device')}</option>
             {TIME_ZONES.map((tz) => (
               <option key={tz} value={tz}>
                 {tz.replace(/_/g, ' ')}
@@ -113,7 +120,7 @@ export function AccountForm({
             ))}
           </select>
           <p className="text-muted-foreground text-xs">
-            {t('Times, D-days and your calendar are shown in this timezone.')}
+            {t('Times, D-days, your calendar and your reminders follow this timezone.')}
           </p>
         </div>
 

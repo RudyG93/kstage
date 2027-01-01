@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL } from '@/lib/site'
 
 export const title = 'Kebijakan Privasi'
-export const updated = 'Desember 2026'
+export const updated = 'Januari 2027'
 
 export function Text() {
   return (
@@ -23,7 +23,7 @@ export function Text() {
         </li>
         <li>
           <strong>Aktivitas</strong>: grup yang kamu ikuti, komentar, nilai, dan suka darimu,
-          masukan yang kamu kirim, serta bahasa yang kamu pilih.
+          masukan yang kamu kirim, bahasa yang kamu pilih, serta zona waktumu.
         </li>
         <li>
           <strong>Masukan tanpa akun</strong>: pesanmu dan, selama 24 jam, sidik acak dari alamat

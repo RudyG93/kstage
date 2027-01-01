@@ -88,7 +88,7 @@ Puis ses traductions dans les six fichiers de `src/lib/i18n/` (`fr.ts`, `es.ts`,
 1. `config.ts` : le code dans `LOCALES`, son nom, son réglage `Intl`.
 2. `th.ts`, sur le modèle de `ko.ts` : le type `Dictionary` signale tout texte manquant. Le brancher dans `dictionaries.ts` et `provider.tsx`.
 3. `ordinal.ts`, et un fichier dans les trois dossiers `_texts/` (about, terms, privacy).
-4. Une migration qui élargit la contrainte `profiles_locale_known`.
+4. Une migration qui élargit la contrainte `account_settings_locale_known`.
 
 Les polices ne couvrent que l'alphabet latin : ailleurs, l'appareil prend la sienne (`--font-cjk` dans `globals.css`). Jamais une police « UI » de Windows : ses kana sont écrasés.
 

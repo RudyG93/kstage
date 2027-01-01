@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL } from '@/lib/site'
 
 export const title = 'Politique de confidentialité'
-export const updated = 'décembre 2026'
+export const updated = 'janvier 2027'
 
 export function Text() {
   return (
@@ -24,7 +24,7 @@ export function Text() {
         </li>
         <li>
           <strong>Activité</strong> : les groupes que tu suis, tes commentaires, tes notes, tes «
-          j’aime », les suggestions que tu envoies et la langue choisie.
+          j’aime », les suggestions que tu envoies, la langue choisie et ton fuseau horaire.
         </li>
         <li>
           <strong>Avis envoyé sans compte</strong> : ton message et, pendant 24 heures, une

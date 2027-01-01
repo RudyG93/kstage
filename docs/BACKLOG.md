@@ -38,7 +38,7 @@
 
 Commentaires et notes (`COMMUNITY_OPEN` dans `src/lib/features.ts` ; regarder les signalements dans `/admin` avant de rouvrir), classements, listes partagées, bilan de l'année, forum. Un compteur à zéro fait fuir.
 
-**Abonnement payant** : le champ `profiles.tier` existe, rien ne l'utilise. Pistes : rappels réglables, plusieurs calendriers, statistiques, thèmes. Pas de publicité. Avant tout : Vercel interdit l'usage commercial avec l'offre actuelle.
+**Abonnement payant** : la formule d'un compte irait dans `account_settings`, jamais dans `profiles`, qui est public. Pistes : rappels réglables, plusieurs calendriers, statistiques, thèmes. Pas de publicité. Avant tout : Vercel interdit l'usage commercial avec l'offre actuelle.
 
 ## Conformité aux termes d'API
 

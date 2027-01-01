@@ -1,12 +1,11 @@
 import { getViewer } from '@/lib/supabase/viewer'
-import {
-  getGroupFollowCounts,
-  getNonSoloGroupsCached,
-  getSoloArtistsCached,
-} from '@/lib/groups/queries'
-import { getGroupEventCounts } from '@/lib/events/queries'
+import { getNonSoloGroupsCached, getSoloArtistsCached } from '@/lib/groups/queries'
+import { byFame, toPickFrom } from '@/lib/groups/order'
+import { getLastReleaseByGroupCached } from '@/lib/events/queries'
+import { getYoutubeFans } from '@/lib/sources/queries'
 import { recallNext } from '@/lib/auth/next-cookie'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
+import { getSoloists } from '@/lib/follows/soloists'
 import { OnboardingGrid } from '@/components/onboarding/onboarding-grid'
 import { UsernameStep } from '@/components/onboarding/username-step'
 import { TrackView } from '@/components/analytics/track-view'
@@ -40,45 +39,17 @@ export default async function OnboardingPage() {
   // notifications » pour tout le monde (0 abonné, constaté le 2026-12-23).
   const [followed, next] = await Promise.all([getFollowedGroupIds(), recallNext()])
 
-  // Solistes INCLUS (2026-08-23) : la grille n'appelait que les groupes, or
-  // l'onboarding est l'unique entonnoir à follows de l'app et il se saute dès
-  // qu'un follow existe. Un fan de Lisa, G-Dragon ou Jackson Wang n'avait donc
-  // aucune occasion de les suivre au seul moment prévu pour ça — 38 artistes
-  // sur 260 invisibles à l'entrée. Variantes CACHÉES : même data publique pour
-  // tout le monde, et la page était la seule à taper les non-cachées.
-  const [nonSolo, solo, pop, eventCounts] = await Promise.all([
+  const [groups, soloArtists, soloists, fans, lastReleases] = await Promise.all([
     getNonSoloGroupsCached(),
     getSoloArtistsCached(),
-    getGroupFollowCounts(),
-    getGroupEventCounts(),
+    getSoloists(),
+    getYoutubeFans(),
+    getLastReleaseByGroupCached(),
   ])
-  const groups = [...nonSolo, ...solo]
-  // On met en avant en priorité les groupes au calendrier non vide (events
-  // ou catalogue MV) — sinon un nouveau compte suit des groupes qui n'afficheront
-  // rien. Tri : follows ↓ (utile dès qu'il y a des users), puis volume de contenu
-  // ↓ (départage sur un compte neuf où follows ≈ 0), puis nom. Les groupes sans
-  // contenu complètent jusqu'à 30 (l'onboarding ne doit jamais être clairsemé).
-  const rank = (g: { id: string; name: string }) => ({
-    pop: pop.get(g.id) ?? 0,
-    content: eventCounts.get(g.id) ?? 0,
-  })
-  const sorted = [...groups].sort((a, b) => {
-    const ra = rank(a)
-    const rb = rank(b)
-    const aHas = ra.content > 0 ? 1 : 0
-    const bHas = rb.content > 0 ? 1 : 0
-    // Les plus confidentiels à la fin : on les trouve en cherchant.
-    return (
-      Number(a.discreet) - Number(b.discreet) ||
-      bHas - aHas ||
-      rb.pop - ra.pop ||
-      rb.content - ra.content ||
-      a.name.localeCompare(b.name)
-    )
-  })
-  // Liste COMPLÈTE (la grille montre le top 30 par défaut, la recherche client
-  // couvre tout : « trouver SES trois artistes »).
-  const all = sorted.map((g) => ({ id: g.id, name: g.name, image: g.image_url }))
+  // Tout le monde part : la grille montre les trente premiers, la recherche fouille le reste.
+  const all = toPickFrom([...groups, ...soloArtists], byFame(fans, lastReleases), soloists).map(
+    ({ id, slug, name, image_url }) => ({ id, slug, name, image: image_url }),
+  )
 
   return (
     <div className="mx-auto w-full max-w-2xl px-4 py-10">

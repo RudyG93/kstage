@@ -7,8 +7,8 @@ import { getViewer } from '@/lib/supabase/viewer'
 const DEFAULT_TIME_ZONE = 'Asia/Seoul'
 
 /** Valide un identifiant IANA (rejette une valeur cookie/DB corrompue). */
-export function isValidTimeZone(tz: string | null | undefined): tz is string {
-  if (!tz) return false
+export function isValidTimeZone(tz: unknown): tz is string {
+  if (typeof tz !== 'string' || !tz) return false
   try {
     new Intl.DateTimeFormat('en', { timeZone: tz })
     return true
@@ -18,16 +18,15 @@ export function isValidTimeZone(tz: string | null | undefined): tz is string {
 }
 
 /**
- * Fuseau du viewer, résolu une fois par requête (mémoïsé) :
- * profil `profiles.timezone` (connecté) → cookie navigateur `tz` (anonyme, posé
- * par TimezoneCookie) → défaut KST. Sert le D-day, le regroupement par jour et le
- * calendrier côté serveur ; l'heure PRIMAIRE reste gérée par LocalTime (fuseau
- * navigateur, post-hydratation).
+ * Fuseau du viewer, résolu une fois par requête (mémoïsé) : celui choisi dans ses
+ * réglages → celui du navigateur (cookie `tz`, posé par TimezoneCookie) → défaut
+ * KST. Sert le D-day, le regroupement par jour et le calendrier côté serveur ;
+ * l'heure PRIMAIRE reste gérée par LocalTime (fuseau navigateur, post-hydratation).
  */
 export const getViewerTimeZone = cache(async (): Promise<string> => {
   const { profile } = await getViewer()
-  const profileTz = profile?.timezone
-  if (isValidTimeZone(profileTz)) return profileTz
+  const chosen = profile?.settings?.time_zone
+  if (isValidTimeZone(chosen)) return chosen
   const cookieTz = (await cookies()).get('tz')?.value
   return isValidTimeZone(cookieTz) ? cookieTz : DEFAULT_TIME_ZONE
 })

@@ -1,18 +1,17 @@
 import { NextResponse } from 'next/server'
 import type { PickerItem } from '@/components/profile/profile-picker'
-import { getGroupsCached } from '@/lib/groups/queries'
-import { getAllMembers } from '@/lib/members/queries'
+import { getBiasChoices } from '@/lib/members/queries'
+import { allGroupsForClient } from '@/lib/search/queries'
 
 const LISTS: Record<string, () => Promise<PickerItem[]>> = {
-  members: async () =>
-    (await getAllMembers()).map((m) => ({
-      id: m.id,
-      name: m.stage_name,
-      avatar: m.photo_url,
-      subtitle: m.groups?.name,
-    })),
+  members: getBiasChoices,
   groups: async () =>
-    (await getGroupsCached()).map((g) => ({ id: g.id, name: g.name, avatar: g.image_url })),
+    (await allGroupsForClient()).map(({ id, name, image, aliases }) => ({
+      id,
+      name,
+      avatar: image,
+      aliases,
+    })),
 }
 
 /**

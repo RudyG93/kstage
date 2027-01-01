@@ -6,9 +6,10 @@ import { PushToggle } from '@/components/notifications/push-toggle'
 import { NotificationPrefs } from '@/components/notifications/notification-prefs'
 import { CalendarFeed } from '@/components/account/calendar-feed'
 import { createClient } from '@/lib/supabase/server'
+import { getViewer } from '@/lib/supabase/viewer'
 import { getNotificationPrefs } from '@/lib/notifications/queries'
 import { getProfile } from '@/lib/profiles/queries'
-import { getViewerTimeZone } from '@/lib/profiles/timezone'
+import { withNext } from '@/lib/auth/next-path'
 import { SITE_URL } from '@/lib/site'
 import { getT } from '@/lib/i18n/server'
 
@@ -23,10 +24,11 @@ export default async function AccountPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser()
-  if (!user) redirect('/login')
+  if (!user) redirect(withNext('/login', '/account'))
 
-  const [profile, notificationPrefs, { data: calendarFeed }] = await Promise.all([
+  const [profile, viewer, notificationPrefs, { data: calendarFeed }] = await Promise.all([
     getProfile(user.id),
+    getViewer(),
     getNotificationPrefs(),
     supabase.from('calendar_feeds').select('token').maybeSingle(),
   ])
@@ -51,7 +53,7 @@ export default async function AccountPage() {
           email={user.email ?? ''}
           username={profile?.username ?? ''}
           avatarUrl={profile?.avatar_url ?? null}
-          timezone={await getViewerTimeZone()}
+          timeZone={viewer.profile?.settings?.time_zone ?? null}
         />
 
         <section id="notifications" className="scroll-mt-20 space-y-3">

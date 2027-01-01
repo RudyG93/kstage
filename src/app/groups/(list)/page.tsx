@@ -14,7 +14,8 @@ import {
 } from '@/lib/events/queries'
 import { isDebut } from '@/lib/events/hero'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
-import { ACTIVITY_RANK, activityLabel, activityOf } from '@/lib/groups/activity'
+import { activityLabel, activityOf } from '@/lib/groups/activity'
+import { byFame } from '@/lib/groups/order'
 import { pickSpotlight } from '@/lib/groups/spotlight'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { getYoutubeFans } from '@/lib/sources/queries'
@@ -55,16 +56,11 @@ export default async function GroupsPage({
     ])
 
   type Listed = (typeof groups)[number]
-  const activityFor = (group: Listed) => activityOf(group, lastReleases.get(group.id))
-  const compare = (a: Listed, b: Listed) => {
-    if (activeSort === 'za') return b.name.localeCompare(a.name)
-    if (activeSort === 'az') return a.name.localeCompare(b.name)
-    return (
-      ACTIVITY_RANK[activityFor(a).status] - ACTIVITY_RANK[activityFor(b).status] ||
-      (fans.get(b.id) ?? 0) - (fans.get(a.id) ?? 0) ||
-      a.name.localeCompare(b.name)
-    )
-  }
+  const compare = {
+    popular: byFame(fans, lastReleases),
+    az: (a: Listed, b: Listed) => a.name.localeCompare(b.name),
+    za: (a: Listed, b: Listed) => b.name.localeCompare(a.name),
+  }[activeSort]
 
   // Seulement ce que la tuile affiche : tout ceci part dans le HTML.
   const toItems = (items: typeof groups | typeof soloists) =>
@@ -91,7 +87,7 @@ export default async function GroupsPage({
               isDebut: isDebut(next.start_at, item.debut_date),
             }
           : null,
-        activity: activityLabel(activityFor(item), t),
+        activity: activityLabel(activityOf(item, lastReleases.get(item.id)), t),
       }
     })
   const toTabData = (all: typeof groups | typeof soloists): GroupsTabData => {

@@ -1,5 +1,4 @@
-import { holds, matchRank } from '@/lib/search/fuzzy'
-import { slugOfNickname } from '@/lib/search/nicknames'
+import { namedExactly } from '@/lib/search/by-name'
 
 export type InstantGroup = {
   slug: string
@@ -31,39 +30,9 @@ export function loadGroups(): Promise<InstantGroup[]> {
   return loading
 }
 
-// `[^a-z0-9]` réduisait « 방탄소년단 » ou « 에스파 » à la chaîne vide : une saisie
-// en hangul ne pouvait RIEN matcher. On garde toutes les lettres et tous les
-// chiffres, quel que soit l'alphabet — même règle que `normalize()` côté
-// serveur, dont les alias envoyés par /api/search/groups sortent déjà.
-const normLite = (s: string) =>
-  s
-    .normalize('NFKD')
-    .toLowerCase()
-    .replace(/\p{M}+/gu, '')
-    .normalize('NFC')
-    .replace(/[^\p{L}\p{N}]+/gu, '')
-
-/** Le nom exact d'abord, puis le début d'un nom ; à égalité, les plus connus (ordre reçu). */
-export function filterGroups(groups: readonly InstantGroup[], query: string): InstantGroup[] {
-  const key = normLite(query)
-  if (!key) return []
-  const nickname = slugOfNickname(key)
-  const rankOf = ({ slug, name, aliases }: InstantGroup) =>
-    slug === nickname
-      ? 0
-      : Math.min(
-          ...[normLite(name), normLite(slug), ...aliases]
-            // Jamais d'approximation : plusieurs alias sont des transcriptions qui
-            // ressemblent à tout.
-            .map((text) => (holds(text, key) ? matchRank(key, text) : Infinity)),
-        )
-  return groups
-    .map((group) => ({ group, rank: rankOf(group) }))
-    .filter(({ rank }) => rank < Infinity)
-    .sort((a, b) => a.rank - b.rank)
-    .slice(0, 5)
-    .map(({ group }) => group)
-}
+/** Les cinq premiers, sans deviner : la réponse du serveur, elle, pardonne les fautes. */
+export const filterGroups = (groups: readonly InstantGroup[], query: string): InstantGroup[] =>
+  namedExactly(groups, query, (group) => group).slice(0, 5)
 
 export const instantGroupHref = (g: InstantGroup) =>
   g.artistSlug ? `/artists/${g.artistSlug}` : `/groups/${g.slug}`

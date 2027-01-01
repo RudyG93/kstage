@@ -25,6 +25,40 @@ const SHORT_NAMES: Record<string, string> = { 'Hong Kong': 'HK', Macau: 'MO' }
 export const countryCode = (name: string): string | undefined =>
   SHORT_NAMES[name] ?? codesByName().get(name)
 
+/** Des villes ont changé de nom : un vieux navigateur donne encore l'ancien. */
+const RENAMED: Record<string, string> = {
+  'America/Buenos_Aires': 'America/Argentina/Buenos_Aires',
+  'Asia/Calcutta': 'Asia/Kolkata',
+  'Asia/Saigon': 'Asia/Ho_Chi_Minh',
+}
+const currentZone = (timeZone: string) => RENAMED[timeZone] ?? timeZone
+
+/** Une propriété jusqu'à Node 22, une fonction ensuite ; TypeScript ne connaît ni l'une ni l'autre. */
+type Region = Intl.Locale & { timeZones?: string[]; getTimeZones?: () => string[] }
+
+function readZones(): Map<string, string> {
+  return new Map(
+    [...codesByName().values()].flatMap((code) => {
+      const region: Region = new Intl.Locale(`und-${code}`)
+      const zones = region.getTimeZones?.() ?? region.timeZones ?? []
+      return zones.map((zone) => [currentZone(zone), code] as const)
+    }),
+  )
+}
+let zones: Map<string, string> | undefined
+/** « Asia/Tokyo » → « JP ». Un pays a plusieurs fuseaux, un fuseau n'a qu'un pays. */
+const countryOfTimeZone = (timeZone: string): string | undefined =>
+  (zones ??= readZones()).get(currentZone(timeZone))
+
+/** « Japan », pour qui vit à l'heure de Tokyo. Heure ou pays inconnus : non. */
+export function isInCountryOf(
+  timeZone: string | undefined,
+  country: string | null | undefined,
+): boolean {
+  const home = timeZone && countryOfTimeZone(timeZone)
+  return Boolean(home && country && home === countryCode(country))
+}
+
 /** `Intl` donne ici le nom officiel (« 中華人民共和国香港特別行政区 ») : l'usage, plutôt. */
 const EVERYDAY: Partial<Record<Locale, Record<string, string>>> = {
   fr: { Macau: 'Macao' },

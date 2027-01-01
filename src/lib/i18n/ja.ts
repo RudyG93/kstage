@@ -576,8 +576,9 @@ export const ja: Dictionary = {
   '{min}–{max} characters · letters, numbers and underscores.':
     '{min}〜{max}文字。英数字とアンダースコア（_）。',
   Timezone: 'タイムゾーン',
-  'Times, D-days and your calendar are shown in this timezone.':
-    '時刻、D-day、カレンダーはこのタイムゾーンで表示されます。',
+  'Automatic, from your device': '自動（端末のタイムゾーン）',
+  'Times, D-days, your calendar and your reminders follow this timezone.':
+    '時刻、D-day、カレンダー、通知はこのタイムゾーンに従います。',
   'Changes saved.': '変更を保存しました。',
   'Save changes': '保存する',
   'You’ll need your current one. Changing it signs you out on every other device.':
@@ -657,6 +658,8 @@ export const ja: Dictionary = {
   Releases: 'リリース',
   'Album & single release dates': 'アルバムとシングルの発売日',
   'Music Bank, Inkigayo… lineups': 'Music Bank、Inkigayoなどの出演者',
+  'Your groups’ dates in your country': 'お住まいの国で行われるフォロー中グループの公演',
+  '{artist} in concert, {city}': '{artist}のコンサート、{city}',
   'Birthdays & anniversaries': '誕生日・記念日',
   'Member birthdays, debut days': 'メンバーの誕生日、デビュー日',
   '{type} notifications on': '{type}の通知をオンにしました',

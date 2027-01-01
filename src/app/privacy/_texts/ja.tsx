@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL } from '@/lib/site'
 
 export const title = 'プライバシーポリシー'
-export const updated = '2026年12月'
+export const updated = '2027年1月'
 
 export function Text() {
   return (
@@ -20,7 +20,7 @@ export function Text() {
         </li>
         <li>
           <strong>利用の記録</strong>
-          ：フォローしているグループ、コメント、評価、いいね、送信したご意見、選んだ言語。
+          ：フォローしているグループ、コメント、評価、いいね、送信したご意見、選んだ言語、タイムゾーン。
         </li>
         <li>
           <strong>アカウントなしで送ったご意見</strong>

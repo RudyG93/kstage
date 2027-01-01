@@ -10,6 +10,7 @@ import { passesConfidenceGate, coveredByComebackAlert } from './comebacks'
 import type { Translate } from '@/lib/i18n/translate'
 import { translatorFor } from '@/lib/i18n/dictionaries'
 import { INTL_LOCALES } from '@/lib/i18n/config'
+import { isInCountryOf } from '@/lib/i18n/country'
 
 export type DigestSubscription = {
   userId: string
@@ -36,6 +37,9 @@ export type DigestEvent = {
   // règles que le push (cf. passesConfidenceGate). Absents = historique.
   confidence?: 'verified' | 'monitored' | 'candidate' | null
   sourceType?: string | null
+  /** Un concert : où il a lieu. */
+  city?: string | null
+  country?: string | null
 }
 
 type DigestPayload = {
@@ -60,6 +64,14 @@ const MAX_LISTED = 3
  */
 type DigestEntry = { label: string; startAt: string; type?: string | null; status?: string | null }
 
+function labelOf({ type, groupName, title, city }: DigestEvent, t: Translate): string {
+  if (!groupName) return title
+  if (type === 'concert' && city) {
+    return t('{artist} in concert, {city}', { artist: groupName, city })
+  }
+  return `${groupName} — ${title}`
+}
+
 function digestEntries(events: readonly DigestEvent[], t: Translate): DigestEntry[] {
   const entries: DigestEntry[] = []
   const episodes = new Map<string, { title: string; names: string[]; index: number }>()
@@ -76,7 +88,7 @@ function digestEntries(events: readonly DigestEvent[], t: Translate): DigestEntr
       continue
     }
     entries.push({
-      label: e.groupName ? `${e.groupName} — ${e.title}` : e.title,
+      label: labelOf(e, t),
       startAt: e.startAt,
       type: e.type,
       status: e.status,
@@ -221,9 +233,12 @@ export function buildDigest(
     // LOCAL de l'abonné est aujourd'hui/demain appartient au flux alertes
     // (⏳/🔥 à 10:45) — le digest l'exclut, sinon le même comeback partait
     // deux fois à 15 min d'écart (jusqu'à 4 push sur 2 jours).
+    const home = timeZones?.get(subscription.userId)
     const userEvents = sorted.filter(
       (e) =>
         followed.has(e.groupId) &&
+        // Un concert à l'autre bout du monde ne mérite pas une notification ; chez soi, si.
+        (e.type !== 'concert' || isInCountryOf(home, e.country)) &&
         passesConfidenceGate(e) &&
         !(e.type && disabled?.has(e.type)) &&
         !coveredByComebackAlert(e, now, timeZone),

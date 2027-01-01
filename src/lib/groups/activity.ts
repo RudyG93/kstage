@@ -42,13 +42,16 @@ export function activityOf(
   return { status: activityStatus(lastReleaseAt, nowMs), year: yearOf(lastReleaseAt) }
 }
 
-/** Ordre de l'annuaire : ceux qui sortent de la musique d'abord, les séparés à la fin. */
+/**
+ * Ordre de l'annuaire : ceux dont on n'attend plus rien à la fin. Un an sans sortie ou une pause
+ * ne font pas reculer : TWICE, quatrième de tous, tombait à la 194e place (2027-01-02).
+ */
 export const ACTIVITY_RANK: Record<ActivityStatus, number> = {
   active: 0,
-  quiet: 1,
-  hiatus: 2,
-  dormant: 3,
-  disbanded: 4,
+  quiet: 0,
+  hiatus: 0,
+  dormant: 1,
+  disbanded: 2,
 }
 
 /** Ce que dit la tuile. Rien pour un artiste en activité, ni quand on ne sait pas. */

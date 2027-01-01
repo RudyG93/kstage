@@ -8,8 +8,8 @@ import { useRouter } from 'next/navigation'
  * détecte au montage et le pose en cookie `tz` (lu par getViewerTimeZone côté
  * serveur), puis un SEUL router.refresh() pour que le SSR reflète la vraie tz.
  * Garde anti-boucle : ne pose/refresh que si la valeur change (après le 1er
- * passage, le cookie matche → plus de refresh). Les comptes connectés utilisent
- * profiles.timezone ; ce cookie reste inoffensif pour eux.
+ * passage, le cookie matche → plus de refresh). Un compte qui a choisi un fuseau
+ * dans ses réglages garde le sien.
  */
 export function TimezoneCookie() {
   const router = useRouter()

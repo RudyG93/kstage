@@ -570,8 +570,9 @@ export const ko: Dictionary = {
   'PNG, JPEG or WebP, up to 2 MB · saved instantly.': 'PNG, JPEG, WebP, 최대 2MB · 바로 저장돼요.',
   '{min}–{max} characters · letters, numbers and underscores.': '{min}~{max}자 · 영문, 숫자, 밑줄.',
   Timezone: '시간대',
-  'Times, D-days and your calendar are shown in this timezone.':
-    '시간, D-day, 캘린더가 이 시간대로 표시돼요.',
+  'Automatic, from your device': '자동 (기기 시간대)',
+  'Times, D-days, your calendar and your reminders follow this timezone.':
+    '시간, D-day, 캘린더, 알림이 이 시간대를 따라요.',
   'Changes saved.': '변경 사항을 저장했어요.',
   'Save changes': '변경 사항 저장',
   'You’ll need your current one. Changing it signs you out on every other device.':
@@ -647,6 +648,8 @@ export const ko: Dictionary = {
   Releases: '발매',
   'Album & single release dates': '앨범과 싱글 발매일',
   'Music Bank, Inkigayo… lineups': '뮤직뱅크, 인기가요 등의 출연진',
+  'Your groups’ dates in your country': '내가 사는 나라에서 열리는 내 그룹 공연',
+  '{artist} in concert, {city}': '{artist} 콘서트, {city}',
   'Birthdays & anniversaries': '생일과 기념일',
   'Member birthdays, debut days': '멤버 생일과 데뷔일',
   '{type} notifications on': '{type} 알림 켜짐',

@@ -34,8 +34,9 @@ function byDay(
 }
 
 /**
- * Les events des 7 prochains jours, puis la suite si la semaine est creuse. Un concert
- * n'entre que dans la semaine : une tournée de 26 dates remplirait la suite à elle seule.
+ * Les events des 7 prochains jours, puis la suite si la semaine est creuse. Une tournée n'y a que
+ * sa prochaine date : ses 26 soirs la rempliraient à eux seuls. Sans elle, qui suit aespa lisait
+ * « Ensuite : 3 février, un anniversaire », à douze jours d'un concert.
  */
 export function buildAgenda(
   events: readonly GroupedUpcomingEvent[],
@@ -47,8 +48,15 @@ export function buildAgenda(
     Date.parse(eventDayKey(e, timeZone)) < Date.parse(today) + WEEK_DAYS * DAY_MS
   const sorted = events.toSorted((a, b) => a.start_at.localeCompare(b.start_at))
   const week = sorted.filter(isThisWeek).slice(0, MAX_EVENTS)
+  const onTour = new Set<string>()
+  const isNextDate = ({ type, group_id }: GroupedUpcomingEvent) => {
+    if (type !== 'concert') return true
+    if (onTour.has(group_id)) return false
+    onTour.add(group_id)
+    return true
+  }
   const later = sorted
-    .filter((e) => !isThisWeek(e) && e.type !== 'concert')
+    .filter((e) => !isThisWeek(e) && isNextDate(e))
     .slice(0, Math.max(0, MIN_EVENTS - week.length))
   return { week: byDay(week, timeZone, today), later: byDay(later, timeZone, today) }
 }

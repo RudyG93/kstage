@@ -8,10 +8,11 @@ import { expect, it } from 'vitest'
  * lisaient « les groupes suivis » ne les montraient plus. Un fichier qui croise le suivi et
  * des dates ou des clips passe donc par `follows/soloists`.
  */
-const FOLLOWS = /getFollowedGroupIds|from\('user_follows'\)|readGuestFollows/
+const FOLLOWS = /getFollowedGroupIds|from\('user_follows'\)|readGuestFollows|loadReaders\(/
 const DATES =
   /getUpcomingEvents\(|getUpcomingEventCountsByGroup\(|getUpcomingConcerts\(|getAllMvs\(|getCalendarMonthEvents\(|from\('events'\)/
-const WITH_SOLOISTS = /follows\/soloists|slugsOf/
+/** `loadReaders` les ajoute aux abonnés des envois : vérifié plus bas. */
+const WITH_SOLOISTS = /follows\/soloists|slugsOf|loadReaders\(/
 
 const EXCEPT = [
   // Le suivi n'y remplit qu'un cœur.
@@ -31,4 +32,6 @@ it('une liste de « mes groupes » compte aussi leurs solistes', () => {
     .filter(({ file, source }) => !WITH_SOLOISTS.test(source) && !EXCEPT.includes(file))
     .map(({ file }) => file)
   expect(forgetful).toEqual([])
+  const readers = readFileSync(join(src, 'lib/notifications/load.ts'), 'utf8')
+  expect(readers).toMatch(/follows: followsWithSoloists\(/)
 })

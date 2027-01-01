@@ -16,12 +16,20 @@ const VERSION = /\([^()]*\b(?:ver|version|remix|mix|cam)\b[^()]*\)/gi
 /** « (BELLE Solo) », « (Bang Chan, Hyunjin) », « (by NaKyoung, Mayu) », « (SKINZ Dael x Yull) ». */
 const PARENS = /\(\s*(?:by\s+)?([^()]+?)(?:\s+solo)?\s*\)/gi
 const BETWEEN_NAMES = /\s*[,&]\s*|\s+x\s+/i
+/** « 정한X조슈아 » : deux noms, collés par un X. */
+const GLUED = /(?<=[가-힣])[x×](?=[가-힣])/gi
+/** « 세븐틴(SEVENTEEN)-아낀다 », « 온앤오프 (ONF)_My Name Is » : la chanson commence après. */
+const SONG_AFTER = /\s+[-–—_|]\s+|(?<=[)\]])[-_]/
 
 /** Ce qui nomme l'artiste : tout, sauf la chanson et la vidéo. */
 function creditIn(title: string): string {
   const unsung = withoutSong(title)
-  const signed = unsung === title ? title.split(/\s+[-–—_|]\s+/)[0] : unsung
-  return signed.replace(VERSION, ' ').replace(ABOUT_THE_VIDEO, '').replace(GUESTS, '')
+  const signed = unsung === title ? title.split(SONG_AFTER)[0] : unsung
+  return signed
+    .replace(VERSION, ' ')
+    .replace(ABOUT_THE_VIDEO, '')
+    .replace(GUESTS, '')
+    .replace(GLUED, ' x ')
 }
 
 /**

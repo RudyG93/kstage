@@ -577,8 +577,9 @@ export const fr = {
   '{min}–{max} characters · letters, numbers and underscores.':
     '{min} à {max} caractères · lettres, chiffres et tirets bas.',
   Timezone: 'Fuseau horaire',
-  'Times, D-days and your calendar are shown in this timezone.':
-    'Les heures, les J-x et ton calendrier suivent ce fuseau.',
+  'Automatic, from your device': 'Automatique, celui de ton appareil',
+  'Times, D-days, your calendar and your reminders follow this timezone.':
+    'Les heures, les J-x, ton calendrier et tes rappels suivent ce fuseau.',
   'Changes saved.': 'Modifications enregistrées.',
   'Save changes': 'Enregistrer',
   'You’ll need your current one. Changing it signs you out on every other device.':
@@ -654,6 +655,8 @@ export const fr = {
   Releases: 'Sorties',
   'Album & single release dates': 'Les dates de sortie des albums et singles',
   'Music Bank, Inkigayo… lineups': 'Les programmes de Music Bank, Inkigayo…',
+  'Your groups’ dates in your country': 'Les dates de tes groupes dans ton pays',
+  '{artist} in concert, {city}': '{artist} en concert, {city}',
   'Birthdays & anniversaries': 'Anniversaires',
   'Member birthdays, debut days': 'Les anniversaires des membres',
   '{type} notifications on': 'Notifications activées : {type}',

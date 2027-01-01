@@ -40,6 +40,17 @@ describe('qui signe un clip', () => {
     expect(clipSingers(title, members)).toBeNull()
   })
 
+  it('en coréen aussi, et la chanson n’est pas un nom', () => {
+    const korean = (stage_name: string, name: string) => ({ stage_name, other_names: [name] })
+    const svt = [korean('Jeonghan', '정한'), korean('Joshua', '조슈아'), korean('DK', '도겸')]
+    const clock = "정한X조슈아 (SEVENTEEN) '12 o'clock' Official MV"
+    expect(clipSingers(clock, svt)).toBe('Jeonghan & Joshua')
+    // « 하늘 », le ciel, est aussi Haneul.
+    const kiof = [korean('Haneul', '하늘'), korean('Belle', '벨')]
+    expect(clipSingers('(MV)키스오브라이프(KISS OF LIFE)_하늘 (Sky)', kiof)).toBeNull()
+    expect(clipSingers('[M/V] KISS OF LIFE(키스오브라이프)-하늘', kiof)).toBeNull()
+  })
+
   it('une liste dont un nom nous échappe : plutôt le groupe qu’un seul d’entre eux', () => {
     const title = '[MV] OMEGA X (재한, 태동, XEN) 소년을 위로해줘! OST Part 2. "너를 다시"'
     expect(clipSingers(title, team('Jaehan', 'Taedong', 'Xen'))).toBeNull()

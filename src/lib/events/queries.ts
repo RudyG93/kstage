@@ -87,26 +87,6 @@ export async function getUpcomingEvents({
   return data.filter((event) => isAhead(event, timeZone))
 }
 
-/**
- * Nombre d'events (toutes dates et types confondus) par group_id — proxy « ce
- * groupe a-t-il du contenu réel » (events à venir ou catalogue MV passé). Sert à
- * piloter les surfaces de promotion (onboarding) vers les groupes au
- * calendrier non vide, sans figer la sélection sur les seuls follows (≈ 0 sur un
- * compte neuf). Les anniversaires (générés à la volée) ne comptent pas : ils sont
- * du contenu plancher, pas un critère de mise en avant.
- */
-export async function getGroupEventCounts(): Promise<Map<string, number>> {
-  // RPC plutôt qu'un select : la version qui rapatriait les lignes pour les
-  // compter en TS n'en recevait que 1000 sur 4165 (plafond PostgREST, aucune
-  // erreur levée). 102 des 260 groupes ressortaient à 0 et passaient donc pour
-  // « sans contenu » dans le tri de l'onboarding, écran d'accueil des
-  // nouveaux comptes. Postgres agrège, on transporte 260 lignes.
-  const supabase = await createClient()
-  const { data, error } = await supabase.rpc('group_event_counts')
-  if (error) throw error
-  return new Map((data ?? []).map((r) => [r.group_id, Number(r.events)]))
-}
-
 export async function getEventsForMonth({
   year,
   month,
@@ -149,6 +129,7 @@ export async function getEventsForMonth({
   return data.filter((event) => eventDays(event, timeZone).some((day) => day.startsWith(prefix)))
 }
 
+/** Combien de dates à venir par artiste : toutes celles du calendrier, concerts compris. */
 export async function getUpcomingEventCountsByGroup(
   groupIds: string[],
 ): Promise<Map<string, number>> {
@@ -158,7 +139,6 @@ export async function getUpcomingEventCountsByGroup(
     .from('events')
     .select('group_id, type, status, start_at')
     .in('group_id', groupIds)
-    .neq('type', 'concert') // même périmètre que getUpcomingEvents
     .or(aheadClause())
     .or(isMainOrNonMv)
     .eq('hidden', false)
