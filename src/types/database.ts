@@ -327,6 +327,7 @@ export type Database = {
           lineup_state: string | null
           member_id: string | null
           mv_kind: Database["public"]["Enums"]["mv_kind"] | null
+          singers: string | null
           slug: string | null
           source_id: string | null
           source_url: string | null
@@ -358,6 +359,7 @@ export type Database = {
           lineup_state?: string | null
           member_id?: string | null
           mv_kind?: Database["public"]["Enums"]["mv_kind"] | null
+          singers?: string | null
           slug?: string | null
           source_id?: string | null
           source_url?: string | null
@@ -389,6 +391,7 @@ export type Database = {
           lineup_state?: string | null
           member_id?: string | null
           mv_kind?: Database["public"]["Enums"]["mv_kind"] | null
+          singers?: string | null
           slug?: string | null
           source_id?: string | null
           source_url?: string | null

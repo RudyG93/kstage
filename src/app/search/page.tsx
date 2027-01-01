@@ -20,6 +20,7 @@ import { foldEvents } from '@/lib/events/grouping'
 import { groupHref } from '@/lib/events/href'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
+import { artistOf } from '@/lib/events/listen'
 import { displaySongTitle } from '@/lib/events/title'
 import { faceCrop } from '@/lib/images/cloudinary'
 import { getViewer } from '@/lib/supabase/viewer'
@@ -361,7 +362,7 @@ export default async function SearchPage({
                               {displaySongTitle(mv.title, mv.groups?.name)}
                             </span>
                             <span className="text-muted-foreground block truncate text-[11px]">
-                              {mv.groups?.name}
+                              {artistOf(mv)}
                             </span>
                           </span>
                           {rating && rating.count >= MIN_RATINGS_SHOWN && (

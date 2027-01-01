@@ -18,7 +18,7 @@ export default async function OpengraphImage({ params }: { params: Promise<{ slu
   )
   const { data: event } = await supabase
     .from('events')
-    .select('title, type, start_at, groups!inner(name, artist_slug)')
+    .select('title, singers, type, start_at, groups!inner(name, artist_slug)')
     .eq('slug', slug)
     .eq('type', 'release')
     .eq('hidden', false)

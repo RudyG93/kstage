@@ -188,7 +188,7 @@ function DropRow({ mv, timeZone }: { mv: MvEvent; timeZone: string }) {
         <span className="line-clamp-2 text-sm leading-snug font-semibold">
           {displaySongTitle(mv.title, mv.groups?.name)}
         </span>
-        <span className="text-muted-foreground block truncate text-xs">{mv.groups?.name}</span>
+        <span className="text-muted-foreground block truncate text-xs">{artistOf(mv)}</span>
       </span>
       <span className="tabular text-muted-foreground shrink-0 text-xs">
         {shortDate(mv.start_at, locale, timeZone)}

@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og'
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
+import { artistOf } from '@/lib/events/listen'
 import { displaySongTitle } from '@/lib/events/title'
 import { formatKst } from '@/lib/events/date'
 
@@ -18,13 +19,13 @@ export default async function OpengraphImage({ params }: { params: Promise<{ slu
   )
   const { data: event } = await supabase
     .from('events')
-    .select('title, start_at, groups!inner(name)')
+    .select('title, singers, type, start_at, groups!inner(name, artist_slug)')
     .eq('slug', slug)
     .eq('hidden', false)
     .maybeSingle()
 
-  const groupName = event?.groups?.name ?? null
-  const title = event ? displaySongTitle(event.title, groupName) : 'KStage'
+  const artist = event && artistOf(event)
+  const title = event ? displaySongTitle(event.title, event.groups.name) : 'KStage'
   const dropped = event
     ? `Dropped ${formatKst(event.start_at, 'en', { month: 'short', day: 'numeric', year: 'numeric' })}`
     : ''
@@ -57,9 +58,9 @@ export default async function OpengraphImage({ params }: { params: Promise<{ slu
       >
         {title}
       </div>
-      {groupName && (
+      {artist && (
         <div style={{ display: 'flex', marginTop: 20, fontSize: 44, color: '#3fe0b8' }}>
-          {groupName}
+          {artist}
         </div>
       )}
       {dropped && (

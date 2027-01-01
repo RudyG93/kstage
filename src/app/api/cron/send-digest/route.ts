@@ -65,7 +65,7 @@ export async function GET(req: Request) {
       supabase
         .from('events')
         .select(
-          'group_id, title, start_at, type, status, groups!inner(name, artist_slug, confidence), sources(type)',
+          'group_id, title, singers, start_at, type, status, groups!inner(name, artist_slug, confidence), sources(type)',
         )
         .gte('start_at', now.toISOString())
         .lt('start_at', until.toISOString())

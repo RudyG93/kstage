@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { promoteOrphanSongs, reconcileMainMvs, type MvRow } from './mv-reconcile'
+import type { ServiceClient } from '@/lib/supabase/service'
+import { fakeDb } from '../../../tests/helpers/fake-db'
+import { promoteOrphanSongs, reconcileMainMvs, reconcileMvs, type MvRow } from './mv-reconcile'
 
 // Titres RÉELS de la base, relevés le 2026-12-23.
 const mv = (id: string, title: string, day: string, groupName: string, sourceId = 's1'): MvRow => ({
@@ -181,5 +183,37 @@ describe('promoteOrphanSongs', () => {
       'TRI.BE',
     )
     expect(promoteOrphanSongs([], [perf])).toEqual([])
+  })
+})
+
+describe('reconcileMvs', () => {
+  it('dit qui signe chaque clip, et corrige un nom qui ne tient plus', async () => {
+    const clip = (id: string, title: string, singers: string | null) => ({
+      id,
+      group_id: 'aespa',
+      type: 'mv',
+      mv_kind: 'main',
+      hidden: false,
+      source_id: 's1',
+      start_at: '2026-10-30T09:00:00+00:00',
+      title,
+      singers,
+      groups: { name: 'aespa' },
+    })
+    const tables = {
+      events: [
+        clip('solo', "aespa GISELLE 에스파 지젤 'Love Riot' MV", null),
+        clip('groupe', "aespa 에스파 'Whiplash' MV", 'Karina'),
+        clip('su', "aespa KARINA 에스파 카리나 'UP' MV", 'Karina'),
+      ],
+      members: [
+        { id: '1', group_id: 'aespa', stage_name: 'Karina', other_names: null },
+        { id: '2', group_id: 'aespa', stage_name: 'Giselle', other_names: null },
+        { id: '3', group_id: 'autre', stage_name: 'Whiplash', other_names: null },
+      ],
+    }
+    const fixed = await reconcileMvs(fakeDb(tables) as unknown as ServiceClient)
+    expect(tables.events.map(({ singers }) => singers)).toEqual(['Giselle', null, 'Karina'])
+    expect(fixed).toBe(2)
   })
 })

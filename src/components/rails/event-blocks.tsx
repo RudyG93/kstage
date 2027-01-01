@@ -2,6 +2,7 @@ import type { Route } from 'next'
 import Image from 'next/image'
 import Link from '@/components/ui/link'
 import { getRecentlyAddedEvents, getUpcomingEvents } from '@/lib/events/queries'
+import { artistOf } from '@/lib/events/listen'
 import { displaySongTitle } from '@/lib/events/title'
 import { eventHref } from '@/lib/events/href'
 import { eventDDay, eventZone, relativeTime, shortDate } from '@/lib/events/date'
@@ -18,16 +19,17 @@ import { getT } from '@/lib/i18n/server'
 type RailEvent = {
   id: string
   title: string
+  singers: string | null
   type: string
   slug: string | null
   start_at: string
   stage_url?: string | null
-  groups?: {
+  groups: {
     slug: string
     artist_slug: string | null
     name: string
     image_url?: string | null
-  } | null
+  }
 }
 
 function RailLine({
@@ -61,14 +63,14 @@ function RailLine({
             className="bg-hover text-muted-foreground flex size-12 shrink-0 items-center justify-center rounded-md text-sm font-semibold"
             aria-hidden
           >
-            {event.groups?.name?.[0] ?? '?'}
+            {event.groups.name[0]}
           </div>
         )}
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium">
-            {displaySongTitle(event.title, event.groups?.name)}
+            {displaySongTitle(event.title, event.groups.name)}
           </p>
-          <p className="text-muted-foreground truncate text-xs">{event.groups?.name}</p>
+          <p className="text-muted-foreground truncate text-xs">{artistOf(event)}</p>
         </div>
         <span className="tabular text-muted-foreground shrink-0 text-[11px]">{meta}</span>
       </Link>

@@ -119,6 +119,7 @@ function birthdayEvent(
     // Sa page à lui (cf. `eventHref`), et droit à la bonne quand il en a une en solo.
     slug: m.canonical?.slug ?? m.slug,
     title: annivTitle(m.stage_name, birthYear ? on.year - birthYear : null),
+    singers: null,
     photo_url: m.photo_url,
     type: 'anniversary',
     start_at: kstToUtcISO(on.year, on.month - 1, on.day, 0, 0),

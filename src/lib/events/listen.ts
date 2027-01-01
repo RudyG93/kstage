@@ -44,16 +44,22 @@ export function singerOf(
   return { name: artist, isMember }
 }
 
-/** « WENDY (Red Velvet) » : ce qu'on écrit sous le titre d'une sortie, et le groupe partout ailleurs. */
+/**
+ * « WENDY (Red Velvet) » : ce qu'on écrit sous le titre d'une sortie ou d'un clip, et le groupe
+ * partout ailleurs. Pour un clip, le robot a déjà dit qui le signe (`singers`).
+ */
 export function artistOf({
   type,
   title,
+  singers,
   groups: group,
 }: {
   type: string
   title: string
+  singers: string | null
   groups: { name: string; artist_slug: string | null }
 }): string {
+  if (singers) return `${singers} (${group.name})`
   const singer = type === 'release' ? singerOf(title, group) : null
   if (!singer) return group.name
   return singer.isMember ? `${singer.name} (${group.name})` : singer.name
