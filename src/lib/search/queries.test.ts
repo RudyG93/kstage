@@ -188,6 +188,38 @@ describe('searchAll', () => {
     expect((await search('지민')).members).toEqual(['bts-jimin', 'aespa-karina'])
   })
 
+  it('« blackpink concert », « seoul concert », « concert corée » : des dates, pas seulement un nom', async () => {
+    expect(await search('blackpink concert')).toMatchObject({
+      groups: ['Blackpink'],
+      events: ['soon', 'old'],
+    })
+    expect((await search('concert séoul')).events).toEqual(['soon', 'old'])
+    // Le pays de la base, dans la langue du visiteur.
+    const tokyo = event('tokyo', 'apink', 'concert', 'Tokyo — Zero to All', inDays(20))
+    tables.rows.events = [
+      ...tables.rows.events.map((row) => ({ ...row, country: 'South Korea' })),
+      { ...tokyo, country: 'Japan' },
+      { ...event('show', 'apink', 'music_show', 'Music Bank', inDays(3)), country: 'Japan' },
+    ]
+    expect((await search('concert corée')).events).toEqual(['soon', 'old'])
+    expect((await search('concert japon')).events).toEqual(['tokyo'])
+    expect((await search('apink concert japon')).events).toEqual(['tokyo'])
+  })
+
+  it('« blackpink comeback » : ses sorties, et pas celles des autres', async () => {
+    expect(await search('blackpink comeback')).toMatchObject({
+      groups: ['Blackpink'],
+      releases: ['deadline'],
+    })
+  })
+
+  it('une chanson qui porte ce mot reste trouvée', async () => {
+    tables.rows.events.push(
+      event('ticket', 'bp', 'mv', "BLACKPINK 'Golden Ticket' M/V", inDays(-5)),
+    )
+    expect((await search('golden ticket')).mvs).toEqual(['ticket'])
+  })
+
   it('« blackpink go » nomme le groupe, même si personne ne s’appelle ainsi', async () => {
     expect((await search('blackpink go')).groups).toEqual(['Blackpink'])
   })

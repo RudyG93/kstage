@@ -21,7 +21,13 @@ import {
 } from '@/components/search/instant-groups'
 import { useT } from '#i18n'
 
-type Mv = { slug: string | null; title: string; group: string | null; videoId: string | null }
+interface Mv {
+  slug: string | null
+  title: string
+  group: string
+  artist: string
+  videoId: string | null
+}
 
 /**
  * Recherche live du header (desktop). Segment GROUPES filtré 100 % côté client
@@ -283,8 +289,9 @@ export function HeaderSearch() {
                   ) : (
                     <span className="bg-muted h-5 w-9 shrink-0 rounded-[4px]" aria-hidden />
                   )}
-                  <span className="min-w-0 flex-1 truncate text-xs">
-                    {displaySongTitle(m.title, m.group ?? undefined)}
+                  <span className="min-w-0 flex-1 truncate text-xs font-semibold">
+                    {displaySongTitle(m.title, m.group)}
+                    <span className="text-faint font-normal"> · {m.artist}</span>
                   </span>
                   <span className="label-data-inline text-faint text-[11px]">{t('MV')}</span>
                 </Link>

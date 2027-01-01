@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { byRelease } from '@/lib/events/grouping'
+import { artistOf } from '@/lib/events/listen'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { searchAll } from '@/lib/search/queries'
 
@@ -16,11 +17,12 @@ export async function GET(req: Request) {
   return NextResponse.json(
     {
       members,
-      mvs: mvs.map(({ slug, title, groups, source_url }) => ({
-        slug,
-        title,
-        group: groups.name,
-        videoId: extractYouTubeId(source_url),
+      mvs: mvs.map((mv) => ({
+        slug: mv.slug,
+        title: mv.title,
+        group: mv.groups.name,
+        artist: artistOf(mv),
+        videoId: extractYouTubeId(mv.source_url),
       })),
       // Une chanson à plusieurs est rangée chez chacun : une ligne suffit.
       events: [...byRelease(releases).map(([release]) => release), ...events],
