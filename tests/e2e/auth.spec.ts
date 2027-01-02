@@ -30,14 +30,20 @@ test.describe('auth golden path', () => {
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page).toHaveURL(/\/$/, { timeout: 20_000 })
 
-    // Suivre un groupe que ce compte ne suit pas. Chaque passage en laissait un de plus : 133 au
-    // 2 janvier 2027. On le lâche avant de partir.
+    // Le cœur d'un groupe, dans un sens, puis dans l'autre aussitôt : ce compte doit rester tel
+    // qu'on l'a trouvé. Chaque passage lui laissait un groupe de plus : 133 au 2 janvier 2027.
     await page.goto('/groups')
-    const heart = page.getByRole('button', { name: /^Follow /, pressed: false }).first()
-    const followed = { name: (await heart.getAttribute('aria-label')) ?? '', exact: true }
-    await heart.click()
-    const mine = page.getByRole('button', { ...followed, pressed: true }).first()
-    await expect(mine).toBeVisible()
+    const first = page.getByRole('button', { name: /^Follow / }).first()
+    const name = (await first.getAttribute('aria-label')) ?? ''
+    const wasFollowed = (await first.getAttribute('aria-pressed')) === 'true'
+    const heart = (pressed: boolean) =>
+      page.getByRole('button', { name, exact: true, pressed }).first()
+    await first.click()
+    await expect(heart(!wasFollowed)).toBeEnabled()
+    await heart(!wasFollowed).click()
+    await expect(heart(wasFollowed)).toBeEnabled()
+    await page.reload()
+    await expect(heart(wasFollowed)).toBeVisible()
 
     // Les filtres de type : la bascule se fait dans le navigateur, sans redemander la page.
     // L'adresse les retient, pour les retrouver en revenant d'un événement.
@@ -70,12 +76,8 @@ test.describe('auth golden path', () => {
     // La home connectée affiche la sidebar "My groups" (preuve d'état connecté
     // + au moins un groupe suivi → l'empty-state a disparu).
     await page.goto('/')
-    await expect(page.getByText('My groups')).toBeVisible()
+    await expect(page.getByText('My groups').first()).toBeVisible()
     await expect(page.getByText("You don't follow any groups yet.")).toHaveCount(0)
-
-    await page.goto('/groups')
-    await mine.click()
-    await expect(page.getByRole('button', { ...followed, pressed: false }).first()).toBeVisible()
 
     // Sign out → ouvrir le menu compte (avatar) puis Sign out → retour à l'accueil.
     await page.getByRole('button', { name: 'Account menu' }).click()
