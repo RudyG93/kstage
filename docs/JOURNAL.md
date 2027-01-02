@@ -11,9 +11,9 @@
 - Pour qui écoute la page Groupes, 232 boutons s'appelaient « Suivre ». Chacun dit maintenant qui : « Suivre aespa », activé ou non.
 - `FollowButton` : quatre aspects nommés (`look`), au lieu de cinq options à combiner. L'un d'eux ne servait plus nulle part.
 
-| Erreur                                        | Cause                                                        | Garde-fou                                                                                                                       |
-| --------------------------------------------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
-| Le compte des tests en ligne suit 133 groupes | À chaque passage, le test en suivait un nouveau et repartait | Il le lâche avant de partir, et vérifie qu'il l'a fait. Essayé avec un compte de la copie locale : dix groupes avant, dix après |
+| Erreur                                        | Cause                                                        | Garde-fou                                                                                                                                                                   |
+| --------------------------------------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Le compte des tests en ligne suit 133 groupes | À chaque passage, le test en suivait un nouveau et repartait | Il presse un cœur, le remet aussitôt comme il l'a trouvé, recharge la page et vérifie. Essayé dix fois avec un compte de la copie locale : autant de groupes avant qu'après |
 
 ## 2027-01-02 — Une base débordée ne fait plus tomber la page
 
