@@ -89,7 +89,7 @@ Sur 1 565 fiches, 1 102 n'avaient pas de vrai nom, et 1 341 aucun compte. La pag
 - On ne fait qu'ajouter : ce qui est déjà là ne bouge pas.
 - Seulement pour qui est encore dans son groupe. Qui a quitté le métier est laissé tranquille.
 - La recherche y gagne : « Yu Jimin » trouve Karina.
-- Le robot pose au plus 200 questions à TikTok et SoundCloud par passage : la suite attend le lendemain.
+- Le robot attend TikTok et SoundCloud une minute au plus par passage : la suite reste pour le lendemain.
 
 **Vérifié** : la lecture, sur les 1 523 pages du wiki, avant d'écrire : 1 427 vrais noms, douze refusés pour un tiret long (corrigé), aucun faux.
 
