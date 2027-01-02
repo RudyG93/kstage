@@ -157,17 +157,22 @@ async function buildRosterIndex(supabase: ServiceClient): Promise<RosterIndex> {
 /** « ANIMAL - BOYNEXTDOOR | SBS 261004 방송 » : ici, la chanson est écrite avant l'artiste. */
 const SONG_FIRST: ReadonlySet<ShowId> = new Set(['music-bank', 'inkigayo', 'the-show'])
 
+/** L'étiquette de l'émission, devant le titre : « [SOLO HOT DEBUT] », « [FAN PICK CAM 4K] ». */
+const LABEL_RE = /^(?:\s*\[[^\]]*\])+/
+
 /**
  * Le titre sans la chanson, qui porte parfois le nom d'un autre : « ONEWE - 청천을 (… Dreamcatcher) »
- * comptait pour Dreamcatcher, et « XODIAC - After School » aurait compté pour After School.
+ * comptait pour Dreamcatcher, et « XODIAC - After School » aurait compté pour After School. Ni
+ * l'étiquette : « [HOT DEBUT] » aurait fait passer H.O.T. à chaque début (2027-01-02).
  */
 export function creditOf(title: string, showId: ShowId): string {
-  const unquoted = withoutSong(title)
+  const bare = title.replace(LABEL_RE, '')
+  const unquoted = withoutSong(bare)
   const parts = unquoted.split(/\s+[-–]\s+/)
   if (parts.length < 2) return unquoted
   if (!SONG_FIRST.has(showId)) return parts.slice(0, -1).join(' - ')
   // « EVNNE - LEE JEONGHYEON 'LOOK AT MA' » : la chanson était entre guillemets.
-  return unquoted === title ? parts.slice(1).join(' - ') : unquoted
+  return unquoted === bare ? parts.slice(1).join(' - ') : unquoted
 }
 
 /**
