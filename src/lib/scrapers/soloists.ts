@@ -24,8 +24,11 @@ import { recoverMvsFromFandom } from './mv-recovery'
 /** Le cron s'arrête à 300 secondes, et une page en demande une quinzaine. */
 const TIME_BUDGET_MS = 225_000
 
-/** Yujin : des chansons pour enfants, à huit ans. Seungri : Rudy n'en veut pas (2027-01-01). */
-const NOT_SOLOISTS = new Set(['Yujin (LATENCY)', 'Seungri'])
+/**
+ * Yujin : des chansons pour enfants, à huit ans. Seungri : Rudy n'en veut pas (2027-01-01). Yoochun
+ * et Lee Jonghyun : à lui de dire.
+ */
+const NOT_SOLOISTS = new Set(['Yujin (LATENCY)', 'Seungri', 'Park Yu Chun', 'Lee Jong Hyun'])
 
 /** La place d'une personne dans un groupe. La même personne peut en avoir plusieurs. */
 interface Seat {

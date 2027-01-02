@@ -4,6 +4,26 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Quatre-vingt-six artistes connus arrivent
+
+**Branche** : `fix/la-chanson-nest-pas-lartiste` (#342).
+
+**Demandé** par Rudy : ajouter les artistes connus qui n'ont pas de page, même en pause, « on sait jamais, ils peuvent toujours faire un comeback ».
+
+**Qui** : 81 groupes et 5 solistes. Les légendes (SUPER JUNIOR, TVXQ!, Girls' Generation, 2NE1, KARA, SHINHWA, god…), ceux d'hier (GOT7, WINNER, INFINITE, EXID, GFRIEND, LOONA, IZ\*ONE…), ceux d'aujourd'hui qui manquaient (NiziU, The Rose, ONEWE, LUCY, TNX, DRIPPIN, CSR…), et PSY, Jessi, Rain, AleXa, Holland. Chuu, Lee Chaeyeon, WOODZ, Yesung ou U-Know arrivent par leur groupe : le robot des solistes leur fait une page.
+
+**Comment**, pour la prochaine fois : une ligne par artiste en base, avec son nom, sa date de débuts, sa page sur le wiki, son nom coréen et sa chaîne YouTube. Le passage de 12 h 28 y met les membres, l'agence, les fans et les comptes ; les autres, les images, les clips et les disques.
+
+**Contrôlé** : 76 chaînes YouTube, 78 pages Apple Music, 79 pages Spotify et 64 pages Deezer ouvertes une par une, et comparées aux titres qu'on connaît. Une dizaine étaient celles d'un homonyme : god menait à un groupe de metal, IZ\*ONE à « IZ », INFINITE à un rappeur.
+
+| Erreur                                                                                            | Cause                                                                                                                                        | Garde-fou                                                                                                                                                     |
+| ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ONEWE a chanté « Dreamcatcher » à la télé, et le passage était sur la page du groupe Dreamcatcher | On cherchait nos artistes dans tout le titre de la vidéo, chanson comprise. « After School », « Secret », « WINNER » sont aussi des chansons | `creditOf` retire la chanson, et le nom le plus long l'emporte (« SECRET NUMBER » n'est pas Secret). Rejoué sur 1 409 titres : aucun bon passage perdu. Tests |
+| PSY n'aurait jamais eu de portrait                                                                | On demandait à Wikidata les membres de l'artiste, jamais l'artiste lui-même                                                                  | La question compte aussi l'artiste                                                                                                                            |
+| 480 nouveaux membres auraient attendu leur portrait une semaine                                   | Quatre-vingts par jour, l'un après l'autre                                                                                                   | Deux à la fois, le plus que Wikimedia accepte, tant qu'il reste du temps. Test                                                                                |
+
+**Base** : migration 0114 appliquée, avec l'accord de Rudy. `profiles` ne garde que ce qui est public.
+
 ## 2027-01-02 — Un cœur dit qui l'on suit
 
 **Branche** : `fix/coeurs-nommes` (#340).

@@ -14,8 +14,6 @@
 
 - **Couleur de marque** : garder le violet `#7d7aff`, ou en changer (`--primary` dans `globals.css`, et l'icône).
 
-- **Migration 0114** : elle retire de `profiles`, table publique, le fuseau, la langue, le rôle et la formule. Rien ne les lit plus, les valeurs utiles sont dans `account_settings`. Pas encore appliquée : elle supprime des colonnes, Rudy doit dire oui.
-
 ## Réglages à faire (Rudy, sans urgence)
 
 - **Supabase** : mots de passe de 15 caractères (Authentication → Sign In / Providers → Email), comme sur le site.
@@ -30,7 +28,7 @@
 - **Fiches des membres** : lieu de naissance et taille. Kpop Wiki les donne pour environ 1 450 et 1 325 membres, sur la page que le robot lit déjà. Il faut deux colonnes, donc une migration.
 - **`cacheComponents`** de Next : des pages servies plus près du visiteur. Gros lot, une page à la fois, en vérifiant que les pages inexistantes répondent toujours 404.
 - **Suivre une émission**, comme on suit un groupe.
-- **Des noms connus encore absents**, comptés le 2 janvier par leurs sorties de 2026 : Chuu (13), Lee Chaeyeon (7), NiziU (6), ONEWE (5), CNBLUE, Yuju et AleXa (4), WOODZ, Yesung, The Rose et Sorn (3). Et, vus en tournée ou dans les classements : Super Junior, 2PM, TVXQ, GOT7, WINNER. Même recette que BIGBANG et I.O.I (`JOURNAL.md`, 1er janvier).
+- **Encore absents**, moins connus ou arrêtés depuis longtemps, à ajouter si on les demande : H.O.T., SS501, ZE:A, MBLAQ, UKISS, B.A.P (que le wiki appelle BANG&JUNG&YOO&MOON), BOYFRIEND, MYNAME, Dalshabet, FIESTAR, DIA, APRIL, NATURE, MIRAE, TO1, BAE173, E'LAST, DKZ, ATBO, cignature, PIXY, Lapillus, MIMIIROSE, NINE.i. Même recette que le 2 janvier (`JOURNAL.md`).
 - **Dates des clips remis en ligne** : un clip prend le jour de sa mise en ligne. Stone Music a remis les siens en 2018, YG les plus vieux en 2009 : « Dream Girls » d'I.O.I, de 2016, serait de juin 2018. Corrigé à la main pour BIGBANG et I.O.I. Le wiki donne la date du disque, mais une réédition y a aussi la sienne (« Monster ») : pas de règle simple.
 - **« Pas celle-ci »** : un bouton pour écarter une vignette de clip, au lieu de la liste `NOT_THEM` dans le code.
 
