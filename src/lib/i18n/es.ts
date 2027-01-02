@@ -599,6 +599,16 @@ export const es: Dictionary = {
     'Contraseña cambiada. Se cerró la sesión en tus otros dispositivos.',
   'Updating…': 'Actualizando…',
   'Update password': 'Cambiar la contraseña',
+  'Delete my account': 'Eliminar mi cuenta',
+  'Your profile, the groups you follow, your reminders and your likes are erased right away. This can’t be undone.':
+    'Tu perfil, los grupos que sigues, tus recordatorios y tus «me gusta» se borran al momento. No se puede deshacer.',
+  'Type {name} to confirm': 'Escribe {name} para confirmar',
+  'Delete for good': 'Eliminar para siempre',
+  'That doesn’t match. Check the spelling.': 'No coincide. Revisa cómo lo has escrito.',
+  'Could not delete your account. Please try again.':
+    'No se pudo eliminar tu cuenta. Inténtalo de nuevo.',
+  'Your account is deleted, along with everything in it.':
+    'Tu cuenta se ha eliminado, con todo lo que contenía.',
   'Could not save your bias.': 'No se pudo guardar tu bias.',
   'Could not save your favorite.': 'No se pudo guardar tu favorito.',
   'Could not save your profile. Please try again.':

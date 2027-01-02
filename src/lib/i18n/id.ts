@@ -598,6 +598,15 @@ export const id: Dictionary = {
     'Kata sandi diganti. Kamu sudah keluar dari perangkat lain.',
   'Updating…': 'Memperbarui…',
   'Update password': 'Ganti kata sandi',
+  'Delete my account': 'Hapus akunku',
+  'Your profile, the groups you follow, your reminders and your likes are erased right away. This can’t be undone.':
+    'Profilmu, grup yang kamu ikuti, pengingat, dan sukamu langsung dihapus. Tidak bisa dibatalkan.',
+  'Type {name} to confirm': 'Ketik {name} untuk konfirmasi',
+  'Delete for good': 'Hapus selamanya',
+  'That doesn’t match. Check the spelling.': 'Tidak cocok. Periksa ejaannya.',
+  'Could not delete your account. Please try again.': 'Akunmu gagal dihapus. Coba lagi.',
+  'Your account is deleted, along with everything in it.':
+    'Akunmu sudah dihapus beserta semua isinya.',
   'Could not save your bias.': 'Bias kamu gagal disimpan.',
   'Could not save your favorite.': 'Favoritmu gagal disimpan.',
   'Could not save your profile. Please try again.': 'Profilmu gagal disimpan. Coba lagi.',

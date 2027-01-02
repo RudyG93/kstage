@@ -1,10 +1,12 @@
 import { redirect } from 'next/navigation'
 import { AccountForm } from '@/components/account/account-form'
 import { ChangePasswordForm } from '@/components/account/change-password-form'
+import { DeleteAccount } from '@/components/account/delete-account'
 import { InstallPrompt } from '@/components/notifications/install-prompt'
 import { PushToggle } from '@/components/notifications/push-toggle'
 import { NotificationPrefs } from '@/components/notifications/notification-prefs'
 import { CalendarFeed } from '@/components/account/calendar-feed'
+import { isAdmin } from '@/lib/auth/admin'
 import { createClient } from '@/lib/supabase/server'
 import { getViewer } from '@/lib/supabase/viewer'
 import { getNotificationPrefs } from '@/lib/notifications/queries'
@@ -69,6 +71,7 @@ export default async function AccountPage() {
         </section>
 
         {hasPassword && <ChangePasswordForm />}
+        {!isAdmin(user.email) && <DeleteAccount name={profile?.username ?? user.email ?? ''} />}
       </div>
     </div>
   )

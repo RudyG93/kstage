@@ -21,10 +21,10 @@ const OAUTH_ERRORS: Record<string, PlainMessage> = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; next?: string | string[] }>
+  searchParams: Promise<{ error?: string; deleted?: string; next?: string | string[] }>
 }) {
   const t = await getT()
-  const { error, next: rawNext } = await searchParams
+  const { error, deleted, next: rawNext } = await searchParams
   const message = error ? OAUTH_ERRORS[error] : undefined
   // Retour d'un échec Google/Discord : la page à rejoindre est dans le cookie.
   const next = safeNextPath(rawNext) ?? (message ? await recallNext() : null)
@@ -36,6 +36,11 @@ export default async function LoginPage({
         {message && (
           <p role="alert" className="text-destructive text-sm">
             {t(message)}
+          </p>
+        )}
+        {deleted && (
+          <p role="status" className="text-teal text-sm">
+            {t('Your account is deleted, along with everything in it.')}
           </p>
         )}
         <ProviderButtons next={next} />

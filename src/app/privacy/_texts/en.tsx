@@ -71,9 +71,9 @@ export function Text() {
 
       <h2>Your choices</h2>
       <p>
-        You can edit your profile and notification settings at any time. To delete your account or
-        request removal of your data, contact us at{' '}
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        You can edit your profile and notification settings at any time. “Delete my account”, at the
+        bottom of your settings, erases your account and everything in it right away. For any other
+        request about your data, write to <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
 
       <h2>Contact</h2>

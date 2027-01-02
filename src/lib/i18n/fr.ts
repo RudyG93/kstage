@@ -599,6 +599,15 @@ export const fr = {
     'Mot de passe changé. Tes autres appareils sont déconnectés.',
   'Updating…': 'Mise à jour…',
   'Update password': 'Changer le mot de passe',
+  'Delete my account': 'Supprimer mon compte',
+  'Your profile, the groups you follow, your reminders and your likes are erased right away. This can’t be undone.':
+    'Ton profil, tes groupes suivis, tes rappels et tes « j’aime » sont effacés tout de suite. Impossible de revenir en arrière.',
+  'Type {name} to confirm': 'Écris {name} pour confirmer',
+  'Delete for good': 'Supprimer pour de bon',
+  'That doesn’t match. Check the spelling.': 'Ce n’est pas le bon nom. Vérifie l’orthographe.',
+  'Could not delete your account. Please try again.': 'Ton compte n’a pas été supprimé. Réessaie.',
+  'Your account is deleted, along with everything in it.':
+    'Ton compte est supprimé, avec tout ce qu’il contenait.',
   'Could not save your bias.': 'Ton bias n’a pas été enregistré.',
   'Could not save your favorite.': 'Ton favori n’a pas été enregistré.',
   'Could not save your profile. Please try again.': 'Ton profil n’a pas été enregistré. Réessaie.',

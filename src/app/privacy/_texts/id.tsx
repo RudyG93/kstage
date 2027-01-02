@@ -65,8 +65,9 @@ export function Text() {
       </p>
       <h2>Pilihanmu</h2>
       <p>
-        Kamu bisa mengubah profil dan notifikasimu kapan saja. Untuk menghapus akun atau meminta
-        datamu dihapus, tulis ke <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        Kamu bisa mengubah profil dan notifikasimu kapan saja. “Hapus akunku”, di bagian bawah
+        pengaturanmu, langsung menghapus akun beserta semua isinya. Untuk permintaan lain tentang
+        datamu, tulis ke <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
       <h2>Kontak</h2>
       <p>

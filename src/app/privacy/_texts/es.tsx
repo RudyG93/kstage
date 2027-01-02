@@ -67,9 +67,9 @@ export function Text() {
       </p>
       <h2>Tus opciones</h2>
       <p>
-        Puedes cambiar tu perfil y tus notificaciones cuando quieras. Para eliminar tu cuenta o
-        pedir que se borren tus datos, escribe a{' '}
-        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        Puedes cambiar tu perfil y tus notificaciones cuando quieras. «Eliminar mi cuenta», al final
+        de tus ajustes, borra al momento tu cuenta y todo lo que contiene. Para cualquier otra
+        petición sobre tus datos, escribe a <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
       <h2>Contacto</h2>
       <p>
