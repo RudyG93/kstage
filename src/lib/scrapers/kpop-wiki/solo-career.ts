@@ -66,8 +66,10 @@ export function namesOf(title: string, wikitext: string): string[] {
  */
 export function birthNameOf(wikitext: string): string | null {
   const field = infoboxField(wikitext, 'birth_name')?.replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+  // Un nom par ligne, un par pays : Tiffany s'appelait « Stephanie Young Hwang Hwang Mi-young ».
+  const [first] = (field ?? '').split(/<br\s*\/?>/i)
   // « Kim Sung–min » : un tiret de machine à écrire.
-  const [name] = stripMarkup(field ?? '')
+  const [name] = stripMarkup(first)
     .replace(/–/g, '-')
     .split(/\s*[(（/]/)
   return /^\p{Script=Latin}[\p{Script=Latin}\s.'’"-]+$/u.test(name) ? name.trim() : null

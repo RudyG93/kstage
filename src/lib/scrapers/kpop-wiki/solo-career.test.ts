@@ -61,6 +61,10 @@ describe('la carrière en solo d’un membre', () => {
     ['Jun So-mi (전소미) {{small|(Korean)}}', 'Jun So-mi'],
     ['Lù Hán (鹿晗)', 'Lù Hán'],
     ['Lee Ye–dam (이예담)', 'Lee Ye-dam'],
+    // Un nom par pays : le premier, et lui seul.
+    ['Stephanie Young Hwang<br/>Hwang Mi-young (황미영)', 'Stephanie Young Hwang'],
+    ['Chris Han {{small|(English)}}<br>Han Jong-myung (한종명) {{small|(Korean)}}', 'Chris Han'],
+    ['Danielle June Marsh {{small|(English)}}<br>마쉬다니엘', 'Danielle June Marsh'],
     ['<!--{{Birth date and age|?|?|?}}-->', null],
     ['', null],
   ])('son nom de naissance : « %s »', (field, name) => {

@@ -27,6 +27,9 @@ export function fakeDb(
       ) => {
         const all = (tables[table] ??= [])
         const keyOf = (row: Row) => JSON.stringify(onConflict.split(',').map((c) => row[c]))
+        // Comme la vraie base : la même ligne deux fois dans un envoi, et tout l'envoi est refusé.
+        if (!ignoreDuplicates && new Set(sent.map(keyOf)).size < sent.length)
+          return { error: { message: 'cannot affect row a second time' } }
         for (const row of sent) {
           const known = all.find((r) => keyOf(r) === keyOf(row))
           if (!known) all.push({ ...row })

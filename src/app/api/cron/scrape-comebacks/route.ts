@@ -166,11 +166,16 @@ export async function GET(req: Request) {
 
   // --- Renforts : optionnels. Pas seedés → sautés sans bruit ; en échec → tracés
   // dans scrape_log sans invalider le run (la primaire porte le gros).
-  const backups = {
-    concerts: await runBackupSource(supabase, groupList, 'kpop_wiki_concerts', scrapeWikiConcerts),
-    kopis: await readKopis(supabase),
-    wikipedia: await runBackupSource(supabase, groupList, 'wikipedia', scrapeWikipediaReleases),
-  }
+  const concerts = await runBackupSource(
+    supabase,
+    groupList,
+    'kpop_wiki_concerts',
+    scrapeWikiConcerts,
+  )
+  // KOPIS met parfois plus de deux minutes à répondre, sur les cinq du passage : les autres
+  // n'attendent pas après lui.
+  const reading = readKopis(supabase)
+  const wikipedia = await runBackupSource(supabase, groupList, 'wikipedia', scrapeWikipediaReleases)
 
   // --- Étage 3 : auto-découverte des debuts — optionnel, best-effort.
   // Détecte les nouveaux groupes sur kpop.fandom, auto-crée ceux qui passent
@@ -260,6 +265,8 @@ export async function GET(req: Request) {
       errorMsg: String(err),
     })
   }
+
+  const backups = { concerts, kopis: await reading, wikipedia }
 
   // --- Étage 6 : qui a sa place dans les listes générales. Après les fiches
   // rattachées : MISAMO n'est connu que par ses membres.

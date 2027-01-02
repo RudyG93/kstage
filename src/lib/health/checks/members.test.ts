@@ -5,7 +5,7 @@ import {
   disputedBirthdays,
   disputedDebuts,
   findDuplicatePersonCandidates,
-  peopleHiddenBySolo,
+  misplacedPages,
   type MemberRow,
 } from './members'
 
@@ -126,24 +126,36 @@ describe('findDuplicatePersonCandidates', () => {
   })
 })
 
-describe('peopleHiddenBySolo', () => {
-  const group = (id: string, image_url: string | null) => ({ id, name: id, image_url })
-  const context = (soloImage: string | null) =>
-    ({
+describe('misplacedPages', () => {
+  const group = (name: string, more = {}) => ({
+    name,
+    image_url: 'https://x/a.webp',
+    is_solo: false,
+    debut_date: '2020-01-01',
+    disbanded_on: null,
+    on_hiatus: false,
+    ...more,
+  })
+  const check = (main: object, other: object) =>
+    misplacedPages({
       members: [
-        { id: 'm', stage_name: 'Lee Know', group_id: 'skz', canonical_id: 's' },
-        { id: 's', stage_name: 'Lee Know', group_id: 'solo', canonical_id: null },
+        { id: 'a', stage_name: 'Lee Know', status: 'active', group_id: 'main', canonical_id: null },
+        { id: 'b', stage_name: 'Lee Know', status: 'active', group_id: 'other', canonical_id: 'a' },
       ],
       groupById: new Map([
-        ['skz', group('Stray Kids', 'https://x/skz.webp')],
-        ['solo', group('Lee Know', soloImage)],
+        ['main', main],
+        ['other', other],
       ]),
-    }) as unknown as HealthContext
+    } as unknown as HealthContext)[0]
 
-  it('signale une personne cachée par sa fiche solo sans image', () => {
-    const [check] = peopleHiddenBySolo(context(null))
-    expect(check).toMatchObject({ count: 1, sample: ['Lee Know (Stray Kids)'] })
-    expect(peopleHiddenBySolo(context('https://x/lk.webp'))[0].count).toBe(0)
+  it('signale une page sans image, ou restée dans un groupe séparé', () => {
+    const skz = group('Stray Kids')
+    expect(check(group('Lee Know', { is_solo: true, image_url: null }), skz)).toMatchObject({
+      count: 1,
+      sample: ['Lee Know (Lee Know → Stray Kids)'],
+    })
+    expect(check(group('IZ*ONE', { disbanded_on: '2021-04-29' }), skz).count).toBe(1)
+    expect(check(group('Lee Know', { is_solo: true }), skz).count).toBe(0)
   })
 })
 

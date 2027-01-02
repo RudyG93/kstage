@@ -1,5 +1,6 @@
 // Membres et groupes : fiches incomplètes, doublons, pages injoignables.
 import { fileWords, loadRoster, withoutOwnPortrait } from '@/lib/images/portraits'
+import { pagesToMove } from '@/lib/members/main-page'
 import { isSamePerson } from '@/lib/members/matching'
 import { samePersonInGroup } from '@/lib/members/names'
 import type { DisputedDate } from '@/lib/scrapers/kpop-wiki/about'
@@ -236,25 +237,24 @@ export async function groupsWithoutMembers({ supabase }: HealthContext): Promise
 }
 
 /**
- * Une personne n'a qu'une page : sa fiche de groupe renvoie vers sa fiche solo.
- * Si la solo n'est pas publiée (pas d'image), la personne disparaît des deux.
+ * La page de quelqu'un, restée dans un groupe séparé, qu'il a quitté, ou qui n'est pas publié : Lee
+ * Know avait disparu de Stray Kids, et Zhang Hao était encore chez ZEROBASEONE.
  */
-export function peopleHiddenBySolo({ members, groupById }: HealthContext): HealthCheck[] {
-  const byId = new Map(members.map((m) => [m.id, m]))
-  const isPublished = (groupId: string) => Boolean(groupById.get(groupId)?.image_url)
-  const hidden = members.filter((m) => {
-    const main = m.canonical_id ? byId.get(m.canonical_id) : undefined
-    return main && isPublished(m.group_id) && !isPublished(main.group_id)
+export function misplacedPages({ members, groupById }: HealthContext): HealthCheck[] {
+  const places = members.flatMap((member) => {
+    const group = groupById.get(member.group_id)
+    return group ? [{ ...member, group }] : []
   })
+  const misplaced = pagesToMove(places)
   return [
     {
-      id: 'people_hidden_by_solo',
-      label: 'Artistes introuvables à cause de leur fiche solo sans image',
+      id: 'misplaced_pages',
+      label: 'Artistes dont la page est dans un groupe fini, ou pas publié',
       severity: 'warn',
-      count: hidden.length,
-      sample: hidden
+      count: misplaced.length,
+      sample: misplaced
         .slice(0, SAMPLE_MAX)
-        .map((m) => `${m.stage_name} (${groupById.get(m.group_id)?.name})`),
+        .map(({ from, to }) => `${to.stage_name} (${from.group.name} → ${to.group.name})`),
     },
   ]
 }
