@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { creditOf, groupsInTitle, isFullyRead, nextLineupState } from './aired-lineups'
+import type { UploadItem } from '../youtube'
+import { creditOf, groupsInTitle, isFullyRead, nextLineupState, stageVideos } from './aired-lineups'
 
 describe('nextLineupState', () => {
   it('une vidéo prouve le passage, même dans un épisode mal couvert', () => {
@@ -100,5 +101,47 @@ describe('creditOf : la chanson porte parfois le nom d’un autre artiste', () =
     expect(creditOf('Red Velvet - IRENE & SEULGI - Monster | Show! MusicCore', 'music-core')).toBe(
       'Red Velvet - IRENE & SEULGI',
     )
+  })
+})
+
+describe('stageVideos : la scène, et une autre là où elle est bloquée', () => {
+  const video = (videoId: string) =>
+    ({ videoId, title: '', description: '', publishedAt: '', thumbnailUrl: null }) as UploadItem
+  const [scene, short, wide] = ['scene', 'short', 'wide'].map(video)
+  const details = new Map([
+    ['scene', { durationSec: 200, blockedIn: ['JP'] }],
+    ['short', { durationSec: 30, blockedIn: [] }],
+    ['wide', { durationSec: 205, blockedIn: [] }],
+  ])
+  const nothing = { stage_url: null, video_blocked_in: null }
+  const watch = (id: string) => `https://www.youtube.com/watch?v=${id}`
+
+  it('MBC laisse son plan large ouvert au Japon', () => {
+    expect(stageVideos(nothing, [scene, short, wide], details)).toEqual({
+      stage_url: watch('scene'),
+      image_url: null,
+      video_blocked_in: ['JP'],
+      stage_alt_url: watch('wide'),
+    })
+    // La scène est déjà là : il ne manque que l'autre.
+    expect(
+      stageVideos(
+        { stage_url: watch('scene'), video_blocked_in: ['JP'] },
+        [scene, short, wide],
+        details,
+      ),
+    ).toEqual({ stage_alt_url: watch('wide') })
+  })
+
+  it('ouverte partout, elle suffit ; rien de neuf, on ne touche à rien', () => {
+    expect(stageVideos(nothing, [wide, scene], details)).toEqual({
+      stage_url: watch('wide'),
+      image_url: null,
+      video_blocked_in: [],
+    })
+    expect(
+      stageVideos({ stage_url: watch('scene'), video_blocked_in: ['JP'] }, [scene, short], details),
+    ).toBeNull()
+    expect(stageVideos(nothing, [short], details)).toBeNull()
   })
 })

@@ -1,12 +1,13 @@
 import { cache } from 'react'
-import { headers } from 'next/headers'
 import type { DiscKind } from '@/lib/discs/merge'
 import { getDiscsBetween } from '@/lib/discs/queries'
 import { listenLinksOf } from '@/lib/events/comeback-months'
 import { kstDayKey } from '@/lib/events/date'
 import { isSungBy } from '@/lib/events/listen'
 import { STAGE_SELECT, type MvEvent } from '@/lib/events/queries'
+import { stagesIn } from '@/lib/events/stage-video'
 import { createPublicClient } from '@/lib/supabase/public'
+import { visitorCountry } from '@/lib/visitor-country'
 import {
   buildStory,
   DAYS_BEFORE,
@@ -65,7 +66,7 @@ export const getStory = cache(async (release: Release) => {
   const { group_id, start_at } = release
   const day = kstDayKey(start_at)
   const dayKey = (days: number) => around(`${day}T00:00:00Z`, days).slice(0, 10)
-  const [notes, clips, stages, wins, siblings, partners, members, discs, visitor] =
+  const [notes, clips, stages, wins, siblings, partners, members, discs, country] =
     await Promise.all([
       getNotes([release.id]),
       supabase
@@ -120,7 +121,7 @@ export const getStory = cache(async (release: Release) => {
         .eq('group_id', group_id)
         .eq('status', 'active'),
       getDiscsBetween(dayKey(-3), dayKey(3), group_id),
-      headers(),
+      visitorCountry(),
     ])
   for (const { error } of [clips, stages, wins, siblings, partners, members]) if (error) throw error
 
@@ -134,7 +135,7 @@ export const getStory = cache(async (release: Release) => {
       group: release.groups,
       notes: own,
       clips: (clips.data ?? []) as MvEvent[],
-      stages: stages.data ?? [],
+      stages: stagesIn(stages.data ?? [], country),
       wins: wins.data ?? [],
       neighbours: others
         .filter(
@@ -157,7 +158,7 @@ export const getStory = cache(async (release: Release) => {
     soloists: (members.data ?? []).filter(({ stage_name, other_names }) =>
       isSungBy([stage_name, ...(other_names ?? [])], release.title, release.groups),
     ),
-    listen: listenLinksOf(release, discs, visitor.get('x-vercel-ip-country')),
+    listen: listenLinksOf(release, discs, country),
     previous: others[at - 1] ?? null,
     next: next ?? null,
   }

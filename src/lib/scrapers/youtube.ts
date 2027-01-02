@@ -1,5 +1,6 @@
 import type { Database } from '@/types/database'
 import { buildEventSlug, generateUniqueSlug } from '@/lib/events/slug'
+import { codesByName } from '@/lib/i18n/country'
 import { loadHomes } from '@/lib/members/homes'
 import type { Credit } from './fandom-discography'
 import { isNamesake, matchesGroup, namesSoloist, normalize, withoutSong } from './group-match'
@@ -43,6 +44,8 @@ export interface VideoDetails {
   scheduledStartTime: string | null
   /** Durée en secondes (contentDetails.duration) — null si inconnue (premiere pas encore diffusée). */
   durationSec: number | null
+  /** Pays où elle est bloquée (« JP »). */
+  blockedIn: string[]
 }
 
 // Un vrai MV dure ≥ 75 s : en dessous c'est un teaser/short/extrait, même si le
@@ -405,7 +408,7 @@ export async function fetchVideoDetails(
       items?: {
         id: string
         snippet?: { liveBroadcastContent?: string }
-        contentDetails?: { duration?: string }
+        contentDetails?: ContentDetails
         liveStreamingDetails?: { scheduledStartTime?: string }
       }[]
     }
@@ -415,6 +418,7 @@ export async function fetchVideoDetails(
           'none' | 'live' | 'upcoming',
         scheduledStartTime: v.liveStreamingDetails?.scheduledStartTime ?? null,
         durationSec: parseIsoDuration(v.contentDetails?.duration),
+        blockedIn: blockedIn(v),
       })
     }
   }
@@ -466,10 +470,16 @@ export async function fetchVideosAsUploads(
   return { items, units }
 }
 
+/** Ce que YouTube dit des pays : ceux où la vidéo est bloquée, ou les seuls où elle s'ouvre. */
+interface ContentDetails {
+  duration?: string
+  regionRestriction?: { blocked?: string[]; allowed?: string[] }
+}
+
 /** Demande des vidéos par numéro, cinquante à la fois : une unité par demande. */
 async function askVideos<T extends { id: string }>(
   videoIds: readonly string[],
-  part: 'id' | 'snippet',
+  part: 'contentDetails' | 'snippet',
   apiKey: string,
 ): Promise<{ items: T[]; units: number }> {
   const chunks: string[] = []
@@ -490,13 +500,27 @@ async function askVideos<T extends { id: string }>(
   return { items, units: chunks.length }
 }
 
-/** Celles qui existent encore : YouTube ne répond rien pour une vidéo supprimée ou privée. */
+/**
+ * Celles qui existent encore, et les pays où chacune est bloquée. YouTube ne répond rien pour une
+ * vidéo supprimée ou privée.
+ */
 export async function fetchLivingVideos(
   videoIds: readonly string[],
   apiKey: string,
-): Promise<{ living: Set<string>; units: number }> {
-  const { items, units } = await askVideos(videoIds, 'id', apiKey)
-  return { living: new Set(items.map(({ id }) => id)), units }
+): Promise<{ living: Map<string, string[]>; units: number }> {
+  const { items, units } = await askVideos<{ id: string; contentDetails?: ContentDetails }>(
+    videoIds,
+    'contentDetails',
+    apiKey,
+  )
+  return { living: new Map(items.map((video) => [video.id, blockedIn(video)])), units }
+}
+
+/** Réservée à quelques pays, elle est bloquée dans tous les autres. */
+function blockedIn({ contentDetails }: { contentDetails?: ContentDetails }): string[] {
+  const { blocked, allowed } = contentDetails?.regionRestriction ?? {}
+  if (!allowed) return (blocked ?? []).toSorted()
+  return [...new Set(codesByName().values())].filter((code) => !allowed.includes(code)).toSorted()
 }
 
 export interface VideoSnippet {

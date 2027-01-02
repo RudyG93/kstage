@@ -279,6 +279,7 @@ export async function enrichStageLinks(
         .update({
           stage_url: `https://www.youtube.com/watch?v=${hit.videoId}`,
           image_url: hit.thumbnailUrl,
+          video_blocked_in: durations.get(hit.videoId)?.blockedIn ?? null,
         })
         .eq('id', event.id)
       if (!error) {

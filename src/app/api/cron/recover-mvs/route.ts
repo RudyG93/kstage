@@ -69,7 +69,12 @@ export async function GET(req: Request) {
   try {
     const clips = await syncDeadClips(supabase, apiKey)
     const stages = await unlinkDeadStages(supabase, apiKey)
-    dead = { ...clips, stages: stages.gone, units: clips.units + stages.units }
+    dead = {
+      ...clips,
+      stages: stages.gone,
+      blocked: clips.blocked + stages.blocked,
+      units: clips.units + stages.units,
+    }
   } catch (e) {
     dead = { error: String(e).slice(0, 200) }
   }

@@ -370,6 +370,7 @@ export const es: Dictionary = {
   'In Korean': 'En coreano',
   'Real name': 'Nombre real',
   Position: 'Posición',
+  'Blocked in your country': 'Bloqueado en tu país',
   'No video': 'Sin video',
   'Video soon': 'Video pronto',
   '{title} — watch the stage': '{title}: ver la actuación',

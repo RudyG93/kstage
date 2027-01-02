@@ -371,6 +371,7 @@ export const fr = {
   'In Korean': 'En coréen',
   'Real name': 'Vrai nom',
   Position: 'Rôle',
+  'Blocked in your country': 'Bloquée dans ton pays',
   'No video': 'Pas de vidéo',
   'Video soon': 'Vidéo bientôt',
   '{title} — watch the stage': '{title} : voir le passage',
