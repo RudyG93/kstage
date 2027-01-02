@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fakeDb, type Row } from '../../../tests/helpers/fake-db'
 import { albumsByArtist, refreshAppleAlbums, type Lookup, type Search } from './apple-albums'
 
@@ -47,6 +47,7 @@ describe('albumsByArtist', () => {
 })
 
 describe('refreshAppleAlbums', () => {
+  afterEach(() => vi.restoreAllMocks())
   const noSearch: Search = async () => []
   const group = (over: Row): Row => ({
     image_url: 'x',
@@ -283,9 +284,12 @@ describe('refreshAppleAlbums', () => {
       }),
     )
     const seen = new Set<number>()
+    // Une horloge à nous : chaque boutique prend une minute, et un lot tout le temps du passage.
+    let now = 0
+    vi.spyOn(Date, 'now').mockImplementation(() => now)
     const find: Lookup = async (asked) => {
       for (const id of asked) seen.add(id)
-      await new Promise((resolve) => setTimeout(resolve, 5))
+      now += 60_000
       return asked.flatMap((id) => [
         artist(id, `Groupe ${id}`),
         disc(id, 'Un disque', `Groupe ${id}`, id),
@@ -294,8 +298,7 @@ describe('refreshAppleAlbums', () => {
     for (let day = 1; day <= 10; day++) {
       const today = `2027-01-${String(day).padStart(2, '0')}`
       const tables = { groups, apple_albums: [] }
-      const options = { find, search: noSearch, today, budgetMs: 2 }
-      const result = await refreshAppleAlbums(fakeDb(tables), options)
+      const result = await refreshAppleAlbums(fakeDb(tables), { find, search: noSearch, today })
       expect(result).toMatchObject({ read: 100, error: 'Temps écoulé : 100 artistes lus sur 450' })
     }
     expect(seen.size).toBe(450)

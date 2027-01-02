@@ -120,7 +120,7 @@ export interface ListenResult {
 /** Relie à Apple Music les disques sortis depuis peu, dans les deux boutiques. */
 export async function linkNewReleases(
   supabase: ServiceClient,
-  { find = findAlbum, now = Date.now(), budgetMs = TIME_BUDGET_MS } = {},
+  { find = findAlbum, now = Date.now() } = {},
 ): Promise<ListenResult> {
   const { data, error } = await supabase
     .from('events')
@@ -138,7 +138,7 @@ export async function linkNewReleases(
   const startedAt = Date.now()
   for (const { id, title, start_at, groups, ...known } of data) {
     if (known.apple_music_id && known.apple_music_world_id) continue
-    if (Date.now() - startedAt > budgetMs) break
+    if (Date.now() - startedAt > TIME_BUDGET_MS) break
     const release = { title, start_at, groupName: groups.name }
     try {
       const japan = known.apple_music_id ?? (await find(release, 'JP'))

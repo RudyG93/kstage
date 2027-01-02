@@ -150,12 +150,7 @@ export interface AppleAlbumsResult {
 
 export async function refreshAppleAlbums(
   supabase: ServiceClient,
-  {
-    find = lookup,
-    search = searchArtist,
-    budgetMs = TIME_BUDGET_MS,
-    today = new Date().toISOString().slice(0, 10),
-  } = {},
+  { find = lookup, search = searchArtist, today = new Date().toISOString().slice(0, 10) } = {},
 ): Promise<AppleAlbumsResult> {
   const result: AppleAlbumsResult = {
     read: 0,
@@ -207,7 +202,7 @@ export async function refreshAppleAlbums(
       today,
     )
     for (const batch of chunks(known, ARTISTS_PER_READ)) {
-      if (Date.now() - startedAt > budgetMs) {
+      if (Date.now() - startedAt > TIME_BUDGET_MS) {
         throw new Error(`Temps écoulé : ${result.read} artistes lus sur ${known.length}`)
       }
       await readBatch(supabase, batch, find, today, result)
@@ -216,7 +211,7 @@ export async function refreshAppleAlbums(
     const lost = artists.filter((artist) => artist.appleId === null)
     const found: Artist[] = []
     for (const artist of inTurn(lost, LOST_PER_DAY, today)) {
-      if (Date.now() - startedAt > budgetMs) break
+      if (Date.now() - startedAt > TIME_BUDGET_MS) break
       if (await searchPage(supabase, artist, { find, search }, result)) found.push(artist)
     }
     for (const batch of chunks(found, ARTISTS_PER_READ)) {

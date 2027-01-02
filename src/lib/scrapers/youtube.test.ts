@@ -357,6 +357,22 @@ describe('isClipOf : vrais titres du 2026-12-30', () => {
     expect(isClipOf(item("CIX (씨아이엑스) - 'TESSERACT'", 'together'), cix)).toBe(true)
   })
 
+  // H.O.T. est revenu sur KStage le 2027-01-02, et lit la chaîne de SM comme les autres.
+  it('le nom d’un groupe dans celui d’une chanson ne dit rien', () => {
+    const hot = artist('H.O.T.', ['에이치오티'])
+    for (const title of [
+      "aespa エスパ 'Hot Mess' MV",
+      "NCT DREAM 엔시티 드림 '맛 (Hot Sauce)' MV",
+      "f(x) 에프엑스 'Hot Summer' MV",
+    ])
+      expect(isClipOf(item(title), hot)).toBe(false)
+    expect(isClipOf(item('H.O.T.(에이치오티) _ Candy(캔디) _ MusicVideo MV'), hot)).toBe(true)
+    // Le nom et la chanson, entre les mêmes guillemets.
+    expect(
+      isClipOf(item("[Official] '엔플라잉 - LOVER' M/V"), artist('N.Flying', ['엔플라잉'])),
+    ).toBe(true)
+  })
+
   it('jamais le clip d’un homonyme', () => {
     const jinsoul = artist('JinSoul', ['진솔'], { realName: 'Jeong Jinsol' })
     const april = '어서와 — 이진솔 (에이프릴) "I was wrong" Official VideoㅣMeow the secret boy'
