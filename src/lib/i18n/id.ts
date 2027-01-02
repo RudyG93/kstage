@@ -273,7 +273,6 @@ export const id: Dictionary = {
   Following: 'Diikuti',
   'Follow {name}': 'Ikuti {name}',
   'Following {name}': 'Mengikuti {name}',
-  Unfollow: 'Berhenti mengikuti',
   'Saved in this browser': 'Tersimpan di browser ini',
   'Create a free account to keep your groups and get reminders.':
     'Buat akun gratis untuk menyimpan grupmu dan mendapat pengingat.',

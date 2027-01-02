@@ -273,7 +273,6 @@ export const fr = {
   Following: 'Suivi',
   'Follow {name}': 'Suivre {name}',
   'Following {name}': '{name} suivi',
-  Unfollow: 'Ne plus suivre',
   'Saved in this browser': 'Enregistré dans ce navigateur',
   'Create a free account to keep your groups and get reminders.':
     'Crée un compte gratuit pour garder tes groupes et recevoir des rappels.',

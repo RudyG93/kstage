@@ -65,6 +65,8 @@ describe('sa page montre ses clips', () => {
 })
 
 it('la suivre, c’est suivre son groupe, et le bouton le dit', () => {
-  render(<FollowButton groupId="triples" groupName="tripleS" initialFollowing={false} pill />)
+  render(
+    <FollowButton groupId="triples" name="tripleS" initialFollowing={false} look="pill" showName />,
+  )
   expect(screen.getByRole('button').textContent).toBe('Follow tripleS')
 })

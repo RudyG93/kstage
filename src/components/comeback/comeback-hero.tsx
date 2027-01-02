@@ -150,7 +150,12 @@ export function ComebackHero({
               {t('Add to calendar')}
             </a>
           )}
-          <FollowButton groupId={release.group_id} initialFollowing={isFollowing} pill />
+          <FollowButton
+            groupId={release.group_id}
+            name={group.name}
+            initialFollowing={isFollowing}
+            look="pill"
+          />
         </div>
       </div>
     </Poster>

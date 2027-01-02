@@ -33,7 +33,7 @@ describe('FollowButton', () => {
   it('sans compte : suit quand même, et dit une fois où c’est gardé', async () => {
     toggleFollowMock.mockResolvedValueOnce({ guestTotal: 1 })
     const user = userEvent.setup()
-    render(<FollowButton groupId="g1" initialFollowing={false} pill />)
+    render(<FollowButton groupId="g1" name="aespa" initialFollowing={false} look="pill" />)
 
     await user.click(screen.getByRole('button', { name: 'Follow' }))
     expect(toggleFollowMock).toHaveBeenCalledWith('g1', false)
@@ -47,12 +47,23 @@ describe('FollowButton', () => {
     expect(toast).toHaveBeenCalledTimes(1)
   })
 
+  // 232 boutons « Suivre » sur la page Groupes, pour qui l'écoute.
+  it.each(['card', 'hero', 'row'] as const)('un cœur seul (%s) dit qui l’on suit', (look) => {
+    const button = (isFollowing: boolean) => (
+      <FollowButton groupId="g1" name="aespa" initialFollowing={isFollowing} look={look} />
+    )
+    const { rerender } = render(button(false))
+    expect(screen.getByRole('button', { name: 'Follow aespa', pressed: false })).toBeVisible()
+    rerender(button(true))
+    expect(screen.getByRole('button', { name: 'Follow aespa', pressed: true })).toBeVisible()
+  })
+
   it('affiche la limite sans compte', async () => {
     toggleFollowMock.mockResolvedValueOnce({
       error: 'You can follow 60 groups without an account. Sign up to add more.',
     })
     const user = userEvent.setup()
-    render(<FollowButton groupId="g1" initialFollowing={false} pill />)
+    render(<FollowButton groupId="g1" name="aespa" initialFollowing={false} look="pill" />)
     await user.click(screen.getByRole('button', { name: 'Follow' }))
     await waitFor(() =>
       expect(toastErrorMock).toHaveBeenCalledWith(
@@ -80,7 +91,9 @@ describe('FollowButton', () => {
       const request = deferred<FollowResult>()
       toggleFollowMock.mockReturnValueOnce(request.promise)
       const user = userEvent.setup()
-      render(<FollowButton groupId="g1" initialFollowing={initialFollowing} pill />)
+      render(
+        <FollowButton groupId="g1" name="aespa" initialFollowing={initialFollowing} look="pill" />,
+      )
 
       const initialButton = screen.getByRole('button', { name: initialLabel })
       expect(initialButton).toHaveAttribute('aria-pressed', String(initialFollowing))
@@ -107,10 +120,12 @@ describe('FollowButton', () => {
     const request = deferred<FollowResult>()
     toggleFollowMock.mockReturnValueOnce(request.promise)
     const user = userEvent.setup()
-    const { rerender } = render(<FollowButton groupId="g1" initialFollowing={false} pill />)
+    const { rerender } = render(
+      <FollowButton groupId="g1" name="aespa" initialFollowing={false} look="pill" />,
+    )
 
     await user.click(screen.getByRole('button', { name: 'Follow' }))
-    rerender(<FollowButton groupId="g1" initialFollowing pill />)
+    rerender(<FollowButton groupId="g1" name="aespa" initialFollowing look="pill" />)
 
     await act(async () => {
       request.resolve({ guestTotal: null })
@@ -128,7 +143,7 @@ describe('FollowButton', () => {
     const request = deferred<FollowResult>()
     toggleFollowMock.mockReturnValueOnce(request.promise)
     const user = userEvent.setup()
-    render(<FollowButton groupId="g1" initialFollowing={false} pill />)
+    render(<FollowButton groupId="g1" name="aespa" initialFollowing={false} look="pill" />)
 
     await user.click(screen.getByRole('button', { name: 'Follow' }))
     expect(screen.getByRole('button', { name: 'Following' })).toBeDisabled()

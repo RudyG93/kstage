@@ -30,16 +30,14 @@ test.describe('auth golden path', () => {
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page).toHaveURL(/\/$/, { timeout: 20_000 })
 
-    // Suivre un groupe. Le bouton de suivi des cards est un cœur icon-only :
-    // son nom accessible est "Follow" / "Unfollow" (aria-label), pas du texte.
-    // ⚠️ exact:true OBLIGATOIRE : getByRole matche par sous-chaîne par défaut,
-    // donc { name: 'Follow' } matche AUSSI « Unfollow » — le test cliquait le
-    // 1er bouton Unfollow et désabonnait un groupe du compte test à chaque run
-    // (données réelles détruites, découvert le 2026-07-05).
+    // Suivre un groupe que ce compte ne suit pas. Chaque passage en laissait un de plus : 133 au
+    // 2 janvier 2027. On le lâche avant de partir.
     await page.goto('/groups')
-    const firstFollow = page.getByRole('button', { name: 'Follow', exact: true }).first()
-    if (await firstFollow.count()) await firstFollow.click()
-    await expect(page.getByRole('button', { name: 'Unfollow', exact: true }).first()).toBeVisible()
+    const heart = page.getByRole('button', { name: /^Follow /, pressed: false }).first()
+    const followed = { name: (await heart.getAttribute('aria-label')) ?? '', exact: true }
+    await heart.click()
+    const mine = page.getByRole('button', { ...followed, pressed: true }).first()
+    await expect(mine).toBeVisible()
 
     // Les filtres de type : la bascule se fait dans le navigateur, sans redemander la page.
     // L'adresse les retient, pour les retrouver en revenant d'un événement.
@@ -74,6 +72,10 @@ test.describe('auth golden path', () => {
     await page.goto('/')
     await expect(page.getByText('My groups')).toBeVisible()
     await expect(page.getByText("You don't follow any groups yet.")).toHaveCount(0)
+
+    await page.goto('/groups')
+    await mine.click()
+    await expect(page.getByRole('button', { ...followed, pressed: false }).first()).toBeVisible()
 
     // Sign out → ouvrir le menu compte (avatar) puis Sign out → retour à l'accueil.
     await page.getByRole('button', { name: 'Account menu' }).click()

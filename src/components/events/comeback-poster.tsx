@@ -141,8 +141,13 @@ export function ComebackPoster({
               {t('See everything')}
             </Link>
           )}
-          {isFollowing !== undefined && event.group_id && (
-            <FollowButton groupId={event.group_id} initialFollowing={isFollowing} pill />
+          {isFollowing !== undefined && event.group_id && group && (
+            <FollowButton
+              groupId={event.group_id}
+              name={group.name}
+              initialFollowing={isFollowing}
+              look="pill"
+            />
           )}
         </div>
       </div>

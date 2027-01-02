@@ -4,7 +4,6 @@ import { useOptimistic, useTransition } from 'react'
 import { HeartIcon } from 'lucide-react'
 import { toast } from 'sonner'
 import { AuthLink } from '@/components/auth/auth-link'
-import { Button } from '@/components/ui/button'
 import { toggleFollow } from '@/lib/follows/actions'
 import { reachable } from '@/lib/reachable'
 import { cn } from '@/lib/utils'
@@ -24,53 +23,44 @@ function announceGuestFollow(t: Translate) {
   })
 }
 
+/** Un cœur seul : sur une photo, en tête de page, ou au bout d'une ligne. */
+const HEARTS = {
+  card: {
+    button: 'size-9 bg-black/55 hover:bg-black/70 focus-visible:ring-3',
+    heart: 'size-5',
+    off: 'text-white',
+  },
+  hero: {
+    button: 'size-12 bg-black/55 hover:bg-black/70 focus-visible:ring-3',
+    heart: 'size-6',
+    off: 'text-white',
+  },
+  row: {
+    button: 'size-7 hover:bg-secondary focus-visible:ring-2',
+    heart: 'size-3.5',
+    off: 'text-muted-foreground hover:text-foreground',
+  },
+}
+
 /** Marche avec ou sans compte : c'est `toggleFollow` qui choisit où enregistrer. */
 export function FollowButton({
   groupId,
-  groupName,
+  name,
   initialFollowing,
-  className,
-  iconOnly = false,
-  large = false,
-  pill = false,
-  subtle = false,
+  look,
+  showName = false,
 }: {
   groupId: string
-  /** Quand la page est celle d'une sous-unité : dire quel groupe on suit. */
-  groupName?: string
+  /** Qui l'on suit : un cœur ne le dit pas à qui écoute la page. */
+  name: string
   initialFollowing: boolean
-  className?: string
-  // Variante cœur-seul pour les cards en overlay sur image.
-  iconOnly?: boolean
-  // Variante agrandie (bandeau page artiste §3.5).
-  large?: boolean
-  // Variante pilule Data Desk (bannière groupe) : FOLLOW = encre pleine,
-  // FOLLOWING = outline rose + cœur rempli.
-  pill?: boolean
-  // Variante discrète pour les LIGNES DE LISTE (Trending…) : cœur nu, petit,
-  // sans fond — le rond noir iconOnly est pensé pour les overlays sur image
-  // et jurait sur une liste (retour Rudy 2026-07-12).
-  subtle?: boolean
+  look: 'pill' | keyof typeof HEARTS
+  /** Sur la page d'une sous-unité : écrire quel groupe on suit. */
+  showName?: boolean
 }) {
   const t = useT()
   const [optimistic, setOptimistic] = useOptimistic(initialFollowing)
   const [pending, startTransition] = useTransition()
-
-  const pillClass = cn(
-    'label-data-inline inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs whitespace-nowrap transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring/50',
-    optimistic ? 'border border-rose/50 text-rose bg-page/60' : 'bg-foreground text-background',
-  )
-
-  // Bouton rond cœur-seul posé sur l'image : fond sombre translucide pour le
-  // contraste, cœur rempli rouge si suivi, contour blanc sinon.
-  const iconClass = cn(
-    'flex cursor-pointer items-center justify-center rounded-full bg-black/55 transition hover:bg-black/70 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none',
-    large ? 'size-12' : 'size-9',
-  )
-  const heartSize = large ? 'size-6' : 'size-5'
-
-  const subtleClass =
-    'flex size-7 cursor-pointer items-center justify-center rounded-full transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring/50 outline-none'
 
   function onClick() {
     startTransition(async () => {
@@ -82,75 +72,42 @@ export function FollowButton({
     })
   }
 
-  if (pill) {
-    const pillLabel = groupName
-      ? t(optimistic ? 'Following {name}' : 'Follow {name}', { name: groupName })
-      : t(optimistic ? 'Following' : 'Follow')
+  if (look === 'pill')
     return (
       <button
         type="button"
         onClick={onClick}
         disabled={pending}
         aria-pressed={optimistic}
-        className={cn(pillClass, className)}
+        className={cn(
+          'label-data-inline focus-visible:ring-ring/50 inline-flex cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs whitespace-nowrap transition-colors outline-none focus-visible:ring-2',
+          optimistic
+            ? 'border-rose/50 text-rose bg-page/60 border'
+            : 'bg-foreground text-background',
+        )}
       >
         <HeartIcon className={cn('size-3', optimistic && 'fill-current')} aria-hidden />
-        {pillLabel}
+        {showName
+          ? t(optimistic ? 'Following {name}' : 'Follow {name}', { name })
+          : t(optimistic ? 'Following' : 'Follow')}
       </button>
     )
-  }
 
-  if (subtle) {
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={pending}
-        aria-pressed={optimistic}
-        aria-label={optimistic ? t('Unfollow') : t('Follow')}
-        className={cn(subtleClass, className)}
-      >
-        <HeartIcon
-          className={cn(
-            'size-3.5',
-            optimistic ? 'fill-live text-live' : 'text-muted-foreground hover:text-foreground',
-          )}
-          aria-hidden
-        />
-      </button>
-    )
-  }
-
-  if (iconOnly) {
-    return (
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={pending}
-        aria-pressed={optimistic}
-        aria-label={optimistic ? t('Unfollow') : t('Follow')}
-        className={cn(iconClass, className)}
-      >
-        <HeartIcon
-          className={cn(heartSize, optimistic ? 'fill-live text-live' : 'text-white')}
-          aria-hidden
-        />
-      </button>
-    )
-  }
-
+  const { button, heart, off } = HEARTS[look]
   return (
-    <Button
+    <button
       type="button"
-      variant={optimistic ? 'secondary' : 'outline'}
-      size="sm"
       onClick={onClick}
       disabled={pending}
+      // Le nom ne change pas : c'est « activé » ou non qui dit si on le suit.
+      aria-label={t('Follow {name}', { name })}
       aria-pressed={optimistic}
-      className={className}
+      className={cn(
+        'focus-visible:ring-ring/50 flex cursor-pointer items-center justify-center rounded-full transition outline-none',
+        button,
+      )}
     >
-      <HeartIcon className={cn('size-3.5', optimistic && 'fill-current')} aria-hidden />
-      {optimistic ? t('Following') : t('Follow')}
-    </Button>
+      <HeartIcon className={cn(heart, optimistic ? 'fill-live text-live' : off)} aria-hidden />
+    </button>
   )
 }

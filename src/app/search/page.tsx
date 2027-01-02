@@ -217,8 +217,9 @@ export default async function SearchPage({
                     <div className="absolute top-1/2 right-3 -translate-y-1/2">
                       <FollowButton
                         groupId={topResult.id}
+                        name={topResult.name}
                         initialFollowing={followedIds.has(topResult.id)}
-                        pill
+                        look="pill"
                       />
                     </div>
                   </div>
