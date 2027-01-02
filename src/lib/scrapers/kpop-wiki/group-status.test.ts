@@ -92,6 +92,16 @@ describe('readStatus', () => {
     })
     expect(readStatus(dustin, TODAY).disbandedOn).toBe('2026-02-22')
   })
+  it('… ou parce qu’elles s’arrêtent : f(x), GFRIEND', () => {
+    const paused = { disbandedOn: null, onHiatus: true, reformed: false }
+    const fx = lead('f(x)', { years: '2009–2016<br>2019-2021' })
+    expect(readStatus(fx, '2027-01-02')).toEqual(paused)
+    const gfriend = lead('GFRIEND', { years: '2015–2021<br>2024–2025' })
+    expect(readStatus(gfriend, '2027-01-02')).toEqual(paused)
+    // Il reste une chance à celui de l'an dernier, et un champ vide ne dit rien.
+    expect(readStatus(lead('IRION', { years: '2026' }), '2027-01-02').onHiatus).toBe(false)
+    expect(readStatus(lead('X', {}), '2027-01-02').onHiatus).toBe(false)
+  })
   it('une pause se lit dans les années d’activité : AB6IX', () => {
     const ab6ix = lead('AB6IX', { years: '2019–2026 {{small|(indefinite hiatus)}}' })
     expect(readStatus(ab6ix, TODAY)).toEqual({

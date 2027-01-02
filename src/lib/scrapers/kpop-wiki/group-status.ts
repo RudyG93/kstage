@@ -78,7 +78,12 @@ export function readStatus({ wikitext, categories }: WikiLead, today: string): G
   // « 31 décembre 2026 » lu en juillet : une séparation n'est pas datée dans l'avenir.
   if (announced && !goesOn)
     return { disbandedOn: announced > today ? today : announced, onHiatus: false, reformed: false }
-  const onHiatus = /hiatus|inactive/i.test(active)
+  // « 2009–2016 ; 2019–2021 » : f(x) ne s'est pas séparé, et le wiki n'écrit pas qu'il est en pause
+  // (2027-01-02). Une année entière sans rien le dit.
+  const isQuiet =
+    !/present/i.test(active) &&
+    (latest(yearsOf(active)) ?? Infinity) < Number(today.slice(0, 4)) - 1
+  const onHiatus = isQuiet || /hiatus|inactive/i.test(active)
   return { disbandedOn: null, onHiatus, reformed: announced !== null && !onHiatus }
 }
 
@@ -421,6 +426,9 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
     if (foreign.length > 0 && String(foreign) !== String(group.other_names))
       patch.other_names = foreign
     if (learned.length > 0 || patch.other_names) summary.named++
+    // Les pages se rangent plus bas, d'après l'état d'aujourd'hui.
+    group.on_hiatus = onHiatus
+    if (patch.disbanded_on !== undefined) group.disbanded_on = patch.disbanded_on
     const isOver = disbandedOn !== null || group.disbanded_on !== null
     known.push({ ...group, wikitext: page.wikitext, isOver })
     if (Object.keys(patch).length > 0) {
@@ -682,6 +690,7 @@ function seatsOf(group: SeatedGroup, page: WikiLead | undefined): Seat[] {
     id: member.id,
     canonical_id: member.canonical_id,
     status: member.status,
+    on_hiatus: member.on_hiatus,
     birthday: member.birthday,
     page: wikiPage,
     group,

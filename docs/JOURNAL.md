@@ -4,6 +4,20 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Un groupe qui s'est tu n'est plus « en activité »
+
+**Branche** : `fix/groupes-en-pause`.
+
+**Trouvé** en rejouant le robot des groupes sur les 369 groupes, une fois les 86 nouveaux ajoutés.
+
+| Erreur                                                                                              | Cause                                                                                                                                                               | Garde-fou                                                                                                                                                        |
+| --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| f(x), GFRIEND, Lovelyz et cinq autres s'affichaient « en activité »                                 | Le wiki n'écrit pas toujours « hiatus » : il arrête seulement leurs années (« 2015–2025 »). On ne lisait que le mot                                                 | Des années finies depuis plus d'un an valent une pause. Test, et les 8 corrigés en base                                                                          |
+| Yujin gardait sa page chez CLC, en sommeil, et pas chez Kep1er ; celle de MJ était chez une parodie | De deux groupes, la page allait au premier, même si l'autre seul chante encore. Et une fiche pouvait mener à une deuxième, qui menait à une troisième               | `main-page.ts` regarde si le groupe est en pause, puis si la personne l'est, et suit la chaîne jusqu'au bout. Deux tests ; 84 fiches reliées, 10 pages déplacées |
+| 145 portraits refusés d'un coup par Wikimedia                                                       | Après son premier « trop de demandes », le robot continuait avec le portrait suivant                                                                                | Il patiente, demande encore deux fois, puis s'arrête jusqu'au lendemain. Test                                                                                    |
+| VIVIZ s'affichait « Sous-unité de GFRIEND », ARTMS et Loossemble « Sous-unité de LOONA »            | Une sous-unité se devinait à ses membres, tous dans un plus grand groupe. Vrai aussi d'un groupe né après la fin d'un autre, et LOONA et GFRIEND venaient d'arriver | Il faut que le grand groupe chante encore. Test avec les vrais noms                                                                                              |
+| « Ex-membre » illisible : contraste de 3,2 au lieu de 4,5                                           | La vignette entière pâlissait, texte compris. L'essai d'accessibilité ouvre la page de Stray Kids, qui n'avait pas d'ancien membre avant aujourd'hui                | Seule la photo pâlit. Test sur la vignette                                                                                                                       |
+
 ## 2027-01-02 — Un concert à plusieurs compte une fois
 
 **Branche** : `feat/concerts-a-plusieurs`.

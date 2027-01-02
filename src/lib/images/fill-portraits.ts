@@ -15,8 +15,8 @@ import {
   type RosterMember,
 } from '@/lib/images/portraits'
 import { uploadVerified } from '@/lib/images/upload'
+import { patientFetch } from '@/lib/scrapers/patient-fetch'
 import type { ServiceClient } from '@/lib/supabase/service'
-import { USER_AGENT } from '@/lib/user-agent'
 
 const BUCKET = 'member-photos'
 /** Le robot a cinq minutes, et l'image de chaque artiste vient après ; le reste attend le lendemain. */
@@ -144,16 +144,20 @@ export async function fillPortraits(
   // une semaine.
   const deadline = Date.now() + budgetMs
   const waiting = downloads.values()
+  // Wikimedia en a assez pour aujourd'hui : continuer a coûté 145 refus d'affilée (2027-01-02).
+  let isRefused = false
   const work = async () => {
     for (const { member, file } of waiting) {
-      if (Date.now() > deadline) return
-      const done = await attempt(member, async () =>
-        save(member.id, {
-          photo_url: await hostPhoto(supabase, file),
+      if (isRefused || Date.now() > deadline) return
+      const done = await attempt(member, async () => {
+        const photo = await patientFetch(file.url)
+        isRefused ||= photo.status === 429
+        await save(member.id, {
+          photo_url: await hostPhoto(supabase, file, photo),
           photo_source_key: `${COMMONS_KEY}${file.pageId}`,
           photo_credit: file.credit,
-        }),
-      )
+        })
+      })
       summary.found += done
     }
   }
@@ -172,14 +176,15 @@ type Photo = Pick<
 >
 
 /** Rangée sous le numéro du fichier d'origine : une image ne change jamais d'auteur. */
-async function hostPhoto(supabase: ServiceClient, file: FreeFile): Promise<string> {
-  const res = await fetch(file.url, {
-    headers: { 'User-Agent': USER_AGENT },
-  })
-  const type = res.headers.get('content-type') ?? ''
-  if (!res.ok || !type.startsWith('image/')) throw new Error(`HTTP ${res.status} ${type}`)
+async function hostPhoto(
+  supabase: ServiceClient,
+  file: FreeFile,
+  photo: Response,
+): Promise<string> {
+  const type = photo.headers.get('content-type') ?? ''
+  if (!photo.ok || !type.startsWith('image/')) throw new Error(`HTTP ${photo.status} ${type}`)
   const path = `commons-${file.pageId}.webp`
-  const image = await optimizeImageBuffer(await res.arrayBuffer())
+  const image = await optimizeImageBuffer(await photo.arrayBuffer())
   const uploaded = await uploadVerified(supabase, BUCKET, path, image)
   if (!uploaded.ok) throw new Error(uploaded.error)
   return supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl

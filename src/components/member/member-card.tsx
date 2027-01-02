@@ -33,7 +33,13 @@ export function MemberCard({
 
   const inner = (
     <>
-      <div className="bg-muted relative aspect-square w-full overflow-hidden rounded-xl">
+      {/* La photo pâlit, jamais le texte : « Ex-membre » ne se lisait plus. */}
+      <div
+        className={cn(
+          'bg-muted relative aspect-square w-full overflow-hidden rounded-xl',
+          isDimmed && 'opacity-70',
+        )}
+      >
         {member.photo_url ? (
           <Image
             // faceCrop = proxy Cloudinary (certains hosts comme kprofiles bloquent
@@ -90,14 +96,11 @@ export function MemberCard({
   return member.slug ? (
     <Link
       href={`/artists/${member.slug}`}
-      className={cn(
-        'group focus-visible:ring-primary/40 block rounded-xl outline-none focus-visible:ring-2',
-        isDimmed && 'opacity-70',
-      )}
+      className="group focus-visible:ring-primary/40 block rounded-xl outline-none focus-visible:ring-2"
     >
       {inner}
     </Link>
   ) : (
-    <div className={cn('block', isDimmed && 'opacity-70')}>{inner}</div>
+    <div>{inner}</div>
   )
 }

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { pagesToMove, type PlaceGroup, type Seated } from './main-page'
+import { byMainPage, pagesToMove, type PlaceGroup, type Seated } from './main-page'
 
 const group = (debut_date: string, more: Partial<PlaceGroup> = {}): PlaceGroup => ({
   is_solo: false,
@@ -13,6 +13,7 @@ const place = (id: string, where: PlaceGroup, more: Partial<Seated> = {}): Seate
   id,
   canonical_id: null,
   status: 'active',
+  on_hiatus: false,
   group: where,
   ...more,
 })
@@ -55,4 +56,24 @@ it('un groupe en pause laisse la page à celui qui chante', () => {
   const wei = place('wei', group('2020-10-05', { on_hiatus: true }))
   const ado = place('ado', group('2026-01-12'), { canonical_id: 'wei' })
   expect(moves(wei, ado)).toEqual([['wei', 'ado']])
+})
+
+it('en retrait d’un groupe : une page neuve va à l’autre, une page en place ne bouge pas', () => {
+  // Winwin ne chante plus avec NCT 127, et personne ne dit qu'il l'a quitté.
+  const nct127 = place('nct127', group('2016-07-07'), { on_hiatus: true })
+  const wayv = place('wayv', group('2019-01-17'))
+  expect([nct127, wayv].toSorted(byMainPage)[0].id).toBe('wayv')
+  // Seungkwan fait son service : il reste chez SEVENTEEN.
+  const svt = place('svt', group('2015-05-26'), { on_hiatus: true })
+  const unit = place('unit', group('2026-01-12'), { canonical_id: 'svt' })
+  expect(moves(svt, unit)).toEqual([])
+})
+
+it('une fiche qui mène à une fiche qui mène ailleurs va droit au but', () => {
+  const solo = place('solo', group('2024-01-01', { is_solo: true }))
+  const astro = place('astro', group('2016-02-23'), { canonical_id: 'solo' })
+  const suction = place('suction', group('2026-03-05'), { canonical_id: 'astro' })
+  expect(moves(solo, astro, suction)).toEqual([['suction', 'solo']])
+  // Sa page n'est pas dans la liste : rien à dire.
+  expect(moves(place('a', IVE, { canonical_id: 'ailleurs' }))).toEqual([])
 })
