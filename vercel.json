@@ -27,6 +27,31 @@
     { "path": "/api/cron/discography", "schedule": "0 19 * * *" },
     { "path": "/api/cron/discography", "schedule": "0 22 * * *" },
     { "path": "/api/cron/aired-shows", "schedule": "0 21 * * *" },
-    { "path": "/api/cron/soloists", "schedule": "0 18 * * *" }
+    { "path": "/api/cron/soloists", "schedule": "0 18 * * *" },
+    { "path": "/api/cron/recover-mvs", "schedule": "0 21 * * *" },
+    {
+      "path": "/api/cron/aired-shows?show=the-show&since=2026-05-28&pages=400",
+      "schedule": "0 23 * * *"
+    },
+    {
+      "path": "/api/cron/aired-shows?show=show-champion&since=2026-05-28&pages=400",
+      "schedule": "0 23 * * *"
+    },
+    {
+      "path": "/api/cron/aired-shows?show=m-countdown&since=2026-05-28&pages=400",
+      "schedule": "0 23 * * *"
+    },
+    {
+      "path": "/api/cron/aired-shows?show=music-bank&since=2026-05-28&pages=400",
+      "schedule": "0 23 * * *"
+    },
+    {
+      "path": "/api/cron/aired-shows?show=music-core&since=2026-05-28&pages=400",
+      "schedule": "0 23 * * *"
+    },
+    {
+      "path": "/api/cron/aired-shows?show=inkigayo&since=2026-05-28&pages=400",
+      "schedule": "0 23 * * *"
+    }
   ]
 }

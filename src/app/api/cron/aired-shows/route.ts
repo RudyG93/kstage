@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
 import { scanAiredShows } from '@/lib/scrapers/music-shows/aired-lineups'
 import { applyEpisodeAuthority } from '@/lib/scrapers/music-shows/episode-authority'
+import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -33,17 +34,21 @@ export async function GET(req: Request) {
 
   const supabase = createServiceClient()
 
-  const url = new URL(req.url)
-  const pages = Number(url.searchParams.get('pages')) || DEFAULT_PAGES
+  // `?show=music-core&since=2026-05-28&pages=400` : une émission relue de loin, pour rendre leurs
+  // passages à des artistes ajoutés longtemps après.
+  const { searchParams } = new URL(req.url)
+  const show = searchParams.get('show')
+  const shows = SHOW_DESCRIPTORS.map(({ id }) => id).filter((id) => !show || id === show)
+  const pages = Number(searchParams.get('pages')) || DEFAULT_PAGES
   const since =
-    url.searchParams.get('since') ??
+    searchParams.get('since') ??
     new Date(Date.now() + 9 * 3600_000 - DEFAULT_SINCE_DAYS * 86_400_000).toISOString().slice(0, 10)
 
   const startedAt = new Date().toISOString()
   let scan: Awaited<ReturnType<typeof scanAiredShows>> | null = null
   let scanError: string | null = null
   try {
-    scan = await scanAiredShows(supabase, apiKey, { maxPages: pages, sinceKstDay: since })
+    scan = await scanAiredShows(supabase, apiKey, { shows, maxPages: pages, sinceKstDay: since })
   } catch (e) {
     scanError = e instanceof Error ? e.message : String(e)
   }

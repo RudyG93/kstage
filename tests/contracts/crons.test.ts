@@ -12,7 +12,7 @@ const hourOf = (path: string) =>
 // expression plus fréquente qu'une fois par jour bloque le déploiement (Hobby).
 describe('vercel.json : tâches planifiées', () => {
   it.each(crons)('$path existe et ne tourne pas plus d’une fois par jour', (cron) => {
-    expect(existsSync(`src/app${cron.path}/route.ts`)).toBe(true)
+    expect(existsSync(`src/app${cron.path.split('?')[0]}/route.ts`)).toBe(true)
     expect(cron.schedule).toMatch(/^\d{1,2} \d{1,2} \* \* [\d*]$/)
   })
 
