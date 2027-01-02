@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '@/types/database'
+import { steadyFetch } from './steady-fetch'
 
 /**
  * Un client sans session : personne à reconnaître, aucun jeton à renouveler.
@@ -11,4 +12,5 @@ import type { Database } from '@/types/database'
 export const createStatelessClient = (key: string) =>
   createClient<Database>(process.env.NEXT_PUBLIC_SUPABASE_URL!, key, {
     auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+    global: { fetch: steadyFetch },
   })

@@ -4,6 +4,19 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Une base débordée ne fait plus tomber la page
+
+**Branche** : `fix/base-debordee` (#339).
+
+Lu dans le journal des erreurs du serveur : deux pages tombées en dix jours, l'accueil et la recherche, à la même minute.
+
+| Erreur                                                                                   | Cause                                                                                                                                                                      | Garde-fou                                                                                                                                         |
+| ---------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| « Un problème est survenu » à la place de l'accueil                                      | Nos tests et une mise en ligne interrogeaient la base en même temps, 2 000 questions à la minute. Elle abandonne une lecture après trois secondes, et la page tombait avec | `steadyFetch` : une lecture abandonnée est reposée une fois, jamais une écriture. Contrat `server-clients`                                        |
+| Google pouvait parcourir 18 000 pages « Connexion » et « S'inscrire », pour 9 000 vraies | Chaque page y mène avec l'adresse où revenir, et rien ne lui disait de les laisser                                                                                         | `robots.txt` les écarte, avec les mois et les filtres du calendrier, qui n'ont pas de fin. X et Discord gardent le droit d'en lire la carte. Test |
+
+**Vérifié** : les 18 801 liens internes de toutes les pages, ouverts un par un sur la copie locale. Aucun mort.
+
 ## 2027-01-02 — Des liens à la taille du doigt
 
 **Branche** : `fix/doigts-et-lecteurs-decran` (#338).
