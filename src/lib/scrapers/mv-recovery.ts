@@ -1,3 +1,4 @@
+import { releaseHour, republishedClips } from './clip-days'
 import { PAGE_NOT_FOUND, scanFandomDiscography, type DiscographyScan } from './fandom-discography'
 import { fetchInfobox, searchPageIds, searchTitles } from './debuts/fandom'
 import { parseBirthdayFromWikitext } from './debuts/fandom-birthdays'
@@ -36,6 +37,8 @@ export interface MvRecoveryResult {
   units: number
   /** Titres des clips de ses propres disques, d'après le wiki, que nos règles ont écartés. */
   refused: string[]
+  /** Clips rendus au jour de leur disque : « Amigo : 2011-06-02 → 2008-10-29 ». */
+  redated: string[]
   reason: string | null
 }
 
@@ -164,6 +167,30 @@ async function completeSoloist(
     .eq('id', groupId)
 }
 
+/** Les clips datés du jour où leur vidéo a été remise en ligne. */
+async function redate(
+  supabase: ServiceClient,
+  { id: groupId, name }: Artist,
+  scan: DiscographyScan,
+): Promise<string[]> {
+  const { data: clips } = await supabase
+    .from('events')
+    .select('id, title, start_at, source_url')
+    .eq('group_id', groupId)
+    .eq('type', 'mv')
+    .throwOnError()
+  const republished = republishedClips(clips, scan, name)
+  for (const { id, day } of republished)
+    await supabase
+      .from('events')
+      .update({ start_at: releaseHour(day) })
+      .eq('id', id)
+      .throwOnError()
+  return republished.map(
+    ({ title, start_at, day }) => `${title} : ${start_at.slice(0, 10)} → ${day}`,
+  )
+}
+
 export async function recoverMvsFromFandom(
   supabase: ServiceClient,
   groupId: string,
@@ -183,6 +210,7 @@ export async function recoverMvsFromFandom(
       skipped: 0,
       units: 0,
       refused: [],
+      redated: [],
       reason: 'groupe introuvable',
     }
 
@@ -193,6 +221,7 @@ export async function recoverMvsFromFandom(
     skipped: 0,
     units: 0,
     refused: [],
+    redated: [],
   }
 
   const who = group.is_solo ? await identityOf(supabase, groupId, group.links) : null
@@ -235,6 +264,7 @@ export async function recoverMvsFromFandom(
     groupSlug: group.slug,
     page,
     refused: res.refused,
+    redated: await redate(supabase, group, scan),
     scanned: scan.videoIds.length,
     inserted: res.inserted,
     skipped: res.skipped,

@@ -25,6 +25,7 @@ import { normalize } from './group-match'
 import { fetchLeads } from './kpop-wiki/client'
 import { parseReleasePage } from './kpop-wiki/release-page'
 import { birthNameOf, namesOf } from './kpop-wiki/solo-career'
+import { songTitleKey } from './song-key'
 
 export const PAGE_NOT_FOUND = 'page fandom introuvable'
 
@@ -70,6 +71,9 @@ export interface DiscographyScan {
   videoIds: string[]
   /** Parmi elles, les clips de ses propres disques, d'après le wiki. */
   clips: ReadonlyMap<string, Credit>
+  /** Le jour de sortie de ces clips, et de ses chansons : celui du plus ancien de ses disques. */
+  days: ReadonlyMap<string, string>
+  songs: ReadonlyMap<string, string>
   /** Ses noms et son nom de naissance, d'après sa page. */
   names: readonly string[]
   birthName: string | null
@@ -80,6 +84,14 @@ export interface DiscographyScan {
 const nameOf = (page: string) => normalize(page.replace(/\s*\([^)]*\)$/, ''))
 /** « Vertical music video », « Original Seo Taiji music video » : à côté du clip. */
 const BESIDE = /\b(?:vertical|behind|performance|making|teaser|dance|special|original)\b/i
+/** « Japanese version music video », sur la page du disque coréen : sorti plus tard, lui. */
+const LATER_VERSION = /\b(?:japan(?:ese)?|chin(?:a|ese)|english|ver(?:sion)?|remix|anniversary)\b/i
+
+/** Garde le plus ancien des deux jours. */
+const keepFirst = (days: Map<string, string>, key: string, day: string) => {
+  const known = days.get(key)
+  if (key && (!known || day < known)) days.set(key, day)
+}
 
 /** Trois vidéos citées sur quatre : inutile de les demander à YouTube. */
 const NOT_A_CLIP =
@@ -99,11 +111,21 @@ export async function scanFandomDiscography(
   const artist = (await read([pageTitle], { whole: true })).get(pageTitle)
   // « Jimin » existe, mais ne fait qu'orienter vers ses homonymes.
   if (!artist || /\{\{\s*disambig/i.test(artist.wikitext))
-    return { videoIds: [], clips: new Map(), names: [], birthName: null, reason: PAGE_NOT_FOUND }
+    return {
+      videoIds: [],
+      clips: new Map(),
+      days: new Map(),
+      songs: new Map(),
+      names: [],
+      birthName: null,
+      reason: PAGE_NOT_FOUND,
+    }
 
   const pages = await read(parseDiscographyPages(artist.wikitext), { whole: true })
   const videoIds = new Set<string>()
   const clips = new Map<string, Credit>()
+  const days = new Map<string, string>()
+  const songs = new Map<string, string>()
   const own = new Set([pageTitle, artist.title].map(nameOf))
   for (const page of pages.values()) {
     const release = parseReleasePage(page)
@@ -112,14 +134,22 @@ export async function scanFandomDiscography(
       if (!NOT_A_CLIP.test(labels.get(id) ?? '')) videoIds.add(id)
     if (!release?.artists.some((name) => own.has(nameOf(name)))) continue
     const credit = release.artists.length === 1 ? 'alone' : 'together'
-    for (const { id, label } of release.videos)
-      if (MUSIC_VIDEO.test(label) && !BESIDE.test(label)) clips.set(id, credit)
+    for (const { id, label } of release.videos) {
+      if (!MUSIC_VIDEO.test(label) || BESIDE.test(label)) continue
+      clips.set(id, credit)
+      if (!LATER_VERSION.test(label)) keepFirst(days, id, release.day)
+    }
+    if (release.isVariant) continue
+    for (const { title, original } of release.tracks)
+      for (const name of [title, original ?? '']) keepFirst(songs, songTitleKey(name), release.day)
   }
   // Un rookie n'a parfois pas encore de discographie, mais sa page cite déjà le clip.
   for (const id of parseYouTubeIds(artist.wikitext)) videoIds.add(id)
   return {
     videoIds: [...videoIds],
     clips,
+    days,
+    songs,
     names: namesOf(artist.title, artist.wikitext),
     birthName: birthNameOf(artist.wikitext),
     reason: videoIds.size === 0 ? 'aucun lien MV' : null,

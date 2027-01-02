@@ -83,6 +83,7 @@ export async function GET(req: Request) {
   const gains: Record<string, number> = {}
   const reasons: Record<string, number> = {}
   const refused: string[] = []
+  const redated: string[] = []
   const checkedIds: string[] = []
 
   for (const t of targets) {
@@ -96,6 +97,7 @@ export async function GET(req: Request) {
       inserted += res.inserted
       units += res.units
       refused.push(...res.refused.map((title) => `${t.slug} — ${title}`))
+      redated.push(...res.redated.map((clip) => `${t.slug} — ${clip}`))
       if (res.inserted > 0) gains[t.slug] = res.inserted
       else if (res.reason) reasons[res.reason] = (reasons[res.reason] ?? 0) + 1
     } catch (e) {
@@ -123,7 +125,7 @@ export async function GET(req: Request) {
   // Le même clip chez l'artiste et chez son label, un remix : rangés tout de suite, et pas au
   // passage YouTube de 19 h.
   const reconciled =
-    inserted > 0
+    inserted > 0 || redated.length > 0
       ? await reconcileMvs(supabase).catch((e: unknown) => {
           console.error(String(e))
           return null
@@ -152,6 +154,7 @@ export async function GET(req: Request) {
       reasons,
       // Des clips à lui, d'après le wiki, que nos contrôles ont écartés.
       refused: refused.slice(0, 200),
+      redated: redated.slice(0, 300),
     },
   })
 

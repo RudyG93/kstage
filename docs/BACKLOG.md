@@ -29,7 +29,6 @@
 - **`cacheComponents`** de Next : des pages servies plus près du visiteur. Gros lot, une page à la fois, en vérifiant que les pages inexistantes répondent toujours 404.
 - **Suivre une émission**, comme on suit un groupe.
 - **Encore absents**, moins connus ou arrêtés depuis longtemps, à ajouter si on les demande : H.O.T., SS501, ZE:A, MBLAQ, UKISS, B.A.P (que le wiki appelle BANG&JUNG&YOO&MOON), BOYFRIEND, MYNAME, Dalshabet, FIESTAR, DIA, APRIL, NATURE, MIRAE, TO1, BAE173, E'LAST, DKZ, ATBO, cignature, PIXY, Lapillus, MIMIIROSE, NINE.i. Même recette que le 2 janvier (`JOURNAL.md`).
-- **Dates des clips remis en ligne** : un clip prend le jour de sa mise en ligne. Stone Music a remis les siens en 2018, YG les plus vieux en 2009 : « Dream Girls » d'I.O.I, de 2016, serait de juin 2018. Corrigé à la main pour BIGBANG et I.O.I. Le wiki donne la date du disque, mais une réédition y a aussi la sienne (« Monster ») : pas de règle simple.
 - **« Pas celle-ci »** : un bouton pour écarter une vignette de clip, au lieu de la liste `NOT_THEM` dans le code.
 
 ## Gelé, en attendant des visiteurs

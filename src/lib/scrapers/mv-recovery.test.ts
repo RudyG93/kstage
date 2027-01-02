@@ -131,4 +131,42 @@ describe('la page d’un soliste', () => {
     const { data: members } = await base.from('members').select('real_name')
     expect(members?.map((member) => member.real_name)).toEqual(['Lee Ji-eun', 'Kim Hyungseo'])
   })
+
+  it('rend au jour de son disque un clip republié des années après', async () => {
+    WIKI['Face (Jimin)'] =
+      '{{Infobox single\n| name = Like Crazy\n| artist = [[Jimin (BTS)|Jimin]]\n| released = March 24, 2023\n}}\n== Video links ==\n* [https://www.youtube.com/watch?v=nM0xDI5R50E Music video]'
+    stubWiki()
+    const wiki = globalThis.fetch
+    vi.stubGlobal('fetch', async (address: string) =>
+      address.includes('googleapis.com')
+        ? Response.json({
+            items: [
+              { id: 'nM0xDI5R50E', snippet: { title: 'Jimin vlog', publishedAt: '2026-01-05' } },
+            ],
+          })
+        : wiki(address),
+    )
+    const clip = (video: string) => ({
+      id: video,
+      title: video,
+      group_id: 'solo',
+      type: 'mv',
+      start_at: '2026-01-05T09:00:00+00:00',
+      source_url: `https://www.youtube.com/watch?v=${video}`,
+    })
+    const events = [clip('nM0xDI5R50E'), clip('autrevideo0')]
+    const base = fakeDb({
+      groups: [
+        { id: 'solo', slug: 'jimin', name: 'Jimin', wiki_page: 'Jimin (BTS)', is_solo: true },
+      ],
+      members: [{ id: 'jimin-solo', group_id: 'solo', canonical_id: null }],
+      events,
+    })
+    const { redated } = await recoverMvsFromFandom(base, 'solo', 'clé')
+    expect(redated).toEqual(['nM0xDI5R50E : 2026-01-05 → 2023-03-24'])
+    expect(events.map(({ start_at }) => start_at)).toEqual([
+      '2023-03-24T09:00:00.000Z',
+      '2026-01-05T09:00:00+00:00',
+    ])
+  })
 })
