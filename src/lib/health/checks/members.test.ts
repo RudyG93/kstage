@@ -5,6 +5,7 @@ import {
   disputedBirthdays,
   disputedDebuts,
   findDuplicatePersonCandidates,
+  linkedStrangers,
   misplacedPages,
   type MemberRow,
 } from './members'
@@ -214,4 +215,28 @@ it('disputedDebuts : le calendrier fêtait THE BOYZ le 31 décembre', async () =
     ],
   } as unknown as HealthContext)
   expect(check.sample).toEqual(['THE BOYZ : 2017-12-31, 2017-12-06 au wiki'])
+})
+
+it('deux fiches reliées, nées à deux dates, sont deux personnes', () => {
+  const seat = (id: string, group_id: string, birthday: string | null, canonical_id?: string) => ({
+    id,
+    stage_name: 'Takuto',
+    group_id,
+    birthday,
+    canonical_id: canonical_id ?? null,
+  })
+  const context = (theirs: string | null) =>
+    ({
+      members: [seat('a', 'n-top', '2001-08-03'), seat('b', 'toz', theirs, 'a')],
+      groupById: new Map([
+        ['n-top', { name: 'N.TOP' }],
+        ['toz', { name: 'TOZ' }],
+      ]),
+    }) as unknown as HealthContext
+  expect(linkedStrangers(context('2007-11-13'))[0].sample).toEqual([
+    'Takuto (TOZ) 2007-11-13 → Takuto (N.TOP) 2001-08-03',
+  ])
+  expect(linkedStrangers(context('2001-08-03'))[0].count).toBe(0)
+  // Sans date, on ne sait pas.
+  expect(linkedStrangers(context(null))[0].count).toBe(0)
 })

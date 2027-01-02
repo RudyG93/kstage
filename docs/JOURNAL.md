@@ -4,6 +4,24 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Chaque robot dit ce qu'il lit dans la base
+
+**Branche** : `feat/mesure-du-trafic`. Migration 0117 (`birth_month`), passée en prod avant la fusion.
+
+**Pourquoi** : le trafic de Supabase ne se voit que dans son tableau de bord. Rien chez nous ne l'aurait signalé.
+
+**Fait**
+
+- Le client des robots compte ses demandes et ce qu'elles pèsent. Chaque passage l'écrit dans son journal (`details.traffic`), et le contrôle du matin signale un robot qui lit plus de 60 Mo d'un coup (`heavy_robots`).
+- Un robot ne vide plus que les listes qu'il change. Ils vidaient tout, une trentaine de fois par jour, même la sauvegarde.
+- Un mois du calendrier ne lit que ceux qui sont nés ce mois-là : 223 Ko à la première ouverture, au lieu de 962. Gardé une heure au lieu d'un quart d'heure.
+
+**Vérification** : les douze mois de 2027 comparés avant et après, 2 070 anniversaires, tous identiques sauf un, celui de Takuto.
+
+| Erreur                                                                                                    | Cause                                                                                             | Garde-fou                                                                        |
+| --------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Takuto (TOZ) n'avait pas d'anniversaire, et sa page menait à celle de Takuto (N.TOP), né six ans plus tôt | Les deux fiches étaient reliées comme une seule personne, du temps où le wiki n'avait qu'une page | Le contrôle du matin `linked_strangers` : deux fiches reliées, nées à deux dates |
+
 ## 2027-01-02 — Le quota de Supabase, dépassé par nos propres essais
 
 **Branche** : `fix/trafic-supabase`.

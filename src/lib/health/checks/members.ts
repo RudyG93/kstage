@@ -293,6 +293,29 @@ export function duplicatePersons({ members }: HealthContext): HealthCheck[] {
   ]
 }
 
+/**
+ * Deux fiches reliées comme une seule personne, nées à deux dates : Takuto de TOZ passait pour celui
+ * de N.TOP, son anniversaire manquait au calendrier, et sa page menait à l'autre (2027-01-02).
+ */
+export function linkedStrangers({ members, groupById }: HealthContext): HealthCheck[] {
+  const byId = new Map(members.map((m) => [m.id, m]))
+  const strangers = members.flatMap((m) => {
+    const main = m.canonical_id ? byId.get(m.canonical_id) : undefined
+    return main?.birthday && m.birthday && main.birthday !== m.birthday ? [{ m, main }] : []
+  })
+  const label = (m: HealthContext['members'][number]) =>
+    `${m.stage_name} (${groupById.get(m.group_id)?.name}) ${m.birthday}`
+  return [
+    {
+      id: 'linked_strangers',
+      label: 'Fiches reliées, mais nées à deux dates',
+      severity: 'warn',
+      count: strangers.length,
+      sample: strangers.slice(0, SAMPLE_MAX).map(({ m, main }) => `${label(m)} → ${label(main)}`),
+    },
+  ]
+}
+
 const WEEK_MS = 7 * 86_400_000
 
 /** Les dates que le robot a trouvées différentes sur le wiki, et qui le sont encore. */

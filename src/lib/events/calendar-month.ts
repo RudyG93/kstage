@@ -13,11 +13,11 @@ import { getSoloists } from '@/lib/follows/soloists'
  * handler /api/calendar/month (navigation de mois 100 % client, round
  * 2026-07-18 : le changement de mois était une navigation RSC complète).
  *
- * Gardé 15 min et partagé : un mois est le même pour tous les visiteurs d'un
+ * Gardé une heure et partagé : un mois est le même pour tous les visiteurs d'un
  * fuseau. Les scrapers le vident dès qu'ils ajoutent quelque chose (`events`).
  */
 export const getCalendarMonthEvents = sharedCache(loadMonth, ['calendar-month'], {
-  revalidate: 900,
+  revalidate: 3600,
   tags: ['events', 'groups', 'members'],
 })
 
@@ -30,7 +30,7 @@ async function loadMonth(
     getEventsForMonth({ year, month, timeZone, withDiscreet: true }),
     // Les anniversaires sont des dates pures ancrées minuit KST et relus en
     // KST par eventDayKey : leur mois se calcule bien en KST.
-    getAnniversariesForMonth({ year, month }),
+    getAnniversariesForMonth(year, month),
     getShowSchedule(),
     getSoloists(),
   ])
