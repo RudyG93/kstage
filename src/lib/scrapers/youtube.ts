@@ -3,7 +3,14 @@ import { buildEventSlug, generateUniqueSlug } from '@/lib/events/slug'
 import { codesByName } from '@/lib/i18n/country'
 import { loadHomes } from '@/lib/members/homes'
 import type { Credit } from './fandom-discography'
-import { isNamesake, matchesGroup, namesSoloist, normalize, withoutSong } from './group-match'
+import {
+  aroundSong,
+  isNamesake,
+  matchesGroup,
+  namesSoloist,
+  normalize,
+  withoutSong,
+} from './group-match'
 import { decodeHtmlEntities } from './html-entities'
 import { isOfficialMvTitle, isSecondaryVideo, NO_MARKER } from './is-official-mv'
 import { detectMvVersion, type MemberRef } from './mv-version'
@@ -205,7 +212,10 @@ const SAID_TO_BE_A_CLIP = /\bm\/?v\b|\bmusic video\b/i
  */
 export function isClipOf(item: UploadItem, artist: ClipArtist): boolean {
   if (isSomeoneElse(item, artist)) return false
-  const isNamed = !artist.name || matchesGroup(item.title, artist.name, artist.aliases)
+  // « aespa 'Hot Mess' MV » n'est pas de H.O.T., qui lit aussi la chaîne de SM. Un soliste, lui,
+  // est parfois nommé avec la chanson : « KISS OF LIFE 'Sugarcoat (NATTY Solo)' MV ».
+  const text = artist.isSolo ? item.title : aroundSong(item.title)
+  const isNamed = !artist.name || matchesGroup(text, artist.name, artist.aliases)
   if (item.credit && !isBesideTheClip(item.title) && (item.credit === 'alone' || isNamed))
     return true
   return (

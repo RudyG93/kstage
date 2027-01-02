@@ -247,9 +247,15 @@ export function mentionsArtist(
   return tags.some((h) => needles.some((n) => normalize(h) === n))
 }
 
-/** Sans la chanson : « NAYEON “POP!” M/V » → « NAYEON   M/V ». L'apostrophe de « J'LEA » reste. */
-export const withoutSong = (title: string) =>
-  title.replace(/(?<![\p{L}\p{N}])['"‘“「『][^'"’”」』]*['"’”」』]/gu, ' ')
+/** L'apostrophe de « J'LEA » n'ouvre rien. */
+const QUOTED_RE = /(?<![\p{L}\p{N}])['"‘“「『][^'"’”」』]*['"’”」』]/gu
+
+/** Sans la chanson : « NAYEON “POP!” M/V » → « NAYEON   M/V ». */
+export const withoutSong = (title: string) => title.replace(QUOTED_RE, ' ')
+
+/** Ce qui dit qui chante : hors des guillemets, ou devant le tiret de « '엔플라잉 - LOVER' ». */
+export const aroundSong = (title: string) =>
+  title.replace(QUOTED_RE, (quoted) => ` ${/^.(.+?)\s[-–]\s/.exec(quoted)?.[1] ?? ''} `)
 
 /** « DAYOUNG X JAY PARK », « (JISOO FullCam) » : un mot collé au nom, mais pas le sien. */
 const JOINERS = new Set(['x', 'and', 'with', 'of', 'fullcam', 'solo', 'official'])
