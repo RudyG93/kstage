@@ -16,6 +16,7 @@ import { JsonLd } from '@/components/seo/json-ld'
 import { WinRow } from '@/components/show/win-row'
 import Link from '@/components/ui/link'
 import { Skeleton } from '@/components/ui/skeleton'
+import { releaseKinds } from '@/lib/comebacks/kinds'
 import { getRelease, getStory, type ComebackStory, type Release } from '@/lib/comebacks/queries'
 import { isWorthIndexing } from '@/lib/comebacks/story'
 import { coveredMonths, monthLabel, monthSlug } from '@/lib/events/comeback-months'
@@ -42,7 +43,9 @@ export async function generateMetadata({
   const { groups: group } = release
   const name = titleOf(release, group.name)
   const artist = artistOf(release)
-  const title = `${name} — ${artist}`
+  const story = await getStory(release)
+  // « Motto — ITZY » était aussi le titre de la page du clip.
+  const kind = releaseKinds(release, story, t).at(-1) ?? t('Comeback')
   const description = t(
     '{title} by {artist}, {date}: track list, teasers, MV, music show stages and wins.',
     {
@@ -51,9 +54,9 @@ export async function generateMetadata({
       date: dayMonthYear(release.start_at, t.locale, eventZone(release, 'Asia/Seoul')),
     },
   )
-  const isThin = !isWorthIndexing(await getStory(release))
+  const isThin = !isWorthIndexing(story)
   return {
-    title,
+    title: `${name} — ${artist} · ${kind}`,
     description,
     ...(isThin || group.confidence === 'candidate'
       ? { robots: { index: false, follow: true } }

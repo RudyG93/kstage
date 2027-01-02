@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { translatorFor } from '@/lib/i18n/dictionaries'
-import { songTitleKey, versionLabel } from './song-key'
+import { songTitleKey, versionLabel, videoLabel } from './song-key'
 
 // Titres RÉELS (chaînes officielles, vérifiés le 2026-08-21).
 describe('songTitleKey', () => {
@@ -33,7 +33,25 @@ describe('versionLabel', () => {
     ["NCT WISH 엔시티 위시 'WISH (Japanese Ver.)' MV", 'Japanese Ver.'],
     ["aespa 에스파 'Dirty Work' Performance Video", 'Performance video'],
     ["ENHYPEN (엔하이픈) 'I Want You' MV (for ENGENE)", 'Alternate version'],
+    ["LE SSERAFIM (르세라핌) 'CRAZY -Japanese ver.-' Official MV", 'Japanese ver.'],
+    [
+      'iKON - DUMB & DUMBER M/V Japanese Short Ver. (from Single 「DUMB & DUMBER」)',
+      'Japanese Short Ver.',
+    ],
   ])('%s → %s', (title, label) => {
     expect(versionLabel(title, translatorFor('en'))).toBe(label)
+  })
+})
+
+// Une performance se disait « Clip », et son titre était celui du clip (2027-01-02).
+describe('videoLabel', () => {
+  it.each([
+    ['main', "aespa 에스파 'LEMONADE' MV", 'MV'],
+    ['performance', "aespa 에스파 'Dirty Work' Performance Video", 'Performance video'],
+    ['other_version', "RESCENE (리센느) 'UhUh' (FLOWER_Vertical ver.)", 'FLOWER_Vertical ver.'],
+    // Le titre affiché le dit déjà : « LEMONADE (Zedd Remix) ».
+    ['other_version', "aespa 에스파 'LEMONADE (Zedd Remix)' MV", 'MV'],
+  ])('%s : %s → %s', (mv_kind, title, label) => {
+    expect(videoLabel({ title, mv_kind }, translatorFor('en'))).toBe(label)
   })
 })

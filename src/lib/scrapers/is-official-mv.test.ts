@@ -160,6 +160,10 @@ describe('destylize — lettres remplacées par de la ponctuation', () => {
 describe('dérivés trouvés à l’audit des 3 047 MV en base (2026-08-21)', () => {
   const derivatives = [
     "[BANGTAN BOMB] 'FIRE' MV Shooting- 'JIMIN' Follow ver. - BTS (방탄소년단)",
+    // Trois vidéos affichées comme d'« autres versions » d'un clip (2027-01-02).
+    "[BANGTAN BOMB] Drawing from 'IDOL' MV - BTS (방탄소년단)",
+    "[BANGTAN BOMB] Stretching Time before Dance scene @ 'FIRE' MV - BTS (방탄소년단)",
+    "NCT 127_ Reaction_ NCT DREAM 'We Go Up' MV",
     "ENHYPEN (엔하이픈) X TAYO - 'Hey Tayo' MV shooting sketch",
     'TWICE "Feel Special" M/V Monitoring Clip #8',
     "NewJeans (뉴진스) 'Bubble Gum' MV Review",

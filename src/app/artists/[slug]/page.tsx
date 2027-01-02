@@ -14,13 +14,12 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const { slug } = await params
   const member = await getMemberBySlug(slug)
   if (!member) return { title: t('Artist not found') }
-  const group = member.groups
-  const context = group && !group.is_solo ? ` (${group.name})` : ''
+  // Trois Yujin, quatre Doha : sans leur groupe, leurs pages portaient le même titre.
+  const { stage_name, groups: group } = member
+  const name = group.is_solo ? stage_name : `${stage_name} (${group.name})`
   return {
-    title: t('{name} — profile & schedule', { name: member.stage_name }),
-    description: t('{name} — upcoming events, MVs and profile on KStage.', {
-      name: member.stage_name + context,
-    }),
+    title: t('{name} — profile & schedule', { name }),
+    description: t('{name} — upcoming events, MVs and profile on KStage.', { name }),
   }
 }
 

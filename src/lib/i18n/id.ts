@@ -16,6 +16,7 @@ export const id: Dictionary = {
   Shows: 'Acara',
   Concerts: 'Konser',
   Comebacks: 'Comeback',
+  Comeback: 'Comeback',
   'Music shows': 'Acara musik',
   About: 'Tentang',
   Terms: 'Ketentuan',

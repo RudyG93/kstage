@@ -17,6 +17,7 @@ export const ja: Dictionary = {
   Shows: '音楽番組',
   Concerts: 'コンサート',
   Comebacks: 'カムバック',
+  Comeback: 'カムバック',
   'Music shows': '音楽番組',
   About: 'KStageについて',
   Terms: '利用規約',
