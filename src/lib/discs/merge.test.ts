@@ -240,6 +240,23 @@ describe('la page Spotify', () => {
     expect(pages([quarantine], [home], null)).toEqual([['quarantine', 'home']])
   })
 
+  it('« [+ +] », « [× ×] » et « [#] » de LOONA sont trois disques', () => {
+    const albums = [
+      album(1, '[+ +]', '2018-08-20', ['us'], 'ep'),
+      album(2, '[X X]', '2019-02-19', ['us']),
+      album(3, '[#]', '2020-02-05', ['us'], 'ep'),
+    ]
+    const brainz = [
+      listed('[× ×]', '2019-02-19', { kind: 'ep', spotify_id: 'x' }),
+      listed('[#]', '2020-02-05', { kind: 'ep', spotify_id: 'sharp' }),
+    ]
+    expect(pages(albums, brainz, null)).toEqual([
+      ['[#]', 'sharp'],
+      ['[X X]', 'x'],
+      ['[+ +]', null],
+    ])
+  })
+
   it('sans disque chez Apple ni MusicBrainz, le wiki fait la liste', () => {
     const wiki = [
       listed('Agust D', '2016-08-16', { spotify_id: 'agust' }),

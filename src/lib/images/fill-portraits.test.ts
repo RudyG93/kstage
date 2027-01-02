@@ -175,7 +175,7 @@ describe('planPortraits', () => {
 
 describe('fillPortraits', () => {
   const people = ['Taeyong', 'Jaehyun', 'Haechan', 'Mark', 'Doyoung', 'Yuta', 'Johnny']
-  const run = async (budgetMs?: number, status = 200) => {
+  const run = async (deadline = Infinity, status = 200) => {
     const members = people.map((name) => member(name, { photo_url: null, photo_source_key: null }))
     const db = {
       ...fakeDb({ members: members as never }),
@@ -196,7 +196,7 @@ describe('fillPortraits', () => {
       return new Response('octets', { status, headers: { 'content-type': 'image/jpeg' } })
     })
     vi.stubGlobal('fetch', (url: string) => (/\.jpg$/.test(url) ? image() : answer(url)))
-    return { summary: await fillPortraits(db, { budgetMs }), members, most: () => most, image }
+    return { summary: await fillPortraits(db, deadline), members, most: () => most, image }
   }
 
   it('télécharge tout ce qui manque, deux photos à la fois', async () => {
@@ -220,6 +220,6 @@ describe('fillPortraits', () => {
   })
 
   it('s’arrête quand son temps est passé', async () => {
-    expect((await run(-1)).summary).toMatchObject({ missing: 7, found: 0, failures: 0 })
+    expect((await run(0)).summary).toMatchObject({ missing: 7, found: 0, failures: 0 })
   })
 })

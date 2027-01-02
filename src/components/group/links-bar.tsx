@@ -13,6 +13,7 @@ import {
   SiFacebook,
   SiSinaweibo,
 } from '@icons-pack/react-simple-icons'
+import { appleArtistUrl } from '@/lib/discs/stores'
 
 type IconProps = { size?: number; color?: string; className?: string }
 
@@ -118,7 +119,7 @@ function Row({
       {entries.map(({ key, Icon, label, brand }) => (
         <a
           key={key}
-          href={links[key]}
+          href={key === 'apple_music' ? appleArtistUrl(links[key]) : links[key]}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={label}

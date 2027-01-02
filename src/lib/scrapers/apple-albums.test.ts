@@ -272,6 +272,35 @@ describe('refreshAppleAlbums', () => {
     expect(tables.groups[0].links).toEqual({})
   })
 
+  // 576 artistes le 2027-01-02, et du temps pour 450 : toujours les mêmes, dans l'ordre de la base.
+  it('quand le temps manque, ce ne sont pas toujours les mêmes qui attendent', async () => {
+    const ids = Array.from({ length: 450 }, (_, i) => i + 1)
+    const groups = ids.map((id) =>
+      group({
+        id: `g${id}`,
+        name: `Groupe ${id}`,
+        links: { apple_music: `https://music.apple.com/us/artist/${id}` },
+      }),
+    )
+    const seen = new Set<number>()
+    const find: Lookup = async (asked) => {
+      for (const id of asked) seen.add(id)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      return asked.flatMap((id) => [
+        artist(id, `Groupe ${id}`),
+        disc(id, 'Un disque', `Groupe ${id}`, id),
+      ])
+    }
+    for (let day = 1; day <= 10; day++) {
+      const today = `2027-01-${String(day).padStart(2, '0')}`
+      const tables = { groups, apple_albums: [] }
+      const options = { find, search: noSearch, today, budgetMs: 2 }
+      const result = await refreshAppleAlbums(fakeDb(tables), options)
+      expect(result).toMatchObject({ read: 100, error: 'Temps écoulé : 100 artistes lus sur 450' })
+    }
+    expect(seen.size).toBe(450)
+  })
+
   it('une boutique muette arrête le passage au lieu d’effacer ses numéros', async () => {
     const kept = { group_id: 'exo', album_id: 7, title: 'EXIST', stores: ['jp'] }
     const tables: Record<string, Row[]> = {

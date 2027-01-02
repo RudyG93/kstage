@@ -78,6 +78,15 @@ describe('parseDiscs', () => {
     expect(disc.released_on).toBe('2023-05-08')
   })
 
+  // Ses disques ont changé de maison : ils sont revenus en ligne cinq ans après.
+  it('un disque remis en ligne garde le jour où il est sorti', () => {
+    const online = edition(['m', '[12:00]', 'EP', '2020-10-19'], 'XW', [
+      spotify('3AWcyHmEeQneo7u5k3VNYf'),
+    ])
+    const [disc] = parseDiscs([{ ...online, date: '2025-10-01' }])
+    expect(disc.released_on).toBe('2020-10-19')
+  })
+
   // Vraies fiches de ZEROBASEONE, le 27/12/2026.
   it('liste un album sans adresse, pas un brouillon ni un single promo', () => {
     const discs = parseDiscs([

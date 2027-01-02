@@ -6,7 +6,7 @@
 //      calculé par le scraper — on le PROMEUT en alerte, pas de ré-implémentation) ;
 //   3. source critique sans run `ok` depuis 2 × sa cadence attendue (ou jamais
 //      loguée) → alerte — couvre aussi le cron mort et l'échec silencieux de
-//      logScrapeRun ;
+//      logScrapeRun ; pour les autres, aucune ligne du tout depuis 2 × leur cadence ;
 //   4. l'échec du monitor lui-même (lecture scrape_log impossible) est géré par
 //      la route (500 → run GitHub Actions rouge → email natif).
 // Statut nominal = 'ok' (le code n'écrit JAMAIS 'success' — le commentaire SQL
@@ -25,8 +25,11 @@ export type SourceSpec = {
   source: string // valeur écrite dans scrape_log.source
   label: string
   cadenceHours: number // cadence attendue (vercel.json)
-  critical: boolean // périmé 2 cycles → alerte (sinon seule la règle 1 s'applique)
+  critical: boolean // deux cycles sans réussite → alerte (les autres : deux cycles sans passage)
 }
+
+/** Ce que lisent les appelants de `evaluateSourceHealth`. */
+const WINDOW_HOURS = 7 * 24
 
 export const MONITORED_SOURCES: readonly SourceSpec[] = [
   { source: 'music_shows', label: 'Programmes des émissions', cadenceHours: 12, critical: true },
@@ -166,19 +169,21 @@ export function evaluateSourceHealth(
       }
     }
 
-    // Règle 3 — source critique périmée : pas de run ok depuis 2 × cadence
-    // (ou jamais loguée). Couvre le cron mort et le logging silencieusement cassé.
-    let silent = false
-    if (spec.critical) {
-      const lastOkMs = lastOk ? Date.parse(lastOk.started_at) : null
-      const hours = lastOkMs === null ? null : Math.round((now.getTime() - lastOkMs) / 3_600_000)
-      silent = hours === null || hours > 2 * spec.cadenceHours
-      if (silent) {
-        alerts.push(
-          `${spec.label} : aucun passage réussi ${hours === null ? 'en 7 jours' : `depuis ${hours} h`}`,
-        )
-      }
+    // Règle 3 — une source indispensable sans passage réussi depuis deux fois sa cadence : le cron
+    // est mort, ou échoue. Les autres peuvent échouer, pas se taire : un passage que Vercel arrête
+    // à cinq minutes n'écrit rien, même pas son échec.
+    const proof = spec.critical ? lastOk : last
+    const hours = proof
+      ? Math.round((now.getTime() - Date.parse(proof.started_at)) / 3_600_000)
+      : null
+    const isOverdue =
+      hours === null ? 2 * spec.cadenceHours <= WINDOW_HOURS : hours > 2 * spec.cadenceHours
+    if (isOverdue) {
+      alerts.push(
+        `${spec.label} : aucun passage${spec.critical ? ' réussi' : ''} ${hours === null ? 'en 7 jours' : `depuis ${hours} h`}`,
+      )
     }
+    const silent = spec.critical && isOverdue
 
     checks.push({
       source: spec.source,

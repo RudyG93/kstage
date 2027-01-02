@@ -19,8 +19,6 @@ import { patientFetch } from '@/lib/scrapers/patient-fetch'
 import type { ServiceClient } from '@/lib/supabase/service'
 
 const BUCKET = 'member-photos'
-/** Le robot a cinq minutes, et l'image de chaque artiste vient après ; le reste attend le lendemain. */
-const BUDGET_MS = 170_000
 /** Le plus que Wikimedia accepte d'un robot. */
 const AT_ONCE = 2
 
@@ -99,7 +97,8 @@ export async function planPortraits(roster: readonly RosterMember[]): Promise<Po
  */
 export async function fillPortraits(
   supabase: ServiceClient,
-  { budgetMs = BUDGET_MS }: { budgetMs?: number } = {},
+  /** L'heure où s'arrêter : le reste attend le lendemain. */
+  deadline: number,
 ): Promise<PortraitsSummary> {
   const { copies, downloads, clears } = await planPortraits(await loadRoster(supabase))
   const summary: PortraitsSummary = {
@@ -142,7 +141,6 @@ export async function fillPortraits(
 
   // Quatre-vingts par jour : les 480 membres des artistes ajoutés le 2027-01-02 auraient attendu
   // une semaine.
-  const deadline = Date.now() + budgetMs
   const waiting = downloads.values()
   // Wikimedia en a assez pour aujourd'hui : continuer a coûté 145 refus d'affilée (2027-01-02).
   let isRefused = false

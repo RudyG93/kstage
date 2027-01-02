@@ -15,6 +15,8 @@ import { createServiceClient } from '@/lib/supabase/service'
 // `?photo_batch=N` : pour un essai.
 
 export const maxDuration = 300
+/** Les bandeaux prennent plus ou moins longtemps, et l'image de chaque artiste vient après. */
+const PORTRAITS_UNTIL_MS = 240_000
 
 export async function GET(req: Request) {
   if (!isAuthorizedCron(req)) {
@@ -36,7 +38,7 @@ export async function GET(req: Request) {
   let portraits: PortraitsSummary | null = null
   let portraitsError: string | null = null
   try {
-    portraits = await fillPortraits(supabase)
+    portraits = await fillPortraits(supabase, Date.parse(startedAt) + PORTRAITS_UNTIL_MS)
     if (portraitsBroken(portraits))
       portraitsError = `${portraits.failures} échecs (${portraits.firstError})`
   } catch (e) {

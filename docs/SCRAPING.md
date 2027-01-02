@@ -486,7 +486,7 @@ Depuis le 2026-12-24, le robot Sorties lit l'audience de chaque nom (`lineup-aud
 
 ### Discographies Apple Music (2026-12-27)
 
-`lib/scrapers/apple-albums.ts`, table `apple_albums`. API ouverte (`itunes.apple.com/lookup`), 25 artistes par demande, une demande toutes les 3,2 secondes.
+`lib/scrapers/apple-albums.ts`, table `apple_albums`. API ouverte (`itunes.apple.com/lookup`), cent artistes par demande, une demande toutes les 3,2 secondes. Mesuré le 2027-01-02 : la réponse est la même par 25, 50 ou 100, et les cent plus gros catalogues (4 800 disques) prennent 18 secondes.
 
 - **Un numéro n'existe pas partout.** Quatre familles de boutiques : États-Unis (Europe et Amérique avec), Japon, Corée (Taïwan et Hong Kong avec), Indonésie (Asie du Sud-Est avec). Toute adresse passe par `appleAlbumOf` (`lib/discs/stores.ts`).
 - **Un duo porte le numéro d'un autre artiste** : c'est l'ordre de la réponse qui dit à qui est le disque.

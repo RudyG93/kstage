@@ -35,3 +35,12 @@ export function appleAlbumOf(
     embedUrl: `https://embed.music.apple.com/${store}/album/${numbers[store]}?theme=auto`,
   }
 }
+
+/**
+ * La page d'un artiste, dans la boutique du visiteur : son numéro est le même partout. 47 liens
+ * ouvraient la boutique coréenne, en coréen, à tout le monde (2027-01-02).
+ */
+export function appleArtistUrl(link: string): string {
+  const id = /\/artist\/(?:[^/]+\/)?(\d+)/.exec(link)?.[1]
+  return id ? `https://geo.music.apple.com/artist/${id}` : link
+}

@@ -4,6 +4,27 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Les robots tiennent le coup avec 741 pages
+
+**Branche** : `fix/robots-a-l-echelle`.
+
+**Pourquoi** : KStage est passé de 455 à 741 pages dans la journée, sous-unités comprises. Chaque robot s'arrête au bout de cinq minutes, et plusieurs avaient été réglés pour deux cents artistes. Tous ont été relus avant leur passage du soir.
+
+**Fait**
+
+- **Apple Music** lit cent artistes par demande au lieu de 25, et les quatre boutiques en même temps : environ deux minutes pour les 576 pages connues. Vérifié en vrai : la même réponse par 25, 50 et 100, et 18 secondes pour les cent plus gros catalogues.
+- **Les chaînes YouTube** sont relues à fond tous les quatorze jours, quel que soit leur nombre. C'était quinze par jour : cinquante jours pour en faire le tour, et 267 jamais relues.
+- **Un robot qui se tait** donne l'alerte, même s'il n'est pas indispensable.
+
+| Erreur                                                                                  | Cause                                                                                                                 | Garde-fou                                                                                         |
+| --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Une centaine d'artistes n'auraient jamais eu leur discographie (vu avant le passage)    | Le robot d'Apple lisait dans l'ordre de la base et s'arrêtait faute de temps, chaque jour au même endroit             | Il commence chaque jour plus loin. Test : 450 artistes, du temps pour cent, tous lus en dix jours |
+| Un robot arrêté par Vercel à cinq minutes ne laisse aucune trace                        | Seuls les robots indispensables étaient surveillés pour leur silence                                                  | Les autres peuvent échouer, pas se taire : au bout de deux passages manqués, l'alerte part. Test  |
+| Les portraits auraient pu prendre le temps des images qui suivent                       | Leur temps se comptait à partir de leur début, pas de celui du robot                                                  | Ils s'arrêtent à quatre minutes de passage                                                        |
+| « [12:00] » de LOONA, sorti en 2020, daté de 2025                                       | Ses disques ont changé de maison et sont revenus en ligne : MusicBrainz date cette édition-là, et on prenait son jour | Le disque garde son premier jour si c'est bien le même titre. Test                                |
+| « [+ +] », « [#] » et « [&] » de LOONA passaient pour un seul titre                     | Les titres se comparent sans leurs signes, et il ne restait rien                                                      | Sans lettre ni chiffre, le titre entier compte. Test                                              |
+| L'icône Apple Music de 47 artistes ouvrait la boutique coréenne, celle de 73 l'anglaise | On montrait l'adresse telle que le wiki ou MusicBrainz l'écrit, pays compris                                          | La barre des liens passe par l'adresse qui suit le visiteur. Test sur ce que l'écran affiche      |
+
 ## 2027-01-02 — Cinquante-cinq artistes de plus, et des liens YouTube qui ne meurent plus
 
 **Branche** : `fix/suites-sous-unites`.
