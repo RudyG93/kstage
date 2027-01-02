@@ -325,14 +325,17 @@ export async function getAnniversariesForMonth({
     supabase
       .from('groups')
       .select(
-        'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo, discreet',
+        'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo, discreet, disbanded_on',
       )
       // Jimin a quitté AOA, pas AOA Black, qui n'existe plus : son anniversaire n'est à personne.
       .is('part_of', null),
     fetchActiveMembersWithBirthday(supabase, null),
   ])
 
-  const groupById = new Map((groups ?? []).map((g) => [g.id, g]))
+  // Un groupe séparé ne fête plus que pour qui le suit : la colonne de l'accueil l'écarte déjà.
+  const groupById = new Map(
+    (groups ?? []).map((g) => [g.id, { ...g, discreet: g.discreet || g.disbanded_on !== null }]),
+  )
   const out: BirthdayEvent[] = []
   // Dédup soliste/membre (cf. generateAnniversaries) : une personne = un anniv.
   for (const m of dedupePersons(members, groupById as Map<string, AnnivGroup>)) {

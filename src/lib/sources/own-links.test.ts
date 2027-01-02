@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { missingOwnLinks } from './own-links'
+import { fakeDb } from '../../../tests/helpers/fake-db'
+import { missingOwnLinks, settleChannelLinks } from './own-links'
 
 const artist = (id: string, links: Record<string, string> | null = null) => ({
   id,
@@ -49,8 +50,8 @@ it('la page d’un artiste mène à sa chaîne, pas à celle de son groupe ni de
     ],
   )
   expect(found.map(({ artist, url }) => [artist.name, url])).toEqual([
-    ['Jennie', 'https://www.youtube.com/@jennierubyjane'],
-    ['Stray Kids', 'https://www.youtube.com/@StrayKids'],
+    ['Jennie', 'https://www.youtube.com/channel/jennierubyjane'],
+    ['Stray Kids', 'https://www.youtube.com/channel/StrayKids'],
   ])
 })
 
@@ -79,7 +80,66 @@ it('un lien vers une chaîne que nous ne lisons pas cède la place à la sienne'
     [],
   )
   expect(found.map(({ artist, url }) => [artist.name, url])).toEqual([
-    ['BTS', 'https://www.youtube.com/@BTS'],
-    ['TXT', 'https://www.youtube.com/@TXT_bighit'],
+    ['BTS', 'https://www.youtube.com/channel/BTS'],
+    ['TXT', 'https://www.youtube.com/channel/TXT_bighit'],
   ])
+})
+
+it('chaque lien prend le numéro de sa chaîne, et une chaîne disparue n’est plus montrée', async () => {
+  const number = (name: string) => `UC${name}`
+  const address = (name: string) => `https://www.youtube.com/channel/${number(name)}`
+  const row = (id: string, youtube?: string) => ({
+    id,
+    links: { instagram: `https://www.instagram.com/${id}`, ...(youtube && { youtube }) },
+  })
+  const tables = {
+    groups: [
+      row('aespa', 'https://www.youtube.com/@aespa'),
+      row('jini', 'https://www.youtube.com/@jiniyxxn.official'),
+      row('closed', address('closed')),
+      row('settled', address('settled')),
+      row('silent', 'https://www.youtube.com/@silent'),
+      row('none'),
+    ],
+    members: [row('wyatt', 'https://www.youtube.com/@wyatt'), { id: 'bare', links: null }],
+    sources: [
+      {
+        id: '1',
+        type: 'youtube_api',
+        group_id: 'aespa',
+        url: 'https://youtube.com/@AESPA',
+        channel_id: number('aespa'),
+      },
+    ],
+  }
+  const open = new Set(['aespa', 'settled'].map(number))
+  const answers = {
+    batch: async (ids: readonly string[]) => ({
+      channels: new Map(ids.filter((id) => open.has(id)).map((id) => [id, {}])),
+      units: 1,
+    }),
+    find: async (url: string) => {
+      if (url.includes('silent')) throw new Error('503')
+      return url.includes('wyatt') ? number('wyatt') : null
+    },
+  }
+  const gone = await settleChannelLinks(fakeDb(tables), 'clé', answers as never)
+  expect(gone).toEqual(['https://www.youtube.com/@jiniyxxn.official', address('closed')])
+  const linkOf = ({ links }: { links: object | null }) =>
+    (links as { youtube?: string } | null)?.youtube
+  expect(tables.groups.map(linkOf)).toEqual([
+    address('aespa'),
+    undefined,
+    undefined,
+    address('settled'),
+    'https://www.youtube.com/@silent',
+    undefined,
+  ])
+  expect(tables.groups[1].links).toEqual({ instagram: 'https://www.instagram.com/jini' })
+  expect(tables.members.map(linkOf)).toEqual([address('wyatt'), undefined])
+
+  // YouTube ne répond pas du tout : on ne touche à rien.
+  const silent = { ...answers, batch: async () => ({ channels: new Map(), units: 1 }) }
+  expect(await settleChannelLinks(fakeDb(tables), 'clé', silent as never)).toEqual([])
+  expect(linkOf(tables.groups[0])).toBe(address('aespa'))
 })

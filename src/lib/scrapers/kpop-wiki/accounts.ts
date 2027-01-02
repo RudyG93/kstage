@@ -1,3 +1,4 @@
+import { findChannel } from '@/lib/scrapers/youtube'
 import { USER_AGENT } from '@/lib/user-agent'
 import type { Json } from '@/types/database'
 import { accountId, parseAccounts } from './profile'
@@ -10,6 +11,16 @@ const ASK: Record<string, { address: string; gone: number }> = {
 }
 
 type Presence = 'there' | 'gone' | 'later'
+
+/** YouTube le dit aussi, à qui a une clé : celle de FIESTAR, sur le wiki, n'existe pas. */
+async function askYouTube(url: string): Promise<Presence> {
+  const key = process.env.YOUTUBE_API_KEY
+  if (!key) return 'there'
+  return findChannel(url, key).then(
+    (found) => (found ? 'there' : 'gone'),
+    () => 'later',
+  )
+}
 
 export type CheckAccount = (site: string, url: string) => Promise<Presence>
 
@@ -26,6 +37,7 @@ export function accountChecker(): CheckAccount {
   const without = (site: string): Presence => (answered.has(site) ? 'later' : 'there')
 
   return async (site, url) => {
+    if (site === 'youtube') return askYouTube(url)
     const ask = ASK[site]
     if (!ask || silent.has(site)) return without(site)
     if (waited >= PATIENCE_MS) return 'later'

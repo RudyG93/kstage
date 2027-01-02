@@ -236,6 +236,10 @@ export const REMEDIES: Record<string, Remedy> = {
     kind: 'code',
     note: 'Déplacer la sortie chez l’artiste (group_id), ou la masquer s’il l’a déjà.',
   },
+  filed_under_sub_unit: {
+    kind: 'code',
+    note: 'Déplacer la date chez son groupe (group_id), à son nom : « EXO-KASE – Waking Up The City ». Ou la masquer s’il l’a déjà.',
+  },
   stages_of_others: {
     kind: 'code',
     note: 'Masquer le passage, et ajouter le titre au test de `namesSoloist`. Si c’est bien lui sous un autre nom : l’ajouter à name_aliases.',

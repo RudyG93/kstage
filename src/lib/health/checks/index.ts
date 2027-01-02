@@ -58,6 +58,7 @@ const CHECKS: readonly Check[] = [
   catalogue.unfoundReleases,
   catalogue.concertsWithoutTickets,
   catalogue.solosUnderGroup,
+  catalogue.filedUnderSubUnit,
   members.incompletePredebuts,
   system.staleSources,
   members.solosWithoutSoloist,

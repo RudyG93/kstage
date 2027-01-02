@@ -28,7 +28,7 @@
 - **Fiches des membres** : lieu de naissance et taille. Kpop Wiki les donne pour environ 1 450 et 1 325 membres, sur la page que le robot lit déjà. Il faut deux colonnes, donc une migration.
 - **`cacheComponents`** de Next : des pages servies plus près du visiteur. Gros lot, une page à la fois, en vérifiant que les pages inexistantes répondent toujours 404.
 - **Suivre une émission**, comme on suit un groupe.
-- **Encore absents**, moins connus ou arrêtés depuis longtemps, à ajouter si on les demande : H.O.T., SS501, ZE:A, MBLAQ, UKISS, B.A.P (que le wiki appelle BANG&JUNG&YOO&MOON), BOYFRIEND, MYNAME, Dalshabet, FIESTAR, DIA, APRIL, NATURE, MIRAE, TO1, BAE173, E'LAST, DKZ, ATBO, cignature, PIXY, Lapillus, MIMIIROSE, NINE.i. Même recette que le 2 janvier (`JOURNAL.md`).
+- **Encore absents** : les groupes presque oubliés (MADTOWN, SNUPER, IMFACT, HALO, 100%, D-CRUNCH, TRCNG…), à ajouter si on les demande. Même recette que le 2 janvier (`JOURNAL.md`).
 - **« Pas celle-ci »** : un bouton pour écarter une vignette de clip, au lieu de la liste `NOT_THEM` dans le code.
 
 ## Gelé, en attendant des visiteurs

@@ -65,6 +65,10 @@ describe('parseAgency', () => {
       "''Unrevealed agency'' {{small|(2025–present)}}<br>[[CTDENM]] {{small|(2023–2024)}}",
     ],
     ['champ vide', '  '],
+    [
+      'un distributeur resté là après elle (U-KISS)',
+      '[[NH Media]] {{small|(South Korea; 2008–2021)}}<br>Avex Trax {{small|(Japan)}}',
+    ],
   ])('aucune : %s', (_, raw) => expect(parseAgency(raw)).toBeNull())
 
   it('un groupe séparé garde la dernière (IZ*ONE)', () => {

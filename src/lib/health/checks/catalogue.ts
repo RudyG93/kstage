@@ -295,6 +295,33 @@ export async function solosUnderGroup({ supabase, now }: HealthContext): Promise
   ]
 }
 
+/**
+ * Tout ce que sort une sous-unité est rangé chez son groupe. « Aura debut » était chez Aura, et
+ * tripleS avait déjà « Dream Drip » : deux sorties pour un disque (2027-01-02).
+ */
+export async function filedUnderSubUnit(ctx: HealthContext): Promise<HealthCheck[]> {
+  const units = new Map(
+    ctx.groups.flatMap(({ id, name, part_of }) => (part_of ? [[id, name]] : [])),
+  )
+  const { data, error } = await ctx.supabase
+    .from('events')
+    .select('group_id, title')
+    .eq('hidden', false)
+    .in('group_id', [...units.keys()])
+  if (error) throw new Error(`dates des sous-unités : ${error.message}`)
+  return [
+    {
+      id: 'filed_under_sub_unit',
+      label: 'Dates rangées sous une sous-unité, et pas chez son groupe',
+      severity: 'warn',
+      count: data.length,
+      sample: data
+        .slice(0, SAMPLE_MAX)
+        .map(({ group_id, title }) => `${units.get(group_id)} : ${title}`),
+    },
+  ]
+}
+
 type Named = { name: string; name_aliases: string[] | null }
 type Filed = {
   group_id: string

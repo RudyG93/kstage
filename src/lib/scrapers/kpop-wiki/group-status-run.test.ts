@@ -438,3 +438,24 @@ it('une page renommée sur le wiki est suivie : Jackson n’a qu’une page', as
   ])
   expect(await refreshGroupStatus(db)).toMatchObject({ linked: 0, moved: [] })
 })
+
+it('qui ne chante plus garde le nom qu’on lui connaît', async () => {
+  page('BANG&JUNG&YOO&MOON', {
+    name: 'BANG&JUNG&YOO&MOON',
+    formerly: 'B.A.P',
+    debut: 'January 26, 2012',
+    disbanded: 'February 17, 2019',
+    years: '2012–2019<br>2024',
+    former: '* [[Bang Yong Guk]]\n* [[Zelo]]',
+  })
+  const groups = [group('bap', 'B.A.P', '2012-01-26', { wiki_page: 'BANG&JUNG&YOO&MOON' })]
+  const members = [member('bbang', 'bap', 'Bang Yong Guk'), member('zelo', 'bap', 'Zelo')]
+  const now = new Date('2027-01-02T03:00:00Z')
+  vi.useFakeTimers({ now, toFake: ['Date'] })
+  expect(await refreshGroupStatus(fakeDb({ groups, members }))).toMatchObject({
+    renamed: [],
+    paused: ['B.A.P'],
+  })
+  vi.useRealTimers()
+  expect(groups[0].name).toBe('B.A.P')
+})

@@ -195,6 +195,22 @@ describe('les comptes', () => {
     expect(answers[15]).toBe('later')
   })
 
+  it('YouTube dit si la chaîne existe : celle de FIESTAR, sur le wiki, non', async () => {
+    vi.stubEnv('YOUTUBE_API_KEY', 'clé')
+    const channel = { id: 'UC1', contentDetails: { relatedPlaylists: { uploads: 'UU1' } } }
+    vi.stubGlobal('fetch', async (url: string) =>
+      Response.json({ items: decodeURIComponent(url).includes('@UNB') ? [channel] : [] }),
+    )
+    const { rows } = await run(
+      ...['FIESTAR', 'UNB'].map((id) => artist({ id }, { sns: `{{YouTube@|${id}}}` })),
+    )
+    vi.unstubAllEnvs()
+    expect(rows.map(({ links }) => links)).toEqual([
+      {},
+      { youtube: 'https://www.youtube.com/@UNB' },
+    ])
+  })
+
   it('un site qui se lasse : la suite attend le lendemain', async () => {
     const asked = tiktok(['a'], 429)
     const { rows } = await run(
