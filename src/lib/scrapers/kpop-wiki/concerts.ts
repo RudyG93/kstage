@@ -1,3 +1,4 @@
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { kstToUtcISO } from '@/lib/events/date'
 import type { ServiceClient } from '@/lib/supabase/service'
 import type { Database } from '@/types/database'
@@ -206,17 +207,19 @@ async function syncConcerts(
   nowIso: string,
   readComplete: boolean,
 ) {
-  const { data: existing, error } = await supabase
-    .from('events')
-    .select('id, group_id, source_url, title, end_at, venue, hidden, ticket_url')
-    .eq('source_id', sourceId)
-    .gte('start_at', nowIso)
-    .limit(1000)
-  if (error) throw new Error(`concerts : ${error.message}`)
-  const byKey = new Map((existing ?? []).map((e) => [`${e.source_url}|${e.group_id}`, e]))
+  const existing = await fetchAllRows((from, to) =>
+    supabase
+      .from('events')
+      .select('id, group_id, source_url, title, end_at, venue, hidden, ticket_url')
+      .eq('source_id', sourceId)
+      .gte('start_at', nowIso)
+      .order('id')
+      .range(from, to),
+  )
+  const byKey = new Map(existing.map((e) => [`${e.source_url}|${e.group_id}`, e]))
   // La date est dans l'adresse : un soir ajouté avant les autres fait une nouvelle ligne.
   const tickets = new Map(
-    (existing ?? []).flatMap((e) =>
+    existing.flatMap((e) =>
       e.ticket_url ? [[`${e.title}|${e.group_id}`, e.ticket_url] as const] : [],
     ),
   )

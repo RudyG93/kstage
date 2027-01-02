@@ -59,7 +59,22 @@ function unboundedReads(path: string): string[] {
   return found
 }
 
+const files = globSync('src/**/*.{ts,tsx}').filter((path) => !/\.test\.tsx?$/.test(path))
+
 it('une table entière se lit page par page', () => {
-  const files = globSync('src/**/*.{ts,tsx}').filter((path) => !/\.test\.tsx?$/.test(path))
   expect(files.flatMap(unboundedReads)).toEqual([])
+})
+
+// « .limit(1000) » est le plafond de la base, pas une limite : elle coupe là, sans le dire. Et
+// « .limit(2000) » en rend mille aussi. Vingt-deux lectures s'y fiaient (2027-01-02).
+it('aucune limite n’atteint mille lignes', () => {
+  const limits = files.flatMap((path) =>
+    readFileSync(path, 'utf8')
+      .split('\n')
+      .flatMap((line, i) => {
+        const limit = /^(?!\s*\*).*\.limit\(([\d_]+)\)/.exec(line)?.[1].replaceAll('_', '')
+        return Number(limit) >= 1000 ? [`${path}:${i + 1}`] : []
+      }),
+  )
+  expect(limits).toEqual([])
 })

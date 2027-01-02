@@ -6,7 +6,7 @@
 
 - **Reprise des émissions** (Music Bank le 8, Inkigayo le 10) : la source carrd doit suffire seule. Dans `scrape_log`, `music_shows`, `fallbacks_used` ne doit plus contenir les cinq émissions.
 - **KBS et SBS** : leur `robots.txt` refuse les robots, et on les lit encore en secours. À retirer dès que le carrd a tenu deux semaines.
-- **Billets de concerts** : nouvelle recherche à la main vers le 12, pour les ventes qui auront ouvert (XLOV à Melbourne ce jour-là). 62 dates sur 366 sans lien au 1er janvier, presque toutes pas encore en vente. FLARE U à Singapour, le 23 : la page de la billetterie est morte.
+- **Billets de concerts** : nouvelle recherche à la main vers le 12, pour les ventes qui auront ouvert (XLOV à Melbourne ce jour-là). Environ 60 dates sur 440 sans lien, presque toutes pas encore en vente. FLARE U à Singapour, le 23 : la page de la billetterie est morte.
 - **Artistes sans page** : recompter ceux qui n'ont ni page Apple (31 au 27/12) ni lien Spotify, une fois tous relus chez MusicBrainz.
 - **Mesurer** : clics sur « Choisir ses groupes », calendriers ouverts sans compte, abonnés aux notifications (`/admin/stats`).
 
@@ -29,6 +29,9 @@
 - **`cacheComponents`** de Next : des pages servies plus près du visiteur. Gros lot, une page à la fois, en vérifiant que les pages inexistantes répondent toujours 404.
 - **Suivre une émission**, comme on suit un groupe.
 - **Encore absents** : les groupes presque oubliés (MADTOWN, SNUPER, IMFACT, HALO, 100%, D-CRUNCH, TRCNG…), à ajouter si on les demande. Même recette que le 2 janvier (`JOURNAL.md`).
+- **Festivals** : « Show! Music Core in JAPAN » (13 et 14 mars, Belluna Dome) réunit vingt artistes, et aucune page ne le montre en entier.
+- **Autres sources de concerts** : la liste annuelle de Soompi, lue à la main le 2 janvier, et kpop-concert.jp. Lire d'abord leur `robots.txt` et leurs conditions.
+- **Consommation de Cloudinary** : elle ne se voit que dans son tableau de bord (25 crédits par mois). Y regarder après l'ajout des 250 artistes du 2 janvier.
 - **« Pas celle-ci »** : un bouton pour écarter une vignette de clip, au lieu de la liste `NOT_THEM` dans le code.
 
 ## Gelé, en attendant des visiteurs

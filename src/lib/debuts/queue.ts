@@ -5,6 +5,7 @@ import type { LineupAudience } from '@/lib/scrapers/debuts/lineup-audience'
 import { normalize } from '@/lib/scrapers/group-match'
 import { wikiPageUrl } from '@/lib/scrapers/kpop-wiki/client'
 import { SHOW_ID_BY_TITLE } from '@/lib/scrapers/music-shows/types'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { createServiceClient } from '@/lib/supabase/service'
 
 /** Une ligne des files « à ajouter ou à écarter » de l'administration. */
@@ -91,13 +92,17 @@ export function withoutTwins(debuts: readonly Rated[], lineup: readonly Rated[])
 
 /** Les artistes repérés sur Fandom, trop peu connus pour entrer tout seuls. */
 async function debutRows(): Promise<Rated[]> {
-  const { data } = await createServiceClient()
-    .from('debut_candidates')
-    .select('id, page_title, payload, detected_at')
-    .eq('status', 'pending')
-    .order('detected_at', { ascending: false })
-    .limit(1000)
-  return (data ?? []).map(rateDebut)
+  const supabase = createServiceClient()
+  const rows = await fetchAllRows((from, to) =>
+    supabase
+      .from('debut_candidates')
+      .select('id, page_title, payload, detected_at')
+      .eq('status', 'pending')
+      .order('detected_at', { ascending: false })
+      .order('id')
+      .range(from, to),
+  )
+  return rows.map(rateDebut)
 }
 
 /** Pur : une ligne, son audience, et si elle mérite d'être montrée. */
@@ -166,13 +171,18 @@ export function rateLineup(row: LineupRow): Rated {
 
 /** Les artistes lus dans les programmes d'émissions et absents du site. */
 const lineupRows = async (status: 'pending' | 'ignored', since?: string) => {
-  let query = createServiceClient()
-    .from('lineup_unmatched')
-    .select('name_norm, display_name, shows, last_seen, audience')
-    .eq('status', status)
-  if (since) query = query.gte('last_seen', since)
-  const { data } = await query.order('last_seen', { ascending: false }).limit(1000)
-  return (data ?? []).map(rateLineup)
+  const supabase = createServiceClient()
+  const rows = await fetchAllRows((from, to) => {
+    const query = supabase
+      .from('lineup_unmatched')
+      .select('name_norm, display_name, shows, last_seen, audience')
+      .eq('status', status)
+    return (since ? query.gte('last_seen', since) : query)
+      .order('last_seen', { ascending: false })
+      .order('name_norm')
+      .range(from, to)
+  })
+  return rows.map(rateLineup)
 }
 
 const RECENT_DAYS = 30

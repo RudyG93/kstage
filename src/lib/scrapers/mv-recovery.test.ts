@@ -159,7 +159,14 @@ describe('la page d’un soliste', () => {
       groups: [
         { id: 'solo', slug: 'jimin', name: 'Jimin', wiki_page: 'Jimin (BTS)', is_solo: true },
       ],
-      members: [{ id: 'jimin-solo', group_id: 'solo', canonical_id: null }],
+      members: [
+        {
+          id: 'jimin-solo',
+          group_id: 'solo',
+          canonical_id: null,
+          groups: { name: 'Jimin', is_solo: true },
+        },
+      ],
       events,
     })
     const { redated } = await recoverMvsFromFandom(base, 'solo', 'clé')

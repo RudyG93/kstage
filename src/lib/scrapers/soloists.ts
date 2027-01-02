@@ -1,6 +1,5 @@
 import { singerOf } from '@/lib/events/listen'
 import { slugify } from '@/lib/events/slug'
-import { refreshGroupImages } from '@/lib/images/group-image'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import type { Database, Json } from '@/types/database'
@@ -19,9 +18,8 @@ import {
 } from './kpop-wiki/solo-career'
 import { parseAgency, parseFandom } from './kpop-wiki/profile'
 import { infoboxField } from './kpop-wiki/wikitext'
-import { recoverMvsFromFandom } from './mv-recovery'
 
-/** Le cron s'arrête à 300 secondes, et une page en demande une quinzaine. */
+/** Le cron s'arrête à 300 secondes, et une page en demande une ou deux. */
 const TIME_BUDGET_MS = 225_000
 
 /**
@@ -76,7 +74,6 @@ export interface SoloistsResult {
   created: string[]
   /** Ceux que le prochain passage prendra. */
   waiting: string[]
-  clips: number
   moved: number
   errors: string[]
 }
@@ -192,6 +189,17 @@ export function isHisClip(
   return !/[\p{L}\p{N}]/u.test(between.replace(/\([^()]*\)/g, ' '))
 }
 
+/** Les noms que portent déjà les artistes du site, et lequel : deux « Mark », et aucun n'aurait eu son passage télé. */
+type NameOwners = Map<string, string>
+
+const ownNames = (
+  owners: NameOwners,
+  artist: { id: string; name: string; slug: string; name_aliases: string[] | null },
+) => {
+  for (const name of [artist.name, artist.slug, ...(artist.name_aliases ?? [])])
+    owners.set(normalize(name), artist.id)
+}
+
 const loadEvents = (supabase: ServiceClient, groupIds: readonly string[]) =>
   fetchAllRows((from, to) =>
     supabase
@@ -253,6 +261,7 @@ async function settle(
   supabase: ServiceClient,
   settled: ReadonlyMap<string, Seat[]>,
   everyone: readonly Seat[],
+  owners: NameOwners,
   read: typeof fetchLeads,
 ): Promise<number> {
   const pages = await read([...settled.keys()])
@@ -280,12 +289,14 @@ async function settle(
       ...namesOf(lead.title, lead.wikitext),
     ]
     const korean = names.find((name) => /^[가-힣 ]{2,}$/.test(name))
-    if (korean && !aliases.includes(korean) && !isShared(korean, own, everyone)) {
+    const isFree = korean && !owners.has(normalize(korean)) && !isShared(korean, own, everyone)
+    if (isFree) {
       const { error } = await supabase
         .from('groups')
         .update({ name_aliases: [...aliases, korean] })
         .eq('id', solo.group_id)
       if (error) throw new Error(`nom coréen de ${solo.stage_name} : ${error.message}`)
+      owners.set(normalize(korean), solo.group_id)
     }
     const homes = new Set(own.map(({ group_id }) => group_id))
     moved += await takeWhatIsHis(
@@ -333,16 +344,19 @@ async function createSoloist(
   supabase: ServiceClient,
   soloist: Soloist,
   taken: Set<string>,
+  owners: NameOwners,
   everyone: readonly Seat[],
-): Promise<{ id: string; moved: number }> {
+): Promise<number> {
   const { page, wikitext, seats } = soloist
   const [seat] = seats
   const portrait = seats.find(({ photo_url }) => photo_url) ?? seat
   const names = [...new Set([...namesOf(page, wikitext), seat.stage_name])]
   const [name, ...others] = names
+  const isOwned = (one: string) => owners.has(normalize(one))
   // « Minhyuk » seul peut être celui de MONSTA X : il ne désigne pas Lee Minhyuk.
   const aliases = others.filter(
-    (other) => normalize(other) !== normalize(name) && !isShared(other, seats, everyone),
+    (other) =>
+      normalize(other) !== normalize(name) && !isOwned(other) && !isShared(other, seats, everyone),
   )
   const slug = freeSlug(name, soloist, taken, everyone)
   taken.add(slug)
@@ -351,7 +365,8 @@ async function createSoloist(
     .from('groups')
     .insert({
       slug,
-      name,
+      // Comme le wiki : « Mark » est celui de NCT, l'autre est « Mark (GOT7) ».
+      name: isOwned(name) ? `${name} (${seat.groups.name})` : name,
       name_aliases: aliases,
       is_solo: true,
       agency: parseAgency(infoboxField(wikitext, 'agency') ?? ''),
@@ -361,13 +376,11 @@ async function createSoloist(
       wiki_page: page,
       confidence: 'monitored',
       discreet: false,
-      // Ses clips sont cherchés tout de suite : sans cette date, il passait devant ceux qui
-      // attendent leur tour de rattrapage.
-      mv_recovery_checked_at: new Date().toISOString(),
     })
-    .select('id')
+    .select('id, name, slug, name_aliases')
     .single()
   if (error) throw new Error(`sa page : ${error.message}`)
+  ownNames(owners, group)
 
   const { data: own, error: ownError } = await supabase
     .from('members')
@@ -406,45 +419,41 @@ async function createSoloist(
     supabase,
     seats.map(({ group_id }) => group_id),
   )
-  const homes = seats.flatMap(namesOfHome)
-  return { id: group.id, moved: await takeWhatIsHis(supabase, group.id, names, homes, events) }
-}
-
-/** Ses clips, cités par le wiki sur les pages de ses disques, puis son portrait. */
-async function fillPage(supabase: ServiceClient, id: string, apiKey: string): Promise<number> {
-  const { inserted } = await recoverMvsFromFandom(supabase, id, apiKey)
-  await refreshGroupImages(supabase, { groupId: id, youtubeKey: apiKey })
-  return inserted
+  return takeWhatIsHis(supabase, group.id, names, seats.flatMap(namesOfHome), events)
 }
 
 /**
  * Donne sa page à chaque membre qui a sorti un disque seul. En août, 25 l'avaient reçue sur 103,
  * choisis parce que leurs clips étaient déjà là, et la suite n'avait jamais été faite : Nayeon,
  * Jungkook et V n'en avaient pas (2026-12-30).
+ *
+ * Ses clips sont cherchés par `recover-mvs`, deux heures plus tard, et son image par
+ * `refresh-images`. Tout faire ici prenait cinq secondes par page : cent solistes, trois nuits.
  */
 export async function addSoloists(
   supabase: ServiceClient,
-  apiKey: string,
   now: Date = new Date(),
-  { read = fetchLeads, fill = fillPage } = {},
+  read = fetchLeads,
 ): Promise<SoloistsResult> {
   const deadline = Date.now() + TIME_BUDGET_MS
   const seats = await loadSeats(supabase)
-  const { data: groups, error } = await supabase.from('groups').select('slug').limit(2000)
-  if (error) throw new Error(`adresses : ${error.message}`)
-  const taken = new Set([...groups, ...seats].flatMap(({ slug }) => slug ?? []))
+  const artists = await fetchAllRows((from, to) =>
+    supabase.from('groups').select('id, name, slug, name_aliases').order('id').range(from, to),
+  )
+  const taken = new Set([...artists, ...seats].flatMap(({ slug }) => slug ?? []))
+  const owners: NameOwners = new Map()
+  for (const artist of artists) ownNames(owners, artist)
 
   const { read: pages, found, settled } = await findSoloists(seats, now.getUTCFullYear(), read)
   const result: SoloistsResult = {
     read: pages,
     created: [],
     waiting: [],
-    clips: 0,
     moved: 0,
     errors: [],
   }
   try {
-    result.moved = await settle(supabase, settled, seats, read)
+    result.moved = await settle(supabase, settled, seats, owners, read)
   } catch (e) {
     result.errors.push(e instanceof Error ? e.message : String(e))
   }
@@ -456,10 +465,8 @@ export async function addSoloists(
       continue
     }
     try {
-      const { id, moved } = await createSoloist(supabase, soloist, taken, seats)
+      result.moved += await createSoloist(supabase, soloist, taken, owners, seats)
       result.created.push(label)
-      result.moved += moved
-      result.clips += await fill(supabase, id, apiKey)
     } catch (e) {
       result.errors.push(`${label} : ${e instanceof Error ? e.message : String(e)}`)
     }

@@ -5,6 +5,7 @@ import { isMainOrNonMv } from '@/lib/events/queries'
 import { buildCalendarFeed } from '@/lib/ical/feed'
 import { SITE_URL } from '@/lib/site'
 import { loadSoloists, withSoloists } from '@/lib/follows/soloists'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { createServiceClient } from '@/lib/supabase/service'
 import { isInCountryOf } from '@/lib/i18n/country'
 import { translatorFor } from '@/lib/i18n/dictionaries'
@@ -73,19 +74,22 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
 
   if (groupIds.length > 0) {
     const since = new Date(Date.now() - 7 * DAY_MS).toISOString()
-    const [eventsRes, groupsRes, members] = await Promise.all([
-      supabase
-        .from('events')
-        .select(
-          'id, group_id, slug, title, singers, type, start_at, end_at, venue, city, country, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, apple_music_world_id, created_at, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, discreet)',
-        )
-        .in('group_id', [...withSoloists(groupIds, soloists)])
-        .gte('start_at', since)
-        .neq('status', 'cancelled')
-        .or(isMainOrNonMv)
-        .eq('hidden', false)
-        .order('start_at', { ascending: true })
-        .limit(1000),
+    const [theirs, groupsRes, members] = await Promise.all([
+      fetchAllRows((from, to) =>
+        supabase
+          .from('events')
+          .select(
+            'id, group_id, slug, title, singers, type, start_at, end_at, venue, city, country, status, episode_number, source_url, stage_url, teaser_url, apple_music_id, apple_music_world_id, created_at, groups!inner(slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, discreet)',
+          )
+          .in('group_id', [...withSoloists(groupIds, soloists)])
+          .gte('start_at', since)
+          .neq('status', 'cancelled')
+          .or(isMainOrNonMv)
+          .eq('hidden', false)
+          .order('start_at', { ascending: true })
+          .order('id')
+          .range(from, to),
+      ).catch(() => null),
       supabase
         .from('groups')
         .select(
@@ -95,10 +99,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
       fetchActiveMembersWithBirthday(supabase, groupIds),
     ])
 
-    if (eventsRes.error || groupsRes.error) return unavailable()
+    if (!theirs || groupsRes.error) return unavailable()
     // D'une tournée mondiale, seulement les dates de son pays : les autres rempliraient l'agenda.
     const home = timeZones.get(feed.user_id)
-    events = (eventsRes.data ?? []).filter(
+    events = theirs.filter(
       ({ type, country }) => type !== 'concert' || isInCountryOf(home, country),
     )
     anniversaries = generateAnniversaries(groupsRes.data ?? [], members, {

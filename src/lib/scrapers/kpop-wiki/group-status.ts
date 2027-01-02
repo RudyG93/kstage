@@ -348,13 +348,15 @@ const MEMBER_FIELDS =
   'id, group_id, slug, stage_name, real_name, other_names, wiki_page, birthday, status, on_hiatus, canonical_id, photo_url, photo_source_key, photo_credit, links'
 
 export async function refreshGroupStatus(supabase: ServiceClient): Promise<GroupStatusSummary> {
-  const { data, error } = await supabase
-    .from('groups')
-    .select(
-      'id, slug, name, is_solo, part_of, debut_date, disbanded_on, on_hiatus, name_aliases, other_names, wiki_page, image_url, agency, fandom_name, links',
-    )
-    .limit(1000)
-  if (error) throw new Error(`groupes : ${error.message}`)
+  const data = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select(
+        'id, slug, name, is_solo, part_of, debut_date, disbanded_on, on_hiatus, name_aliases, other_names, wiki_page, image_url, agency, fandom_name, links',
+      )
+      .order('id')
+      .range(from, to),
+  )
   const rows = await fetchAllRows((from, to) =>
     supabase.from('members').select(MEMBER_FIELDS).order('id').range(from, to),
   )

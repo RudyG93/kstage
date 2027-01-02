@@ -91,13 +91,16 @@ export async function vanishedGroups({
   groups,
   mvRows,
 }: HealthContext): Promise<HealthCheck[]> {
-  const { data } = await supabase
-    .from('events')
-    .select('group_id')
-    .eq('hidden', true)
-    .not('video_gone_at', 'is', null)
-    .limit(1000)
-  const lost = new Set((data ?? []).map((row) => row.group_id))
+  const gone = await fetchAllRows((from, to) =>
+    supabase
+      .from('events')
+      .select('group_id')
+      .eq('hidden', true)
+      .not('video_gone_at', 'is', null)
+      .order('id')
+      .range(from, to),
+  )
+  const lost = new Set(gone.map((row) => row.group_id))
   const kept = new Set(mvRows.filter((row) => row.type === 'mv').map((row) => row.group_id))
   const vanished = groups.filter((g) => !g.disbanded_on && lost.has(g.id) && !kept.has(g.id))
   return [
@@ -406,15 +409,17 @@ export async function unreadDiscographies({
   now,
 }: HealthContext): Promise<HealthCheck[]> {
   const since = new Date(now.getTime() - READ_WITHIN_DAYS * 86_400_000).toISOString()
-  const { data, error } = await supabase
-    .from('groups')
-    .select('name')
-    .is('part_of', null)
-    .lt('created_at', since)
-    .or(`mv_recovery_checked_at.is.null,mv_recovery_checked_at.lt.${since}`)
-    .order('name')
-    .limit(1000)
-  if (error) throw new Error(`discographies : ${error.message}`)
+  const data = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('name')
+      .is('part_of', null)
+      .lt('created_at', since)
+      .or(`mv_recovery_checked_at.is.null,mv_recovery_checked_at.lt.${since}`)
+      .order('name')
+      .order('id')
+      .range(from, to),
+  )
   return [
     {
       id: 'unread_discographies',
@@ -428,15 +433,17 @@ export async function unreadDiscographies({
 
 /** La page « Taeyeon » du wiki mène à neuf personnes : le robot s'y perdait, sans le dire. */
 export async function soloistsWithoutWikiPage({ supabase }: HealthContext): Promise<HealthCheck[]> {
-  const { data, error } = await supabase
-    .from('groups')
-    .select('name')
-    .eq('is_solo', true)
-    .is('wiki_page', null)
-    .not('mv_recovery_checked_at', 'is', null)
-    .order('name')
-    .limit(1000)
-  if (error) throw new Error(`pages de solistes : ${error.message}`)
+  const data = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('name')
+      .eq('is_solo', true)
+      .is('wiki_page', null)
+      .not('mv_recovery_checked_at', 'is', null)
+      .order('name')
+      .order('id')
+      .range(from, to),
+  )
   return [
     {
       id: 'soloists_without_wiki_page',

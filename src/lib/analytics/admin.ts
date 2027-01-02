@@ -1,11 +1,12 @@
 // Lecture des chiffres de /admin/stats. Pattern
 // monitoring/queries.ts : requireAdmin puis service role (product_events,
-// event_notifications et digest_log sont deny-all RLS). Volumes bêta → on
-// agrège en TS sur des fenêtres bornées plutôt que d'écrire des RPC SQL.
+// event_notifications et digest_log sont deny-all RLS). Agrégé en TS sur des
+// fenêtres bornées, plutôt que par des RPC SQL.
 
 import { createClient } from '@/lib/supabase/server'
 import { isAdmin } from '@/lib/auth/admin'
 import type { ProductEvent } from './events'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { createServiceClient } from '@/lib/supabase/service'
 
 async function requireAdmin(): Promise<boolean> {
@@ -45,22 +46,35 @@ export async function getActivationStats(): Promise<ActivationStats | null> {
   const since7 = new Date(now - 7 * 86_400_000).toISOString()
   const since30 = new Date(now - 30 * 86_400_000).toISOString()
 
-  const [eventsRes, searchRes, notifRes, digestRes] = await Promise.all([
-    svc.from('product_events').select('event, created_at').gte('created_at', since30).limit(10000),
+  const [events, searchRes, notifications, digestRes] = await Promise.all([
+    fetchAllRows((from, to) =>
+      svc
+        .from('product_events')
+        .select('event, created_at')
+        .gte('created_at', since30)
+        .order('id')
+        .range(from, to),
+    ),
     svc
       .from('product_events')
       .select('props, created_at')
       .eq('event', 'search_no_results')
       .order('created_at', { ascending: false })
       .limit(20),
-    svc.from('event_notifications').select('kind, sent_at').gte('sent_at', since7).limit(10000),
+    fetchAllRows((from, to) =>
+      svc
+        .from('event_notifications')
+        .select('kind, sent_at')
+        .gte('sent_at', since7)
+        .order('id')
+        .range(from, to),
+    ),
     svc.from('digest_log').select('id', { count: 'exact', head: true }).gte('sent_at', since7),
   ])
-  if (eventsRes.error) return null
 
   const counts7 = new Map<string, number>()
   const counts30 = new Map<string, number>()
-  for (const row of eventsRes.data ?? []) {
+  for (const row of events) {
     counts30.set(row.event, (counts30.get(row.event) ?? 0) + 1)
     if (row.created_at >= since7) counts7.set(row.event, (counts7.get(row.event) ?? 0) + 1)
   }
@@ -80,7 +94,7 @@ export async function getActivationStats(): Promise<ActivationStats | null> {
   })
 
   const notifCounts = new Map<string, number>()
-  for (const row of notifRes.data ?? []) {
+  for (const row of notifications) {
     notifCounts.set(row.kind, (notifCounts.get(row.kind) ?? 0) + 1)
   }
   const notifSent = [...notifCounts.entries()].map(([kind, count]) => ({ kind, count }))
@@ -92,7 +106,7 @@ export async function getActivationStats(): Promise<ActivationStats | null> {
 // ── KPI dashboard (/admin/stats, demande Rudy 2026-08-19) ─────────────────────
 // Croissance / engagement / usage / catalogue — les chiffres qu'on regarde
 // chaque semaine, pas les 17 events bruts. Mêmes conventions : requireAdmin,
-// service role, agrégation TS bornée (volumes bêta), fenêtres 7 j / 30 j.
+// service role, agrégation TS bornée, fenêtres 7 j / 30 j.
 
 export type KpiStats = {
   users: { total: number; last7: number; last30: number }
@@ -138,19 +152,37 @@ export async function getKpiStats(): Promise<KpiStats | null> {
     admin.from('profiles').select('id', head).gte('created_at', since(7)),
     admin.from('profiles').select('id', head).gte('created_at', since(30)),
     admin.from('user_follows').select('user_id', head),
-    // Distincts agrégés en TS — follows/push/events actifs restent des volumes
-    // bêta (< 1000) ; si ça franchit le cap PostgREST, paginer (leçon 08/08).
-    admin.from('user_follows').select('user_id').limit(1000),
-    admin.from('push_subscriptions').select('user_id').limit(1000),
+    fetchAllRows((from, to) =>
+      admin
+        .from('user_follows')
+        .select('user_id')
+        .order('user_id')
+        .order('group_id')
+        .range(from, to),
+    ),
+    fetchAllRows((from, to) =>
+      admin.from('push_subscriptions').select('user_id').order('id').range(from, to),
+    ),
     admin.from('digest_log').select('user_id', head).gte('day_key', since(7).slice(0, 10)),
-    admin
-      .from('product_events')
-      .select('user_id, created_at')
-      .gte('created_at', since(30))
-      .not('user_id', 'is', null)
-      .limit(1000),
+    fetchAllRows((from, to) =>
+      admin
+        .from('product_events')
+        .select('user_id, created_at')
+        .gte('created_at', since(30))
+        .not('user_id', 'is', null)
+        .order('id')
+        .range(from, to),
+    ),
     admin.from('groups').select('id', head).is('part_of', null),
-    admin.from('events').select('group_id').eq('hidden', false).gte('start_at', nowIso).limit(1000),
+    fetchAllRows((from, to) =>
+      admin
+        .from('events')
+        .select('group_id')
+        .eq('hidden', false)
+        .gte('start_at', nowIso)
+        .order('id')
+        .range(from, to),
+    ),
     admin.from('events').select('id', head).eq('type', 'mv').eq('hidden', false),
     admin.from('members').select('id', head).is('canonical_id', null),
   ])
@@ -158,7 +190,7 @@ export async function getKpiStats(): Promise<KpiStats | null> {
   const cutoff7 = since(7)
   const wau = new Set<string>()
   const mau = new Set<string>()
-  for (const r of activeRows.data ?? []) {
+  for (const r of activeRows) {
     if (!r.user_id) continue
     mau.add(r.user_id)
     if (r.created_at >= cutoff7) wau.add(r.user_id)
@@ -172,17 +204,16 @@ export async function getKpiStats(): Promise<KpiStats | null> {
     },
     engagement: {
       followsTotal: followsTotal.count ?? 0,
-      usersWithFollow: new Set((followRows.data ?? []).map((r) => r.user_id)).size,
-      pushSubscriptions: (pushRows.data ?? []).length,
-      pushUsers: new Set((pushRows.data ?? []).map((r) => r.user_id)).size,
+      usersWithFollow: new Set(followRows.map((r) => r.user_id)).size,
+      pushSubscriptions: pushRows.length,
+      pushUsers: new Set(pushRows.map((r) => r.user_id)).size,
       digestsSent7: digest7.count ?? 0,
     },
     usage: { wau: wau.size, mau: mau.size },
     catalog: {
       groups: groupsTotal.count ?? 0,
-      groupsWithUpcoming: new Set((upcomingRows.data ?? []).map((r) => r.group_id).filter(Boolean))
-        .size,
-      upcomingEvents: (upcomingRows.data ?? []).length,
+      groupsWithUpcoming: new Set(upcomingRows.map((r) => r.group_id).filter(Boolean)).size,
+      upcomingEvents: upcomingRows.length,
       visibleMvs: mvsTotal.count ?? 0,
       members: membersTotal.count ?? 0,
     },

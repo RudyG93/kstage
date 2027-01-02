@@ -55,7 +55,6 @@ export async function getKindsBetween(from: string, to: string): Promise<Map<str
     .select('event_id, kind, events!inner(start_at)')
     .gte('events.start_at', `${from}T00:00:00+09:00`)
     .lte('events.start_at', `${to}T23:59:59+09:00`)
-    .limit(1000)
   if (error) throw error
   return new Map(data.map(({ event_id, kind }) => [event_id, kind as DiscKind]))
 }

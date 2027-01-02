@@ -69,6 +69,19 @@ describe('agence, fandom, débuts', () => {
   })
 })
 
+it('donne l’agence d’une personne, pas sa maison de disques japonaise', async () => {
+  const { summary } = await run(
+    artist(
+      { id: 'Daesung' },
+      {
+        agency: "'''KR:'''<br>[[RND Company|D-LABLE]] {{small|(2023–present)}}",
+        label: "'''JP:'''<br>Universal Music Japan {{small|(2025–present)}}",
+      },
+    ),
+  )
+  expect(summary.agencies).toEqual(['Daesung : — → D-LABLE'])
+})
+
 it('sépare deux agences collées, mais ne touche pas à une faute de frappe', async () => {
   const { summary } = await run(
     artist(

@@ -108,8 +108,18 @@ describe('le relevé quotidien', () => {
         { id: 'bts', name: 'BTS', name_aliases: null, wiki_page: null, members: [] },
       ],
       members: [
-        { id: 'solo', group_id: 'jimin', canonical_id: null, groups: { name: 'Jimin' } },
-        { id: 'member', group_id: 'bts', canonical_id: 'solo', groups: { name: 'BTS' } },
+        {
+          id: 'solo',
+          group_id: 'jimin',
+          canonical_id: null,
+          groups: { name: 'Jimin', is_solo: true },
+        },
+        {
+          id: 'member',
+          group_id: 'bts',
+          canonical_id: 'solo',
+          groups: { name: 'BTS', is_solo: false },
+        },
       ],
       apple_albums: [],
       wiki_discs: saved.map((spotify_id) => ({ group_id: 'bts', spotify_id })),

@@ -1,4 +1,5 @@
 // Membres et groupes : fiches incomplètes, doublons, pages injoignables.
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { fileWords, loadRoster, withoutOwnPortrait } from '@/lib/images/portraits'
 import { pagesToMove } from '@/lib/members/main-page'
 import { isSamePerson } from '@/lib/members/matching'
@@ -135,14 +136,15 @@ export function incompletePredebuts({ now, groups, members }: HealthContext): He
 // position='Soloist' n'a ni page /artists, ni onglet Solo, ni career ; une
 // agency avec `'''` = champ fandom collé sans parseAgency.
 export async function solosWithoutSoloist({ supabase }: HealthContext): Promise<HealthCheck[]> {
-  const { data: solos } = await supabase
-    .from('groups')
-    .select('slug, name, is_solo, members(position)')
-    .eq('is_solo', true)
-    .limit(1000)
-  const broken = (solos ?? []).filter(
-    (g) => !(g.members ?? []).some((m) => m.position === 'Soloist'),
+  const solos = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('slug, name, is_solo, members(position)')
+      .eq('is_solo', true)
+      .order('id')
+      .range(from, to),
   )
+  const broken = solos.filter((g) => !(g.members ?? []).some((m) => m.position === 'Soloist'))
   return [
     {
       id: 'solo_without_soloist_member',
@@ -160,12 +162,15 @@ export async function solosWithoutSoloist({ supabase }: HealthContext): Promise<
 // MusicBrainz, avec la date de formation en guise d'anniversaire
 // (« WJSN CHOCOME » né le 2020-09-23 sur la page de Dayoung).
 export async function soloExtraMembers({ supabase }: HealthContext): Promise<HealthCheck[]> {
-  const { data: soloRosters } = await supabase
-    .from('groups')
-    .select('slug, members(slug, stage_name, position)')
-    .eq('is_solo', true)
-    .limit(1000)
-  const soloExtras = (soloRosters ?? []).flatMap((g) =>
+  const soloRosters = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('slug, members(slug, stage_name, position)')
+      .eq('is_solo', true)
+      .order('id')
+      .range(from, to),
+  )
+  const soloExtras = soloRosters.flatMap((g) =>
     (g.members ?? [])
       .filter((m) => m.position !== 'Soloist')
       .map((m) => `${m.stage_name} (${m.slug ?? '?'}) sur /artists/${g.slug}`),
@@ -221,12 +226,15 @@ export function memberSortNames({ members }: HealthContext): HealthCheck[] {
 // défaut), soit un roster jamais parsé — dans les deux cas une dette à
 // revoir, invisible du check solo_without_soloist_member (is_solo=true).
 export async function groupsWithoutMembers({ supabase }: HealthContext): Promise<HealthCheck[]> {
-  const { data: nonSolo } = await supabase
-    .from('groups')
-    .select('slug, name, is_solo, members(id)')
-    .eq('is_solo', false)
-    .limit(1000)
-  const memberless = (nonSolo ?? []).filter((g) => (g.members ?? []).length === 0)
+  const nonSolo = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('slug, name, is_solo, members(id)')
+      .eq('is_solo', false)
+      .order('id')
+      .range(from, to),
+  )
+  const memberless = nonSolo.filter((g) => (g.members ?? []).length === 0)
   return [
     {
       id: 'groups_without_members',

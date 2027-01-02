@@ -1,3 +1,4 @@
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { createClient } from '@/lib/supabase/server'
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -10,21 +11,24 @@ export interface MissingGroup {
 
 /** Les artistes actifs sans portrait, par groupe : ceux que tu suis, puis les plus récents. */
 export async function getMissingPortraits(): Promise<MissingGroup[]> {
-  const [{ data: members, error }, { data: follows }] = await Promise.all([
-    createServiceClient()
-      .from('members')
-      .select('id, stage_name, groups!inner(id, name, debut_date)')
-      .is('photo_url', null)
-      .eq('status', 'active')
-      .order('stage_name')
-      .limit(1000),
+  const supabase = createServiceClient()
+  const [members, { data: follows }] = await Promise.all([
+    fetchAllRows((from, to) =>
+      supabase
+        .from('members')
+        .select('id, stage_name, groups!inner(id, name, debut_date)')
+        .is('photo_url', null)
+        .eq('status', 'active')
+        .order('stage_name')
+        .order('id')
+        .range(from, to),
+    ),
     // Lue avec la session de l'admin : seulement SES groupes suivis.
     (await createClient()).from('user_follows').select('group_id'),
   ])
-  if (error) throw new Error(`sans portrait : ${error.message}`)
   const followed = new Set((follows ?? []).map((follow) => follow.group_id))
   const groups = new Map<string, MissingGroup & { debut: string }>()
-  for (const { id, stage_name, groups: group } of members ?? []) {
+  for (const { id, stage_name, groups: group } of members) {
     const entry = groups.get(group.id) ?? {
       id: group.id,
       name: group.name,

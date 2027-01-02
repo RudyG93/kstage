@@ -115,20 +115,21 @@ const setUp = () => {
     person('Jimin (BTS)', '1995|10|13', DISC, '지민'),
   ]
   const run = () =>
-    addSoloists(fakeDb(tables), 'clé', new Date('2026-12-30'), {
-      read: async (titles) =>
+    addSoloists(
+      fakeDb(tables),
+      new Date('2026-12-30'),
+      async (titles) =>
         new Map(pages.filter((p) => titles.includes(p.title)).map((p) => [p.title, p])),
-      fill: async () => 2,
-    })
+    )
   return { tables, run, pages, lineup }
 }
 
 describe('addSoloists', () => {
   it('donne sa page à qui a un disque, et à personne d’autre', async () => {
     const { tables, run } = setUp()
-    const { created, errors, clips } = await run()
+    const { created, errors } = await run()
     expect(created).toEqual(['Nayeon (TWICE)', 'Jaehyun (NCT 127)'])
-    expect([errors, clips]).toEqual([[], 4])
+    expect(errors).toEqual([])
     // Il y a deux Jaehyun : le sien dit d'où il vient.
     const added = tables.groups.slice(5)
     expect(added.map(({ slug }) => slug)).toEqual(['nayeon', 'jaehyun-nct-127'])
@@ -218,6 +219,31 @@ describe('addSoloists', () => {
     await run()
     const seat = tables.members.find(({ group_id }) => group_id === 'NCT DREAM')!
     expect(seat.canonical_id).toBe('Jimin-Jimin')
+  })
+
+  // Deux artistes du même nom : aucun robot n'aurait su à qui donner « MARK (마크) », et Mark de NCT
+  // aurait perdu ses passages (2027-01-02).
+  it('le nom de quelqu’un d’autre reste à lui', async () => {
+    const { tables, run, pages, lineup } = setUp()
+    const mark = group('Mark', { is_solo: true, wiki_page: 'Mark Lee', name_aliases: ['마크'] })
+    const got7 = group('GOT7')
+    tables.groups.push(mark, got7)
+    tables.members.push(member(mark, 'Mark', { birthday: '1999-08-02' }), member(got7, 'Mark'))
+    pages.push(
+      lineup('GOT7', '[[Mark (GOT7)|Mark]]'),
+      person('Mark (GOT7)', '1993|9|4', DISC, '마크'),
+    )
+    const check = () =>
+      expect(tables.groups.find(({ slug }) => slug === 'mark-got7')).toMatchObject({
+        name: 'Mark (GOT7)',
+        name_aliases: [],
+      })
+    await run()
+    check()
+    // Le lendemain, sa page se complète : toujours sans ce nom-là.
+    for (const m of tables.members) m.groups ??= tables.groups.find(({ id }) => id === m.group_id)
+    await run()
+    check()
   })
 
   it('un second passage n’ajoute rien', async () => {

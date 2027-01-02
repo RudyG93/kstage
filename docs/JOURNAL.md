@@ -4,6 +4,26 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Cent huit solistes de plus, et chacun reconnu sous son seul nom
+
+**Branche** : `fix/plafond-de-mille`.
+
+**Pourquoi** : les membres des 141 groupes ajoutés aujourd'hui ont leurs propres disques. Taeyang, Kyuhyun, Yesung, Kim Junsu, B.I, Chuu, HyunA, Jessica, Tiffany, Suzy ou BamBam n'avaient pas de page. Le robot en créait quarante par nuit.
+
+**Fait**
+
+- Les 108 qui avaient un portrait ont leur page depuis 16 h 45, avec leurs comptes, leur agence, leurs fans, et les 44 sorties de 2026 qui étaient chez leur groupe. Calculées par le vrai robot sur une copie de la base, puis comparées ligne à ligne après l'écriture.
+- 161 autres attendent un portrait (BoA, CL, T.O.P, Park Bom, Jaejoong, Lee Hyori, Kwon Eunbi, WOODZ…). Leur page arrive la nuit qui suit.
+- Le robot des solistes crée toutes les pages en un passage. Il ne cherche plus les clips lui-même : `recover-mvs` passe deux heures après, et commence par eux.
+
+| Erreur                                                                                                                                                                              | Cause                                                                                                                                                                             | Garde-fou                                                                                                                              |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| « Kei » n'était pas reconnue dans le programme de Show Champion. 147 solistes sur 234 ne l'auraient pas été sous leur seul nom, à la reprise des émissions du 8 janvier             | Depuis le 30 décembre (`128911c`), un prénom porté par deux personnes n'est pas deviné. Mais Kei a trois fiches, la sienne et une par groupe : elle comptait pour trois personnes | La lecture d'un programme est dans `on-air.ts`, avec ses essais. Entre deux vrais homonymes, c'est celui qui vient de sortir un disque |
+| Mark de NCT, Soyeon d'i-dle, Mimi d'Oh My Girl, Minho de SHINee et UNIS allaient perdre leurs passages télé cette nuit                                                              | Un nom porté par deux artistes n'est donné à personne, et les nouveaux solistes en reprenaient dix-sept                                                                           | Le nom reste au premier, l'autre est « Mark (GOT7) », comme sur le wiki. Un essai, et le contrôle quotidien `shared_names`             |
+| Au-delà de mille artistes, le robot des groupes et vingt et une autres lectures se seraient arrêtés sans le dire. Les chiffres de `/admin/stats` aussi, au-delà de mille événements | `.limit(1000)` passait pour une limite écrite. C'est le plafond de la base. `.limit(2000)` et `.limit(10000)` en rendent mille aussi                                              | Le contrat `whole-tables` refuse toute limite de mille ou plus                                                                         |
+| Daesung était chez « Universal Music Japan »                                                                                                                                        | La maison de disques était lue avant l'agence. Lui seul a les deux                                                                                                                | Un essai dans `about.test.ts`                                                                                                          |
+| WayV passait pour un soliste venu de SuperM                                                                                                                                         | La fiche de Ten chez SuperM mène à celle de WayV, et toute fiche qui menait ailleurs comptait pour celle d'un soliste                                                             | `homes.test.ts`                                                                                                                        |
+
 ## 2027-01-02 — Un filet pour les images, et des vignettes à la bonne taille
 
 **Branche** : `fix/images-de-secours`.

@@ -51,7 +51,8 @@ const sameLetters = (a: string | null, b: string | null) =>
 
 /** Sa nouvelle agence, `null` s'il n'en a plus, `undefined` si rien n'a changé. */
 function newAgency({ wikitext, agency, isOver }: KnownArtist): string | null | undefined {
-  const raw = infoboxField(wikitext, 'label') ?? infoboxField(wikitext, 'agency') ?? ''
+  // Une personne a les deux : `label` est sa maison de disques, souvent japonaise.
+  const raw = infoboxField(wikitext, 'agency') ?? infoboxField(wikitext, 'label') ?? ''
   // Une fiche illisible n'efface rien ; une fiche qui n'a que d'anciennes agences, si.
   if (parseAgency(raw, true) === null) return undefined
   const current = parseAgency(raw, isOver)
