@@ -94,6 +94,8 @@ const BLACKLIST: { term: string; re: RegExp }[] = [
   ["let's play", /\blet'?s play\b/i],
   // « … MV Time » = série de contenu (DAILY:DIRECTION « DD MV TIME »).
   ['mv time', /\bmv ?time\b/i],
+  // « [BANGTAN BOMB] Drawing from 'IDOL' MV » (BTS) : les coulisses, en série.
+  ['bangtan bomb', /\bbangtan bomb\b/i],
   // « 메이크업 » = vlog maquillage (Apink-log).
   ['makeup vlog', /메이크업/],
   // « Funniest MV » = compilation humoristique (TRI.BE).
@@ -190,9 +192,10 @@ export const isSecondaryVideo = (title: string): boolean =>
 
 /**
  * Un Mac envoie le coréen en lettres détachées (« ㅂㅣ » au lieu de « 비 ») : à
- * l'œil, rien ne change, mais « 비하인드 » ne se reconnaît plus. On recolle.
+ * l'œil, rien ne change, mais « 비하인드 » ne se reconnaît plus. On recolle. Et « Reaction_ »
+ * ne se lisait pas « Reaction » : pour `\b`, un trait de soulignement est une lettre.
  */
-const composed = (title: string) => title.normalize('NFKC')
+const composed = (title: string) => title.normalize('NFKC').replace(/_/g, ' ')
 
 /** Rien contre ce titre, mais il ne dit pas « MV ». */
 export const NO_MARKER = 'no-mv-marker'

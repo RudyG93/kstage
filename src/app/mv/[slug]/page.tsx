@@ -47,6 +47,7 @@ import { SpotlightBlock } from '@/components/rails/discovery-blocks'
 import { CommentSection } from '@/components/mv/comments/comment-section'
 import { groupHref } from '@/lib/events/href'
 import { getT } from '@/lib/i18n/server'
+import { videoLabel } from '@/lib/scrapers/song-key'
 
 async function loadMv(slug: string) {
   const event = await getEventBySlug(slug)
@@ -75,7 +76,7 @@ export async function generateMetadata({
     { title, artist, date: dayMonthYear(event.start_at, t.locale) },
   )
   return {
-    title: `${title} — ${artist}`,
+    title: `${title} — ${artist} · ${videoLabel(event, t)}`,
     description,
     // Tier `candidate` : les MVs d'une identité encore ambiguë
     // ne s'indexent pas — cohérent avec la page groupe et le sitemap.
@@ -258,7 +259,7 @@ async function MvBody({
               ) : null}
               {artistOf(event)}
             </Link>
-            <span aria-hidden>·</span> {t('MV')} · {dateLabel}
+            <span aria-hidden>·</span> {videoLabel(event, t)} · {dateLabel}
           </p>
           {release && (
             <Link

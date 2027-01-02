@@ -11,7 +11,7 @@ import { getViewer } from '@/lib/supabase/viewer'
 import { getCommentsForTarget } from '@/lib/comments/queries'
 import { COMMUNITY_OPEN } from '@/lib/features'
 import { buildCommentThreads, sortThreads } from '@/lib/comments/tree'
-import { dateAndTime, isFutureDate, kstDayBounds } from '@/lib/events/date'
+import { dateAndTime, dayMonthYear, isFutureDate, kstDayBounds } from '@/lib/events/date'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
 import { faceCrop } from '@/lib/images/cloudinary'
@@ -63,7 +63,7 @@ export async function generateMetadata({
     ? `${episode.show_title} #${episode.episode_number}`
     : episode.show_title
   return {
-    title: label,
+    title: `${label} · ${dayMonthYear(episode.start_at, t.locale)}`,
     description: t('{episode} — lineup, winner and stages on KStage.', { episode: label }),
   }
 }

@@ -17,6 +17,7 @@ export const fr = {
   Shows: 'Émissions',
   Concerts: 'Concerts',
   Comebacks: 'Comebacks',
+  Comeback: 'Comeback',
   'Music shows': 'Émissions musicales',
   About: 'À propos',
   Terms: 'Conditions',

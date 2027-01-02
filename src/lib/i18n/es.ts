@@ -16,6 +16,7 @@ export const es: Dictionary = {
   Shows: 'Programas',
   Concerts: 'Conciertos',
   Comebacks: 'Comebacks',
+  Comeback: 'Comeback',
   'Music shows': 'Programas musicales',
   About: 'Acerca de',
   Terms: 'Condiciones',

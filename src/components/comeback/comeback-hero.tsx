@@ -8,8 +8,8 @@ import { SourceLink } from '@/components/events/source-link'
 import { FollowButton } from '@/components/follow-button'
 import { Countdown } from '@/components/home/countdown'
 import Link from '@/components/ui/link'
+import { releaseKinds } from '@/lib/comebacks/kinds'
 import type { ComebackStory, Release } from '@/lib/comebacks/queries'
-import { KIND_LABELS } from '@/lib/discs/kinds'
 import {
   dateAndTime,
   dayMonthYear,
@@ -18,7 +18,6 @@ import {
   isEventToday,
   isTimeTBA,
 } from '@/lib/events/date'
-import { isDebut } from '@/lib/events/hero'
 import { groupHref } from '@/lib/events/href'
 import { artistOf, nameInLineup } from '@/lib/events/listen'
 import { displayEventTitle } from '@/lib/events/title'
@@ -61,10 +60,7 @@ export function ComebackHero({
   const timeUnknown = isTimeTBA(release)
   const isClock = !isOut && isEventToday(release, timeZone) && !timeUnknown
   const date = dayMonthYear(release.start_at, t.locale, eventZone(release, timeZone))
-  const kinds = [
-    isDebut(release.start_at, group.debut_date) && t('Debut'),
-    story.notes && t(KIND_LABELS[story.notes.kind]),
-  ].filter(Boolean)
+  const kinds = releaseKinds(release, story, t)
 
   return (
     <Poster

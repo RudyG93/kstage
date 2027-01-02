@@ -30,10 +30,23 @@ export function songTitleKey(videoTitle: string, groupName?: string | null): str
 
 /** Ce qui distingue une version des autres, pour l'étiqueter à l'écran. */
 export function versionLabel(videoTitle: string, t: Translate): string {
-  const variant = videoTitle.match(VARIANT_PAREN_RE)?.at(-1)
+  // « CRAZY -Japanese ver.- » n'a sa parenthèse qu'une fois mis en forme.
+  const [variant] = [videoTitle, displaySongTitle(videoTitle)].flatMap(
+    (title) => title.match(VARIANT_PAREN_RE)?.at(-1) ?? [],
+  )
   if (variant) return variant.slice(1, -1).trim()
   if (/\b(performance|dance|choreography)\b/i.test(videoTitle)) return t('Performance video')
   if (/\bspecial\b/i.test(videoTitle)) return t('Special video')
   if (/\bteaser\b/i.test(videoTitle)) return t('Teaser')
   return t('Alternate version')
+}
+
+/** À côté du titre d'une vidéo : « Clip », ou ce qu'elle est d'autre. */
+export function videoLabel(
+  { title, mv_kind }: { title: string; mv_kind: string | null },
+  t: Translate,
+): string {
+  const version = mv_kind && mv_kind !== 'main' && versionLabel(title, t)
+  // « CRAZY (Japanese ver.) » le dit déjà.
+  return version && !displaySongTitle(title).includes(version) ? version : t('MV')
 }

@@ -4,6 +4,33 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Le titre d'une page dit ce qu'elle montre
+
+**Branche** : `fix/minuteries-du-serveur` (#336).
+
+Même relecture des 9 099 pages : 1 011 titres servaient à plusieurs d'entre elles. Dans des onglets, des favoris ou chez Google, impossible de savoir laquelle ouvrir. Il en reste 69, des vidéos jumelles du même jour.
+
+| Erreur                                                                                                                                           | Cause                                                                                                      | Garde-fou                                                                                                                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| « Motto — ITZY » pour le clip et pour le comeback ; « Superstar — A2O SOUL » pour le single et pour l'EP ; trois « Yujin — profil et programme » | Le titre ne donnait que le nom                                                                             | « Motto — ITZY · Clip », « Superstar — A2O SOUL · EP », « Yujin (Kep1er) », « Music Core · 13 juin 2026 ». Contrat `page-metadata` |
+| Une performance se disait « Clip », sur sa page comme sur sa carte de partage                                                                    | Le mot était écrit en dur                                                                                  | `videoLabel` : « Performance », « Vidéo spéciale », « HAERIN ver. ». Tests                                                         |
+| « CRAZY -Japanese ver.- » s'appelait « Autre version » sous le clip                                                                              | Le nom se lisait dans le titre de YouTube, pas dans le nôtre                                               | `versionLabel` lit les deux. Test                                                                                                  |
+| Trois vidéos de coulisses parmi les versions d'un clip : deux BANGTAN BOMB, une réaction de NCT 127                                              | « Reaction_ » : un trait de soulignement compte comme une lettre. Et la série n'était pas connue du filtre | Les deux corrigés, avec leurs titres en test. Masquées en base                                                                     |
+
+## 2027-01-02 — Le serveur oublie une page une fois servie
+
+**Branche** : `fix/minuteries-du-serveur` (#336).
+
+Trouvé en relisant d'un trait les 9 099 pages du site, sur la copie locale : le serveur s'est arrêté, faute de mémoire.
+
+| Erreur                                                                                                                                                           | Cause                                                                                                                                                                                                                                                                                                                                                                     | Garde-fou                                                                                                                                                        |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Chaque page de clip, de comeback ou d'artiste laissait jusqu'à un mégaoctet dans la mémoire du serveur, sans jamais le rendre : 1,9 Go une fois le site parcouru | Les clients Supabase du serveur étaient créés comme dans un navigateur, avec une minuterie de trente secondes pour renouveler une session qui n'existe pas. Rien ne l'arrête, et elle retient tout ce que la page a lu. Un oubli du premier jour, sans effet tant que seuls les robots s'en servaient ; les pages en créent six chacune depuis le 24 décembre (`58f79e8`) | `createStatelessClient`, seul endroit où le serveur crée un client. Contrat `server-clients` : aucune minuterie après sa création, et pas d'autre `createClient` |
+
+**Mesuré** : après 1 350 pages, la mémoire gardée passe de 780 Mo à 88 Mo, et elle ne monte plus.
+
+**En ligne** : rien ne dit qu'un visiteur ait vu la panne. Vercel remplace souvent ses serveurs, et un arrêt faute de mémoire n'écrit rien dans notre journal des erreurs.
+
 ## 2027-01-02 — La fiche d'un membre dit qui il est
 
 **Branche** : `feat/fiches-des-membres` (#335).

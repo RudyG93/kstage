@@ -17,6 +17,7 @@ export const ko: Dictionary = {
   Shows: '음악방송',
   Concerts: '콘서트',
   Comebacks: '컴백',
+  Comeback: '컴백',
   'Music shows': '음악방송',
   About: 'KStage 소개',
   Terms: '이용약관',
