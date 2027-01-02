@@ -31,7 +31,7 @@
 - **Encore absents** : les groupes presque oubliés (MADTOWN, SNUPER, IMFACT, HALO, 100%, D-CRUNCH, TRCNG…), à ajouter si on les demande. Même recette que le 2 janvier (`JOURNAL.md`).
 - **Festivals** : « Show! Music Core in JAPAN » (13 et 14 mars, Belluna Dome) réunit vingt artistes, et aucune page ne le montre en entier.
 - **Autres sources de concerts** : la liste annuelle de Soompi, lue à la main le 2 janvier, et kpop-concert.jp. Lire d'abord leur `robots.txt` et leurs conditions.
-- **Consommation de Cloudinary** : elle ne se voit que dans son tableau de bord (25 crédits par mois). Y regarder après l'ajout des 250 artistes du 2 janvier.
+- **Les limites gratuites**, que seuls les tableaux de bord montrent. Supabase (5 Go depuis la base, 5 depuis son cache, 1 Go de journaux) : compteur remis à zéro le 8 janvier, à relire vers le 12. Au 1er février, un dépassement fermerait le site. Cloudinary : 14 crédits sur 25 le 2 janvier, sur trente jours glissants. Vercel : quatre heures de calcul, jamais regardées.
 - **« Pas celle-ci »** : un bouton pour écarter une vignette de clip, au lieu de la liste `NOT_THEM` dans le code.
 
 ## Gelé, en attendant des visiteurs

@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import type { PortraitPick } from '@/lib/admin/portrait-picks'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { getPortraitPicks } from '@/lib/members/actions'
 import { PhotoPicker } from './photo-picker'
 
@@ -74,7 +74,7 @@ function PhotoRow({ item, onSave, onUpload }: { item: PhotoItem } & Actions) {
         <span className="bg-muted relative size-12 shrink-0 overflow-hidden rounded-lg">
           {photo && (
             <Image
-              src={faceCrop(photo, 96, 96)}
+              src={thumbnail(photo)}
               alt=""
               fill
               unoptimized

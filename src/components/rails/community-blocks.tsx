@@ -10,7 +10,7 @@ import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { displaySongTitle } from '@/lib/events/title'
 import { eventHref } from '@/lib/events/href'
 import { relativeTime, shortDate } from '@/lib/events/date'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { CommentsRealtime } from '@/components/home/comments-realtime'
 import { getT } from '@/lib/i18n/server'
 import { useT } from '#i18n'
@@ -124,7 +124,7 @@ export async function TopRatedBlock() {
               </span>
               {item.groupImage ? (
                 <Image
-                  src={faceCrop(item.groupImage, 64, 64)}
+                  src={thumbnail(item.groupImage)}
                   alt=""
                   width={32}
                   height={32}

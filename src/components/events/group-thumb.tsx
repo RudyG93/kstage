@@ -1,7 +1,7 @@
 import type { Route } from 'next'
 import Image from 'next/image'
 import Link from '@/components/ui/link'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 
 /**
  * Vignette carrée d'un groupe (40 px) ; son initiale quand il n'a pas de photo.
@@ -36,7 +36,7 @@ export function GroupThumb({
   }
   return (
     <Image
-      src={faceCrop(imageUrl, 80, 80)}
+      src={thumbnail(imageUrl)}
       alt=""
       width={40}
       height={40}

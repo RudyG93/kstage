@@ -298,7 +298,7 @@ export const REMEDIES: Record<string, Remedy> = {
   },
   heavy_robots: {
     kind: 'code',
-    note: 'Chercher une table entière relue dans une boucle. L’offre gratuite de Supabase : 5 Go par mois, pour tout le site.',
+    note: 'Chercher une table entière relue dans une boucle. Gratuits par mois, pour tout le site : 5 Go chez Supabase, 4 heures de calcul chez Vercel.',
   },
   solo_without_soloist_member: {
     kind: 'code',

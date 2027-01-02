@@ -3,7 +3,7 @@ import Link from '@/components/ui/link'
 import { groupHref } from '@/lib/events/href'
 import Image from 'next/image'
 import { Trophy } from 'lucide-react'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { useT } from '#i18n'
 import { ordinal } from '@/lib/i18n/ordinal'
 
@@ -40,7 +40,7 @@ export function WinnerBanner({
     <>
       {groupImage ? (
         <Image
-          src={faceCrop(groupImage, 72, 72)}
+          src={thumbnail(groupImage)}
           alt=""
           width={36}
           height={36}

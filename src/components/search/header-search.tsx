@@ -6,7 +6,7 @@ import type { Route } from 'next'
 import Link from '@/components/ui/link'
 import Image from 'next/image'
 import { SearchIcon } from 'lucide-react'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { dayMonthYear, eventZone, shortDate } from '@/lib/events/date'
 import { eventHref } from '@/lib/events/href'
 import { artistOf } from '@/lib/events/listen'
@@ -217,7 +217,7 @@ export function HeaderSearch() {
                 >
                   {g.image ? (
                     <Image
-                      src={faceCrop(g.image, 48, 48)}
+                      src={thumbnail(g.image)}
                       alt=""
                       width={24}
                       height={24}
@@ -255,7 +255,7 @@ export function HeaderSearch() {
                   >
                     {m.photo ? (
                       <Image
-                        src={faceCrop(m.photo, 48, 48)}
+                        src={thumbnail(m.photo)}
                         alt=""
                         width={24}
                         height={24}

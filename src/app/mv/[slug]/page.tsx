@@ -5,7 +5,7 @@ import Image from 'next/image'
 import Link from '@/components/ui/link'
 import type { Metadata } from 'next'
 import { Disc3 } from 'lucide-react'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { getViewer } from '@/lib/supabase/viewer'
 import {
   getEventBySlug,
@@ -249,7 +249,7 @@ async function MvBody({
             >
               {group?.image_url ? (
                 <Image
-                  src={faceCrop(group.image_url, 40, 40)}
+                  src={thumbnail(group.image_url)}
                   alt=""
                   width={20}
                   height={20}

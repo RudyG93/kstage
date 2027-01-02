@@ -2,7 +2,7 @@ import type { Route } from 'next'
 import type { ReactNode } from 'react'
 import Link from '@/components/ui/link'
 import Image from 'next/image'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { getGroupFollowCounts, getGroupsByIds } from '@/lib/groups/queries'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getFollowedReach, getSoloists, withSoloists } from '@/lib/follows/soloists'
@@ -101,7 +101,7 @@ export async function SidebarLeft({
                   >
                     {group.image_url ? (
                       <Image
-                        src={faceCrop(group.image_url, 48, 48)}
+                        src={thumbnail(group.image_url)}
                         alt=""
                         width={24}
                         height={24}

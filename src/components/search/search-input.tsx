@@ -7,7 +7,7 @@ import Link from '@/components/ui/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { SearchIcon, XIcon } from 'lucide-react'
 import { Panel, PanelHeader } from '@/components/ui/panel'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { hideKeyboard } from './hide-keyboard'
 import { filterGroups, instantGroupHref, loadGroups, type InstantGroup } from './instant-groups'
 import { useT } from '#i18n'
@@ -137,7 +137,7 @@ export function SearchInput() {
               >
                 {g.image ? (
                   <Image
-                    src={faceCrop(g.image, 64, 64)}
+                    src={thumbnail(g.image)}
                     alt=""
                     width={32}
                     height={32}

@@ -14,7 +14,7 @@ import { buildCommentThreads, sortThreads } from '@/lib/comments/tree'
 import { dateAndTime, dayMonthYear, isFutureDate, kstDayBounds } from '@/lib/events/date'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { SHOW_DESCRIPTORS } from '@/lib/scrapers/music-shows/types'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { Breadcrumbs } from '@/components/seo/breadcrumbs'
 import { WinnerBanner } from '@/components/show/winner-banner'
 import { Panel, PanelHeader } from '@/components/ui/panel'
@@ -247,7 +247,7 @@ async function EpisodeBody({ episode, path }: { episode: Episode; path: string }
                 >
                   {e.groups?.image_url ? (
                     <Image
-                      src={faceCrop(e.groups.image_url, 72, 72)}
+                      src={thumbnail(e.groups.image_url)}
                       alt=""
                       width={36}
                       height={36}

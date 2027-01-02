@@ -7,7 +7,7 @@ import { artistOf } from '@/lib/events/listen'
 import { displaySongTitle } from '@/lib/events/title'
 import { monthYear } from '@/lib/events/date'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { SHOW_ID_BY_TITLE } from '@/lib/scrapers/music-shows/types'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { getT } from '@/lib/i18n/server'
@@ -52,7 +52,7 @@ export async function ShowWinsBlock({ variant = 'rail' }: { variant?: 'rail' | '
             >
               {group?.image_url ? (
                 <Image
-                  src={faceCrop(group.image_url, 64, 64)}
+                  src={thumbnail(group.image_url)}
                   alt=""
                   width={32}
                   height={32}
@@ -151,7 +151,7 @@ export async function OnThisDayBlock() {
               >
                 {mv.groups?.image_url ? (
                   <Image
-                    src={faceCrop(mv.groups.image_url, 64, 64)}
+                    src={thumbnail(mv.groups.image_url)}
                     alt=""
                     width={32}
                     height={32}

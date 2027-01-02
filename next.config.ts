@@ -61,12 +61,11 @@ const nextConfig: NextConfig = {
     // gardent `unoptimized` ne passent pas par ici.
     loader: 'custom',
     loaderFile: './image-loader.ts',
-    // Tailles CANDIDATES du srcset. Les valeurs par defaut de Next commencent a
-    // 640 px cote appareil : pour une tuile de 176 px, le plus petit candidat
-    // aurait ete plus GROS que le 600 px servi aujourd'hui. On descend donc la
-    // grille, et on coupe 2048/3840 qu'aucune surface n'utilise.
-    deviceSizes: [360, 480, 640, 750, 828, 1080, 1200, 1920],
-    imageSizes: [16, 32, 48, 64, 96, 128, 200, 256, 300, 384],
+    // Peu de tailles, exprès : chaque image compte une fois par taille dans la limite gratuite de
+    // Cloudinary, 25 000 par mois, et il y en avait dix-huit. Rien au-dessus de 1200 : les
+    // vignettes de YouTube en font 1280.
+    deviceSizes: [480, 750, 1200],
+    imageSizes: [48, 96, 200, 256],
     // v16 : defaut qualities=[75] — sans cette liste, le quality={70} du hero
     // (hero-backdrop.tsx) etait silencieusement force a 75.
     qualities: [70, 75],

@@ -57,6 +57,11 @@ const GROUPS = [
   group('aoa'),
   group('aoa-black', { part_of: 'aoa' }),
   group('pristin', { disbanded_on: '2019-05-24' }),
+  group('superm', { debut_date: '2019-10-04' }),
+  group('exo', { debut_date: '2012-04-08' }),
+  group('kai', { is_solo: true }),
+  group('x1', { debut_date: '2019-08-27', disbanded_on: '2020-01-06' }),
+  group('wei', { debut_date: '2020-10-05' }),
 ]
 const PEOPLE = [
   person('nct-127', 'Mark', '1999-01-30', { canonical_id: 'mark-row' }),
@@ -66,6 +71,11 @@ const PEOPLE = [
   person('aoa-black', 'Jimin', '1991-01-08', { canonical_id: 'aoa-row' }),
   person('pristin', 'Kyulkyung', '1998-01-16'),
   person('nct-127', 'Johnny', '1995-02-09', { id: 'johnny-row' }),
+  person('superm', 'Kai', '1994-01-14', { canonical_id: 'kai-row' }),
+  person('exo', 'Kai', '1994-01-14', { canonical_id: 'kai-row' }),
+  person('kai', 'Kai', '1994-01-14'),
+  person('x1', 'Yohan', '1999-01-22', { canonical_id: 'yohan' }),
+  person('wei', 'Yohan', '1999-01-22', { canonical_id: 'yohan' }),
 ]
 
 const { getCalendarMonthEvents } = await import('./calendar-month')
@@ -85,6 +95,13 @@ it('une sortie solo concerne aussi le groupe, un anniversaire tous les groupes',
   // D'un groupe séparé : seulement pour qui le suit.
   const isHidden = (name: string) => month.find((e) => e.title.startsWith(name))?.groups?.discreet
   expect([isHidden('Kyulkyung'), isHidden('Mark')]).toEqual([true, false])
+})
+
+// Les deux fiches se valent : la première lue l'emportait, et Taeyeon était de GOT the beat.
+it('un anniversaire porte le nom de son groupe, pas d’un projet ou d’un groupe fini', async () => {
+  const month = await getCalendarMonthEvents(2027, 1, 'Asia/Tokyo')
+  const groupOf = (name: string) => month.find((e) => e.title.startsWith(name))?.groups?.name
+  expect([groupOf('Kai'), groupOf('Yohan')]).toEqual(['exo', 'wei'])
 })
 
 it('les anniversaires de la semaine passent d’un mois à l’autre', async () => {
