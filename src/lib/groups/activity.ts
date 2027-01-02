@@ -25,6 +25,23 @@ export function activityStatus(
   return months < DORMANT_AFTER_MONTHS ? 'quiet' : 'dormant'
 }
 
+/**
+ * Un soliste est en activité tant que son groupe l'est. Jung Kook, V, Jimin et Suga n'ont rien sorti
+ * seuls depuis deux ans : ils fermaient la liste « populaires », derrière deux cents solistes, en
+ * pleine tournée de BTS (2027-01-02).
+ */
+export function withHomeReleases(
+  lastReleases: ReadonlyMap<string, string>,
+  soloists: readonly { soloId: string; groupId: string }[],
+): Map<string, string> {
+  const latest = new Map(lastReleases)
+  for (const { soloId, groupId } of soloists) {
+    const theirs = lastReleases.get(groupId)
+    if (theirs && theirs > (latest.get(soloId) ?? '')) latest.set(soloId, theirs)
+  }
+  return latest
+}
+
 export interface Activity {
   status: ActivityStatus
   /** Année de la séparation, ou de la dernière sortie. */

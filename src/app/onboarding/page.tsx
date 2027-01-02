@@ -1,5 +1,6 @@
 import { getViewer } from '@/lib/supabase/viewer'
 import { getNonSoloGroupsCached, getSoloArtistsCached } from '@/lib/groups/queries'
+import { withHomeReleases } from '@/lib/groups/activity'
 import { byFame, toPickFrom } from '@/lib/groups/order'
 import { getLastReleaseByGroupCached } from '@/lib/events/queries'
 import { getYoutubeFans } from '@/lib/sources/queries'
@@ -47,7 +48,8 @@ export default async function OnboardingPage() {
     getLastReleaseByGroupCached(),
   ])
   // Tout le monde part : la grille montre les trente premiers, la recherche fouille le reste.
-  const all = toPickFrom([...groups, ...soloArtists], byFame(fans, lastReleases), soloists).map(
+  const compare = byFame(fans, withHomeReleases(lastReleases, soloists))
+  const all = toPickFrom([...groups, ...soloArtists], compare, soloists).map(
     ({ id, slug, name, image_url }) => ({ id, slug, name, image: image_url }),
   )
 
