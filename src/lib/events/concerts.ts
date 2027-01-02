@@ -1,5 +1,6 @@
+import { sharedCache } from '@/lib/cache'
 import { fetchAllRows } from '@/lib/supabase/paginate'
-import { createClient } from '@/lib/supabase/server'
+import { createPublicClient } from '@/lib/supabase/public'
 
 /**
  * Concerts à venir, l'étape en cours comprise. Leur date est une DATE PURE (le
@@ -7,7 +8,17 @@ import { createClient } from '@/lib/supabase/server'
  * anniversaires : on la relit donc toujours en KST.
  */
 export async function getUpcomingConcerts({ groupId }: { groupId?: string } = {}) {
-  const supabase = await createClient()
+  return groupId ? loadConcerts(groupId) : everyConcert()
+}
+
+/** La même liste pour tous, et 45 Ko : lue une fois par heure, ou après un robot. */
+const everyConcert = sharedCache(async () => loadConcerts(), ['upcoming-concerts'], {
+  revalidate: 3600,
+  tags: ['events', 'groups'],
+})
+
+async function loadConcerts(groupId?: string) {
+  const supabase = createPublicClient()
   const yesterday = new Date(Date.now() - 86_400_000).toISOString()
   const concerts = await fetchAllRows((from, to) => {
     const query = supabase

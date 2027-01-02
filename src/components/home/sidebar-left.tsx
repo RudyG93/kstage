@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import Link from '@/components/ui/link'
 import Image from 'next/image'
 import { faceCrop } from '@/lib/images/cloudinary'
-import { getGroupFollowCounts, getGroups } from '@/lib/groups/queries'
+import { getGroupFollowCounts, getGroupsByIds } from '@/lib/groups/queries'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { getFollowedReach, getSoloists, withSoloists } from '@/lib/follows/soloists'
 import { getUpcomingEventCountsByGroup } from '@/lib/events/queries'
@@ -28,13 +28,13 @@ export async function SidebarLeft({
 }) {
   const t = await getT()
   const followedIds = await getFollowedGroupIds()
-  const groups = await getGroups()
   // « +X more » pointe vers le profil (où vit la liste des groupes suivis).
   // getViewer() réutilise l'aller-retour auth déjà payé par le layout.
   const { user, profile } = await getViewer()
   const timeZone = await getViewerTimeZone()
   const reach = await getFollowedReach()
-  const [followCount, counts, annivCounts, soloists] = await Promise.all([
+  const [groups, followCount, counts, annivCounts, soloists] = await Promise.all([
+    getGroupsByIds([...followedIds]),
     getGroupFollowCounts(),
     getUpcomingEventCountsByGroup([...reach]),
     getUpcomingAnniversaryCountsByGroup([...followedIds], 90, timeZone),
@@ -42,12 +42,10 @@ export async function SidebarLeft({
   ])
   // Sans compte, pas de profil : la liste complète vit en tête de /groups.
   const profileHref = (profile?.username ? `/u/${profile.username}` : '/groups') as Route
-  const followed = groups
-    .filter((g) => followedIds.has(g.id))
-    .sort(
-      (a, b) =>
-        (followCount.get(b.id) ?? 0) - (followCount.get(a.id) ?? 0) || a.name.localeCompare(b.name),
-    )
+  const followed = groups.sort(
+    (a, b) =>
+      (followCount.get(b.id) ?? 0) - (followCount.get(a.id) ?? 0) || a.name.localeCompare(b.name),
+  )
   const sum = (numbers: Iterable<number>) => [...numbers].reduce((total, n) => total + n, 0)
   // Un groupe compte aussi ses anniversaires, et ce que ses membres sortent en solo.
   const countFor = (id: string) =>

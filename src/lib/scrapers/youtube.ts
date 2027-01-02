@@ -1,7 +1,7 @@
 import type { Database } from '@/types/database'
 import { buildEventSlug, generateUniqueSlug } from '@/lib/events/slug'
 import { codesByName } from '@/lib/i18n/country'
-import { loadHomes } from '@/lib/members/homes'
+import { homesOf } from '@/lib/members/homes'
 import type { Credit } from './fandom-discography'
 import {
   aroundSong,
@@ -720,7 +720,13 @@ export async function scrapeGroup(
     aliases: groupAliases,
     isSolo,
     realName: membersData?.[0]?.real_name ?? null,
-    homes: isSolo ? ((await loadHomes(supabase)).get(source.group_id) ?? []) : [],
+    homes: isSolo
+      ? await homesOf(
+          supabase,
+          source.group_id,
+          members.map(({ id }) => id),
+        )
+      : [],
   }
   items = items.filter((item) => !isSomeoneElse(item, artist))
 

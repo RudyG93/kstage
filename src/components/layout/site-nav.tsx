@@ -5,9 +5,10 @@ import { usePathname } from 'next/navigation'
 import { CalendarIcon, Disc3Icon, HouseIcon, SearchIcon, UsersIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
+import { useBrowsing } from './use-browsing'
 
 // `prefetch` : la page ENTIÈRE se charge d'avance (par défaut, Next ne charge que
-// son squelette). Réservé à ces quelques onglets, les plus utilisés.
+// son squelette). Réservé à ces quelques onglets, les plus utilisés, et à qui parcourt le site.
 // 5 entrées, Search central en FAB sur mobile.
 const ITEMS = [
   { href: '/', label: 'Home', Icon: HouseIcon, fab: false },
@@ -36,6 +37,7 @@ function isActive(pathname: string, href: string) {
 export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
   const t = useT()
   const pathname = usePathname()
+  const browsing = useBrowsing()
 
   if (variant === 'header') {
     return (
@@ -47,7 +49,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
             <Link
               key={href}
               href={href}
-              prefetch
+              prefetch={browsing}
               aria-current={active ? 'page' : undefined}
               className={cn(
                 'rounded-lg px-3 py-2 text-[13px] font-medium transition-colors',
@@ -78,7 +80,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
               {/* FAB : carré 46px surélevé de 14px. */}
               <Link
                 href={href}
-                prefetch
+                prefetch={browsing}
                 aria-label={t(label)}
                 aria-current={active ? 'page' : undefined}
                 className="bg-primary text-primary-foreground flex size-[46px] -translate-y-[14px] items-center justify-center rounded-2xl transition-opacity hover:opacity-90"
@@ -92,7 +94,7 @@ export function SiteNav({ variant }: { variant: 'header' | 'bottom' }) {
           <Link
             key={href}
             href={href}
-            prefetch
+            prefetch={browsing}
             aria-current={active ? 'page' : undefined}
             className={cn(
               'flex flex-1 flex-col items-center gap-1 pt-2.5 pb-2 transition-colors',

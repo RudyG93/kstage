@@ -33,3 +33,24 @@ export async function loadHomes(supabase: ServiceClient): Promise<Map<string, st
   const homes = await loadHomeGroups(supabase)
   return new Map([...homes].map(([id, groups]) => [id, groups.map(({ name }) => name)]))
 }
+
+/**
+ * Ceux d'un seul soliste, d'après ses propres fiches. Le robot des clips relisait tous les membres
+ * pour chacune de ses 400 chaînes de solistes : 30 Mo par passage, sur les 5 Go que la base offre
+ * par mois (2027-01-02).
+ */
+export async function homesOf(
+  supabase: ServiceClient,
+  soloId: string,
+  memberIds: readonly string[],
+): Promise<string[]> {
+  if (memberIds.length === 0) return []
+  const { data } = await supabase
+    .from('members')
+    .select('groups!inner(name)')
+    .in('canonical_id', memberIds)
+    .neq('group_id', soloId)
+    .order('id')
+    .throwOnError()
+  return data.map(({ groups }) => groups.name)
+}

@@ -4,6 +4,29 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Le quota de Supabase, dépassé par nos propres essais
+
+**Branche** : `fix/trafic-supabase`.
+
+**Pourquoi** : Supabase a prévenu Rudy. Depuis le 8 décembre, 7,2 Go servis depuis son cache et 5,7 Go depuis la base, sur 5 et 5 offerts par mois. Passé le 1er février, un nouveau dépassement fermerait le site. Le compteur repart de zéro le 8 janvier. Personne ne visite encore le site : en 24 heures, les deux tiers des 370 000 demandes venaient des essais de la CI.
+
+| Erreur                                                                                                                            | Cause                                                                                                                            | Garde-fou                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Chaque passage de la CI téléchargeait 45 Mo de photos : 3 Go le 2 janvier, sur 5 par mois                                         | En ligne, Cloudinary sert les photos. En CI, il n'est pas réglé : le navigateur les prenait une à une dans la base               | Les essais ne chargent plus d'images, et l'un d'eux le vérifie                                                         |
+| La première page ouverte en faisait calculer jusqu'à neuf au serveur, et 200 à 400 Ko de base avec elles                          | Depuis le 23 décembre (`51a850b`), les onglets et une page de chaque sorte se chargent d'avance, pour tout le monde              | Ce chargement attend la deuxième page, ou l'appli installée. Un essai le vérifie. À la souris, le survol suffit encore |
+| Tous les artistes, tous les concerts ou tous les anniversaires étaient relus à chaque page : de 45 à 270 Ko à la fois             | Ces listes, les mêmes pour tous, se lisaient avec les cookies du visiteur. Leur réponse ne pouvait donc pas resservir au suivant | Le contrat `whole-tables` refuse de lire une table entière pour un seul visiteur                                       |
+| Le robot des clips relisait tous les membres pour chaque chaîne de soliste : 313 fois la veille, 30 Mo, et deux fois plus ce soir | `loadHomes` lit la table entière. Elle était appelée dans la boucle, pour ne garder qu'un nom ou deux                            | `homesOf` ne lit que les groupes de ce soliste. Les 342 solistes ont les mêmes groupes qu'avant                        |
+
+**Vérification** : copie locale du site, chaque demande pesée à la porte de la base.
+
+| Page                          | Avant                 | Après              |
+| ----------------------------- | --------------------- | ------------------ |
+| Émissions                     | 29 demandes, 172 Ko   | 5 demandes, 4 Ko   |
+| Page d'aespa                  | 79 demandes, 229 Ko   | 16 demandes, 14 Ko |
+| Concerts, deux groupes suivis | 81 demandes, 331 Ko   | 0                  |
+| Accueil, deux groupes suivis  | 99 demandes, 380 Ko   | 12 demandes, 10 Ko |
+| Un passage complet des essais | 63 Mo avec les photos | 3,2 Mo             |
+
 ## 2027-01-02 — H.O.T. ne passera pas à la télé à chaque début
 
 **Branche** : `fix/etiquettes-de-scene`. Trouvé en repassant les 1 409 scènes de 2026 avec les artistes ajoutés aujourd'hui, avant le robot de 21 h 28.

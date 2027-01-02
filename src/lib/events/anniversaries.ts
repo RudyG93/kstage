@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { createClient } from '@/lib/supabase/server'
+import { sharedCache } from '@/lib/cache'
 import { createPublicClient } from '@/lib/supabase/public'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { kstToUtcISO, localDayKey } from './date'
@@ -232,7 +232,7 @@ export async function getUpcomingAnniversaries(
   timeZone = 'Asia/Seoul',
 ): Promise<BirthdayEvent[]> {
   if (groupIds.length === 0) return []
-  const supabase = await createClient()
+  const supabase = createPublicClient()
   const [{ data: groups }, members] = await Promise.all([
     supabase
       .from('groups')
@@ -265,32 +265,37 @@ export async function getUpcomingAnniversariesAll(
   days = 7,
   timeZone = 'Asia/Seoul',
 ): Promise<BirthdayEvent[]> {
-  const supabase = await createClient()
-  // En parallèle, comme la variante scopée : les deux lectures sont
-  // indépendantes, les enchaîner doublait la latence pour rien.
-  // `null` : pas de filtre par id — la Map des groupes ci-dessous écarte déjà
-  // les membres hors périmètre (disbanded, candidate).
-  const [groups, members] = await Promise.all([
-    fetchAllRows((from, to) =>
-      supabase
-        .from('groups')
-        .select(
-          'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo, discreet',
-        )
-        .is('disbanded_on', null)
-        .eq('discreet', false)
-        .neq('confidence', 'candidate')
-        .order('id')
-        .range(from, to),
-    ),
-    fetchActiveMembersWithBirthday(supabase, null),
-  ])
-  if (groups.length === 0) return []
-  return generateAnniversaries(groups, members, {
-    todayKey: localDayKey(new Date().toISOString(), timeZone),
-    days,
-  })
+  return everyBirthdayFrom(localDayKey(new Date().toISOString(), timeZone), days)
 }
+
+/** Tout le roster, 270 Ko, pour cinq lignes : gardé une heure, pour tous ceux qui vivent ce jour. */
+const everyBirthdayFrom = sharedCache(
+  async (todayKey: string, days: number): Promise<BirthdayEvent[]> => {
+    const supabase = createPublicClient()
+    // En parallèle, comme la variante scopée : les deux lectures sont
+    // indépendantes, les enchaîner doublait la latence pour rien.
+    // `null` : pas de filtre par id — la Map des groupes ci-dessous écarte déjà
+    // les membres hors périmètre (disbanded, candidate).
+    const [groups, members] = await Promise.all([
+      fetchAllRows((from, to) =>
+        supabase
+          .from('groups')
+          .select(
+            'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo, discreet',
+          )
+          .is('disbanded_on', null)
+          .eq('discreet', false)
+          .neq('confidence', 'candidate')
+          .order('id')
+          .range(from, to),
+      ),
+      fetchActiveMembersWithBirthday(supabase, null),
+    ])
+    return generateAnniversaries(groups, members, { todayKey, days })
+  },
+  ['every-birthday-from'],
+  { revalidate: 3600, tags: ['groups', 'members'] },
+)
 
 /**
  * Nombre d'anniversaires à venir (fenêtre `days`) par group_id — compteur

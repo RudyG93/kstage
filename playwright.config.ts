@@ -21,6 +21,9 @@ export default defineConfig({
     baseURL: 'http://localhost:3000',
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    // Une photo ne change rien à ce qu'on essaie ici, et toutes viennent de la vraie base : 45 Mo par
+    // passage, trois gigaoctets le 2027-01-02, quand l'offre gratuite en donne cinq par mois.
+    launchOptions: { args: ['--blink-settings=imagesEnabled=false'] },
   },
   webServer: {
     // CI : sert le build de production du step précédent (`next start` boot en

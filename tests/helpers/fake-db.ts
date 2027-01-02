@@ -41,6 +41,10 @@ export function fakeDb(
         (rows = rows.filter((r) => r[column] === value)),
         query
       ),
+      neq: (column: string, value: unknown) => (
+        (rows = rows.filter((r) => r[column] !== value)),
+        query
+      ),
       in: (column: string, values: readonly unknown[]) => (
         (rows = rows.filter((r) => values.includes(r[column]))),
         query

@@ -78,3 +78,40 @@ it('aucune limite n’atteint mille lignes', () => {
   )
   expect(limits).toEqual([])
 })
+
+// Lue avec les cookies d'un visiteur, une liste ne peut pas resservir au suivant. Tous les artistes,
+// tous les concerts et tous les anniversaires partaient ainsi à chaque page : 200 Ko à la fois, sur
+// les 5 Go que la base offre par mois (2027-01-02). Ce qui est à tout le monde se lit avec
+// `createPublicClient`, et se garde avec `sharedCache`.
+it('une table entière ne se lit pas pour un seul visiteur', () => {
+  const reads = (node: ts.Node, names: readonly string[]) => {
+    const text = node.getText()
+    return names.some((name) => text.includes(`${name}(`))
+  }
+  const found = files
+    .filter((path) => !path.includes('/admin'))
+    .flatMap((path) => {
+      const source = readFileSync(path, 'utf8')
+      if (!source.includes("'@/lib/supabase/server'")) return []
+      const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
+      const nameOf = (statement: ts.Statement) =>
+        ts.isVariableStatement(statement)
+          ? statement.declarationList.declarations[0].name.getText()
+          : ts.isFunctionDeclaration(statement)
+            ? (statement.name?.text ?? '')
+            : ''
+      // `allGroups(supabase)` lit toute la table pour qui l'appelle.
+      const wholeReaders = file.statements
+        .filter((statement) => reads(statement, ['fetchAllRows']))
+        .map(nameOf)
+        .filter(Boolean)
+      return file.statements
+        .filter(
+          (statement) =>
+            reads(statement, ['fetchAllRows', ...wholeReaders]) &&
+            reads(statement, ['await createClient']),
+        )
+        .map((statement) => `${path} ${nameOf(statement)}`)
+    })
+  expect(found).toEqual([])
+})
