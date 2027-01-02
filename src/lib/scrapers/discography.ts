@@ -358,7 +358,7 @@ export interface DiscographyResult {
 /** Relit les disques des artistes qui attendent depuis le plus longtemps. */
 export async function refreshDiscographies(
   supabase: ServiceClient,
-  { read = mbFetch, budgetMs = TIME_BUDGET_MS }: { read?: Read; budgetMs?: number } = {},
+  { read = mbFetch }: { read?: Read } = {},
 ): Promise<DiscographyResult> {
   const units = await loadSubUnits(supabase)
   const groups = await groupsToRead(supabase, units)
@@ -379,7 +379,7 @@ export async function refreshDiscographies(
   )
   let failures = 0
   for (const group of groups) {
-    if (Date.now() - startedAt > budgetMs) break
+    if (Date.now() - startedAt > TIME_BUDGET_MS) break
     try {
       const bySpotify = byAddress.get(spotifyPageOf(group) ?? '') ?? null
       const byAccount = byAddress.get(instagramOf(group) ?? '') ?? null
