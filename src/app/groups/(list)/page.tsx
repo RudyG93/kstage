@@ -14,7 +14,8 @@ import {
 } from '@/lib/events/queries'
 import { isDebut } from '@/lib/events/hero'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
-import { activityLabel, activityOf } from '@/lib/groups/activity'
+import { getSoloists } from '@/lib/follows/soloists'
+import { activityLabel, activityOf, withHomeReleases } from '@/lib/groups/activity'
 import { byFame } from '@/lib/groups/order'
 import { pickSpotlight } from '@/lib/groups/spotlight'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
@@ -47,18 +48,30 @@ export default async function GroupsPage({
   // Tout ce qui est identique pour tous vient du cache ; seuls les groupes
   // suivis, la langue et le fuseau sont propres au visiteur. Les deux onglets
   // partent ensemble : la bascule est instantanée.
-  const [t, groups, soloists, nextEvents, lastReleases, releases, fans, followedIds, timeZone] =
-    await Promise.all([
-      getT(),
-      getNonSoloGroupsCached(),
-      getSoloArtistsCached(),
-      getNextEventForAllGroupsCached(),
-      getLastReleaseByGroupCached(),
-      getSpotlightReleases(),
-      getYoutubeFans(),
-      getFollowedGroupIds(),
-      getViewerTimeZone(),
-    ])
+  const [
+    t,
+    groups,
+    soloists,
+    nextEvents,
+    ownReleases,
+    memberships,
+    releases,
+    fans,
+    followedIds,
+    timeZone,
+  ] = await Promise.all([
+    getT(),
+    getNonSoloGroupsCached(),
+    getSoloArtistsCached(),
+    getNextEventForAllGroupsCached(),
+    getLastReleaseByGroupCached(),
+    getSoloists(),
+    getSpotlightReleases(),
+    getYoutubeFans(),
+    getFollowedGroupIds(),
+    getViewerTimeZone(),
+  ])
+  const lastReleases = withHomeReleases(ownReleases, memberships)
 
   type Listed = (typeof groups)[number]
   const compare = {

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { withHomeReleases } from './activity'
 import { byFame, toPickFrom } from './order'
 
 const artist = (id: string, over = {}) => ({
@@ -37,6 +38,17 @@ describe('byFame', () => {
       'NewJeans',
     ])
   })
+})
+
+it('un soliste est en activité tant que son groupe l’est', () => {
+  const own = new Map([...RELEASES, ['Jung Kook', daysAgo(900)]])
+  const shown = (releases: ReadonlyMap<string, string>) =>
+    ALL.toSorted(byFame(FANS, releases)).map(({ id }) => id)
+  expect(shown(own).at(-2)).toBe('Jung Kook')
+  const bts = [{ soloId: 'Jung Kook', groupId: 'BTS' }]
+  expect(shown(withHomeReleases(own, bts)).indexOf('Jung Kook')).toBe(2)
+  // Sans groupe en activité, il ferme la liste comme les autres.
+  expect(withHomeReleases(own, [{ soloId: 'Jung Kook', groupId: 'inconnu' }])).toEqual(own)
 })
 
 describe('toPickFrom', () => {

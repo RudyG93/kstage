@@ -4,6 +4,14 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Jung Kook, V, Jimin et Suga remontent dans les solistes populaires
+
+**Branche** : `fix/solistes-en-activite`. Vu en relisant la liste après l'ajout des 108 solistes.
+
+| Erreur                                                                                                                                                                        | Cause                                                                                                                                                    | Garde-fou                                                                                                |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Une soixantaine de solistes fermaient la liste « Populaires », derrière deux cents autres, et portaient « Rien depuis 2023 ». Jung Kook, V, Jimin et Suga en faisaient partie | Un artiste muet depuis deux ans passe à la fin. On ne comptait que leurs disques en solo, alors que BTS a sorti un album en 2026 et tourne dans le monde | `withHomeReleases` : un soliste est en activité tant que son groupe l'est. Un essai dans `order.test.ts` |
+
 ## 2027-01-02 — Cent huit solistes de plus, et chacun reconnu sous son seul nom
 
 **Branche** : `fix/plafond-de-mille`.
