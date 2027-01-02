@@ -4,6 +4,7 @@ import { SidebarRight } from '@/components/home/sidebar-right'
 import { Rail } from '@/components/rails/rail-stack'
 import { RailSkeleton } from '@/components/ui/rail-skeleton'
 import { getFollowedGroupIds } from '@/lib/follows/queries'
+import { getT } from '@/lib/i18n/server'
 import { getViewer } from '@/lib/supabase/viewer'
 
 /**
@@ -50,8 +51,9 @@ export async function LeftRail({
     const { user } = await getViewer()
     if (!user && (await getFollowedGroupIds()).size === 0) return null
   }
+  const t = await getT()
   return (
-    <Rail className={className}>
+    <Rail className={className} label={t('My groups')}>
       {/* Suspense DANS la colonne : elle prend sa place tout de suite, le
           contenu central ne se décale plus quand la liste arrive. */}
       <Suspense fallback={<RailSkeleton />}>

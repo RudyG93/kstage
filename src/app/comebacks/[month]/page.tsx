@@ -131,18 +131,28 @@ export default async function ComebackMonthPage({
         />
       )}
 
-      {entries.length > 8 && <MonthPager previous={previous} next={next} />}
+      {entries.length > 8 && <MonthPager previous={previous} next={next} isAgain />}
       {entries.length > 0 && <DateCredit of="releases" />}
     </div>
   )
 }
 
-function MonthPager({ previous, next }: { previous: YearMonth | null; next: YearMonth | null }) {
+function MonthPager({
+  previous,
+  next,
+  isAgain = false,
+}: {
+  previous: YearMonth | null
+  next: YearMonth | null
+  /** En bas de page, les mêmes liens : pas deux menus du même nom pour qui écoute la page. */
+  isAgain?: boolean
+}) {
   const t = useT()
+  const Links = isAgain ? 'div' : 'nav'
   const linkClass =
     'text-muted-foreground hover:text-foreground inline-flex min-h-11 items-center gap-1 text-sm transition-colors'
   return (
-    <nav aria-label={t('Other months')} className="flex justify-between">
+    <Links aria-label={isAgain ? undefined : t('Other months')} className="flex justify-between">
       {previous ? (
         <Link href={`/comebacks/${monthSlug(previous)}` as Route} className={linkClass}>
           <ChevronLeft className="size-4" aria-hidden />
@@ -157,6 +167,6 @@ function MonthPager({ previous, next }: { previous: YearMonth | null; next: Year
           <ChevronRight className="size-4" aria-hidden />
         </Link>
       )}
-    </nav>
+    </Links>
   )
 }

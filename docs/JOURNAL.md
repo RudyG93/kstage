@@ -4,6 +4,18 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Des liens à la taille du doigt
+
+**Branche** : `fix/doigts-et-lecteurs-decran` (#338).
+
+Les 33 sortes de pages passées au contrôle d'accessibilité, règles de confort comprises, sur téléphone et sur ordinateur. La CI n'en vérifie que huit, et sans ces règles-là.
+
+- **Comebacks du mois** : le titre et l'artiste, deux liens l'un sur l'autre, faisaient 20 et 15 px de haut. 24 px chacun, et la ligne n'a pas grandi.
+- **Préférences de notification** : grisées deux fois tant que les notifications sont éteintes, elles ne se lisaient plus.
+- **Pour qui écoute la page** : la colonne « Mes groupes » a un nom, les jours d'un mois sont des titres de second niveau, cinq boutons « Lire MV teaser » disent chacun leur date, et le bas de page ne répète plus le menu « Autres mois ».
+
+**Laissé tel quel** : les boutons dont le nom dit plus que le texte affiché (« LO » pour le compte de lou_paris). C'est voulu.
+
 ## 2027-01-02 — Supprimer son compte soi-même
 
 **Branche** : `feat/supprimer-son-compte` (#337).

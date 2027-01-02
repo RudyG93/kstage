@@ -21,13 +21,16 @@ export function VideoShelf({ title, videos }: { title: string; videos: readonly 
       <ul className="flex scrollbar-thin gap-[9px] overflow-x-auto pb-2">
         {videos.map((video) => {
           const isPlaying = playing?.id === video.id
+          const day = video.day && shortDate(`${video.day}T00:00:00Z`, t.locale, 'UTC')
           return (
             <li key={video.id} className="w-36 shrink-0">
               <button
                 type="button"
                 onClick={() => setPlaying(video)}
                 aria-pressed={isPlaying}
-                aria-label={t('Play {title}', { title: video.label })}
+                aria-label={[t('Play {title}', { title: video.label }), day]
+                  .filter(Boolean)
+                  .join(' ')}
                 className="group focus-visible:ring-primary/40 block w-full cursor-pointer rounded-[7px] text-left outline-none focus-visible:ring-2"
               >
                 <span
@@ -53,11 +56,7 @@ export function VideoShelf({ title, videos }: { title: string; videos: readonly 
                 <span className="mt-1.5 line-clamp-2 block text-xs leading-snug font-semibold">
                   {video.label}
                 </span>
-                {video.day && (
-                  <span className="text-muted-foreground block text-[11px]">
-                    {shortDate(`${video.day}T00:00:00Z`, t.locale, 'UTC')}
-                  </span>
-                )}
+                {day && <span className="text-muted-foreground block text-[11px]">{day}</span>}
               </button>
             </li>
           )

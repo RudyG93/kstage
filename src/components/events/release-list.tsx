@@ -21,23 +21,26 @@ const button =
 export function ReleaseList({
   entries,
   isPast = false,
+  dayAs: Day = 'h2',
 }: {
   entries: readonly ComebackEntry[]
   /** Un jour passé : tout y est sorti, inutile de l'écrire à chaque ligne. */
   isPast?: boolean
+  /** `h3` sous « À venir » et « Déjà sorti ». */
+  dayAs?: 'h2' | 'h3'
 }) {
   const { locale } = useT()
   const byDay = Map.groupBy(entries, (e) => e.day)
   return [...byDay].map(([day, rows]) => (
     <section key={day} className="space-y-1.5">
-      <h3 className="text-muted-foreground text-sm font-semibold">
+      <Day className="text-muted-foreground text-sm font-semibold">
         {dateFormat(INTL_LOCALES[locale], {
           weekday: 'long',
           month: 'long',
           day: 'numeric',
           timeZone: 'UTC',
         }).format(new Date(`${day}T00:00:00Z`))}
-      </h3>
+      </Day>
       <Panel>
         <ul className="divide-y">
           {rows.map((entry) => (
@@ -53,26 +56,27 @@ function ReleaseRow({ entry, isPast }: { entry: ComebackEntry; isPast: boolean }
   const t = useT()
   const { group, singers, kind, title, href, time, isOut, mvSlug, listen, sourceUrl } = entry
   return (
-    <li className="flex items-center gap-3 px-3 py-2.5">
+    <li className="flex items-center gap-3 px-3 py-1.5">
       <GroupThumb name={group.name} imageUrl={group.image_url} href={groupHref(group)} />
       <span className="min-w-0 flex-1">
         {href ? (
           <Link
             href={href}
-            className="block truncate text-sm font-semibold underline-offset-4 hover:underline"
+            className="block truncate py-0.5 text-sm font-semibold underline-offset-4 hover:underline"
           >
             {title}
           </Link>
         ) : (
-          <span className="block truncate text-sm font-semibold">{title}</span>
+          <span className="block truncate py-0.5 text-sm font-semibold">{title}</span>
         )}
-        <span className="text-muted-foreground block truncate text-xs">
+        {/* Deux liens l'un sur l'autre : 24 px chacun, pour que le doigt tombe sur le bon. */}
+        <span className="text-muted-foreground block truncate text-xs leading-6">
           {singers.map((singer, i) => (
             <Fragment key={singer.group.slug}>
               {i > 0 && ', '}
               <Link
                 href={groupHref(singer.group) as Route}
-                className="hover:text-foreground transition-colors"
+                className="hover:text-foreground inline-block transition-colors"
               >
                 {singer.name}
               </Link>
