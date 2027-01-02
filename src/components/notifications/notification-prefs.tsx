@@ -93,7 +93,7 @@ export function NotificationPrefs({
           </p>
         )}
       </div>
-      <div className={inert ? 'divide-y border-t opacity-50' : 'divide-y border-t'}>
+      <div className="divide-y border-t">
         {PREF_ROWS.map(({ type, label, hint }) => {
           const on = prefs[type] ?? true
           return (

@@ -34,9 +34,13 @@ export function MonthReleases({
         <p className="text-muted-foreground text-sm">{t('Nothing from your groups this month.')}</p>
       )}
       {split && <h2 className="text-base font-bold">{t('Coming up')}</h2>}
-      <ReleaseList entries={upcoming} />
+      <ReleaseList entries={upcoming} dayAs={split ? 'h3' : 'h2'} />
       {split && <h2 className="pt-3 text-base font-bold">{t('Already out')}</h2>}
-      <ReleaseList entries={split ? released.toReversed() : released} isPast />
+      <ReleaseList
+        entries={split ? released.toReversed() : released}
+        isPast
+        dayAs={split ? 'h3' : 'h2'}
+      />
     </>
   )
 }

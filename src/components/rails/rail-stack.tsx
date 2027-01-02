@@ -12,9 +12,21 @@ export function RailStack({ children }: { children: ReactNode }) {
  * bloc jusqu'au bout du contenu central : les trois colonnes semblaient défiler
  * l'une après l'autre. La hauteur minimale garde les courtes en haut de l'écran.
  */
-export function Rail({ className, children }: { className?: string; children: ReactNode }) {
+export function Rail({
+  className,
+  label,
+  children,
+}: {
+  className?: string
+  /** Pour qui écoute la page : sans nom, deux colonnes de côté se confondent. */
+  label?: string
+  children: ReactNode
+}) {
   return (
-    <aside className={cn('shrink-0 lg:flex lg:flex-col lg:justify-end', className)}>
+    <aside
+      aria-label={label}
+      className={cn('shrink-0 lg:flex lg:flex-col lg:justify-end', className)}
+    >
       <div className="lg:sticky lg:bottom-4 lg:min-h-[calc(100dvh-6rem)]">{children}</div>
     </aside>
   )
