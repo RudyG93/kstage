@@ -488,6 +488,62 @@ describe('refreshDiscographies', () => {
     expect(tables.groups[0].mbid).toBe('la')
   })
 
+  it('la fiche d’un groupe mène à ses sous-unités, lues au passage suivant', async () => {
+    const tables: Record<string, Row[]> = {
+      groups: [
+        group({ id: 'zb1', name: 'ZEROBASEONE', mbid: 'mb-zb1', name_aliases: ['제로베이스원'] }),
+        group({
+          id: 'emp',
+          name: 'ZEROBASEONE EMP',
+          name_aliases: [],
+          links: {},
+          part_of: 'zb1',
+          image_url: null,
+        }),
+        // « Moon » est aussi une chanteuse : sans fiche qui y mène, rien n'est cherché.
+        group({ id: 'moon', name: 'Moon', name_aliases: [], links: {}, part_of: 'triples' }),
+      ],
+      discs: [],
+    }
+    const read = answers({
+      '/release?artist=': { releases: XLOV, 'release-count': XLOV.length },
+      '/artist/mb-zb1?inc=artist-rels': {
+        relations: [
+          { type: 'member of band', direction: 'backward', artist: { id: 'x', name: 'EMP' } },
+          {
+            type: 'subgroup',
+            direction: 'backward',
+            artist: { id: 'mb-emp', name: 'EMP', 'sort-name': 'EMP' },
+          },
+        ],
+      },
+      '/artist/mb-emp?inc=url-rels+aliases': {
+        aliases: [{ name: 'EMP' }, { name: '제베원 EMP' }, { name: 'ゼベワン' }],
+        relations: [
+          {
+            'target-type': 'url',
+            url: { resource: 'https://music.apple.com/us/artist/1900000000' },
+          },
+        ],
+      },
+    })
+
+    const first = await refreshDiscographies(fakeDb(tables), { read })
+    expect(first).toMatchObject({
+      read: 1,
+      linked: ['ZEROBASEONE EMP : mbid, apple_music'],
+      error: null,
+    })
+    expect(tables.groups[1]).toMatchObject({
+      mbid: 'mb-emp',
+      links: { apple_music: 'https://music.apple.com/us/artist/1900000000' },
+      name_aliases: ['EMP', '제베원 EMP'],
+    })
+
+    expect(await refreshDiscographies(fakeDb(tables), { read })).toMatchObject({ read: 1 })
+    expect(new Set(tables.discs.map(({ group_id }) => group_id))).toEqual(new Set(['zb1', 'emp']))
+  })
+
   it('une panne chez eux n’efface rien', async () => {
     const kept = { group_id: 'g', mbid: 'uxlxve', title: 'UXLXVE' }
     const run = async (answer: unknown) => {

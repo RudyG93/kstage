@@ -12,6 +12,8 @@ export interface UnitGroup {
   name: string
   name_aliases: string[]
   image_url: string | null
+  /** Son groupe, chez qui est rangé tout ce qu'elle sort. */
+  part_of: string | null
 }
 
 interface Membership {

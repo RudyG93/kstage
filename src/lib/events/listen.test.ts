@@ -15,6 +15,25 @@ describe('qui chante', () => {
     expect(at(group, title)).toBe(shown)
   })
 
+  it.each([
+    ['EXO', 'EXO-KASE – Waking Up The City', 'EXO-KASE'],
+    ['EXO', 'EXO-KASE 1st Mini Album – Waking Up The City (2026)', 'EXO-KASE'],
+    ['ZEROBASEONE', 'ZEROBASEONE EMP – Woofer', 'ZEROBASEONE EMP'],
+    ['Red Velvet', 'Red Velvet - Irene & Seulgi – Cheetah', 'Red Velvet - Irene & Seulgi'],
+    ['SEVENTEEN', 'BSS – Teleparty', 'BSS (SEVENTEEN)'],
+  ])('une sous-unité de %s : « %s »', (group, title, shown) => {
+    expect(at(group, title)).toBe(shown)
+    expect(singerOf(title, { name: group, artist_slug: null })?.isMember).toBe(true)
+  })
+
+  it('ce qui décrit le disque n’est pas un nom', () => {
+    expect(at('RIIZE', 'RIIZE The 2nd Mini Album – II (2026)')).toBe('RIIZE')
+    expect(at('BOYNEXTDOOR', 'BOYNEXTDOOR JP Digital Single – Boom Boom Boom (2026)')).toBe(
+      'BOYNEXTDOOR',
+    )
+    expect(at('EXO', 'EXO – The 8th Album “REVERXE”')).toBe('EXO')
+  })
+
   it('une collaboration nomme tout le monde', () => {
     const iconic = 'LE SSERAFIM x ILLIT x KATSEYE Single – ICONIC BY MISTAKE (2026)'
     expect(at('ILLIT', iconic)).toBe('LE SSERAFIM x ILLIT x KATSEYE')

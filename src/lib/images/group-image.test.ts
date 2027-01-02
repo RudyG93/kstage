@@ -167,6 +167,34 @@ describe('refreshGroupImages', () => {
     expect(groups[0].image_url).toBe(thumb('eznv4iznl_w'))
   })
 
+  it('une sous-unité rangée chez son groupe : la vignette du clip qu’elle signe', async () => {
+    world()
+    // « MAMAMOO+ » et MAMAMOO, c'est le même nom à un signe près.
+    const groups = [group({ id: 'plus', name: 'MAMAMOO+', part_of: 'mmm' })]
+    const events = [
+      clip('[MV] 마마무 (MAMAMOO) - HIP', 'hipdugroupe', { group_id: 'mmm' }),
+      clip("[MV] 마마무+ (MAMAMOO+) 'GGBB'", 'ggbbduo0000', {
+        group_id: 'mmm',
+        singers: 'MAMAMOO+',
+      }),
+    ]
+    await refresh({ groups, members: [], events })
+    expect(groups[0].image_url).toBe(thumb('ggbbduo0000'))
+
+    // Sans clip à elle, l'image de son groupe ; et elle la quitte le jour où le clip arrive.
+    const family = [
+      group({ id: 'mmm', name: 'MAMAMOO', image_url: 'https://x/group-photos/choisie.webp' }),
+      group({ id: 'plus', name: 'MAMAMOO+', part_of: 'mmm' }),
+    ]
+    await refresh({ groups: family, members: [], events: [] })
+    expect(family[1].image_url).toBe('https://x/group-photos/choisie.webp')
+    await refresh({ groups: family, members: [], events })
+    expect(family.map(({ image_url }) => image_url)).toEqual([
+      'https://x/group-photos/choisie.webp',
+      thumb('ggbbduo0000'),
+    ])
+  })
+
   // Le 2026-12-28, la vignette du clip solo de Mimi est devenue l'image d'OH MY GIRL.
   it('un groupe ne prend rien sur la page d’une membre en solo', async () => {
     world()

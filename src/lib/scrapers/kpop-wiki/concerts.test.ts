@@ -93,3 +93,32 @@ it('la tournée d’un soliste va à sa page, et un inconnu se signale', async (
   expect(await read('[[Evan (born 2001)|Evan]]')).toEqual({ owners: ['evan'], strangers: [] })
   expect(await read('[[Yesung]]')).toEqual({ owners: [], strangers: ['Yesung'] })
 })
+
+it('la tournée d’une sous-unité : chez son groupe, sous son nom, le même soir que lui', async () => {
+  const exo = [{ id: 'exo', slug: 'exo', name: 'EXO' }]
+  const kept = (id: string, title: string, city: string) => ({
+    id,
+    group_id: 'exo',
+    type: 'concert',
+    title,
+    city,
+    start_at: '2027-02-19T15:00:00+00:00',
+    end_at: '2027-02-19T15:00:00+00:00',
+    source_id: null,
+    hidden: false,
+  })
+  const events: Record<string, unknown>[] = [
+    kept('groupe', 'Seoul — EXhOrizon', 'Seoul'),
+    kept('main', 'Melbourne — Silent City', 'Melbourne'),
+  ]
+  const groups = [
+    { id: 'kase', name: 'EXO-KASE', name_aliases: [], wiki_page: 'EXO-KASE', part_of: 'exo' },
+  ]
+  wiki.text = page('February 20, 2027').replace('[[BTS]]', '[[EXO-KASE]]')
+  const db = fakeDb({ events, groups, sources: [] }, { events: { hidden: false } })
+  await scrapeWikiConcerts({ id: 'wiki' }, exo, db, new Date('2027-01-01T00:00:00Z'))
+  expect(events.filter(({ hidden }) => !hidden).map(({ title }) => title)).toEqual([
+    'Seoul — EXhOrizon',
+    'Melbourne — Arirang (EXO-KASE)',
+  ])
+})

@@ -3,6 +3,7 @@ import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { loadHomes } from '@/lib/members/homes'
 import { bearsName, normalize } from '../group-match'
+import { loadSubUnits } from '../sub-units'
 import { fetchPagesUsing, type WikiPage } from './client'
 import { infoboxField, linkTargets, parseWikiDate, stripMarkup } from './wikitext'
 
@@ -82,12 +83,15 @@ export interface WikiArtist {
   members: { name: string; wikiPage: string | null }[]
   /** Ses numéros chez Apple Music : la preuve, quand le nom ne suffit pas. */
   albumIds: ReadonlySet<number>
+  /** Le groupe de cette sous-unité : ses sorties vont chez lui. */
+  unitOf?: string
 }
 
 /** « Jimin (BTS) » est le nôtre, « Jimin (15&) » non. */
 export function isNamed(credit: string, artist: WikiArtist): boolean {
   if (credit === artist.wikiPage) return true
-  if (!bearsName(artist.names, credit)) return false
+  // Une sous-unité, à sa page seulement : « Moon » est aussi une chanteuse.
+  if (artist.unitOf || !bearsName(artist.names, credit)) return false
   const group = /\(([^)]*)\)$/.exec(credit)?.[1]
   return !group || artist.homes.some((home) => normalize(home) === normalize(group))
 }
@@ -173,7 +177,7 @@ export async function refreshWikiDiscs(
 }
 
 export async function ourArtists(supabase: ServiceClient): Promise<WikiArtist[]> {
-  const [groups, homes, albums] = await Promise.all([
+  const [groups, units, homes, albums] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from('groups')
@@ -182,6 +186,7 @@ export async function ourArtists(supabase: ServiceClient): Promise<WikiArtist[]>
         .order('id')
         .range(from, to),
     ),
+    loadSubUnits(supabase),
     loadHomes(supabase),
     fetchAllRows((from, to) =>
       supabase
@@ -193,14 +198,27 @@ export async function ourArtists(supabase: ServiceClient): Promise<WikiArtist[]>
     ),
   ])
   const numbers = Map.groupBy(albums, ({ group_id }) => group_id)
-  return groups.map(({ id, name, name_aliases, wiki_page, members }) => ({
-    id,
-    names: [name, ...(name_aliases ?? [])],
-    wikiPage: wiki_page,
-    homes: homes.get(id) ?? [],
-    members: members
-      .filter(({ status }) => status === 'active')
-      .map(({ stage_name, wiki_page }) => ({ name: stage_name, wikiPage: wiki_page })),
-    albumIds: new Set((numbers.get(id) ?? []).map(({ album_id }) => album_id)),
-  }))
+  const albumIdsOf = (id: string) =>
+    new Set((numbers.get(id) ?? []).map(({ album_id }) => album_id))
+  return [
+    ...groups.map(({ id, name, name_aliases, wiki_page, members }) => ({
+      id,
+      names: [name, ...(name_aliases ?? [])],
+      wikiPage: wiki_page,
+      homes: homes.get(id) ?? [],
+      members: members
+        .filter(({ status }) => status === 'active')
+        .map(({ stage_name, wiki_page }) => ({ name: stage_name, wikiPage: wiki_page })),
+      albumIds: albumIdsOf(id),
+    })),
+    ...units.map(({ id, name, name_aliases, wiki_page, main }) => ({
+      id,
+      names: [name, ...name_aliases],
+      wikiPage: wiki_page,
+      homes: [],
+      members: [],
+      albumIds: albumIdsOf(id),
+      unitOf: main,
+    })),
+  ]
 }

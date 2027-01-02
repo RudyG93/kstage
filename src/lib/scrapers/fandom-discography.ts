@@ -93,6 +93,9 @@ const keepFirst = (days: Map<string, string>, key: string, day: string) => {
   if (key && (!known || day < known)) days.set(key, day)
 }
 
+/** « Music video », et pas ce qui l'entoure. */
+export const isItsClip = (label: string) => MUSIC_VIDEO.test(label) && !BESIDE.test(label)
+
 /** Trois vidéos citées sur quatre : inutile de les demander à YouTube. */
 const NOT_A_CLIP =
   /\b(?:teasers?|trailers?|behind|making|practice|sketch|jacket|concept|highlight|preview|sampler|spoiler|reaction|interview|episode|audio|lyrics?|live|stage|relay)\b/i
@@ -135,7 +138,7 @@ export async function scanFandomDiscography(
     if (!release?.artists.some((name) => own.has(nameOf(name)))) continue
     const credit = release.artists.length === 1 ? 'alone' : 'together'
     for (const { id, label } of release.videos) {
-      if (!MUSIC_VIDEO.test(label) || BESIDE.test(label)) continue
+      if (!isItsClip(label)) continue
       clips.set(id, credit)
       if (!LATER_VERSION.test(label)) keepFirst(days, id, release.day)
     }
@@ -153,5 +156,27 @@ export async function scanFandomDiscography(
     names: namesOf(artist.title, artist.wikitext),
     birthName: birthNameOf(artist.wikitext),
     reason: videoIds.size === 0 ? 'aucun lien MV' : null,
+  }
+}
+
+/** La discographie d'un groupe, et celles de ses sous-unités : « Catallena » est chez After School. */
+export function mergeScans(
+  own: DiscographyScan,
+  units: readonly DiscographyScan[],
+): DiscographyScan {
+  const days = new Map(own.days)
+  const songs = new Map(own.songs)
+  for (const unit of units) {
+    for (const [id, day] of unit.days) keepFirst(days, id, day)
+    for (const [song, day] of unit.songs) if (!songs.has(song)) songs.set(song, day)
+  }
+  const videoIds = [...new Set([own, ...units].flatMap((scan) => scan.videoIds))]
+  return {
+    ...own,
+    videoIds,
+    clips: new Map([...units, own].flatMap((scan) => [...scan.clips])),
+    days,
+    songs,
+    reason: videoIds.length === 0 ? own.reason : null,
   }
 }

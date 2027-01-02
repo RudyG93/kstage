@@ -57,3 +57,21 @@ it('les plus suivis d’abord : BLACKPINK en tête, même quand Rosé partage sa
   const shown = screen.getAllByRole('link').map((link) => link.getAttribute('aria-label') ?? '')
   expect(shown.filter((label) => wall.includes(label))).toEqual(wall)
 })
+
+it('une sous-unité n’est pas un artiste de plus', () => {
+  render(
+    <Landing
+      groups={[
+        group('exo', 'EXO'),
+        group('baekhyun', 'Baekhyun', 'baekhyun'),
+        { ...group('exo-cbx', 'EXO-CBX'), part_of: 'exo' },
+      ]}
+      previewEvents={[]}
+      recentMvs={[]}
+      eventsCount={0}
+      timeZone="UTC"
+    />,
+  )
+  expect(screen.getByText('2 groupes et solistes')).toBeTruthy()
+  expect(screen.queryByText('EXO-CBX')).toBeNull()
+})

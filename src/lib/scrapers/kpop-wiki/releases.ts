@@ -17,7 +17,7 @@ const UNIT = /\s+[x×&]\s+/i
 
 interface Owner {
   artist: WikiArtist
-  /** Le membre qui signe, quand sa sortie est rangée chez son groupe. */
+  /** Le membre ou la sous-unité qui signe, quand sa sortie est rangée chez son groupe. */
   singer: string | null
 }
 
@@ -29,6 +29,8 @@ function ownerOf(credit: string, artists: readonly WikiArtist[]): Owner | undefi
   const own =
     artists.find(({ wikiPage }) => wikiPage === credit) ??
     artists.find((artist) => isNamed(credit, artist))
+  const main = own?.unitOf && artists.find(({ id }) => id === own.unitOf)
+  if (main) return { artist: main, singer: own.names[0] }
   if (own) return { artist: own, singer: null }
 
   const [, name, group] = MEMBER.exec(credit) ?? []

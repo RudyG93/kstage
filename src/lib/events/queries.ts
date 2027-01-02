@@ -3,6 +3,7 @@ import {
   SPOTLIGHT_PAST_DAYS,
   type SpotlightRelease,
 } from '@/lib/groups/spotlight'
+import { isByUnit, type Unit } from '@/lib/groups/unit-dates'
 import { isOwnClip } from '@/lib/members/own-clips'
 import { matchesGroup } from '@/lib/scrapers/group-match'
 import { songTitleKey } from '@/lib/scrapers/song-key'
@@ -183,11 +184,11 @@ export async function getGroupMvs(groupId: string, limit = 48) {
   return { rows, total: count ?? rows.length }
 }
 
-/** Les clips d'une sous-unité sortis sous le nom de son groupe : « tripleS Aria ‘Door’ MV ». */
-export async function getUnitMvs(
-  mainGroupId: string,
-  unit: { name: string; name_aliases: readonly string[] },
-) {
+/**
+ * Les clips d'une sous-unité rangés chez son groupe : le robot a noté qu'elle les signe. Celles qui
+ * ont leur propre calendrier, comme MISAMO, se retrouvent à leur nom dans le titre.
+ */
+export async function getUnitMvs(mainGroupId: string, unit: Unit & { part_of: string | null }) {
   const supabase = await createClient()
   const { data, error } = await supabase
     .from('events')
@@ -198,7 +199,9 @@ export async function getUnitMvs(
     .eq('hidden', false)
     .lte('start_at', new Date().toISOString())
   if (error) throw error
-  return data.filter(({ title }) => matchesGroup(title, unit.name, unit.name_aliases))
+  return data.filter(({ title, singers }) =>
+    unit.part_of ? singers === unit.name : matchesGroup(title, unit.name, unit.name_aliases),
+  )
 }
 
 /**
@@ -255,7 +258,7 @@ export async function getOtherVersions(mv: {
 }
 
 export const STAGE_SELECT =
-  `id, title, start_at, episode_number, image_url, ${STAGE_VIDEO}` as const
+  `id, title, stage_title, start_at, episode_number, image_url, ${STAGE_VIDEO}` as const
 
 /**
  * Passages music-show PASSÉS d'un groupe.
@@ -286,7 +289,10 @@ export const STAGE_SELECT =
  * visible ; seul `unconfirmed`, prouvé par un épisode bien moissonné, sort.
  * NULL (non évalué) reste affiché : on ne masque que ce qu'on a vérifié.
  */
-export async function getGroupStages(groupId: string, limit = 24) {
+export async function getGroupStages(
+  groupId: string,
+  { limit = 24, unit }: { limit?: number; unit?: Unit } = {},
+) {
   const supabase = await createClient()
   const country = await visitorCountry()
   const { data, error, count } = await supabase
@@ -300,10 +306,13 @@ export async function getGroupStages(groupId: string, limit = 24) {
     .or('lineup_state.is.null,lineup_state.neq.unconfirmed')
     .lt('start_at', new Date().toISOString())
     .order('start_at', { ascending: false })
-    .limit(limit)
+    .limit(unit ? 1000 : limit)
   if (error) throw error
-  const rows = stagesIn(data ?? [], country)
-  return { rows, total: count ?? rows.length }
+  const own = unit
+    ? data.filter((stage) => isByUnit({ ...stage, type: 'music_show', groups: null }, unit))
+    : data
+  const rows = stagesIn(own.slice(0, limit), country)
+  return { rows, total: unit ? own.length : (count ?? rows.length) }
 }
 
 export type GroupStage = Awaited<ReturnType<typeof getGroupStages>>['rows'][number]

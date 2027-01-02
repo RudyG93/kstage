@@ -21,6 +21,7 @@ import { dropPreempted, syncBreaks } from '@/lib/scrapers/music-shows/preemption
 import { showsWithoutLineup } from '@/lib/scrapers/music-shows/slots'
 import { SHOW_DESCRIPTORS, type ShowId } from '@/lib/scrapers/music-shows/types'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
+import { unitNamesOnAir } from '@/lib/scrapers/sub-units'
 // normalize partagé (Unicode-aware) : matche aussi les noms hangul des lineups —
 // la copie locale ASCII-only les ratait (DRY, audit 2026-07-03).
 import { soloistNamed, normalize, withinOneEdit } from '@/lib/scrapers/group-match'
@@ -108,11 +109,12 @@ export async function GET(req: Request) {
     .is('part_of', null)
   if (groupsError) return NextResponse.json({ error: groupsError.message }, { status: 500 })
   const homes = await loadHomes(supabase)
+  const unitNames = await unitNamesOnAir(supabase)
   const groupRefs: GroupRef[] = (groups ?? []).map((g) => ({
     id: g.id,
     slug: g.slug,
     name: g.name,
-    aliases: g.name_aliases ?? [],
+    aliases: [...(g.name_aliases ?? []), ...(unitNames.get(g.id) ?? [])],
     homes: homes.get(g.id) ?? [],
     isSolo: g.is_solo,
   }))

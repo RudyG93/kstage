@@ -3,6 +3,7 @@ import { byMainPage, pagesToMove, type PlaceGroup, type Seated } from './main-pa
 
 const group = (debut_date: string, more: Partial<PlaceGroup> = {}): PlaceGroup => ({
   is_solo: false,
+  part_of: null,
   debut_date,
   disbanded_on: null,
   on_hiatus: false,
@@ -76,4 +77,12 @@ it('une fiche qui mène à une fiche qui mène ailleurs va droit au but', () => 
   expect(moves(solo, astro, suction)).toEqual([['suction', 'solo']])
   // Sa page n'est pas dans la liste : rien à dire.
   expect(moves(place('a', IVE, { canonical_id: 'ailleurs' }))).toEqual([])
+})
+
+it('une sous-unité ne prend pas la page d’un membre, même quand son groupe s’est séparé', () => {
+  const sistar = place('sistar', group('2010-06-03', { disbanded_on: '2017-06-04' }))
+  const sistar19 = place('sistar19', group('2011-05-02', { part_of: 'sistar' }), {
+    canonical_id: 'sistar',
+  })
+  expect(pagesToMove([sistar, sistar19])).toEqual([])
 })

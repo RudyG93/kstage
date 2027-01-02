@@ -144,6 +144,46 @@ describe('refreshAppleAlbums', () => {
     expect(tables.apple_albums.map((a) => a.title)).toEqual(['Welcome to the Show'])
   })
 
+  it('les disques d’une sous-unité sont sur sa page à elle, avec les clips de son groupe pour preuve', async () => {
+    const tables: Record<string, Row[]> = {
+      groups: [
+        group({
+          id: 'as',
+          name: 'After School',
+          links: { apple_music: 'https://music.apple.com/us/artist/1' },
+        }),
+        group({ id: 'oc', name: 'Orange Caramel', part_of: 'as' }),
+      ],
+      events: [
+        {
+          group_id: 'as',
+          type: 'mv',
+          hidden: false,
+          title: '[MV] Orange Caramel(오렌지캬라멜) _ Catallena(까탈레나)',
+          start_at: '2014-03-12T09:00:00Z',
+        },
+      ],
+    }
+    const pages = [
+      [artist(1, 'After School'), disc(10, 'First Love - EP', 'After School', 1)],
+      [
+        artist(2, 'ORANGE CARAMEL'),
+        disc(20, 'Catallena - Single', 'ORANGE CARAMEL', 2, '2014-03-12T07:00:00Z'),
+      ],
+    ]
+    const find: Lookup = async (ids) => pages.filter(([page]) => ids.includes(page.artistId)).flat()
+    const search = vi.fn<Search>(async () => [artist(2, 'ORANGE CARAMEL')])
+
+    const result = await refreshAppleAlbums(fakeDb(tables), { find, search, today })
+
+    expect(search.mock.calls).toEqual([['Orange Caramel']])
+    expect(result).toMatchObject({ linked: ['Orange Caramel'], mismatched: [], error: null })
+    expect(tables.apple_albums.map(({ group_id, title }) => [group_id, title])).toEqual([
+      ['as', 'First Love'],
+      ['oc', 'Catallena'],
+    ])
+  })
+
   it('sans clip à comparer, ou sans preuve, il ne devine pas', async () => {
     const tables: Record<string, Row[]> = {
       groups: [group({ id: 'k', name: 'Kevin' }), group({ id: 'n', name: 'NOMAD' })],

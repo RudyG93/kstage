@@ -111,6 +111,8 @@ export interface KnownGroup {
   debut_date: string | null
   /** Sa page, déjà reconnue un autre jour. */
   wiki_page?: string | null
+  /** Le groupe de cette sous-unité. */
+  part_of?: string | null
   /** Son nom coréen, entre autres. */
   name_aliases?: string[]
   members: {
@@ -276,14 +278,18 @@ function samePeople(seats: readonly Seat[]): { id: string; canonicalId: string }
 /** La page de chaque groupe : d'abord son nom, puis ce que propose une homonymie. */
 async function findPages(groups: readonly KnownGroup[]): Promise<Map<string, WikiLead>> {
   const own = new Map<string, WikiLead>()
-  // « Verivery » s'écrit VERIVERY sur le wiki, « MW:MEU » MWMEU, et rien n'y renvoie.
-  const titlesOf = ({ name, wiki_page }: KnownGroup) => [
-    ...(wiki_page ? [wiki_page] : []),
-    name,
-    name.toUpperCase(),
-    name.replace(/[^\p{L}\p{N} ]/gu, ''),
-    `${name} (group)`,
-  ]
+  // « Verivery » s'écrit VERIVERY sur le wiki, « MW:MEU » MWMEU, et rien n'y renvoie. Une
+  // sous-unité n'a que sa page : « MAMAMOO+ », sans son signe, mène à MAMAMOO.
+  const titlesOf = ({ name, wiki_page, part_of }: KnownGroup) =>
+    part_of
+      ? [wiki_page ?? '']
+      : [
+          ...(wiki_page ? [wiki_page] : []),
+          name,
+          name.toUpperCase(),
+          name.replace(/[^\p{L}\p{N} ]/gu, ''),
+          `${name} (group)`,
+        ]
   const first = await fetchLeads([...new Set(groups.flatMap(titlesOf).filter(Boolean))])
   const others = new Map<string, string[]>()
   for (const group of groups) {
@@ -345,7 +351,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
   const { data, error } = await supabase
     .from('groups')
     .select(
-      'id, slug, name, is_solo, debut_date, disbanded_on, on_hiatus, name_aliases, other_names, wiki_page, image_url, agency, fandom_name, links',
+      'id, slug, name, is_solo, part_of, debut_date, disbanded_on, on_hiatus, name_aliases, other_names, wiki_page, image_url, agency, fandom_name, links',
     )
     .limit(1000)
   if (error) throw new Error(`groupes : ${error.message}`)
@@ -481,20 +487,28 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
   }
 
   // Un soliste sans page reconnue pourrait recevoir celle d'un homonyme.
-  const soloists = artists.flatMap((artist) =>
-    artist.is_solo && artist.wiki_page ? [{ ...artist, page: artist.wiki_page }] : [],
-  )
-  const ownPages = await fetchLeads([...new Set(soloists.map(({ page }) => page))])
+  const soloists = artists.filter(({ is_solo, wiki_page }) => is_solo && wiki_page)
+  const ownPages = await fetchLeads(soloists.flatMap(({ wiki_page }) => wiki_page ?? []))
   for (const soloist of soloists) {
-    const wikitext = ownPages.get(soloist.page)?.wikitext
-    if (wikitext) known.push({ ...soloist, wikitext, isOver: soloist.disbanded_on !== null })
+    const asked = soloist.wiki_page ?? ''
+    const page = ownPages.get(asked)
+    if (!page) continue
+    known.push({ ...soloist, wikitext: page.wikitext, isOver: soloist.disbanded_on !== null })
+    soloist.wiki_page = titleNow(asked, page)
+    if (soloist.wiki_page === asked) continue
+    const { error: failed } = await supabase
+      .from('groups')
+      .update({ wiki_page: soloist.wiki_page })
+      .eq('id', soloist.id)
+    if (failed) throw new Error(`page de ${soloist.name} : ${failed.message}`)
   }
   const check = accountChecker()
   Object.assign(summary, await refreshAbout(supabase, known, check))
 
   const seats = artists.flatMap((group) => seatsOf(group, pages.get(group.id)))
-  await savePages(supabase, seats, rows)
+  await followRenames(seats, rows)
   await readProfiles(supabase, seats, rows, summary, check)
+  await savePages(supabase, seats, rows)
 
   const rowOf = new Map(rows.map((row) => [row.id, row]))
   /** Ses autres fiches, son cœur chez les fans et ses clips la suivent (migration 0115). */
@@ -553,6 +567,29 @@ async function saveMembers(
   }
 }
 
+/** Le titre d'aujourd'hui de la page de quelqu'un. */
+function titleNow(asked: string, page: WikiLead | undefined): string {
+  // Une page retirée mène à celle du groupe : deux membres passeraient pour une seule personne.
+  if (!page || !/\{\{\s*Infobox person\b/i.test(page.wikitext)) return asked
+  // Le wiki met une majuscule à « pH-1 ».
+  return page.title.toLowerCase() === asked.toLowerCase() ? asked : page.title
+}
+
+/**
+ * Un groupe cite parfois un ancien titre : « Lizzy » mène à « Park Soo Ah ». Jackson avait deux
+ * pages ici, parce que la sienne avait changé de nom sur le wiki (2027-01-02). Seules les citations
+ * qui ne disent pas la page qu'on connaît sont demandées.
+ */
+async function followRenames(
+  seats: readonly Seat[],
+  rows: readonly { id: string; wiki_page: string | null }[],
+): Promise<void> {
+  const knownPage = new Map(rows.map(({ id, wiki_page }) => [id, wiki_page]))
+  const unsure = seats.filter(({ id, page }) => page !== knownPage.get(id))
+  const leads = await fetchLeads([...new Set(unsure.map(({ page }) => page))])
+  for (const seat of unsure) seat.page = titleNow(seat.page, leads.get(seat.page))
+}
+
 /** Une sortie en solo cite cette page : « Renjun », ou « Hyunjin (Stray Kids) ». */
 async function savePages(
   supabase: ServiceClient,
@@ -592,8 +629,10 @@ async function readProfiles(
     const isItsDay = Number.parseInt(seat.id.slice(0, 8), 16) % 7 === weekday
     return member && (isMissing || isItsDay) ? [{ seat, member }] : []
   })
-  const profiles = await fetchLeads([...new Set(due.map(({ seat }) => seat.page))])
-  const pageOf = (seat: Seat) => profiles.get(seat.page)?.wikitext ?? ''
+  const leads = await fetchLeads([...new Set(due.map(({ seat }) => seat.page))])
+  const profiles = new Map(due.map(({ seat }) => [seat, leads.get(seat.page)]))
+  const pageOf = (seat: Seat) => profiles.get(seat)?.wikitext ?? ''
+  for (const { seat } of due) seat.page = titleNow(seat.page, profiles.get(seat))
 
   const renamed = due.flatMap(({ seat, member }) => {
     const other_names = personNames(pageOf(seat))

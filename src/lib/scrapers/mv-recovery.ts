@@ -1,10 +1,16 @@
 import { releaseHour, republishedClips } from './clip-days'
-import { PAGE_NOT_FOUND, scanFandomDiscography, type DiscographyScan } from './fandom-discography'
+import {
+  mergeScans,
+  PAGE_NOT_FOUND,
+  scanFandomDiscography,
+  type DiscographyScan,
+} from './fandom-discography'
 import { fetchInfobox, searchPageIds, searchTitles } from './debuts/fandom'
 import { parseBirthdayFromWikitext } from './debuts/fandom-birthdays'
 import { normalizeDebutName } from './debuts/wikipedia-debuts'
 import { fetchLeads } from './kpop-wiki/client'
 import { instagramOf } from './kpop-wiki/solo-career'
+import { loadSubUnits } from './sub-units'
 import { fetchVideosAsUploads, scrapeGroup } from './youtube'
 import type { ServiceClient } from '@/lib/supabase/service'
 
@@ -227,7 +233,11 @@ export async function recoverMvsFromFandom(
   const who = group.is_solo ? await identityOf(supabase, groupId, group.links) : null
   const found = await findDiscography(group, who)
   if (!found) return { ...base, page: null, reason: PAGE_NOT_FOUND }
-  const { page, scan } = found
+  const { page } = found
+  const ofUnits: DiscographyScan[] = []
+  for (const { main, wiki_page } of group.is_solo ? [] : await loadSubUnits(supabase))
+    if (main === groupId && wiki_page) ofUnits.push(await scanFandomDiscography(wiki_page))
+  const scan = mergeScans(found.scan, ofUnits)
   // Une fois trouvée, son adresse sert aussi aux robots des disques et des sorties.
   if (group.is_solo && !group.wiki_page)
     await supabase.from('groups').update({ wiki_page: page }).eq('id', groupId)

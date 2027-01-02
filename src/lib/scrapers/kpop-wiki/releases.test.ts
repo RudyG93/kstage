@@ -28,6 +28,10 @@ const ARTISTS = [
   artist('A.C.E', { wikiPage: 'A.C.E (boy group)' }),
   artist('PLAVE'),
   artist('RIIZE'),
+  artist('EXO'),
+  artist('EXO-KASE', { wikiPage: 'EXO-KASE', unitOf: 'EXO' }),
+  artist('tripleS'),
+  artist('Moon', { wikiPage: 'Moon (sub-unit)', unitOf: 'tripleS' }),
 ]
 /** Une page du wiki, telle qu'elle est écrite. */
 const page = (name: string, credit: string, day: string, box = 'single'): ReleasePage =>
@@ -111,6 +115,12 @@ describe('à qui elle va', () => {
     expect(ownersOf('[[E.Ji]]')).toEqual([])
     const duo = '[[Hyunjin (Stray Kids)|Hyunjin]] & [[E.Ji (Triple iz)|E.Ji]]'
     expect(ownersOf(duo)).toEqual(['Stray Kids : Hyunjin – Dang', 'Triple iz : E.Ji – Dang'])
+  })
+  it('une sous-unité : chez son groupe, sous son nom, et à sa page seulement', () => {
+    const credits = ['[[EXO-KASE]]', '[[Moon (sub-unit)|Moon]]', '[[Moon]]']
+    expect(
+      missing(credits.map((credit, i) => page(`Disque ${i}`, credit, 'December 1, 2026'))),
+    ).toEqual(['EXO : EXO-KASE – Disque 0', 'tripleS : Moon – Disque 1'])
   })
   it('un ancien membre : nulle part', () => {
     expect(ownersOf('[[Woojin (Stray Kids)|Woojin]]')).toEqual([])

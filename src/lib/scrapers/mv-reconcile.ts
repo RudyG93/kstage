@@ -1,5 +1,6 @@
 import { displaySongTitle } from '@/lib/events/title'
 import { clipSingers, type Singer } from '@/lib/members/clip-singers'
+import { loadSubUnits, type SubUnit } from './sub-units'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import { isSecondaryVideo } from './is-official-mv'
@@ -156,10 +157,19 @@ export function reconcileMainMvs(rows: readonly MvRow[]): MvFix[] {
 function signClips(
   clips: readonly { id: string; title: string; group_id: string; singers: string | null }[],
   members: readonly (Singer & { group_id: string })[],
+  units: readonly SubUnit[],
 ): MvFix[] {
   const byGroup = Map.groupBy(members, ({ group_id }) => group_id)
+  const unitsOf = Map.groupBy(units, ({ main }) => main)
   return clips.flatMap(({ id, title, group_id, singers: before }) => {
-    const singers = clipSingers(title, byGroup.get(group_id) ?? [])
+    const singers = clipSingers(
+      title,
+      byGroup.get(group_id) ?? [],
+      (unitsOf.get(group_id) ?? []).map(({ name, name_aliases }) => ({
+        stage_name: name,
+        other_names: name_aliases,
+      })),
+    )
     return singers === before ? [] : [{ id, patch: { singers } }]
   })
 }
@@ -213,7 +223,7 @@ export async function reconcileMvs(supabase: ServiceClient): Promise<number> {
       mains.filter((r) => !isSecondaryVideo(r.title)),
       pick(false),
     ),
-    ...signClips(rows, members),
+    ...signClips(rows, members, await loadSubUnits(supabase)),
   ]
   for (const { id, patch } of fixes) {
     const { error: upErr } = await supabase

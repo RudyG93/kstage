@@ -29,6 +29,7 @@ import {
 } from '../youtube'
 import { loadHomes } from '@/lib/members/homes'
 import { namesSoloist, needleInTitle, normalize, tokenIndex, withoutSong } from '../group-match'
+import { unitNamesOnAir } from '../sub-units'
 import {
   MIN_STAGE_DURATION_SEC,
   STAGE_CHANNELS,
@@ -103,7 +104,8 @@ export interface RosterIndex {
 }
 
 async function buildRosterIndex(supabase: ServiceClient): Promise<RosterIndex> {
-  const groups = await fetchAllRows((from, to) =>
+  const unitNames = await unitNamesOnAir(supabase)
+  const rows = await fetchAllRows((from, to) =>
     supabase
       .from('groups')
       .select('id, name, slug, name_aliases, is_solo')
@@ -111,6 +113,10 @@ async function buildRosterIndex(supabase: ServiceClient): Promise<RosterIndex> {
       .order('id')
       .range(from, to),
   )
+  const groups = rows.map((group) => ({
+    ...group,
+    name_aliases: [...(group.name_aliases ?? []), ...(unitNames.get(group.id) ?? [])],
+  }))
 
   const byNeedle = new Map<string, string | null>()
   const nameById = new Map<string, string>()

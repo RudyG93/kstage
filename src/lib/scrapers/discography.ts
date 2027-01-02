@@ -13,9 +13,10 @@ import { parseSpotifyArtistId } from '@/lib/spotify'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import type { Json } from '@/types/database'
-import { normalize } from './group-match'
+import { bearsName, normalize } from './group-match'
 import { byInterest } from './interest'
 import { artistsNamed, extractLinks, mbFetch } from './musicbrainz'
+import { loadSubUnits, type SubUnit } from './sub-units'
 
 // Les disques d'un artiste chez MusicBrainz, une base libre tenue par ses lecteurs : la seule
 // d'où l'on ait le droit de garder l'adresse de chacun chez Spotify. La discographie, elle, vient
@@ -251,14 +252,13 @@ async function artistsByAddress(
  * Dans l'ordre où l'on veut les voir : jamais lus d'abord, les plus suivis sur KStage
  * puis les plus connus sur YouTube ; ensuite, ceux qui attendent depuis le plus longtemps.
  */
-async function groupsToRead(supabase: ServiceClient): Promise<Group[]> {
+async function groupsToRead(supabase: ServiceClient, units: readonly SubUnit[]): Promise<Group[]> {
   const [groups, interest] = await Promise.all([
     fetchAllRows((from, to) =>
       supabase
         .from('groups')
         .select('id, name, name_aliases, links, mbid, discs_checked_at')
         .not('image_url', 'is', null)
-        // Une sous-unité de tripleS sort tout sous le nom de son groupe.
         .is('part_of', null)
         .order('id')
         .range(from, to),
@@ -266,7 +266,8 @@ async function groupsToRead(supabase: ServiceClient): Promise<Group[]> {
     byInterest(supabase),
   ])
   const recent = new Date(Date.now() - REST_DAYS * 86_400_000).toISOString()
-  return groups
+  // Une sous-unité, une fois que la fiche de son groupe y a mené.
+  return [...groups, ...units.filter(({ mbid }) => mbid)]
     .filter(({ discs_checked_at }) => !discs_checked_at || discs_checked_at < recent)
     .toSorted(
       (a, b) =>
@@ -356,7 +357,8 @@ export async function refreshDiscographies(
   supabase: ServiceClient,
   { read = mbFetch, budgetMs = TIME_BUDGET_MS }: { read?: Read; budgetMs?: number } = {},
 ): Promise<DiscographyResult> {
-  const groups = await groupsToRead(supabase)
+  const units = await loadSubUnits(supabase)
+  const groups = await groupsToRead(supabase, units)
   const result: DiscographyResult = {
     read: 0,
     added: [],
@@ -379,6 +381,8 @@ export async function refreshDiscographies(
       const bySpotify = byAddress.get(spotifyPageOf(group) ?? '') ?? null
       const byAccount = byAddress.get(instagramOf(group) ?? '') ?? null
       await refreshOne(supabase, group, { bySpotify, byAccount }, read, result)
+      const own = units.filter(({ main, mbid }) => main === group.id && !mbid)
+      if (own.length > 0) await linkUnits(supabase, group, own, read, result)
       failures = 0
     } catch (e) {
       result.error = `${group.name} : ${e instanceof Error ? e.message : String(e)}`
@@ -386,6 +390,59 @@ export async function refreshDiscographies(
     }
   }
   return result
+}
+
+/** « EMP » chez eux, « ZEROBASEONE EMP » sur le wiki : avec et sans le nom du groupe. */
+function unitKeys(names: readonly string[], group: Group): string[] {
+  const homes = [group.name, ...(group.name_aliases ?? [])].map(normalize).filter(Boolean)
+  // « MOON SUA × SIYOON » est « Moon Sua X Siyoon ».
+  return names
+    .map((name) => normalize(name.replaceAll('×', 'x')))
+    .flatMap((name) => {
+      const home = homes.find((one) => name.startsWith(one) && name !== one)
+      return home ? [name, name.slice(home.length)] : [name]
+    })
+}
+
+/** En coréen ou en lettres latines. */
+const READABLE = /^[\x20-\x7e가-힣]*[a-z가-힣][\x20-\x7e가-힣]*$/i
+
+/** La fiche d'un groupe mène à celles de ses sous-unités : leur numéro, leurs liens, leur nom court. */
+async function linkUnits(
+  supabase: ServiceClient,
+  group: Group,
+  units: readonly SubUnit[],
+  read: Read,
+  result: DiscographyResult,
+): Promise<void> {
+  if (!group.mbid) return
+  const { relations } = obj(await read(`/artist/${group.mbid}?inc=artist-rels&fmt=json`))
+  for (const relation of list(relations).map(obj)) {
+    if (relation.type !== 'subgroup' || relation.direction !== 'backward') continue
+    const { id, name, 'sort-name': sortName } = obj(relation.artist)
+    const theirs = unitKeys([str(name), str(sortName)], group)
+    const unit = units.find((one) =>
+      unitKeys([one.name, ...one.name_aliases], group).some((key) => theirs.includes(key)),
+    )
+    if (!unit) continue
+    const page = obj(await read(`/artist/${str(id)}?inc=url-rels+aliases&fmt=json`))
+    const known = extractLinks(page)
+    // « 첸백시 », « TaeTiSeo » : ce que les fans tapent, et ce que les titres disent.
+    const names = [str(name), str(sortName), ...list(page.aliases).map((one) => str(obj(one).name))]
+      .filter((one) => READABLE.test(one))
+      .filter((one) => !bearsName([unit.name, ...unit.name_aliases, group.name], one))
+      .filter((one, i, all) => all.findIndex((other) => bearsName([other], one)) === i)
+    const { error } = await supabase
+      .from('groups')
+      .update({
+        mbid: str(id),
+        links: { ...known, ...unit.links },
+        name_aliases: [...unit.name_aliases, ...names],
+      })
+      .eq('id', unit.id)
+    if (error) throw error
+    result.linked.push(`${unit.name} : ${['mbid', ...Object.keys(known)].join(', ')}`)
+  }
 }
 
 async function refreshOne(

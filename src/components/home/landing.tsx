@@ -48,7 +48,7 @@ const PREVIEW_COUNT = 4
  * calendrier était vide — la trêve de fin d'année, par exemple.
  */
 export function Landing({
-  groups,
+  groups: all,
   previewEvents,
   recentMvs,
   eventsCount,
@@ -65,6 +65,8 @@ export function Landing({
   timeZone: string
 }) {
   const t = useT()
+  // EXO-CBX est d'EXO : la compter ferait passer 600 artistes pour 690.
+  const groups = all.filter(({ part_of }) => !part_of)
   return (
     <div>
       <div className="mx-auto w-full max-w-6xl space-y-12 px-4 py-8 lg:space-y-16 lg:py-14">

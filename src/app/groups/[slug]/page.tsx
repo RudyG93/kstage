@@ -22,6 +22,7 @@ import { isComeback, isDebut } from '@/lib/events/hero'
 import { MembersGrid } from '@/components/member/members-grid'
 import { getGroupBySlug, getGroupFollowCounts } from '@/lib/groups/queries'
 import { getFamily } from '@/lib/groups/sub-units'
+import { isByUnit } from '@/lib/groups/unit-dates'
 import { StageCard } from '@/components/group/stage-card'
 import { WinRow } from '@/components/show/win-row'
 import { SubUnits } from '@/components/group/sub-units'
@@ -94,7 +95,16 @@ async function getOwnMvs(groupId: string) {
 // Données du corps de page, partagées entre les sections streamées (chip
 // comeback du hero, stats, listes) — cache() dédoublonne par args.
 const getGroupPageData = cache(async (groupId: string) => {
-  const [timeZone, soloists] = await Promise.all([getViewerTimeZone(), getSoloists()])
+  const [timeZone, soloists, { self }] = await Promise.all([
+    getViewerTimeZone(),
+    getSoloists(),
+    getFamily(groupId),
+  ])
+  // Ce que sort EXO-KASE est rangé chez EXO, à son nom.
+  const unit = self?.unit.part_of ? self.unit : undefined
+  const home = unit?.part_of ?? groupId
+  const ownOnly = <T extends Parameters<typeof isByUnit>[0]>(events: T[]) =>
+    unit ? events.filter((event) => isByUnit(event, unit)) : events
   const [
     dbEvents,
     stages,
@@ -107,15 +117,21 @@ const getGroupPageData = cache(async (groupId: string) => {
     discs,
   ] = await Promise.all([
     // « À venir » annonce aussi ce que ses membres sortent en solo.
-    getUpcomingEvents({ groupIds: [...withSoloists([groupId], soloists)], limit: 20 }),
-    getGroupStages(groupId),
+    getUpcomingEvents(
+      unit
+        ? { groupIds: [home], limit: 200 }
+        : { groupIds: [...withSoloists([groupId], soloists)], limit: 20 },
+    ).then(ownOnly),
+    getGroupStages(home, { unit }),
     getUpcomingAnniversaries([groupId], 90, timeZone),
     getOwnMvs(groupId),
     getVideosWithoutMv(groupId),
     getMembersForGroup(groupId),
     getGroupFollowCounts(),
-    getUpcomingConcerts({ groupId }),
-    getDiscs(groupId),
+    getUpcomingConcerts({ groupId: home }).then((concerts) =>
+      unit ? concerts.filter((one) => isByUnit({ ...one, type: 'concert' }, unit)) : concerts,
+    ),
+    getDiscs(groupId, unit),
   ])
   // Anniversaires des membres fusionnés au flux : une page groupe sans event
   // programmé n'est pas un dead-end (contenu plancher).
@@ -126,7 +142,7 @@ const getGroupPageData = cache(async (groupId: string) => {
     timeZone,
     events,
     // Le solo d'un membre n'est pas le comeback du groupe.
-    comeback: events.find((e) => e.group_id === groupId && isComeback(e)),
+    comeback: events.find((e) => e.group_id === home && isComeback(e)),
     stages: stages.rows,
     stageTotal: stages.total,
     mvs: mvs.rows,

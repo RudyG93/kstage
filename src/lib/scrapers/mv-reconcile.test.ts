@@ -205,6 +205,11 @@ describe('reconcileMvs', () => {
         clip('solo', "aespa GISELLE 에스파 지젤 'Love Riot' MV", null),
         clip('groupe', "aespa 에스파 'Whiplash' MV", 'Karina'),
         clip('su', "aespa KARINA 에스파 카리나 'UP' MV", 'Karina'),
+        clip('unité', "aespa Duo 'Deux' MV", null),
+      ],
+      groups: [
+        { id: 'duo', name: 'aespa Duo', name_aliases: [], part_of: 'aespa' },
+        { id: 'loin', name: 'Whiplash', name_aliases: [], part_of: 'autre' },
       ],
       members: [
         { id: '1', group_id: 'aespa', stage_name: 'Karina', other_names: null },
@@ -213,7 +218,12 @@ describe('reconcileMvs', () => {
       ],
     }
     const fixed = await reconcileMvs(fakeDb(tables) as unknown as ServiceClient)
-    expect(tables.events.map(({ singers }) => singers)).toEqual(['Giselle', null, 'Karina'])
-    expect(fixed).toBe(2)
+    expect(tables.events.map(({ singers }) => singers)).toEqual([
+      'Giselle',
+      null,
+      'Karina',
+      'aespa Duo',
+    ])
+    expect(fixed).toBe(3)
   })
 })

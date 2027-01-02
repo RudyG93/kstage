@@ -6,6 +6,7 @@ import type { ServiceClient } from '@/lib/supabase/service'
 import { isSameArtist, knownSongs } from './discography'
 import { bearsName, isSameArtistName, normalize } from './group-match'
 import { patientFetch } from './patient-fetch'
+import { loadSubUnits } from './sub-units'
 
 // Tous les disques de tous les artistes chez Apple Music, pays par pays. L'API est
 // ouverte, sans clé, à 20 demandes par minute, et répond pour 25 artistes à la fois :
@@ -59,6 +60,8 @@ interface Artist {
   links: Links
   debut: string | null
   appleId: number | null
+  /** Le groupe chez qui sont rangés les clips de cette sous-unité. */
+  main?: Artist
 }
 
 const appleArtistId = (links: Links) => {
@@ -164,7 +167,7 @@ export async function refreshAppleAlbums(
       .order('id')
       .range(from, to),
   )
-  const artists: Artist[] = rows.map(({ id, name, name_aliases, links, debut_date }) => ({
+  const groups: Artist[] = rows.map(({ id, name, name_aliases, links, debut_date }) => ({
     id,
     name,
     aliases: name_aliases ?? [],
@@ -172,6 +175,19 @@ export async function refreshAppleAlbums(
     debut: debut_date,
     appleId: appleArtistId((links ?? {}) as Links),
   }))
+  // « Hey Mama! » est sur la page d'EXO-CBX, pas sur celle d'EXO.
+  const units = (await loadSubUnits(supabase)).map(
+    ({ id, name, name_aliases, links, debut_date, main }): Artist => ({
+      id,
+      name,
+      aliases: name_aliases,
+      links,
+      debut: debut_date,
+      appleId: appleArtistId(links),
+      main: groups.find((group) => group.id === main),
+    }),
+  )
+  const artists = [...groups, ...units]
 
   try {
     await findPages(supabase, artists, find, result)
@@ -266,11 +282,13 @@ async function searchPage(
   { find, search }: { find: Lookup; search: Search },
   result: AppleAlbumsResult,
 ): Promise<boolean> {
-  const songs = await knownSongs(supabase, artist)
+  const songs = await knownSongs(supabase, artist.main ?? artist)
   if (songs.length === 0) return false
   const namesakes = (await search(artist.name))
     .filter((page) => page.artistId && hasHisName(artist, page.artistName))
     .map((page) => page.artistId!)
+    // « MAMAMOO+ » et MAMAMOO ont le même nom, à un signe près.
+    .filter((id) => id !== artist.main?.appleId)
   if (namesakes.length === 0) return false
   const pages = albumsByArtist(await find(namesakes.slice(0, 10), 'us', true))
   for (const [appleId, albums] of pages) {

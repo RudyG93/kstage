@@ -373,3 +373,68 @@ it('apprend les noms coréens et japonais, sauf celui d’un autre', async () =>
   ])
   expect((await refreshGroupStatus(fakeDb({ groups, members }))).named).toBe(0)
 })
+
+it('MAMAMOO+ n’est lue que sur sa page : sans son signe, son nom mène à MAMAMOO', async () => {
+  const both = { current: '* [[Solar (MAMAMOO)|Solar]]\n* [[Moon Byul]]' }
+  page('MAMAMOO', { debut: 'June 19, 2014', ...both, current: `${both.current}\n* [[Whee In]]` })
+  page('MAMAMOO+', { debut: 'August 30, 2022', ...both })
+  const groups = [
+    group('mamamoo', 'MAMAMOO', '2014-06-19'),
+    group('mamamoo-plus', 'MAMAMOO+', '2022-08-30', { part_of: 'mamamoo', wiki_page: 'MAMAMOO+' }),
+  ]
+  const members = groups.flatMap(({ id }) => [
+    member(`${id}-solar`, id, 'Solar'),
+    member(`${id}-moon-byul`, id, 'Moon Byul'),
+  ])
+  members.push(member('mamamoo-whee-in', 'mamamoo', 'Whee In'))
+
+  // Un jour où le wiki ne rend pas sa page : on ne sait rien, et on ne change rien.
+  leads.delete('MAMAMOO+')
+  expect(await refreshGroupStatus(fakeDb({ groups, members }))).toMatchObject({
+    joined: [],
+    missing: ['MAMAMOO+'],
+  })
+})
+
+it('une page renommée sur le wiki est suivie : Jackson n’a qu’une page', async () => {
+  const person = (title: string, asked = title) =>
+    leads.set(asked, {
+      title,
+      categories: [],
+      wikitext: '{{Infobox person\n| birth_date = {{Birth date and age|1994|3|28}}\n}}',
+    })
+  person('Jackson')
+  person('Jackson', 'Jackson Wang')
+  page('GOT7', { debut: 'January 16, 2014', current: '* [[Jackson]]\n* [[Bam]]\n* [[Yug]]' })
+  // Deux pages retirées, qui mènent à celle du groupe : ce n'est pas une seule personne.
+  for (const asked of ['Bam', 'Yug']) leads.set(asked, { ...leads.get('GOT7')! })
+  const groups = [
+    group('got7', 'GOT7', '2014-01-16'),
+    group('wang', 'Jackson Wang', '2017-08-26', { is_solo: true, wiki_page: 'Jackson Wang' }),
+  ]
+  const members = [
+    member('got7-jackson', 'got7', 'Jackson'),
+    member('bam', 'got7', 'Bam'),
+    member('yug', 'got7', 'Yug'),
+    member('jackson-wang', 'wang', 'Jackson Wang', {
+      wiki_page: 'Jackson Wang',
+      birthday: '1994-03-28',
+    }),
+  ]
+  const db = fakeDb({ groups, members })
+  expect(await refreshGroupStatus(db)).toMatchObject({ linked: 1 })
+  expect(groups[1].wiki_page).toBe('Jackson')
+  const canonical = members.map(({ id, canonical_id }) => [id, canonical_id])
+  expect(Object.fromEntries(canonical)).toMatchObject({
+    'got7-jackson': 'jackson-wang',
+    bam: null,
+    yug: null,
+  })
+  expect(members).toMatchObject([
+    { wiki_page: 'Jackson' },
+    { wiki_page: 'Bam' },
+    { wiki_page: 'Yug' },
+    { wiki_page: 'Jackson' },
+  ])
+  expect(await refreshGroupStatus(db)).toMatchObject({ linked: 0, moved: [] })
+})

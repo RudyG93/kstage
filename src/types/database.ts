@@ -71,7 +71,15 @@ export type Database = {
           released_on?: string
           stores?: string[]
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "apple_albums_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       calendar_feeds: {
         Row: {
@@ -1219,7 +1227,15 @@ export type Database = {
           released_on?: string
           apple_music_id?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "wiki_discs_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "groups"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {

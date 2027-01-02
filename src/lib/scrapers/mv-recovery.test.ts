@@ -170,3 +170,74 @@ describe('la page d’un soliste', () => {
     ])
   })
 })
+
+describe('les sous-unités d’un groupe', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('donnent leurs clips à leur groupe, que leur titre ne nomme pas', async () => {
+    const disc = (artist: string, day: string, id: string) =>
+      `{{Infobox single\n| name = X\n| artist = [[${artist}]]\n| released = ${day}\n}}\n== Video links ==\n* [https://www.youtube.com/watch?v=${id} Music video]`
+    const wiki: Record<string, string> = {
+      'After School': '==Discography==\n* [[First Love]]',
+      'First Love': disc('After School', 'June 13, 2013', 'firstlove00'),
+      'Orange Caramel': '==Discography==\n* [[Catallena]]',
+      Catallena: disc('Orange Caramel', 'March 12, 2014', 'catallena00'),
+      // D'un autre groupe : pas lue.
+      BSS: '==Discography==\n* [[Second Wind]]',
+    }
+    const titles: Record<string, string> = {
+      firstlove00: '[MV] After School(애프터스쿨) _ First Love(첫사랑)',
+      catallena00: '[MV] Orange Caramel(오렌지캬라멜) _ Catallena(까탈레나)',
+    }
+    const read: string[] = []
+    vi.stubGlobal('fetch', async (address: string) => {
+      const query = new URL(address).searchParams
+      if (address.includes('googleapis.com'))
+        return Response.json({
+          items: (query.get('id') ?? '').split(',').map((id) => ({
+            id,
+            snippet: { title: titles[id], publishedAt: '2014-03-12T03:00:00Z' },
+            contentDetails: { duration: 'PT3M30S' },
+            status: { embeddable: true },
+          })),
+        })
+      const asked = query.get('titles')?.split('|') ?? []
+      read.push(...asked)
+      return Response.json({
+        query: {
+          pages: asked.map((title) => ({
+            title,
+            revisions: [{ slots: { main: { content: wiki[title] ?? '' } } }],
+          })),
+        },
+      })
+    })
+    const group = (id: string, name: string, over = {}) => ({
+      id,
+      slug: id,
+      name,
+      name_aliases: [],
+      wiki_page: name,
+      is_solo: false,
+      part_of: null,
+      ...over,
+    })
+    const tables = {
+      groups: [
+        group('as', 'After School'),
+        group('oc', 'Orange Caramel', { part_of: 'as' }),
+        group('bss', 'BSS', { part_of: 'svt' }),
+      ],
+      members: [],
+      sources: [],
+      events: [] as Record<string, unknown>[],
+    }
+    const { inserted, refused } = await recoverMvsFromFandom(fakeDb(tables), 'as', 'clé')
+    expect({ inserted, refused }).toEqual({ inserted: 2, refused: [] })
+    expect(tables.events.map(({ group_id, title }) => [group_id, title])).toEqual([
+      ['as', titles.firstlove00],
+      ['as', titles.catallena00],
+    ])
+    expect(read).not.toContain('BSS')
+  })
+})

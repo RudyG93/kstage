@@ -112,7 +112,9 @@ export function incompletePredebuts({ now, groups, members }: HealthContext): He
     memberCount.set(m.group_id, (memberCount.get(m.group_id) ?? 0) + 1)
   }
   const skeletal = groups
-    .filter((g) => !g.is_solo && !g.disbanded_on && g.debut_date && g.debut_date >= sixtyDaysAgo)
+    // Une sous-unité de deux est complète : EXO-KASE.
+    .filter((g) => !g.is_solo && !g.part_of && !g.disbanded_on)
+    .filter((g) => g.debut_date && g.debut_date >= sixtyDaysAgo)
     .map((g) => ({ g, n: memberCount.get(g.id) ?? 0 }))
     .filter(({ n }) => n <= 2)
   return [

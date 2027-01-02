@@ -19,6 +19,7 @@ import type { Break } from './types'
 import { normalize } from '@/lib/scrapers/group-match'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { patientFetch } from '@/lib/scrapers/patient-fetch'
+import { unitNamesOnAir } from '@/lib/scrapers/sub-units'
 
 /** show_title DB → page « List of … Chart winners (YYYY) ». */
 const WIKI_PAGES: Record<string, (year: number) => string> = {
@@ -143,10 +144,15 @@ export async function applyEpisodeAuthority(
   const episodes = data ?? []
 
   // Roster chargé une fois pour la résolution des vainqueurs (260 lignes).
-  const { data: roster } = await supabase
+  const { data: groups } = await supabase
     .from('groups')
     .select('id, name, name_aliases')
     .is('part_of', null)
+  const unitNames = await unitNamesOnAir(supabase)
+  const roster = (groups ?? []).map((group) => ({
+    ...group,
+    name_aliases: [...(group.name_aliases ?? []), ...(unitNames.get(group.id) ?? [])],
+  }))
 
   const breaks: Break[] = []
   for (const [show, pageOf] of Object.entries(WIKI_PAGES)) {
@@ -245,7 +251,7 @@ export async function applyEpisodeAuthority(
     for (const row of episodes.filter((e) => e.show_title === show)) {
       const w = winners.get(row.kst_day)
       if (!w) continue
-      const groupId = resolveWinnerGroup(w.artist, roster ?? [])
+      const groupId = resolveWinnerGroup(w.artist, roster)
       const unchanged =
         row.winner_name === w.artist &&
         row.winner_song === w.song &&
@@ -274,7 +280,7 @@ export async function applyEpisodeAuthority(
 
   if (apply) {
     result.breaks = await recordBreaks(supabase, breaks, today)
-    result.winnersClaimed = await claimOldWins(supabase, roster ?? [])
+    result.winnersClaimed = await claimOldWins(supabase, roster)
   }
   return result
 }

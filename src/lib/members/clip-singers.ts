@@ -40,15 +40,31 @@ function says(text: string, name: string): boolean {
   const asWritten = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   return (
     new RegExp(`(?<![\\p{L}\\p{N}])${asWritten}(?![\\p{L}\\p{N}])`, 'iu').test(text) ||
-    (normalize(name).length > 3 && mentionsArtist(text, name))
+    // « MAMAMOO+ », sans son signe, serait MAMAMOO.
+    (normalize(name).length > 3 && !name.endsWith('+') && mentionsArtist(text, name))
   )
 }
 
-/** Les membres qui signent ce clip, ou `null` quand c'est le groupe. */
-export function clipSingers(title: string, members: readonly Singer[]): string | null {
-  const namesOf = ({ stage_name, other_names }: Singer) => [stage_name, ...(other_names ?? [])]
-  const exactly = (text: string) =>
-    members.find((member) => namesOf(member).some((name) => normalize(name) === normalize(text)))
+const namesOf = ({ stage_name, other_names }: Singer) => [stage_name, ...(other_names ?? [])]
+const isSameName = (a: string, b: string) =>
+  normalize(a) === normalize(b) && a.endsWith('+') === b.endsWith('+')
+const named = (everyone: readonly Singer[], text: string) =>
+  everyone.find((one) => namesOf(one).some((name) => isSameName(name, text)))
+
+/** La sous-unité ou les membres qui signent ce clip, ou `null` quand c'est le groupe. */
+export function clipSingers(
+  title: string,
+  members: readonly Singer[],
+  units: readonly Singer[] = [],
+): string | null {
+  const credit = creditIn(title)
+  // « EXO-CBX (첸백시) », « TREASURE - 'MOVE (T5)' ».
+  const unit =
+    units.find((one) => namesOf(one).some((name) => says(credit, name))) ??
+    [...title.matchAll(PARENS)].map(([, inner]) => named(units, inner)).find(Boolean)
+  if (unit) return unit.stage_name
+
+  const exactly = (text: string) => named(members, text)
   // Dans l'ordre où YouTube les cite : « MICHI X NAHYUN ».
   const place = (text: string, member: Singer) =>
     Math.min(
@@ -69,7 +85,7 @@ export function clipSingers(title: string, members: readonly Singer[]): string |
     // « OMEGA X (재한, 태동, XEN) » : deux d'entre eux nous échappent, n'en nommer qu'un serait faux.
     if (singers.some(Boolean) && !names.every((name) => saidIn(name).length > 0)) return null
   }
-  return listOf(saidIn(creditIn(title)), members)
+  return listOf(saidIn(credit), members)
 }
 
 function listOf(singers: readonly Singer[], everyone: readonly Singer[]): string | null {
