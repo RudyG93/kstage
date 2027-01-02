@@ -57,7 +57,10 @@ interface SparqlAnswer {
   results: { bindings: Record<string, { value: string } | undefined>[] }
 }
 
-/** Les membres de ces groupes qui ont une photo libre. */
+/**
+ * Les membres de ces groupes qui ont une photo libre. Le « ? » du chemin compte aussi l'artiste
+ * lui-même : PSY n'est membre de rien, et restait sans portrait.
+ */
 export async function findFreePortraits(keys: readonly string[]): Promise<FreePortrait[]> {
   const safe = [...new Set(keys)].filter((key) => /^[\w-]+$/.test(key))
   if (safe.length === 0) return []
@@ -70,7 +73,7 @@ export async function findFreePortraits(keys: readonly string[]): Promise<FreePo
     SELECT ?key ?person ?birthday ?image (GROUP_CONCAT(DISTINCT ?name; separator="|") AS ?names) WHERE {
       VALUES ?key { ${values} }
       ?group wdt:P1902|wdt:P2397 ?key .
-      { ?person wdt:P463 ?group } UNION { ?group wdt:P527 ?person }
+      ?person (wdt:P463|^wdt:P527)? ?group .
       ?person wdt:P31 wd:Q5 ; wdt:P18 ?image ; rdfs:label|skos:altLabel ?name .
       FILTER(LANG(?name) = "en")
       OPTIONAL { ?person wdt:P569 ?birthday }

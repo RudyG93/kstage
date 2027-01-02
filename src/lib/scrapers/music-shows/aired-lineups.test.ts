@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupsInTitle, isFullyRead, nextLineupState } from './aired-lineups'
+import { creditOf, groupsInTitle, isFullyRead, nextLineupState } from './aired-lineups'
 
 describe('nextLineupState', () => {
   it('une vidéo prouve le passage, même dans un épisode mal couvert', () => {
@@ -37,6 +37,8 @@ describe('groupsInTitle : à qui est ce passage', () => {
     HyunJin: ['현진'],
     Jin: ['진'],
     IU: [],
+    Secret: ['시크릿'],
+    'SECRET NUMBER': ['시크릿넘버'],
   }
   const roster = {
     byNeedle: new Map(
@@ -59,7 +61,44 @@ describe('groupsInTitle : à qui est ce passage', () => {
     ['TWICE (트와이스) - LUCKY | Show! MusicCore', ['TWICE']],
     ['HYUNJIN (현진(Stray Kids)) - DANG | Show! MusicCore', ['Stray Kids']],
     ['PARK WOO JIN (박우진) - STAMINA | Show! MusicCore', []],
+    ['SECRET NUMBER (시크릿넘버) - TAP', ['SECRET NUMBER']],
+    ['SECRET (시크릿) - Madonna', ['Secret']],
   ])('%s', (title, artists) => {
     expect(groupsInTitle(title, roster)).toEqual(artists)
+  })
+})
+
+describe('creditOf : la chanson porte parfois le nom d’un autre artiste', () => {
+  it.each([
+    ['show-champion', '[최초 공개] 현식(XODIAC) - After School l Show Champion l EP.608', /XODIAC/],
+    [
+      'show-champion',
+      '[SPECIAL STAGE] ONEWE(원위) - 청천을 (靑天乙 : Dreamcatcher) l EP.600',
+      /ONEWE/,
+    ],
+    ['music-core', 'TREASURE (트레저) - Highlight | Show! MusicCore | MBC261107방송', /TREASURE/],
+    [
+      'm-countdown',
+      "'최초 공개' A2O MAY - WINNER #엠카운트다운 EP.940 | Mnet 260806 방송",
+      /A2O MAY/,
+    ],
+    ['music-bank', 'WINNER - 온유 (ONEW) [뮤직뱅크/Music Bank] | KBS 260724 방송', /ONEW/],
+    ['inkigayo', 'Secret - ILLIT | SBS 261004 방송', /ILLIT/],
+    [
+      'the-show',
+      "[FAN PICK CAM 4K] EVNNE - LEE JEONGHYEON 'Secret' [THE SHOW] 261103 방송",
+      /EVNNE/,
+    ],
+    ['inkigayo', "[안방1열 풀캠4K] 파우 'Highlight' (POW FullCam) @SBS Inkigayo 260816", /POW/],
+  ] as const)('%s : %s', (show, title, artist) => {
+    const credit = creditOf(title, show)
+    expect(credit).toMatch(artist)
+    expect(credit).not.toMatch(/After School|Dreamcatcher|Highlight|WINNER|Secret/)
+  })
+
+  it('garde le nom écrit en deux parties', () => {
+    expect(creditOf('Red Velvet - IRENE & SEULGI - Monster | Show! MusicCore', 'music-core')).toBe(
+      'Red Velvet - IRENE & SEULGI',
+    )
   })
 })

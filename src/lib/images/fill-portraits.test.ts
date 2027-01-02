@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { planPortraits, portraitsBroken } from './fill-portraits'
+import type { ServiceClient } from '@/lib/supabase/service'
+import { fakeDb } from '../../../tests/helpers/fake-db'
+import { fillPortraits, planPortraits, portraitsBroken } from './fill-portraits'
 import type { RosterMember } from './portraits'
+
+vi.mock('@/lib/images/optimize', () => ({ optimizeImageBuffer: async () => Buffer.from('photo') }))
+vi.mock('@/lib/images/upload', () => ({ uploadVerified: async () => ({ ok: true }) }))
 
 // Réponses réelles de Wikidata et de Commons, relevées le 2026-12-24 puis réduites.
 const wikidata = (
@@ -165,5 +170,45 @@ describe('planPortraits', () => {
   it('si Wikidata ne répond pas, rien n’est effacé', async () => {
     vi.stubGlobal('fetch', async () => new Response('', { status: 503 }))
     await expect(planPortraits([member('Mark')])).rejects.toThrow('HTTP 503')
+  })
+})
+
+describe('fillPortraits', () => {
+  const people = ['Taeyong', 'Jaehyun', 'Haechan', 'Mark', 'Doyoung', 'Yuta', 'Johnny']
+  const run = async (budgetMs?: number) => {
+    const members = people.map((name) => member(name, { photo_url: null, photo_source_key: null }))
+    const db = {
+      ...fakeDb({ members: members as never }),
+      storage: {
+        from: () => ({ getPublicUrl: (path: string) => ({ data: { publicUrl: `x/${path}` } }) }),
+      },
+    } as unknown as ServiceClient
+    const answer = serve(
+      wikidata(people.map((name, i) => [NCT, `Q${i}`, name, '2000-01-01', `${name}.jpg`])),
+      people.map((name, i) => page(i + 1, `${name}.jpg`, '2023')),
+    )
+    let open = 0
+    let most = 0
+    const image = vi.fn(async () => {
+      most = Math.max(most, ++open)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      open--
+      return new Response('octets', { headers: { 'content-type': 'image/jpeg' } })
+    })
+    vi.stubGlobal('fetch', (url: string) => (/\.jpg$/.test(url) ? image() : answer(url)))
+    return { summary: await fillPortraits(db, { budgetMs }), members, most: () => most }
+  }
+
+  it('télécharge tout ce qui manque, deux photos à la fois', async () => {
+    const { summary, members, most } = await run()
+    expect(summary).toMatchObject({ missing: 7, found: 7, failures: 0 })
+    expect(members.map(({ photo_url }) => photo_url)).toEqual(
+      people.map((_, i) => `x/commons-${i + 1}.webp`),
+    )
+    expect(most()).toBe(2)
+  })
+
+  it('s’arrête quand son temps est passé', async () => {
+    expect((await run(-1)).summary).toMatchObject({ missing: 7, found: 0, failures: 0 })
   })
 })

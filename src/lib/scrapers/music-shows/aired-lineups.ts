@@ -22,7 +22,7 @@
 
 import { fetchUploadsPage, fetchVideoDetails, resolveChannel, type UploadItem } from '../youtube'
 import { loadHomes } from '@/lib/members/homes'
-import { namesSoloist, needleInTitle, normalize, tokenIndex } from '../group-match'
+import { namesSoloist, needleInTitle, normalize, tokenIndex, withoutSong } from '../group-match'
 import {
   MIN_STAGE_DURATION_SEC,
   STAGE_CHANNELS,
@@ -141,20 +141,42 @@ async function buildRosterIndex(supabase: ServiceClient): Promise<RosterIndex> {
   return { byNeedle, nameById, aliasesById, homes }
 }
 
+/** « ANIMAL - BOYNEXTDOOR | SBS 261004 방송 » : ici, la chanson est écrite avant l'artiste. */
+const SONG_FIRST: ReadonlySet<ShowId> = new Set(['music-bank', 'inkigayo', 'the-show'])
+
+/**
+ * Le titre sans la chanson, qui porte parfois le nom d'un autre : « ONEWE - 청천을 (… Dreamcatcher) »
+ * comptait pour Dreamcatcher, et « XODIAC - After School » aurait compté pour After School.
+ */
+export function creditOf(title: string, showId: ShowId): string {
+  const unquoted = withoutSong(title)
+  const parts = unquoted.split(/\s+[-–]\s+/)
+  if (parts.length < 2) return unquoted
+  if (!SONG_FIRST.has(showId)) return parts.slice(0, -1).join(' - ')
+  // « EVNNE - LEE JEONGHYEON 'LOOK AT MA' » : la chanson était entre guillemets.
+  return unquoted === title ? parts.slice(1).join(' - ') : unquoted
+}
+
 /**
  * group_id des artistes cités par ce titre (mots entiers, sans ambiguïté). « NAYEON (나연(TWICE)) »
  * est le passage de Nayeon, pas de TWICE ; « HYUNJIN (Stray Kids) » n'est pas celle de Loossemble.
  */
 export function groupsInTitle(title: string, roster: RosterIndex): string[] {
   const index = tokenIndex(title)
+  const named = [...roster.byNeedle].filter(([needle]) => needleInTitle(needle, index))
   const groups = new Set<string>()
   const soloists = new Set<string>()
-  for (const [needle, id] of roster.byNeedle) {
-    if (!id || !needleInTitle(needle, index)) continue
+  for (const [needle, id] of named) {
+    if (!id) continue
     const homes = roster.homes.get(id)
     const names = [roster.nameById.get(id) ?? '', ...(roster.aliasesById.get(id) ?? [])]
-    if (!homes) groups.add(id)
-    else if (namesSoloist(title, names, homes)) soloists.add(id)
+    // « SECRET NUMBER » n'est pas Secret, ni « SUPER JUNIOR-D&E » tout SUPER JUNIOR.
+    const isCutShort = named.some(
+      ([longer, other]) => other !== id && longer !== needle && longer.includes(needle),
+    )
+    if (!homes) {
+      if (!isCutShort) groups.add(id)
+    } else if (namesSoloist(title, names, homes)) soloists.add(id)
   }
   for (const id of soloists) {
     const homes = roster.homes.get(id)!
@@ -481,7 +503,7 @@ async function applyEpisode(
   // franche autorise une CRÉATION ; le reste sert au classement des scènes.
   const proofByGroup = new Map<string, UploadItem[]>()
   for (const v of performances) {
-    const gids = groupsInTitle(v.title, roster)
+    const gids = groupsInTitle(creditOf(v.title, showId), roster)
     for (const gid of gids) {
       videosByGroup.set(gid, [...(videosByGroup.get(gid) ?? []), v])
       if (gids.length === 1) proofByGroup.set(gid, [...(proofByGroup.get(gid) ?? []), v])

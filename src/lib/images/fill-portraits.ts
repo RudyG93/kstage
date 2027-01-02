@@ -19,9 +19,10 @@ import type { ServiceClient } from '@/lib/supabase/service'
 import { USER_AGENT } from '@/lib/user-agent'
 
 const BUCKET = 'member-photos'
-/** Environ deux minutes de téléchargements ; le reste attend le lendemain. */
-const PER_RUN = 80
-const PAUSE_MS = 200
+/** Le robot a cinq minutes, et l'image de chaque artiste vient après ; le reste attend le lendemain. */
+const BUDGET_MS = 170_000
+/** Le plus que Wikimedia accepte d'un robot. */
+const AT_ONCE = 2
 
 export interface PortraitsSummary {
   /** Artistes sans portrait à eux au début du passage. */
@@ -96,7 +97,10 @@ export async function planPortraits(roster: readonly RosterMember[]): Promise<Po
  * le crédit de chaque auteur. Si Wikidata ne répond pas, l'erreur remonte et rien
  * n'est effacé.
  */
-export async function fillPortraits(supabase: ServiceClient): Promise<PortraitsSummary> {
+export async function fillPortraits(
+  supabase: ServiceClient,
+  { budgetMs = BUDGET_MS }: { budgetMs?: number } = {},
+): Promise<PortraitsSummary> {
   const { copies, downloads, clears } = await planPortraits(await loadRoster(supabase))
   const summary: PortraitsSummary = {
     missing: copies.length + downloads.length + clears.length,
@@ -136,16 +140,24 @@ export async function fillPortraits(supabase: ServiceClient): Promise<PortraitsS
       }),
     )
 
-  for (const { member, file } of downloads.slice(0, PER_RUN)) {
-    summary.found += await attempt(member, async () =>
-      save(member.id, {
-        photo_url: await hostPhoto(supabase, file),
-        photo_source_key: `${COMMONS_KEY}${file.pageId}`,
-        photo_credit: file.credit,
-      }),
-    )
-    await new Promise((resolve) => setTimeout(resolve, PAUSE_MS))
+  // Quatre-vingts par jour : les 480 membres des artistes ajoutés le 2027-01-02 auraient attendu
+  // une semaine.
+  const deadline = Date.now() + budgetMs
+  const waiting = downloads.values()
+  const work = async () => {
+    for (const { member, file } of waiting) {
+      if (Date.now() > deadline) return
+      const done = await attempt(member, async () =>
+        save(member.id, {
+          photo_url: await hostPhoto(supabase, file),
+          photo_source_key: `${COMMONS_KEY}${file.pageId}`,
+          photo_credit: file.credit,
+        }),
+      )
+      summary.found += done
+    }
   }
+  await Promise.all(Array.from({ length: AT_ONCE }, work))
 
   for (const member of clears)
     summary.cleared += await attempt(member, () =>
