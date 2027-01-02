@@ -65,7 +65,9 @@ test('les essais ne téléchargent aucune image', async ({ page }) => {
 test('une première page n’en charge aucune autre d’avance', async ({ page }) => {
   const others: string[] = []
   page.on('request', (request) => {
-    if (request.headers().rsc) others.push(new URL(request.url()).pathname)
+    const { pathname } = new URL(request.url())
+    // Elle-même, une fois, quand le navigateur n'est pas à l'heure de Séoul.
+    if (request.headers().rsc && pathname !== '/shows') others.push(pathname)
   })
   await page.goto('/shows')
   // Le chargement d'avance part une seconde et demie après l'affichage.
