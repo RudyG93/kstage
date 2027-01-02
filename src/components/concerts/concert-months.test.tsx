@@ -3,13 +3,15 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ConcertMonths } from '@/components/concerts/concert-months'
 import { toConcertMonths } from '@/lib/events/concert-rows'
-import type { Concert } from '@/lib/events/concerts'
+import { together, type Concert } from '@/lib/events/concerts'
 import { translatorFor } from '@/lib/i18n/dictionaries'
 
 vi.mock('#i18n', () => ({ useT: () => translatorFor('fr') }))
 afterEach(cleanup)
 
-const on = (day: string, name: string, city = 'Tokyo') =>
+type OneAct = Omit<Concert, 'acts'>
+
+const on = (day: string, name: string, city = 'Tokyo', venue: string | null = null) =>
   ({
     id: `${day}-${name}-${city}`,
     start_at: `${day}T15:00:00Z`,
@@ -17,16 +19,17 @@ const on = (day: string, name: string, city = 'Tokyo') =>
     title: `${city} — Run It`,
     city,
     country: 'Japan',
-    venue: null,
+    venue,
     source_url: null,
     ticket_url: null,
+    group_id: name,
     groups: { slug: name.toLowerCase(), artist_slug: null, name, image_url: null },
-  }) as Concert
+  }) satisfies OneAct
 
 const tour = (month: string, count: number, name: string) =>
   Array.from({ length: count }, (_, i) => on(`2027-${month}-10`, name, `Ville ${month}-${i}`))
-const show = (concerts: Concert[], mine: string[] = []) =>
-  render(<ConcertMonths months={toConcertMonths(concerts, 'fr')} mine={mine} />)
+const show = (concerts: OneAct[], mine: string[] = []) =>
+  render(<ConcertMonths months={toConcertMonths(together(concerts), 'fr')} mine={mine} />)
 const openMonths = () =>
   screen.getAllByRole('button', { expanded: true }).map((button) => button.firstChild?.textContent)
 
@@ -52,5 +55,36 @@ describe('les concerts, mois par mois', () => {
     fireEvent.click(screen.getByRole('radio', { name: 'Mes groupes' }))
     expect(openMonths()).toEqual(['mars 2027'])
     expect(screen.queryByText('ATEEZ')).toBeNull()
+    // Le choix est gardé, mais je ne suis plus personne : tout revient.
+    cleanup()
+    show(many)
+    expect(screen.getAllByText('ATEEZ')).toHaveLength(80)
+  })
+
+  // 2027-01-02 : « RBW Family Concert » s'écrivait quatre fois de suite, une par artiste.
+  it('un concert à plusieurs ne prend qu’une ligne, avec tous ses artistes', () => {
+    show([
+      on('2027-02-12', 'ONEWE', 'Taipei', 'NTSU Arena'),
+      on('2027-02-12', 'XLOV', 'Taipei', 'NTSU Arena'),
+      // Même titre, même soir, même ville, mais ailleurs, ou on ne sait où.
+      on('2027-02-12', 'IVE', 'Taipei', 'Taipei Arena'),
+      on('2027-02-12', 'ITZY', 'Taipei'),
+      on('2027-02-12', 'NMIXX', 'Taipei'),
+    ])
+    const rows = screen.getAllByRole('listitem')
+    expect(rows).toHaveLength(4)
+    expect(rows[0]).toHaveTextContent('Run ItONEWE, XLOVNTSU Arena (plan), Taipei, Japon')
+    expect(screen.getByRole('button', { name: /février 2027/ })).toHaveTextContent('4 dates')
+  })
+
+  it('… et reste dans « Mes groupes » dès que j’en suis un', () => {
+    const shared = ['ONEWE', 'XLOV'].map((name) => on('2027-02-12', name, 'Taipei', 'NTSU Arena'))
+    show(shared, ['/groups/xlov#tour-dates'])
+    fireEvent.click(screen.getByRole('radio', { name: 'Mes groupes' }))
+    expect(screen.getAllByRole('listitem')).toHaveLength(1)
+    expect(screen.getByRole('link', { name: 'XLOV' })).toHaveAttribute(
+      'href',
+      '/groups/xlov#tour-dates',
+    )
   })
 })

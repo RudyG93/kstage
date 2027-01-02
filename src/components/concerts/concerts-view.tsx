@@ -32,10 +32,11 @@ export function ConcertsView({
   const t = useT()
   const mine = new Set(
     concerts
+      .flatMap(({ acts }) => acts)
       .filter(({ group_id }) => followed.has(group_id))
-      .map(({ groups }) => `${groupHref(groups)}#tour-dates`),
+      .map((act) => `${groupHref(act)}#tour-dates`),
   )
-  const artists = new Set(concerts.map((c) => c.groups.name)).size
+  const artists = new Set(concerts.flatMap(({ acts }) => acts.map(({ name }) => name))).size
 
   return (
     <div className="mx-auto w-full max-w-2xl space-y-5 px-4 py-6">

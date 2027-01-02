@@ -51,4 +51,8 @@ it('rien ce mois-ci : il le dit', () => {
   choose('Mes groupes')
   expect(titles()).toEqual([])
   expect(screen.getByText('Rien de tes groupes ce mois-ci.')).toBeTruthy()
+  // Le choix est gardé, mais je ne suis plus personne : tout revient.
+  cleanup()
+  show(null)
+  expect(titles()).toHaveLength(3)
 })

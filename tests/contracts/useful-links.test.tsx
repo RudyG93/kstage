@@ -8,7 +8,7 @@ import { TourDates } from '@/components/concerts/tour-dates'
 import { ReleaseList } from '@/components/events/release-list'
 import { buildComebackEntries } from '@/lib/events/comeback-months'
 import { toConcertRows } from '@/lib/events/concert-rows'
-import type { Concert } from '@/lib/events/concerts'
+import { together, type Concert } from '@/lib/events/concerts'
 import type { MonthDiscs } from '@/lib/discs/queries'
 import type { UpcomingEvent } from '@/lib/events/queries'
 
@@ -138,10 +138,11 @@ const concert = (city: string, venue: string | null) =>
     city,
     country: 'Japan',
     source_url: null,
-    ticket_url: null,
+    ticket_url: null as string | null,
+    group_id: 'stray-kids',
     groups: { slug: 'stray-kids', artist_slug: null, name: 'Stray Kids', image_url: null },
-  }) as Concert
-const rowsOf = (...concerts: Concert[]) => toConcertRows(concerts, 'en')
+  }) satisfies Omit<Concert, 'acts'>
+const rowsOf = (...concerts: Omit<Concert, 'acts'>[]) => toConcertRows(together(concerts), 'en')
 
 describe('un concert mène à sa salle', () => {
   it.each([true, false])('chaque salle a son plan (liste générale : %s)', (showGroup) => {
@@ -176,9 +177,8 @@ describe('un concert en vente mène à sa billetterie', () => {
 describe('une liste dépliée se replie', () => {
   it('« Voir plus », puis « Réduire »', () => {
     Element.prototype.scrollIntoView = vi.fn()
-    render(
-      <TourDates concerts={Array.from({ length: 26 }, (_, i) => concert(`Ville ${i}`, null))} />,
-    )
+    const tour = together(Array.from({ length: 26 }, (_, i) => concert(`Ville ${i}`, null)))
+    render(<TourDates concerts={tour} />)
     const last = screen.getByText('Ville 25')
     expect(last.closest('[hidden]')).not.toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Show 20 more' }))

@@ -1,9 +1,11 @@
+import { Fragment } from 'react'
 import type { Route } from 'next'
 import { Ticket } from 'lucide-react'
 import Link from '@/components/ui/link'
 import { GroupThumb } from '@/components/events/group-thumb'
 import { SourceLink } from '@/components/events/source-link'
 import type { ConcertRow } from '@/lib/events/concert-rows'
+import { cn } from '@/lib/utils'
 import { useT } from '#i18n'
 
 /** La salle, avec son plan. « Salle, ville, pays », ou sans la ville si elle est déjà le titre. */
@@ -28,6 +30,36 @@ function Place({ row, withCity }: { row: ConcertRow; withCity: boolean }) {
   )
 }
 
+/** « ATEEZ · Zero to All ». À plusieurs, le concert d'abord, puis tous ses artistes, sans en couper. */
+function Who({ row: { artists, tour } }: { row: ConcertRow }) {
+  const isShared = artists.length > 1
+  const names = artists.map((artist, i) => (
+    <Fragment key={artist.href}>
+      {i > 0 && ', '}
+      <Link
+        href={artist.href as Route}
+        className={cn('underline-offset-4 hover:underline', !isShared && 'font-semibold')}
+      >
+        {artist.name}
+      </Link>
+    </Fragment>
+  ))
+  if (isShared) {
+    return (
+      <>
+        <span className="block truncate text-sm font-semibold">{tour}</span>
+        <span className="block text-sm">{names}</span>
+      </>
+    )
+  }
+  return (
+    <span className="block truncate text-sm">
+      {names}
+      <span className="text-muted-foreground"> · {tour}</span>
+    </span>
+  )
+}
+
 /**
  * Lignes de concerts. Sur une page groupe (`showGroup={false}`), le lieu passe
  * en titre : le nom du groupe et la tournée y seraient répétés à chaque ligne.
@@ -48,20 +80,16 @@ export function ConcertRows({
             <span className="text-faint block text-[11px] font-normal">{row.weekday}</span>
           </span>
           {showGroup && (
-            <GroupThumb name={row.artist.name} imageUrl={row.artist.image} href={row.artist.href} />
+            <GroupThumb
+              name={row.artists[0].name}
+              imageUrl={row.artists[0].image}
+              href={row.artists[0].href}
+            />
           )}
           <span className="min-w-0 flex-1">
             {showGroup ? (
               <>
-                <span className="block truncate text-sm">
-                  <Link
-                    href={row.artist.href as Route}
-                    className="font-semibold underline-offset-4 hover:underline"
-                  >
-                    {row.artist.name}
-                  </Link>
-                  <span className="text-muted-foreground"> · {row.tour}</span>
-                </span>
+                <Who row={row} />
                 <span className="text-muted-foreground block text-xs">
                   <Place row={row} withCity />
                 </span>
@@ -94,7 +122,7 @@ function TicketLink({ url, row }: { url: string; row: ConcertRow }) {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={t('Tickets for {artist} in {city}', {
-        artist: row.artist.name,
+        artist: row.artists.map(({ name }) => name).join(', '),
         city: row.city ?? '',
       })}
       className="bg-secondary hover:bg-hover mr-3 inline-flex min-h-9 min-w-9 shrink-0 items-center justify-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors"

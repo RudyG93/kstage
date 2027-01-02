@@ -52,13 +52,15 @@ function normalizeCountry(city: string, country: string): string {
 }
 
 /**
- * Nom court d'une tournée : « ATEEZ 2027 World Tour 'Zero to All' » → « Zero to
- * All », « XG World Tour: The Core » → « The Core ». Sinon le titre entier.
+ * Nom court d'une tournée : « ATEEZ 2027 World Tour 'Zero to All' » → « Zero to All », « XG World
+ * Tour: The Core » → « The Core ». Le nom est parfois au milieu (« TWICE 'This Is For' World
+ * Tour »), ou sans rien pour l'annoncer (« … Live Tour D&Estival: The 15/15 »). Sinon le titre entier.
  */
 export function tourName(pageTitle: string): string {
-  const quoted = /(?:^|\s)['"‘“](.+)['"’”]\s*$/.exec(pageTitle)
-  const afterTour = /\btour\s*[:–-]\s*(.+?)[\s-]*$/i.exec(pageTitle)
-  return (quoted?.[1] ?? afterTour?.[1] ?? pageTitle).trim()
+  const quoted = /(?:^|\s)['"‘“](.+)['"’”](?=\s|$)/.exec(pageTitle)
+  const afterTour = /\btour(?:\s+\d{4})?\s*[:～–-]\s*(.+?)[\s～-]*$/i.exec(pageTitle)
+  const bare = /\btour\s+(?!in\b)(\D.*)$/i.exec(pageTitle)
+  return (quoted?.[1] ?? afterTour?.[1] ?? bare?.[1] ?? pageTitle).trim()
 }
 
 export function parseTourStops(page: WikiPage): TourStop[] {

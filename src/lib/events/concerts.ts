@@ -21,7 +21,33 @@ export async function getUpcomingConcerts({ groupId }: { groupId?: string } = {}
   query = groupId ? query.eq('group_id', groupId) : query.eq('groups.discreet', false)
   const { data, error } = await query
   if (error) throw error
-  return data ?? []
+  return together(data ?? [])
+}
+
+interface OneAct {
+  id: string
+  title: string
+  start_at: string
+  venue: string | null
+  group_id: string
+  groups: { slug: string; artist_slug: string | null; name: string; image_url: string | null }
+}
+
+/**
+ * Pur. Un concert à plusieurs est rangé chez chacun : la liste générale écrivait quatre fois « RBW
+ * Family Concert » (2027-01-02). Il y compte une fois, avec tous ses artistes. Même salle
+ * exigée : « Tokyo — Fan Meeting », le même soir, peut être deux soirées.
+ */
+export function together<C extends OneAct>(
+  concerts: readonly C[],
+): (C & { acts: (C['groups'] & { group_id: string })[] })[] {
+  const shows = Map.groupBy(concerts, ({ id, title, start_at, venue }) =>
+    venue ? JSON.stringify([title, start_at, venue]) : id,
+  )
+  return [...shows.values()].map((same) => ({
+    ...same[0],
+    acts: same.map(({ group_id, groups }) => ({ ...groups, group_id })),
+  }))
 }
 
 export type Concert = Awaited<ReturnType<typeof getUpcomingConcerts>>[number]
