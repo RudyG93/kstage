@@ -91,10 +91,15 @@ describe('creditOf : la chanson porte parfois le nom d’un autre artiste', () =
       /EVNNE/,
     ],
     ['inkigayo', "[안방1열 풀캠4K] 파우 'Highlight' (POW FullCam) @SBS Inkigayo 260816", /POW/],
+    [
+      'show-champion',
+      '[SOLO HOT DEBUT] 마시로 (MASHIRO)- HOTLINE l Show Champion l EP.610',
+      /MASHIRO/,
+    ],
   ] as const)('%s : %s', (show, title, artist) => {
     const credit = creditOf(title, show)
     expect(credit).toMatch(artist)
-    expect(credit).not.toMatch(/After School|Dreamcatcher|Highlight|WINNER|Secret/)
+    expect(credit).not.toMatch(/After School|Dreamcatcher|Highlight|WINNER|Secret|HOT DEBUT/)
   })
 
   it('garde le nom écrit en deux parties', () => {

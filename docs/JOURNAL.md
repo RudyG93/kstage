@@ -4,6 +4,15 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — H.O.T. ne passera pas à la télé à chaque début
+
+**Branche** : `fix/etiquettes-de-scene`. Trouvé en repassant les 1 409 scènes de 2026 avec les artistes ajoutés aujourd'hui, avant le robot de 21 h 28.
+
+| Erreur évitée                                                                                         | Cause                                                                                                  | Garde-fou                                                                                                                                                                 |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Huit titres de Show Champion donnés à H.O.T., dans quatre émissions, et Mashiro privée de son passage | « [HOT DEBUT] » et « [SOLO HOT DEBUT] » : l'étiquette de l'émission se lisait avec le nom de l'artiste | `creditOf` retire l'étiquette. Ce titre est dans ses essais, et les 1 409 scènes donnent le même artiste qu'avant                                                         |
+| ViVi, de LOONA, aurait reçu les deux passages de BIBI lors de la relecture de demain                  | Leur nom coréen est le même, 비비, et seule ViVi l'avait en base                                       | Le nom est à BIBI. Depuis tout à l'heure, le robot des solistes ne donne plus un nom qu'un autre artiste porte. Les seize autres noms partagés ont été relus : sans effet |
+
 ## 2027-01-02 — Jung Kook, V, Jimin et Suga remontent dans les solistes populaires
 
 **Branche** : `fix/solistes-en-activite`. Vu en relisant la liste après l'ajout des 108 solistes.
