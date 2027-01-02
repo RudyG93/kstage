@@ -18,6 +18,7 @@ const show = (country: string, stage_alt_url: string | null) => {
         start_at: '2026-10-10T06:15:00Z',
         episode_number: 965,
         image_url: null,
+        stage_title: null,
         stage_url: 'https://www.youtube.com/watch?v=RIkvobA8G4Q',
         stage_alt_url,
         video_blocked_in: ['JP'],

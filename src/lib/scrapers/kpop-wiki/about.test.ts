@@ -69,6 +69,17 @@ describe('agence, fandom, débuts', () => {
   })
 })
 
+it('sépare deux agences collées, mais ne touche pas à une faute de frappe', async () => {
+  const { summary } = await run(
+    artist(
+      { id: 'WayV', agency: 'Label VSM Entertainment' },
+      { label: '[[Label V]]<br>[[SM Entertainment]]' },
+    ),
+    artist({ id: 'Seungsik', agency: 'Big Stage Company' }, { agency: '[[Big Stage Comapny]]' }),
+  )
+  expect(summary.agencies).toEqual(['WayV : Label VSM Entertainment → Label V · SM Entertainment'])
+})
+
 describe('les comptes', () => {
   /** TikTok, tel qu'il répond : 200 s'il connaît le compte, 400 sinon. */
   const tiktok = (known: readonly string[], status = 400) => {

@@ -277,7 +277,11 @@ export async function solosUnderGroup({ supabase, now }: HealthContext): Promise
       .order('id')
       .range(from, to),
   )
-  const { data: artists, error } = await supabase.from('groups').select('id, name, name_aliases')
+  // Le disque d'une sous-unité, lui, est à sa place chez son groupe.
+  const { data: artists, error } = await supabase
+    .from('groups')
+    .select('id, name, name_aliases')
+    .is('part_of', null)
   if (error) throw new Error(`artistes : ${error.message}`)
   const misfiled = misfiledSolos(releases, artists)
   return [

@@ -71,11 +71,13 @@ interface Artist {
   name_aliases: string[] | null
   image_url: string | null
   is_solo: boolean
+  part_of: string | null
 }
 
 interface Clip {
   group_id: string
   title: string
+  singers: string | null
   mv_kind: string | null
   source_url: string | null
 }
@@ -85,7 +87,7 @@ async function loadClips(supabase: ServiceClient): Promise<Clip[]> {
   const clips = await fetchAllRows((from, to) =>
     supabase
       .from('events')
-      .select('id, group_id, title, mv_kind, source_url')
+      .select('id, group_id, title, singers, mv_kind, source_url')
       .eq('type', 'mv')
       .in('mv_kind', ['main', 'performance'])
       .eq('hidden', false)
@@ -143,9 +145,12 @@ function videosOf(
   members: readonly string[],
 ): string[] {
   const theirs = clips.filter(
-    ({ group_id, title }) =>
+    ({ group_id, title, singers }) =>
       group_id === artist.id ||
-      (homes.has(group_id) && matchesGroup(title, artist.name, artist.name_aliases ?? [])),
+      (group_id === artist.part_of && singers === artist.name) ||
+      (!artist.part_of &&
+        homes.has(group_id) &&
+        matchesGroup(title, artist.name, artist.name_aliases ?? [])),
   )
   // « MARGO [N-ID] ‘MY BLOOD’ » est un clip de N-ID, pas une image de N-ID. À moins de n'avoir
   // que ça : « DK X SEUNGKWAN » porte le nom de ses deux membres.
@@ -170,7 +175,9 @@ export async function refreshGroupImages(
 ): Promise<GroupImagesSummary> {
   const [groups, clips, members] = await Promise.all([
     fetchAllRows((from, to) => {
-      const query = supabase.from('groups').select('id, name, name_aliases, image_url, is_solo')
+      const query = supabase
+        .from('groups')
+        .select('id, name, name_aliases, image_url, is_solo, part_of')
       return (groupId ? query.eq('id', groupId) : query).order('id').range(from, to)
     }),
     loadClips(supabase),
@@ -178,7 +185,10 @@ export async function refreshGroupImages(
   ])
   const homes = homesOf(members)
   const membersOf = Map.groupBy(members, ({ group_id }) => group_id)
-  const followed = groups.filter(({ image_url }) => isFollowed(image_url))
+  const imageOf = new Map(groups.map(({ id, image_url }) => [id, image_url]))
+  const isBorrowed = ({ image_url, part_of }: Artist) =>
+    part_of !== null && image_url === imageOf.get(part_of)
+  const followed = groups.filter((group) => isFollowed(group.image_url) || isBorrowed(group))
   const summary: GroupImagesSummary = {
     checked: followed.length,
     updated: [],
@@ -199,6 +209,8 @@ export async function refreshGroupImages(
       (await pickThumbnail(videos, artist.is_solo ? 1 : 2)) ??
       // Rien de mieux : ce qu'il a déjà reste.
       artist.image_url ??
+      // Une sous-unité dont on n'a pas le clip : l'image de son groupe, et sa page est publiée.
+      imageOf.get(artist.part_of ?? '') ??
       (youtubeKey ? await channelAvatar(supabase, artist, youtubeKey) : null) ??
       (videos[0] ? smallThumbnail(videos[0]) : null)
     if (!image) summary.without.push(artist.name)

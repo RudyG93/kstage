@@ -2,6 +2,7 @@ import { kstToUtcISO } from '@/lib/events/date'
 import type { ServiceClient } from '@/lib/supabase/service'
 import type { Database } from '@/types/database'
 import { matchGroups, type GroupRef } from '../comeback-ingest'
+import { loadSubUnits, type SubUnit } from '../sub-units'
 import { announcementYears, fetchCategoryPages, wikiPageUrl, type WikiPage } from './client'
 import { infoboxField, linkTargets, parseWikiDate, parseWikiTables } from './wikitext'
 
@@ -114,6 +115,20 @@ function dayToIso(day: string): string {
 
 type EventInsert = Database['public']['Tables']['events']['Insert']
 
+/** Chez qui ranger cette étape. Une sous-unité, reconnue à sa page : chez son groupe, sous son nom. */
+function hostsOf(
+  { artists }: TourStop,
+  groups: readonly GroupRef[],
+  units: readonly SubUnit[],
+): { group: GroupRef; unit: string | null }[] {
+  return artists.flatMap((artist) => {
+    const unit = units.find(({ wiki_page }) => wiki_page === artist)
+    const main = unit && groups.find(({ id }) => id === unit.main)
+    const hosts = main ? [main] : matchGroups(artist, groups)
+    return hosts.map((group) => ({ group, unit: main ? unit.name : null }))
+  })
+}
+
 export async function scrapeWikiConcerts(
   source: { id: string },
   groups: readonly GroupRef[],
@@ -129,21 +144,22 @@ export async function scrapeWikiConcerts(
   }
 
   const stops = [...pagesByTitle.values()].flatMap(parseTourStops)
+  const units = await loadSubUnits(supabase)
   const nowIso = now.toISOString()
   const rows = new Map<string, EventInsert>()
   /** Leurs tournées ne vont à personne : artistes absents du site, ou mal reconnus. */
   const strangers = new Set<string>()
   for (const stop of stops) {
     if (dayToIso(stop.firstDay) < nowIso) continue
-    const ours = stop.artists.flatMap((a) => matchGroups(a, groups))
-    if (ours.length === 0) strangers.add(stop.artists.join(', '))
-    for (const group of ours) {
+    const hosts = hostsOf(stop, groups, units)
+    if (hosts.length === 0) strangers.add(stop.artists.join(', '))
+    for (const { group, unit } of hosts) {
       rows.set(`${stop.sourceUrl}|${group.id}`, {
         group_id: group.id,
         source_id: source.id,
         source_url: stop.sourceUrl,
         type: 'concert',
-        title: `${stop.city} — ${stop.tour}`,
+        title: `${stop.city} — ${stop.tour}${unit ? ` (${unit})` : ''}`,
         start_at: dayToIso(stop.firstDay),
         end_at: dayToIso(stop.lastDay),
         status: 'confirmed',
@@ -154,7 +170,14 @@ export async function scrapeWikiConcerts(
     }
   }
 
-  const summary = await syncConcerts(supabase, source.id, rows, nowIso, fetchErrors.length === 0)
+  const summary = await syncConcerts(
+    supabase,
+    source.id,
+    rows,
+    units,
+    nowIso,
+    fetchErrors.length === 0,
+  )
   if (pagesByTitle.size > 0) {
     await supabase.from('sources').update({ last_scraped_at: nowIso }).eq('id', source.id)
   }
@@ -179,6 +202,7 @@ async function syncConcerts(
   supabase: ServiceClient,
   sourceId: string,
   wanted: ReadonlyMap<string, EventInsert>,
+  units: readonly SubUnit[],
   nowIso: string,
   readComplete: boolean,
 ) {
@@ -199,17 +223,19 @@ async function syncConcerts(
 
   const { data: fromOthers, error: othersError } = await supabase
     .from('events')
-    .select('id, group_id, start_at, end_at, ticket_url')
+    .select('id, group_id, title, city, start_at, end_at, ticket_url')
     .eq('type', 'concert')
     .eq('hidden', false)
     .or(`source_id.is.null,source_id.neq.${sourceId}`)
     .gte('start_at', nowIso)
   if (othersError) throw new Error(`concerts des autres sources : ${othersError.message}`)
-  // Un artiste n'est pas dans deux villes le même soir : les dates suffisent.
+  const unitIn = (title: string) => units.find(({ name }) => title.endsWith(`(${name})`))
+  // Un artiste n'est pas dans deux villes le même soir : les dates suffisent. EXO et EXO-KASE, si.
   const sameNights = (row: EventInsert) =>
     (fromOthers ?? []).filter(
       (e) =>
         e.group_id === row.group_id &&
+        (e.city === row.city || unitIn(e.title) === unitIn(row.title)) &&
         Date.parse(e.start_at) <= Date.parse(row.end_at ?? row.start_at) &&
         Date.parse(e.end_at ?? e.start_at) >= Date.parse(row.start_at),
     )

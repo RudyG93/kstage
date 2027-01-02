@@ -15,13 +15,24 @@ export interface Release {
 const FORMAT_RE =
   /\s+(?:\d+(?:st|nd|rd|th)|\d+\.\d+|digital|single|mini|full|studio|solo|album|ep|pre-?release|japan(?:ese)?|china|chinese|korean|english|special|repackage|debut|project|winter|summer|christmas)\b.*$/i
 
+/**
+ * « EXO-KASE » n'est pas EXO. « RIIZE The 2nd Mini Album », si : ce qui suit décrit le disque.
+ */
+function isUnitName(lead: string, groupName: string): boolean {
+  const name = lead.replace(FORMAT_RE, '').trim()
+  if (normalize(name) === normalize(groupName)) return false
+  return name === lead || /^[-‐‑]\S/.test(lead.slice(groupName.length))
+}
+
 /** Qui chante, et le nom du disque. Une sortie en solo est rangée sous le groupe. */
 export function creditOf({ title, groupName }: Release): { artist: string; album: string } {
   const shown = displayEventTitle(title, groupName, null, 'release')
   const album = /[“"‘'「]([^”"’'」]+)[”"’'」]\s*$/.exec(shown)?.[1] ?? shown
   const parts = title.split(/\s+[–—]\s+/)
   const lead = parts.length > 1 ? parts[0].replace(/\s*\([^)]*\)/g, '') : ''
-  const isGroup = !lead || normalize(lead).startsWith(normalize(groupName))
+  const isGroup =
+    !lead ||
+    (normalize(lead).startsWith(normalize(groupName)) && !isUnitName(lead.trim(), groupName))
   return { artist: isGroup ? groupName : lead.replace(FORMAT_RE, '').trim() || groupName, album }
 }
 
@@ -29,7 +40,8 @@ const COLLAB = /\s[x×&]\s/i
 
 /**
  * Qui chante, quand ce n'est pas l'artiste chez qui la sortie est rangée : « WENDY » chez Red
- * Velvet, « LE SSERAFIM x ILLIT x KATSEYE » chez ILLIT. `isMember` : le groupe n'y est pas.
+ * Velvet, « LE SSERAFIM x ILLIT x KATSEYE » chez ILLIT. `isMember` : le groupe entier n'y est pas,
+ * un membre ou une sous-unité seulement.
  */
 export function singerOf(
   title: string,
@@ -37,12 +49,16 @@ export function singerOf(
 ): { name: string; isMember: boolean } | null {
   const { artist } = creditOf({ title, groupName: group.name })
   if (artist === group.name) return null
-  const isCollab = COLLAB.test(artist)
   // « JEONG EUNJI » est le nom entier d'Eunji.
-  if (group.artist_slug && !isCollab) return null
-  const isMember = !group.artist_slug && !normalize(artist).includes(normalize(group.name))
-  return { name: artist, isMember }
+  if (group.artist_slug && !COLLAB.test(artist)) return null
+  // « Red Velvet - Irene & Seulgi » : Red Velvet n'est pas l'un des deux.
+  const isIn = artist.split(COLLAB).some((one) => bearsName([group.name], one))
+  return { name: artist, isMember: !group.artist_slug && !isIn }
 }
+
+/** « WENDY (Red Velvet) », mais « EXO-KASE » : son nom dit déjà le groupe. */
+const withGroup = (name: string, group: string) =>
+  normalize(name).includes(normalize(group)) ? name : `${name} (${group})`
 
 /**
  * « WENDY (Red Velvet) » : ce qu'on écrit sous le titre d'une sortie ou d'un clip, et le groupe
@@ -59,10 +75,10 @@ export function artistOf({
   singers: string | null
   groups: { name: string; artist_slug: string | null }
 }): string {
-  if (singers) return `${singers} (${group.name})`
+  if (singers) return withGroup(singers, group.name)
   const singer = type === 'release' ? singerOf(title, group) : null
   if (!singer) return group.name
-  return singer.isMember ? `${singer.name} (${group.name})` : singer.name
+  return singer.isMember ? withGroup(singer.name, group.name) : singer.name
 }
 
 /** Ce membre la chante, seul ou à deux : « Jeonghan X Joshua – DREAMSCAPE » est à chacun. */
@@ -89,7 +105,7 @@ export function nameInLineup({
   groups: { name: string; artist_slug: string | null }
 }): string {
   const singer = singerOf(title, group)
-  return singer?.isMember ? `${singer.name} (${group.name})` : group.name
+  return singer?.isMember ? withGroup(singer.name, group.name) : group.name
 }
 
 /** « WENDY 웬디 'Sunkiss' MV » nomme Wendy. « ALLDAY PROJECT - 'DO IT LIKE THIS' » ne nomme pas Bailey. */

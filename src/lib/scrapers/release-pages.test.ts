@@ -43,7 +43,7 @@ const release = (id: string, group: (typeof groups)[number], title: string, star
 const url = (page: string) => `https://kpop.fandom.com/wiki/${page}`
 
 describe('refreshReleasePages', () => {
-  let citedClips: Record<string, readonly string[]> = {}
+  let citedClips: Record<string, unknown[]> = {}
   const run = async (
     more: ReturnType<typeof wiki>[] = [],
     ours: ReturnType<typeof release>[] = [],
@@ -90,7 +90,7 @@ describe('refreshReleasePages', () => {
         units: 1,
       }),
       addClips: async (_db, _key, cited) => {
-        citedClips = Object.fromEntries(cited)
+        citedClips = Object.fromEntries([...cited].map(([id, clips]) => [id, [...clips]]))
         return { count: 1, units: 2 }
       },
     })
@@ -116,7 +116,7 @@ describe('refreshReleasePages', () => {
 
   it('cherche les clips que cite le wiki, et rien que les clips', async () => {
     const { result } = await run()
-    expect(citedClips).toEqual({ iu: ['aaaaaaaaaaa'], beg: ['aaaaaaaaaaa'] })
+    expect(citedClips).toEqual({ iu: [['aaaaaaaaaaa', 'alone']], beg: [['aaaaaaaaaaa', 'alone']] })
     expect(result.clips).toBe(1)
   })
 

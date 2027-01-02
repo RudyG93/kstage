@@ -62,4 +62,42 @@ describe('qui signe un clip', () => {
     ]
     expect(clipSingers(title, known)).toBe('Jaehan, Taedong & Xen')
   })
+
+  const unit = (stage_name: string, ...other_names: string[]) => ({ stage_name, other_names })
+  const EXO = [
+    unit('EXO-K'),
+    unit('EXO-CBX', '엑소-첸백시', '첸백시'),
+    unit('EXO-SC', '세훈&찬열'),
+    unit('EXO-KASE', '엑소-카이세훈'),
+  ]
+  it.each([
+    ["EXO-CBX (첸백시) '花요일 (Blooming Day)' MV", EXO, 'EXO-CBX'],
+    ["EXO-SC 세훈&찬열 'What a life' MV", EXO, 'EXO-SC'],
+    ["EXO-KASE 엑소-카이세훈 'Waking Up The City' MV", EXO, 'EXO-KASE'],
+    ["부석순 (SEVENTEEN) '청바지' Official MV", [unit('BSS', '부석순')], 'BSS'],
+    ["TREASURE - 'MOVE (T5)' M/V", [unit('T5')], 'T5'],
+    [
+      "Red Velvet - IRENE & SEULGI 'Monster' MV",
+      [unit('Red Velvet - Irene & Seulgi')],
+      'Red Velvet - Irene & Seulgi',
+    ],
+    [
+      'ASTRO 아스트로 문빈&산하 - WHO M/V',
+      [unit('Moonbin & Sanha', '문빈&산하')],
+      'Moonbin & Sanha',
+    ],
+  ])('une sous-unité : %s', (title, units, singers) => {
+    expect(clipSingers(title, [...RED_VELVET, ...team('Kai', 'Sehun', 'Chanyeol')], units)).toBe(
+      singers,
+    )
+  })
+
+  it('le groupe entier, même s’il a des sous-unités', () => {
+    expect(clipSingers("EXO 엑소 'Crown' MV", team('Kai', 'Sehun'), EXO)).toBeNull()
+    const blue = [unit('BTOB-BLUE', '비투비-블루')]
+    expect(clipSingers('[MV] BTOB(비투비) _ Blue Moon', team('Peniel'), blue)).toBeNull()
+    const plus = [unit('MAMAMOO+')]
+    expect(clipSingers('[MV] 마마무 (MAMAMOO) - HIP', team('Solar'), plus)).toBeNull()
+    expect(clipSingers("[MV] 마마무+ (MAMAMOO+) 'GGBB'", team('Solar'), plus)).toBe('MAMAMOO+')
+  })
 })

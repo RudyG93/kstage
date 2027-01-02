@@ -4,6 +4,31 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Les sous-unités ont leurs disques, leurs clips et leurs dates
+
+**Branche** : `feat/sous-unites`.
+
+**Trouvé** en ajoutant les groupes des années 2010 : « Monster » d'Irene & Seulgi, les albums d'EXO-CBX ou de BSS n'étaient nulle part sur le site.
+
+**Comment c'est rangé** : une sous-unité est une fiche de `groups` avec `part_of`, le numéro de son groupe. Elle a sa page (membres, clips, disques, dates, passages à la télé), mais tout ce qu'elle sort reste rangé chez son groupe, à son nom : qui suit EXO reçoit EXO-KASE. Les robots ne la cherchent jamais par son nom (« Moon », « NPC » sont des mots de tous les jours), seulement par sa page sur le wiki, son numéro MusicBrainz ou Apple. `loadSubUnits` est la seule porte, et le contrat `sub-units` le vérifie.
+
+**En ligne** : 88 sous-unités de plus (100 en tout), avec leurs membres, et 78 clips à leur nom. Les prochaines arrivent seules : chaque nuit, avec les solistes, le robot lit les trois catégories du wiki et ajoute celles dont tous les membres sont d'un de nos groupes et qui ont sorti un disque.
+
+| Erreur                                                                               | Cause                                                                                                                                       | Garde-fou                                                                                                                                 |
+| ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| Environ 185 disques absents, et des sorties de 2026 jamais annoncées                 | MusicBrainz, Apple et le wiki rangent une sous-unité à part. On ne demandait que les disques du groupe                                      | Chaque robot de disques lit aussi les sous-unités, et range chez le groupe. Un test par robot                                             |
+| « Horololo » d'EXO-CBX passait pour un clip d'EXO                                    | Seuls les membres étaient cherchés dans le titre d'un clip                                                                                  | `clipSingers` cherche aussi les sous-unités. Essayé sur les 854 clips concernés, 83 signés, relus un par un                               |
+| La tournée d'EXO-KASE, en février, était sur la page d'EXO sans le dire              | La page d'un groupe n'écrit que la ville                                                                                                    | Le nom de la tournée y est : en tête quand il n'y en a qu'une, à chaque ligne sinon. Test                                                 |
+| EXO-KASE est resté 38 fois parmi les inconnus des programmes télé                    | Les programmes écrivent le nom de la sous-unité, et elle n'en avait pas chez nous                                                           | `unitNamesOnAir` : son nom mène à son groupe, mais seulement autour d'une de ses sorties. Test                                            |
+| « Label VSM Entertainment » chez WayV, et cinq autres agences collées                | Le robot jugeait que « Label V · SM Entertainment » et « Label VSM Entertainment » disaient la même chose, puisqu'ils ont les mêmes lettres | Il compte aussi les noms. Test, et les six corrigées en base                                                                              |
+| Lucas (ex-WayV), Jimin (ex-AOA) ou Kangin revenaient au calendrier des anniversaires | Partis du groupe, ils restent notés dans une sous-unité d'autrefois                                                                         | Le calendrier ne lit pas les sous-unités : leurs membres y sont déjà, par leur groupe. Test sur un mois entier                            |
+| L'accueil annonçait 680 artistes                                                     | Il comptait les sous-unités                                                                                                                 | Il ne compte que les groupes et les solistes. Test sur l'écran                                                                            |
+| Jackson avait deux pages, une chez GOT7 et une en solo                               | Le wiki a renommé « Jackson Wang » en « Jackson ». On gardait l'ancien titre d'un soliste pour toujours                                     | Le robot suit un titre qui change, pour les solistes et les membres, sauf s'il mène à un groupe. Test ; 12 titres mis à jour dans l'essai |
+
+**Contrôlé** à blanc, avec le vrai code et de vraies données : les 206 pages de sous-unités du wiki, les 854 clips, les 774 sorties (aucune ne change), les 457 groupes. Et à l'œil, sur la copie locale : les pages d'EXO, EXO-KASE, EXO-CBX, MAMAMOO+, BSS, AOA Black, SUPER JUNIOR-M, et décembre 2026.
+
+**Pas encore contrôlé** : les disques et les clips que les robots vont trouver dans les prochains jours.
+
 ## 2027-01-02 — Un groupe qui s'est tu n'est plus « en activité »
 
 **Branche** : `fix/groupes-en-pause`.

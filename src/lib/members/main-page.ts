@@ -2,6 +2,8 @@
 
 export interface PlaceGroup {
   is_solo: boolean
+  /** Le groupe de cette sous-unité. */
+  part_of: string | null
   debut_date: string | null
   disbanded_on: string | null
   on_hiatus: boolean
@@ -21,8 +23,10 @@ export interface Seated {
 /** Où la chercher, du mieux au pire. */
 function rankOf({ status, group }: Seated): number {
   // Sans image, sa page n'est pas publiée : l'y renvoyer la ferait disparaître.
-  if (!group.image_url) return 4
+  if (!group.image_url) return 5
   if (group.is_solo) return 0
+  // SISTAR s'est séparé, SISTAR19 a chanté après : Bora reste de SISTAR.
+  if (group.part_of) return 4
   if (status !== 'active' || group.disbanded_on) return 3
   return group.on_hiatus ? 2 : 1
 }

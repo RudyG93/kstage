@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { matchesGroup } from '@/lib/scrapers/group-match'
+import { clipSingers } from '@/lib/members/clip-singers'
 
 vi.mock('@/lib/follows/actions', () => ({ toggleFollow: vi.fn() }))
 const { FollowButton } = await import('@/components/follow-button')
@@ -11,7 +11,8 @@ const { FollowButton } = await import('@/components/follow-button')
 /**
  * « Moon », « Sun », « Neptune » : les sous-unités de tripleS portent des mots de
  * tous les jours. Un robot qui les cherche par leur nom leur donnerait les disques
- * de Moon Byul. `groups.part_of` dit que tout paraît sous le nom du groupe principal.
+ * de Moon Byul. `groups.part_of` dit que tout est rangé chez le groupe principal ; un robot
+ * qui a besoin d'elles passe par `loadSubUnits`, et les reconnaît à leur page ou à leur numéro.
  */
 
 // Lectures d'UN groupe, ou de ceux dont on connaît déjà le numéro : pas une recherche par nom.
@@ -22,7 +23,9 @@ const KNOWS_THEM = new Set([
   'src/lib/scrapers/debuts/ingest.ts',
   'src/lib/scrapers/debuts/roster-watch.ts',
   'src/lib/scrapers/kpop-wiki/group-status.ts',
+  'src/lib/scrapers/new-sub-units.ts',
   'src/lib/scrapers/soloists.ts',
+  'src/lib/scrapers/sub-units.ts',
 ])
 
 describe('les robots ne cherchent rien au nom d’une sous-unité', () => {
@@ -56,11 +59,13 @@ describe('sa page montre ses clips', () => {
     ['∞!', [], 'tripleS(トリプルエス) ∞! ‘Password’ Official MV'],
     ['Sun', [], "tripleS(트리플에스) msnz sun 'Bubble Gum Girl' Official MV"],
   ] as const
+  const units = clips.map(([stage_name, other_names]) => ({
+    stage_name,
+    other_names: [...other_names],
+  }))
 
-  it.each(clips)('%s', (name, aliases, title) => {
-    expect(matchesGroup(title, name, aliases)).toBe(true)
-    const others = clips.filter(([other]) => other !== name)
-    expect(others.filter(([, , its]) => matchesGroup(its, name, aliases))).toEqual([])
+  it.each(clips)('%s', (name, _, title) => {
+    expect(clipSingers(title, [], units)).toBe(name)
   })
 })
 

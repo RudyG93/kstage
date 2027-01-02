@@ -1,4 +1,5 @@
 import { expect, it, vi } from 'vitest'
+import { fakeDb } from '../../../tests/helpers/fake-db'
 
 // Un mois, tel que le calendrier le reçoit : chaque ligne dit tous les groupes qu'elle concerne.
 vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }))
@@ -22,38 +23,43 @@ vi.mock('@/lib/events/queries', () => ({
     })),
 }))
 vi.mock('@/lib/supabase/public', () => ({
-  createPublicClient: () => ({
-    from: (table: string) => {
-      const query = {
-        select: () => query,
-        eq: () => query,
-        not: () => query,
-        order: () => query,
-        range: async () => ({ data: PEOPLE, error: null }),
-        then: (resolve: (answer: unknown) => void) =>
-          resolve({ data: table === 'groups' ? GROUPS : [], error: null }),
-      }
-      return query
-    },
-  }),
+  createPublicClient: () => fakeDb({ groups: GROUPS, members: PEOPLE }),
 }))
 
-const GROUPS = ['nct-127', 'nct-dream', 'mark'].map((id) => ({
+const group = (id: string, more = {}) => ({
   id,
   slug: id,
   artist_slug: null,
   name: id,
-  is_solo: id === 'mark',
-}))
-const PEOPLE = GROUPS.map(({ id, is_solo }) => ({
-  id: `${id}-row`,
-  group_id: id,
-  slug: `${id}-mark`,
-  stage_name: 'Mark',
-  birthday: '1999-01-30',
+  is_solo: false,
+  part_of: null,
+  ...more,
+})
+const person = (group_id: string, stage_name: string, birthday: string, more = {}) => ({
+  id: `${group_id}-row`,
+  group_id,
+  slug: `${group_id}-${stage_name.toLowerCase()}`,
+  stage_name,
+  birthday,
   photo_url: null,
-  canonical_id: is_solo ? null : 'mark-row',
-}))
+  status: 'active',
+  canonical_id: null,
+  ...more,
+})
+const GROUPS = [
+  group('nct-127'),
+  group('nct-dream'),
+  group('mark', { is_solo: true }),
+  group('aoa'),
+  group('aoa-black', { part_of: 'aoa' }),
+]
+const PEOPLE = [
+  person('nct-127', 'Mark', '1999-01-30', { canonical_id: 'mark-row' }),
+  person('nct-dream', 'Mark', '1999-01-30', { canonical_id: 'mark-row' }),
+  person('mark', 'Mark', '1999-01-30'),
+  person('aoa', 'Jimin', '1991-01-08', { status: 'former' }),
+  person('aoa-black', 'Jimin', '1991-01-08', { canonical_id: 'aoa-row' }),
+]
 
 const { getCalendarMonthEvents } = await import('./calendar-month')
 const { slugsOf } = await import('./grouping')
@@ -66,4 +72,6 @@ it('une sortie solo concerne aussi le groupe, un anniversaire tous les groupes',
   expect(concerned('iu')).toEqual([['iu']])
   // Un seul anniversaire, que le verra aussi qui ne suit que NCT DREAM, ou que Mark.
   expect(concerned('Mark')).toEqual([['mark', 'nct-127', 'nct-dream']])
+  // Partie d'AOA, elle ne revient pas au calendrier par une sous-unité d'autrefois.
+  expect(concerned('Jimin')).toEqual([])
 })

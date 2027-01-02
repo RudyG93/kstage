@@ -3,11 +3,11 @@ import { singerOf } from '@/lib/events/listen'
 import { buildEventSlug, generateUniqueSlug, slugify } from '@/lib/events/slug'
 import { displayEventTitle } from '@/lib/events/title'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
-import { MUSIC_VIDEO } from '@/lib/comebacks/story'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 import type { ServiceClient } from '@/lib/supabase/service'
 import type { Json } from '@/types/database'
 import { shouldUpgradeTitle } from './comeback-ingest'
+import { isItsClip, type Credit } from './fandom-discography'
 import { fetchCategoryPages, wikiPageUrl, type WikiPage } from './kpop-wiki/client'
 import { ourArtists } from './kpop-wiki/disc-pages'
 import { pageOf } from './kpop-wiki/release-match'
@@ -171,10 +171,12 @@ export async function refreshReleasePages(
   }
   const pageNames = new Map(found.map(({ release, page }) => [release.id, page.page]))
   result.slugs = await giveAddresses(supabase, pageNames)
-  const cited = new Map<string, string[]>()
+  const cited = new Map<string, Map<string, Credit>>()
   for (const { release, page } of found) {
-    const ids = page.videos.flatMap(({ id, label }) => (MUSIC_VIDEO.test(label) ? id : []))
-    cited.set(release.group_id, [...(cited.get(release.group_id) ?? []), ...ids])
+    const own = cited.get(release.group_id) ?? new Map<string, Credit>()
+    cited.set(release.group_id, own)
+    const credit = page.artists.length === 1 ? 'alone' : 'together'
+    for (const { id, label } of page.videos) if (isItsClip(label)) own.set(id, credit)
   }
   const clips = await addClips(supabase, apiKey, cited)
   result.clips = clips.count
@@ -187,15 +189,16 @@ export async function refreshReleasePages(
 
 /**
  * Un clip paru sur une chaîne qu'on ne lit pas : « Next Chapter » de Hearts2Hearts, « Lucid
- * Dream » d'IVE chez Sony au Japon. Il passe par les mêmes contrôles que les autres.
+ * Dream » d'IVE chez Sony au Japon. Il passe par les mêmes contrôles que les autres, mais le wiki a
+ * dit à qui il est : « JEONGHAN X JOSHUA 'DREAMSCAPE' » ne nomme pas SEVENTEEN.
  */
 async function addMissingClips(
   supabase: ServiceClient,
   apiKey: string,
-  cited: ReadonlyMap<string, readonly string[]>,
+  cited: ReadonlyMap<string, ReadonlyMap<string, Credit>>,
 ): Promise<{ count: number; units: number }> {
   const urlOf = (id: string) => `https://www.youtube.com/watch?v=${id}`
-  const urls = [...cited.values()].flat().map(urlOf)
+  const urls = [...cited.values()].flatMap((clips) => [...clips.keys()]).map(urlOf)
   const known = new Set<string | null>()
   for (let i = 0; i < urls.length; i += 100) {
     const { data, error } = await supabase
@@ -207,11 +210,13 @@ async function addMissingClips(
   }
   let count = 0
   let units = 0
-  for (const [group_id, ids] of cited) {
-    const missing = ids.filter((id) => !known.has(urlOf(id)))
+  for (const [group_id, clips] of cited) {
+    const missing = [...clips.keys()].filter((id) => !known.has(urlOf(id)))
     if (missing.length === 0) continue
-    const { items: uploads, units: asked } = await fetchVideosAsUploads(missing, apiKey)
-    const added = await scrapeGroup({ id: '', url: '', group_id }, apiKey, supabase, { uploads })
+    const { items, units: asked } = await fetchVideosAsUploads(missing, apiKey)
+    const added = await scrapeGroup({ id: '', url: '', group_id }, apiKey, supabase, {
+      uploads: items.map((item) => ({ ...item, credit: clips.get(item.videoId) })),
+    })
     count += added.inserted
     units += asked + added.units
   }

@@ -55,7 +55,9 @@ function newAgency({ wikitext, agency, isOver }: KnownArtist): string | null | u
   // Une fiche illisible n'efface rien ; une fiche qui n'a que d'anciennes agences, si.
   if (parseAgency(raw, true) === null) return undefined
   const current = parseAgency(raw, isOver)
-  return sameLetters(current, agency) ? undefined : current
+  // « Label VSM Entertainment » : deux noms collés, du temps où on lisait mal la fiche.
+  const isSplit = (current ?? '').split(' · ').length === (agency ?? '').split(' · ').length
+  return isSplit && sameLetters(current, agency) ? undefined : current
 }
 
 function newFandom({ wikitext, fandom_name }: KnownArtist): string | null {

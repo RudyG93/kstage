@@ -62,14 +62,17 @@ function Who({ row: { artists, tour } }: { row: ConcertRow }) {
 
 /**
  * Lignes de concerts. Sur une page groupe (`showGroup={false}`), le lieu passe
- * en titre : le nom du groupe et la tournée y seraient répétés à chaque ligne.
+ * en titre : le nom du groupe y serait répété à chaque ligne, et celui de la tournée aussi,
+ * à moins qu'il y en ait plusieurs (`showTour`).
  */
 export function ConcertRows({
   rows,
   showGroup = true,
+  showTour = false,
 }: {
   rows: readonly ConcertRow[]
   showGroup?: boolean
+  showTour?: boolean
 }) {
   return (
     <ul className="divide-y">
@@ -96,7 +99,12 @@ export function ConcertRows({
               </>
             ) : (
               <>
-                <span className="block truncate text-sm font-semibold">{row.city}</span>
+                <span className="block truncate text-sm font-semibold">
+                  {row.city}
+                  {showTour && (
+                    <span className="text-muted-foreground font-normal"> · {row.tour}</span>
+                  )}
+                </span>
                 <span className="text-muted-foreground block text-xs">
                   <Place row={row} withCity={false} />
                 </span>

@@ -73,7 +73,7 @@ async function MemberBody({ member, group }: { member: Member; group: ArtistGrou
     getMembersForGroup(group.id),
     getMemberMvs(member, group.id),
     getSoloReleases(member, group),
-    getGroupStages(group.id, 4),
+    getGroupStages(group.id, { limit: 4 }),
     getGroupMvs(group.id, 6),
     getCareerPath(member.id),
   ])

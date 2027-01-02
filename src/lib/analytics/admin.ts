@@ -149,7 +149,7 @@ export async function getKpiStats(): Promise<KpiStats | null> {
       .gte('created_at', since(30))
       .not('user_id', 'is', null)
       .limit(1000),
-    admin.from('groups').select('id', head),
+    admin.from('groups').select('id', head).is('part_of', null),
     admin.from('events').select('group_id').eq('hidden', false).gte('start_at', nowIso).limit(1000),
     admin.from('events').select('id', head).eq('type', 'mv').eq('hidden', false),
     admin.from('members').select('id', head).is('canonical_id', null),
