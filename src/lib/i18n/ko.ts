@@ -594,6 +594,15 @@ export const ko: Dictionary = {
     '비밀번호를 바꿨어요. 다른 기기에서는 로그아웃됐어요.',
   'Updating…': '변경 중…',
   'Update password': '비밀번호 변경',
+  'Delete my account': '계정 삭제',
+  'Your profile, the groups you follow, your reminders and your likes are erased right away. This can’t be undone.':
+    '프로필, 팔로우한 그룹, 알림, 좋아요가 바로 지워져요. 되돌릴 수 없어요.',
+  'Type {name} to confirm': '확인을 위해 {name} 입력',
+  'Delete for good': '영구 삭제',
+  'That doesn’t match. Check the spelling.': '일치하지 않아요. 철자를 확인해 주세요.',
+  'Could not delete your account. Please try again.':
+    '계정을 삭제하지 못했어요. 다시 시도해 주세요.',
+  'Your account is deleted, along with everything in it.': '계정과 그 안의 모든 내용을 삭제했어요.',
   'Could not save your bias.': '최애를 저장하지 못했어요.',
   'Could not save your favorite.': '즐겨찾기를 저장하지 못했어요.',
   'Could not save your profile. Please try again.':

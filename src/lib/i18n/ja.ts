@@ -599,6 +599,16 @@ export const ja: Dictionary = {
     'パスワードを変更しました。ほかの端末からはログアウトされました。',
   'Updating…': '更新中…',
   'Update password': 'パスワードを変更',
+  'Delete my account': 'アカウントを削除',
+  'Your profile, the groups you follow, your reminders and your likes are erased right away. This can’t be undone.':
+    'プロフィール、フォロー中のグループ、リマインダー、「いいね」がすぐに消えます。元には戻せません。',
+  'Type {name} to confirm': '確認のため {name} と入力してください',
+  'Delete for good': '完全に削除する',
+  'That doesn’t match. Check the spelling.': '一致しません。つづりを確認してください。',
+  'Could not delete your account. Please try again.':
+    'アカウントを削除できませんでした。もう一度お試しください。',
+  'Your account is deleted, along with everything in it.':
+    'アカウントとその内容をすべて削除しました。',
   'Could not save your bias.': '推しを保存できませんでした。',
   'Could not save your favorite.': 'お気に入りを保存できませんでした。',
   'Could not save your profile. Please try again.':

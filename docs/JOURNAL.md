@@ -4,11 +4,24 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Supprimer son compte soi-même
+
+**Branche** : `feat/supprimer-son-compte` (#337).
+
+Il fallait écrire un e-mail, et Rudy l'aurait fait à la main. Tout en bas des réglages : « Supprimer mon compte », puis on écrit son pseudo.
+
+- **Ce qui part** : le compte, et avec lui le profil, les groupes suivis, les rappels, les notes et les « j'aime » (la base les efface en cascade) ; les photos de profil ; la session.
+- **Ce qui reste** : les comptages anonymes de visites. La sauvegarde quotidienne ne contient que le catalogue, jamais un compte.
+- **Pas pour l'administration** : ce compte ouvre aussi les robots. Le bouton n'y est pas, et l'action refuse.
+- La page Confidentialité le dit, dans les sept langues.
+
+**Vérifié** sur la copie locale, comme un visiteur : compte créé, groupe suivi, mauvais nom refusé et gardé à l'écran, bon nom accepté ; plus aucune ligne en base, plus de session, connexion impossible. Un test relit les migrations : une table qui citerait un compte sans dire quoi faire de ses lignes bloquerait la suppression.
+
 ## 2027-01-02 — Le titre d'une page dit ce qu'elle montre
 
 **Branche** : `fix/minuteries-du-serveur` (#336).
 
-Même relecture des 9 099 pages : 1 011 titres servaient à plusieurs d'entre elles. Dans des onglets, des favoris ou chez Google, impossible de savoir laquelle ouvrir. Il en reste 69, des vidéos jumelles du même jour.
+Même relecture des 9 099 pages : 1 011 titres servaient à plusieurs d'entre elles. Dans des onglets, des favoris ou chez Google, impossible de savoir laquelle ouvrir. Il en reste 70, presque toutes des vidéos jumelles du même jour.
 
 | Erreur                                                                                                                                           | Cause                                                                                                      | Garde-fou                                                                                                                          |
 | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |

@@ -67,8 +67,9 @@ export function Text() {
       </p>
       <h2>Tes choix</h2>
       <p>
-        Tu peux modifier ton profil et tes notifications à tout moment. Pour supprimer ton compte ou
-        faire retirer tes données, écris à <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
+        Tu peux modifier ton profil et tes notifications à tout moment. « Supprimer mon compte », en
+        bas de tes réglages, efface tout de suite ton compte et ce qu’il contient. Pour toute autre
+        demande sur tes données, écris à <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
       <h2>Contact</h2>
       <p>

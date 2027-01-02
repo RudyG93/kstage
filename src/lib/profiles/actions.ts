@@ -2,7 +2,9 @@
 
 import { redirect } from 'next/navigation'
 import { revalidatePath } from 'next/cache'
+import { isAdmin } from '@/lib/auth/admin'
 import { createClient } from '@/lib/supabase/server'
+import { createServiceClient } from '@/lib/supabase/service'
 import { normalizeUsername } from './validation'
 import { isValidTimeZone } from './timezone'
 import type { PlainMessage } from '@/lib/i18n/translate'
@@ -157,4 +159,39 @@ export async function updateAvatar(formData: FormData): Promise<AvatarResult> {
   revalidatePath('/account')
   revalidatePath('/', 'layout')
   return { ok: true, avatarUrl }
+}
+
+/** Tout part avec le compte : la base efface ses lignes en cascade. Ses photos sont rangées ailleurs. */
+export async function deleteAccount(
+  _prev: ProfileState,
+  formData: FormData,
+): Promise<ProfileState> {
+  const supabase = await createClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+  if (!user) redirect('/login')
+  const failed: ProfileState = { error: 'Could not delete your account. Please try again.' }
+  // Ce compte-là ouvre aussi les robots : pas depuis un bouton.
+  if (isAdmin(user.email)) return failed
+
+  const { data: profile } = await supabase
+    .from('profiles')
+    .select('username')
+    .eq('id', user.id)
+    .maybeSingle()
+  const typed = String(formData.get('name') ?? '').trim()
+  if (typed.toLowerCase() !== (profile?.username ?? user.email)?.toLowerCase())
+    return { error: 'That doesn’t match. Check the spelling.' }
+
+  const admin = createServiceClient()
+  const avatars = admin.storage.from('avatars')
+  const { data: photos } = await avatars.list(user.id)
+  if (photos?.length) await avatars.remove(photos.map(({ name }) => `${user.id}/${name}`))
+  const { error } = await admin.auth.admin.deleteUser(user.id)
+  if (error) return failed
+
+  // Sa session est morte : restent les cookies de ce navigateur.
+  await supabase.auth.signOut({ scope: 'local' })
+  redirect('/login?deleted=1')
 }

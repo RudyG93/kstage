@@ -66,8 +66,9 @@ export function Text() {
       </p>
       <h2>Suas opções</h2>
       <p>
-        Você pode alterar seu perfil e suas notificações quando quiser. Para excluir sua conta ou
-        pedir a remoção dos seus dados, escreva para{' '}
+        Você pode alterar seu perfil e suas notificações quando quiser. “Excluir minha conta”, no
+        fim das suas configurações, apaga na hora sua conta e tudo o que há nela. Para qualquer
+        outro pedido sobre seus dados, escreva para{' '}
         <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.
       </p>
       <h2>Contato</h2>
