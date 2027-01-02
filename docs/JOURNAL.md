@@ -4,6 +4,24 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — La page de chacun est dans son groupe d'aujourd'hui
+
+**Branche** : `fix/un-membre-deux-places` (#344).
+
+**Trouvé** en suivant le passage de 12 h 28 : il a posé les 482 membres des nouveaux groupes, puis s'est arrêté avant leurs dates de naissance.
+
+| Erreur                                                                                  | Cause                                                                                                                               | Garde-fou                                                                                                                                                               |
+| --------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Le robot des groupes s'arrête au milieu                                                 | « Jang Hyeri », ancienne de Girl's Day, passait pour Hyeri. La même fiche écrite deux fois d'un coup, et la base refuse tout le lot | Une place par membre, les noms exacts d'abord. La fausse base des tests refuse maintenant le même envoi que la vraie : l'erreur y tombe mot pour mot sans la correction |
+| Zhang Hao est chez ZEROBASEONE, qu'il a quitté ; Wonyoung allait passer d'IVE à IZ\*ONE | De ses fiches, la plus ancienne gardait la page                                                                                     | `main-page.ts` : la page va au groupe où la personne chante encore, et suit chaque jour. Contrôle quotidien `misplaced_pages`, qui remplace `people_hidden_by_solo`     |
+| Une membre qui reçoit sa page de soliste perd le cœur de ses fans                       | Le cœur restait sur l'ancienne fiche                                                                                                | Migration 0115 : dans la base même, ses fiches, ses clips et les cœurs suivent. Essayée sur la copie locale                                                             |
+| Tiffany s'appelle « Stephanie Young Hwang Hwang Mi-young »                              | Le wiki donne un nom par pays, un par ligne. On collait les lignes                                                                  | Le premier seulement. 61 pages relues une par une ; Jeon Somi et pH-1, déjà touchés, sont corrigés                                                                      |
+| Les six membres de GFRIEND sans date ni vrai nom                                        | « a fictional universe », dans leur présentation, les faisait passer pour des personnages                                           | On lit l'étiquette « Fictional » du wiki, pas le mot. Test                                                                                                              |
+
+**Aussi** : KOPIS a mis 138 secondes à répondre, sur les cinq minutes du passage. Il est lu pendant que les autres robots avancent.
+
+**Contrôlé** à blanc, avec le vrai code, sur les 369 groupes et les 2 500 pages du wiki : une seule membre reconnue deux fois, 77 personnes reliées d'un groupe à l'autre et 10 pages déplacées, lues une par une.
+
 ## 2027-01-02 — Un clip remis en ligne reprend le jour de son disque
 
 **Branche** : `fix/dates-des-clips` (#343).

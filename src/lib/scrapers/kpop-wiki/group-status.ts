@@ -1,4 +1,5 @@
 import { parseBirthdayFromWikitext } from '@/lib/scrapers/debuts/fandom-birthdays'
+import { byMainPage, pagesToMove, type PlaceGroup, type Seated } from '@/lib/members/main-page'
 import { compact, nameKeys } from '@/lib/members/names'
 import { normalize } from '@/lib/scrapers/group-match'
 import { fetchAllRows } from '@/lib/supabase/paginate'
@@ -243,14 +244,9 @@ export function memberChanges({ wikitext }: WikiLead, group: KnownGroup): Member
 }
 
 /** Une personne dans un groupe, et la page que le wiki lui donne. */
-interface Seat {
-  id: string
-  canonical_id: string | null
+interface Seat extends Seated {
   birthday: string | null
   page: string
-  /** Débuts de ce groupe : le plus ancien est son groupe d'origine. */
-  debut: string | null
-  isSoloist: boolean
 }
 
 /**
@@ -259,10 +255,7 @@ interface Seat {
  * le jour de l'ajout, rien ne les reliait. Une même page wiki le dit sans doute.
  * Rend les fiches à rattacher, jamais celles qui le sont déjà.
  */
-function samePeople(
-  seats: readonly Seat[],
-  heads: ReadonlySet<string>,
-): { id: string; canonicalId: string }[] {
+function samePeople(seats: readonly Seat[]): { id: string; canonicalId: string }[] {
   return [...Map.groupBy(seats, ({ page }) => page).values()].flatMap((one) => {
     const main = new Set(one.map(({ id, canonical_id }) => canonical_id ?? id))
     const birthdays = new Set(one.flatMap(({ birthday }) => birthday ?? []))
@@ -270,21 +263,8 @@ function samePeople(
     const loose = one.filter(({ canonical_id }) => canonical_id === null)
     const known = new Set(one.flatMap(({ canonical_id }) => canonical_id ?? []))
     if (known.size > 1) return []
-    const [kept] =
-      known.size === 1
-        ? known
-        : [...loose]
-            .sort(
-              (a, b) =>
-                Number(b.isSoloist) - Number(a.isSoloist) ||
-                Number(heads.has(b.id)) - Number(heads.has(a.id)) ||
-                (a.debut ?? '9999').localeCompare(b.debut ?? '9999'),
-            )
-            .map(({ id }) => id)
-    const joining = loose.filter(({ id }) => id !== kept)
-    // Une fiche dont d'autres dépendent ne se rattache pas : elles perdraient leur page.
-    if (joining.some(({ id }) => heads.has(id))) return []
-    return joining.map(({ id }) => ({ id, canonicalId: kept }))
+    const [kept] = known.size === 1 ? known : loose.toSorted(byMainPage).map(({ id }) => id)
+    return loose.flatMap(({ id }) => (id === kept ? [] : [{ id, canonicalId: kept }]))
   })
 }
 
@@ -338,6 +318,8 @@ export interface GroupStatusSummary extends AboutSummary {
   renamed: string[]
   /** Fiches rattachées à la même personne dans un autre groupe. */
   linked: number
+  /** Pages passées d'un ancien groupe à celui d'aujourd'hui. */
+  moved: string[]
   /** Artistes et membres dont un nom coréen ou japonais vient d'être appris. */
   named: number
   /** Membres dont la fiche a gagné un vrai nom, ou un compte. */
@@ -382,6 +364,7 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
     joined: [],
     renamed: [],
     linked: 0,
+    moved: [],
     named: 0,
     completed: 0,
     born: [],
@@ -505,20 +488,33 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
   await savePages(supabase, seats, rows)
   await readProfiles(supabase, seats, rows, summary, check)
 
-  const people = samePeople(seats, new Set(rows.flatMap(({ canonical_id }) => canonical_id ?? [])))
-  for (const { id, canonicalId } of people) {
+  const rowOf = new Map(rows.map((row) => [row.id, row]))
+  /** Ses autres fiches, son cœur chez les fans et ses clips la suivent (migration 0115). */
+  const follow = async (id: string, canonicalId: string) => {
     const { error: failed } = await supabase
       .from('members')
       .update({ canonical_id: canonicalId })
       .eq('id', id)
     if (failed) throw new Error(`fiches en double : ${failed.message}`)
-    summary.linked++
-    const patch = inherited(
-      rows.find((row) => row.id === canonicalId),
-      rows.find((row) => row.id === id),
-    )
+    for (const row of rows)
+      if (row.id === id || row.canonical_id === id)
+        row.canonical_id = row.id === canonicalId ? null : canonicalId
+    const patch = inherited(rowOf.get(canonicalId), rowOf.get(id))
     if (Object.keys(patch).length > 0)
       await supabase.from('members').update(patch).eq('id', canonicalId)
+  }
+  for (const { id, canonicalId } of samePeople(seats)) {
+    await follow(id, canonicalId)
+    summary.linked++
+  }
+  const groupOf = new Map(artists.map((artist) => [artist.id, artist]))
+  const places = rows.flatMap((row) => {
+    const group = groupOf.get(row.group_id)
+    return group ? [{ ...row, group }] : []
+  })
+  for (const { from, to } of pagesToMove(places)) {
+    await follow(from.id, to.id)
+    summary.moved.push(`${to.stage_name} : ${from.group.name} → ${to.group.name}`)
   }
   return summary
 }
@@ -630,7 +626,7 @@ async function completeMembers(
 ): Promise<void> {
   const shown = due.filter(
     ({ seat, member }) =>
-      !seat.isSoloist && member.canonical_id === null && member.status === 'active',
+      !seat.group.is_solo && member.canonical_id === null && member.status === 'active',
   )
   const completed = new Set<string>()
   const named = shown.flatMap(({ seat, member: { id, group_id, stage_name, real_name } }) => {
@@ -659,7 +655,7 @@ async function completeMembers(
 
 type Profile = Pick<
   Database['public']['Tables']['members']['Row'],
-  'birthday' | 'real_name' | 'photo_url' | 'photo_source_key' | 'photo_credit'
+  'birthday' | 'real_name' | 'links' | 'photo_url' | 'photo_source_key' | 'photo_credit'
 >
 
 /** La page qui reste reprend ce que l'autre savait et qu'elle n'avait pas. */
@@ -669,14 +665,14 @@ function inherited(kept: Profile | undefined, other: Profile | undefined): Parti
   return {
     ...(!kept.birthday && other.birthday ? { birthday: other.birthday } : {}),
     ...(!kept.real_name && other.real_name ? { real_name: other.real_name } : {}),
+    ...(!kept.links && other.links ? { links: other.links } : {}),
     ...(!kept.photo_url && photo_url ? { photo_url, photo_source_key, photo_credit } : {}),
   }
 }
 
-type SeatedGroup = Pick<KnownGroup, 'name' | 'debut_date'> & {
-  is_solo: boolean
+type SeatedGroup = PlaceGroup & {
+  name: string
   wiki_page: string | null
-  image_url: string | null
   members: (KnownGroup['members'][number] & { canonical_id: string | null })[]
 }
 
@@ -685,22 +681,49 @@ function seatsOf(group: SeatedGroup, page: WikiLead | undefined): Seat[] {
   const seat = (member: SeatedGroup['members'][number], wikiPage: string): Seat => ({
     id: member.id,
     canonical_id: member.canonical_id,
+    status: member.status,
     birthday: member.birthday,
     page: wikiPage,
-    debut: group.debut_date,
-    isSoloist: group.is_solo,
+    group,
   })
   if (group.is_solo) {
     // Sans image, sa page n'est pas publiée : l'y renvoyer la ferait disparaître.
     if (!group.image_url) return []
     return group.members.slice(0, 1).map((member) => seat(member, group.wiki_page ?? group.name))
   }
-  // Une fiction donne des personnages : « [[Kaede|Karin]] » d'IRION joue Karin.
-  if (!page || /\bfictional\b/i.test(page.wikitext)) return []
-  return (['current', 'inactive', 'former'] as const)
-    .flatMap((field) => membersIn(page.wikitext, field))
-    .flatMap(({ names, page: wikiPage }) => {
-      const member = group.members.find((candidate) => isMember(candidate, names))
-      return member ? [seat(member, wikiPage)] : []
-    })
+  // Une fiction donne des personnages : « [[Kaede|Karin]] » d'IRION joue Karin. Le mot seul ne
+  // suffit pas : les clips de GFRIEND racontent « a fictional universe ».
+  if (!page || /\{\{\s*Fictional\b/i.test(page.wikitext)) return []
+  const listed = (['current', 'inactive', 'former'] as const).flatMap((field) =>
+    membersIn(page.wikitext, field),
+  )
+  return pairUp(group.members, listed).map(([member, { page: wikiPage }]) => seat(member, wikiPage))
+}
+
+/**
+ * Chacun sa place, les noms exacts d'abord. « Jang Hyeri », ancienne de Girl's Day, passait pour
+ * Hyeri : la même fiche écrite deux fois d'un coup, et la base refusait tout le lot (2027-01-02).
+ */
+function pairUp<M extends Pick<KnownGroup['members'][number], 'stage_name' | 'real_name'>>(
+  members: readonly M[],
+  listed: readonly Listed[],
+): [M, Listed][] {
+  const free = new Set(members)
+  const pairs: [M, Listed][] = []
+  const seated = new Set<Listed>()
+  for (const isHer of [
+    (member: M, names: readonly string[]) =>
+      names.some((name) => normalize(name) === normalize(member.stage_name)),
+    isMember,
+  ]) {
+    for (const one of listed) {
+      if (seated.has(one)) continue
+      const member = [...free].find((candidate) => isHer(candidate, one.names))
+      if (!member) continue
+      free.delete(member)
+      seated.add(one)
+      pairs.push([member, one])
+    }
+  }
+  return pairs
 }

@@ -128,6 +128,11 @@ export const REMEDIES: Record<string, Remedy> = {
     note: 'Le label n’a pas encore dévoilé le titre. Le robot le prend dès qu’il paraît.',
     cron: 'scrape-comebacks',
   },
+  misplaced_pages: {
+    kind: 'one_click',
+    note: 'Le robot la déplace dans le groupe où il chante aujourd’hui.',
+    cron: 'scrape-comebacks',
+  },
   wrong_disc_links: {
     kind: 'one_click',
     note: 'Le robot Discographies prend la nouvelle page.',
@@ -163,12 +168,6 @@ export const REMEDIES: Record<string, Remedy> = {
   lineup_unmatched_pending: {
     kind: 'here',
     note: 'À ajouter ou à écarter dans À faire.',
-    href: '/admin',
-    linkLabel: 'Ouvrir À faire',
-  },
-  people_hidden_by_solo: {
-    kind: 'here',
-    note: 'Donne une image à la fiche solo, dans « Ajoutés, mais invisibles » : la personne revient aussitôt.',
     href: '/admin',
     linkLabel: 'Ouvrir À faire',
   },

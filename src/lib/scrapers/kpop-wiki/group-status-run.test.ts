@@ -150,6 +150,37 @@ it('une arrivée est reliée dans le même passage : ShiOn chez tripleS, et cell
   expect(arrived?.birthday).toBe('2006-04-03')
 })
 
+// Wonyoung et Sakura allaient quitter leur groupe pour IZ*ONE, séparé depuis 2021 (2027-01-02).
+it('la page de chacun est dans le groupe où il chante encore', async () => {
+  const wonyoung = '* [[Jang Wonyoung|Wonyoung]]'
+  page('IZ*ONE', { debut: 'October 29, 2018', disbanded: 'April 29, 2021', former: wonyoung })
+  page('IVE', { debut: 'December 1, 2021', years: '2021–present', current: wonyoung })
+  page('ZEROBASEONE', { debut: 'July 10, 2023', current: '* Jiwoong', former: '* [[Zhang Hao]]' })
+  page('AND2BLE', { debut: 'May 1, 2026', years: '2026–present', current: '* [[Zhang Hao]]' })
+  const groups = [
+    group('izone', 'IZ*ONE', '2018-10-29', { disbanded_on: '2021-04-29' }),
+    group('ive', 'IVE', '2021-12-01'),
+    group('zb1', 'ZEROBASEONE', '2023-07-10'),
+    group('and2ble', 'AND2BLE', '2026-05-01'),
+  ]
+  const members = [
+    member('izone-w', 'izone', 'Wonyoung'),
+    member('ive-w', 'ive', 'Jang Wonyoung'),
+    // Déjà reliés, chez le groupe qu'il a quitté : son portrait et ses comptes le suivent.
+    member('zb1-h', 'zb1', 'Zhang Hao', { status: 'former', real_name: 'Zhāng Hào' }),
+    member('and2ble-h', 'and2ble', 'Zhang Hao', { canonical_id: 'zb1-h' }),
+  ]
+  const summary = await refreshGroupStatus(fakeDb({ groups, members }))
+  expect(summary).toMatchObject({
+    linked: 1,
+    moved: ['Zhang Hao : ZEROBASEONE → AND2BLE'],
+  })
+  const pageOf = (id: string) => members.find((m) => m.id === id)?.canonical_id
+  expect([pageOf('izone-w'), pageOf('ive-w')]).toEqual(['ive-w', null])
+  expect([pageOf('zb1-h'), pageOf('and2ble-h')]).toEqual(['and2ble-h', null])
+  expect(members[3].real_name).toBe('Zhāng Hào')
+})
+
 it('un soliste reprend la fiche de son groupe, s’il est publié', async () => {
   page('ZEROBASEONE', {
     debut: 'July 10, 2023',
@@ -242,11 +273,50 @@ it('une fiction donne des personnages : IRION n’est pas tripleS', async () => 
   page('IRION', {
     debut: 'July 19, 2026',
     years: '2026 {{small|(actual)}}',
-    current: '* Annie\n* [[Kaede|Karin]]\n}}\nIRION is a fictional project girl group.',
+    current: '* Annie\n* [[Kaede|Karin]]',
   })
+  const irion = leads.get('IRION')!
+  irion.wikitext = `{{Fictional}}\n${irion.wikitext}`
   const groups = [group('triples', 'tripleS', '2023-02-13'), group('irion', 'IRION', '2026-07-19')]
   const members = [member('kaede', 'triples', 'Kaede'), member('karin', 'irion', 'Karin')]
   expect(await refreshGroupStatus(fakeDb({ groups, members }))).toMatchObject({ linked: 0 })
+})
+
+// Leurs six fiches restaient sans date de naissance, sans vrai nom et sans comptes.
+it('GFRIEND raconte une fiction dans ses clips : ce n’en est pas une', async () => {
+  page('GFRIEND', { debut: 'January 16, 2015', years: '2015–present', current: '* [[Sowon]]' })
+  leads.get('GFRIEND')!.wikitext += '\nTheir music videos are part of a fictional universe.'
+  page('Sowon', { birth_date: '{{Birth date and age|1995|12|7}}' })
+  const members = [member('sowon', 'gfriend', 'Sowon')]
+  await refreshGroupStatus(fakeDb({ groups: [group('gfriend', 'GFRIEND', '2015-01-16')], members }))
+  expect(members[0]).toMatchObject({ wiki_page: 'Sowon', birthday: '1995-12-07' })
+})
+
+// Le 2 janvier 2027, tout le passage s'est arrêté là : la même fiche, deux fois dans un lot.
+it('« Jang Hyeri », ancienne de Girl’s Day, ne prend pas la place de Hyeri', async () => {
+  page("Girl's Day", {
+    debut: 'July 9, 2010',
+    inactive: "* [[Minah (Girl's Day)|Minah]]\n* [[Hyeri (Girl's Day)|Hyeri]]",
+    former: '* [[Jang Hyeri|Jiin]]',
+  })
+  page("Hyeri (Girl's Day)", { birth_date: '{{Birth date and age|1994|6|9}}' })
+  page('Jang Hyeri', { birth_date: '{{Birth date and age|1992|3|13}}' })
+  const groups = [group('girls-day', "Girl's Day", '2010-07-09')]
+  const members = [
+    member('minah', 'girls-day', 'Minah', { on_hiatus: true }),
+    member('hyeri', 'girls-day', 'Hyeri', { on_hiatus: true, other_names: null }),
+  ]
+  await refreshGroupStatus(fakeDb({ groups, members }))
+  expect(members[1]).toMatchObject({ wiki_page: "Hyeri (Girl's Day)", birthday: '1994-06-09' })
+
+  // Ajoutée plus tard, chacune garde la sienne, quel que soit l'ordre des fiches.
+  members.unshift(member('jiin', 'girls-day', 'Jiin', { status: 'former', other_names: null }))
+  await refreshGroupStatus(fakeDb({ groups, members }))
+  expect(members.map((m) => (m as { wiki_page?: string }).wiki_page)).toEqual([
+    'Jang Hyeri',
+    "Minah (Girl's Day)",
+    "Hyeri (Girl's Day)",
+  ])
 })
 
 // « Slow It Down » est signé « [[Felix]] » : sans sa page, rien ne disait que c'est le nôtre.
