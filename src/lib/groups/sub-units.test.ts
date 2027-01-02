@@ -4,10 +4,19 @@ import { mainGroups } from './sub-units'
 const people = (group: string, ids: string[], status = 'active') =>
   ids.map((person) => ({ id: `${group}-${person}`, group_id: group, canonical_id: person, status }))
 
-const link = (...rows: ReturnType<typeof people>[]) => {
+type Known = Parameters<typeof mainGroups>[0][number]
+const linkWith = (known: Partial<Known>[], ...rows: ReturnType<typeof people>[]) => {
   const members = rows.flat()
-  return Object.fromEntries(mainGroups(new Set(members.map((m) => m.group_id)), members))
+  const groups = [...new Set(members.map((m) => m.group_id))].map((id) => ({
+    id,
+    part_of: null,
+    disbanded_on: null,
+    on_hiatus: false,
+    ...known.find((group) => group.id === id),
+  }))
+  return Object.fromEntries(mainGroups(groups, members))
 }
+const link = (...rows: ReturnType<typeof people>[]) => linkWith([], ...rows)
 
 const TRIPLES = people('tripleS', ['xinyu', 'yooyeon', 'mayu', 'lynn', 'joobin'])
 
@@ -35,6 +44,25 @@ describe('mainGroups', () => {
       {},
     )
     expect(link(TRIPLES, people('Solo', ['mayu']))).toEqual({})
+  })
+
+  it('VIVIZ n’est pas une sous-unité de GFRIEND, qui ne chante plus', () => {
+    const gfriend = people('GFRIEND', ['sowon', 'yerin', 'eunha', 'yuju', 'sinb', 'umji'])
+    const viviz = people('VIVIZ', ['eunha', 'sinb', 'umji'])
+    for (const over of [{ on_hiatus: true }, { disbanded_on: '2021-05-22' }])
+      expect(linkWith([{ id: 'GFRIEND', ...over }], gfriend, viviz)).toEqual({})
+    expect(link(gfriend, viviz)).toEqual({ VIVIZ: 'GFRIEND' })
+  })
+
+  it('son groupe est noté : il compte, même s’il ne chante plus', () => {
+    const loona = people('LOONA', ['kimlip', 'jinsoul', 'choerry', 'heejin'])
+    const oec = people('ODD EYE CIRCLE', ['kimlip', 'jinsoul', 'choerry'])
+    const artms = people('ARTMS', ['kimlip', 'jinsoul', 'choerry', 'haseul'])
+    const known = [
+      { id: 'LOONA', on_hiatus: true },
+      { id: 'ODD EYE CIRCLE', part_of: 'LOONA' },
+    ]
+    expect(linkWith(known, loona, oec, artms)).toEqual({ 'ODD EYE CIRCLE': 'LOONA' })
   })
 
   it('choisit le plus grand quand deux groupes conviennent', () => {
