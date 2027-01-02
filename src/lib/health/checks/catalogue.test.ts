@@ -7,6 +7,7 @@ vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
 
 const {
   concertsWithoutTickets,
+  filedUnderSubUnit,
   groupsWithoutFans,
   linksToAnotherSite,
   misfiledSolos,
@@ -34,6 +35,21 @@ it('sharedNames : un autre nom n’est qu’à un seul artiste', () => {
   ]
   const [check] = sharedNames({ groups } as unknown as HealthContext)
   expect(check.sample).toEqual(['기현 : MONSTA X, Kihyun', 'Mark : Mark Lee, Mark'])
+})
+
+it('filedUnderSubUnit : ce que sort Aura est chez tripleS', async () => {
+  const groups = [
+    { id: 'triples', name: 'tripleS', part_of: null },
+    { id: 'aura', name: 'Aura', part_of: 'triples' },
+  ]
+  const events = [
+    { group_id: 'triples', title: 'Dream Drip', hidden: false },
+    { group_id: 'aura', title: 'Aura debut', hidden: false },
+    { group_id: 'aura', title: 'Un doublon masqué', hidden: true },
+  ]
+  const ctx = { groups, supabase: fakeDb({ events }) } as unknown as HealthContext
+  const [{ count, sample }] = await filedUnderSubUnit(ctx)
+  expect([count, sample]).toEqual([1, ['Aura : Aura debut']])
 })
 
 it('groupsWithoutFans : vu à la télé, mais seulement la chaîne de son label', async () => {

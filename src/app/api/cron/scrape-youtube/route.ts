@@ -8,7 +8,7 @@ import type { Teaser } from '@/lib/scrapers/teasers'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { loadChannels } from '@/lib/sources/channels'
 import { linkLabelChannels } from '@/lib/sources/label-channels'
-import { linkOwnPages } from '@/lib/sources/own-links'
+import { linkOwnPages, settleChannelLinks } from '@/lib/sources/own-links'
 import { linkOwnChannels } from '@/lib/sources/own-channels'
 import { createServiceClient } from '@/lib/supabase/service'
 
@@ -130,6 +130,10 @@ export async function GET(req: Request) {
   })
 
   // Après la lecture : elle vient de compter les abonnés de chaque chaîne.
+  const deadLinks = await settleChannelLinks(supabase, apiKey).catch((e: unknown) => {
+    console.error(String(e))
+    return null
+  })
   const ownPages = await linkOwnPages(supabase).catch((e: unknown) => {
     console.error(String(e))
     return null
@@ -186,6 +190,7 @@ export async function GET(req: Request) {
       labelChannels,
       ownChannels,
       ownPages,
+      deadLinks,
     },
   })
   if (status === 'error') {

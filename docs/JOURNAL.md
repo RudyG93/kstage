@@ -4,6 +4,24 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Cinquante-cinq artistes de plus, et des liens YouTube qui ne meurent plus
+
+**Branche** : `fix/suites-sous-unites`.
+
+**Qui** : 50 groupes et 5 solistes, ceux laissés de côté le matin. Une douzaine chantent en ce moment : CROSS GENE et UNB sont revenus en 2026, BOYFRIEND, MYNAME, FIESTAR, Fin.K.L, Baby V.O.X et JX aussi. Les autres ont compté (H.O.T., S.E.S., SS501, MBLAQ, B.A.P, U-KISS, ZE:A, APRIL, DKZ, TO1…). KStage a 641 artistes et 100 sous-unités.
+
+**Comment** : le vrai robot des groupes a tourné à blanc sur leurs pages du wiki, et son résultat est allé tout droit en base, membres compris. L'empreinte des 322 fiches est la même des deux côtés. 30 personnes étaient déjà chez nous dans un autre groupe : elles sont reliées (trois membres de LATENCY viennent de cignature, Jaejoong et XIA de TVXQ!). Les moins suivis entrent en `monitored` : le robot les range lui-même parmi les « moins connus ».
+
+**Contrôlé** : 42 chaînes YouTube, 52 pages Spotify et 52 pages Apple Music, ouvertes une par une et comparées aux chansons qu'on connaît ; une image par artiste, à l'œil.
+
+| Erreur                                                                                 | Cause                                                                                                 | Garde-fou                                                                                                                                                      |
+| -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 9 liens YouTube sur 535 menaient à une page morte : Jini, Woochan, Park Woo Jin, Rei…  | On gardait le @ d'une chaîne, et ils en ont changé. Et on croyait le wiki sans demander à YouTube     | Chaque soir, le lien prend le numéro de la chaîne, qui ne change jamais, et une chaîne disparue part. Un nouveau lien n'entre que si YouTube la connaît. Tests |
+| AOA « chez Virgin Music », KARD « chez UTA », LOONA « chez Mercury Tokyo »             | Leur agence coréenne est finie, et le distributeur étranger, noté sans date, passait pour la suivante | Sans date, il ne compte que s'il n'y a jamais eu d'agence avant. Comparé sur 3 104 fiches : 9 artistes changent, tous en mieux. Test                           |
+| « Aura debut » et « Dream Drip » : deux sorties pour un disque                         | Aura avait sa propre sortie, créée le jour de ses débuts ; celle de tripleS est arrivée ensuite       | Contrôle quotidien `filed_under_sub_unit`                                                                                                                      |
+| B.A.P serait devenu « BANG&JUNG&YOO&MOON »                                             | Quatre membres sont revenus en 2024 sous ce nom, et la page du wiki l'a pris                          | Un groupe qui ne chante plus garde le nom qu'on lui connaît. Test                                                                                              |
+| Le calendrier de tout le monde fêtait les membres de groupes séparés depuis des années | La colonne de l'accueil les écartait, pas le mois                                                     | Ils n'y sont que pour qui suit le groupe. Test sur un mois entier                                                                                              |
+
 ## 2027-01-02 — Les sous-unités ont leurs disques, leurs clips et leurs dates
 
 **Branche** : `feat/sous-unites`.

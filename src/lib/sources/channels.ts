@@ -16,7 +16,8 @@ export const loadChannels = (supabase: SupabaseClient<Database>) =>
       .range(from, to),
   )
 
-const sameUrl = (url: string) =>
+/** La même adresse, avec ou sans « www » et majuscules. */
+export const plainUrl = (url: string) =>
   url
     .toLowerCase()
     .replace(/^https?:\/\/(?:www\.)?/, '')
@@ -29,9 +30,12 @@ export const leadsTo = (
 ): boolean =>
   channels.some(
     (channel) =>
-      sameUrl(channel.url) === sameUrl(url) ||
+      plainUrl(channel.url) === plainUrl(url) ||
       (channel.channel_id !== null && url.includes(channel.channel_id)),
   )
+
+/** Un @ se change ou se perd ; le numéro d'une chaîne, jamais. */
+export const channelUrl = (channelId: string) => `https://www.youtube.com/channel/${channelId}`
 
 /** « @jennierubyjane » porte son nom. Pas « @loonatheworld », où Heejin a chanté avant ARTMS. */
 export const bearsHisName = (url: string, name: string): boolean =>

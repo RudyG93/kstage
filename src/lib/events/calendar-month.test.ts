@@ -33,6 +33,8 @@ const group = (id: string, more = {}) => ({
   name: id,
   is_solo: false,
   part_of: null,
+  discreet: false,
+  disbanded_on: null,
   ...more,
 })
 const person = (group_id: string, stage_name: string, birthday: string, more = {}) => ({
@@ -52,6 +54,7 @@ const GROUPS = [
   group('mark', { is_solo: true }),
   group('aoa'),
   group('aoa-black', { part_of: 'aoa' }),
+  group('pristin', { disbanded_on: '2019-05-24' }),
 ]
 const PEOPLE = [
   person('nct-127', 'Mark', '1999-01-30', { canonical_id: 'mark-row' }),
@@ -59,6 +62,7 @@ const PEOPLE = [
   person('mark', 'Mark', '1999-01-30'),
   person('aoa', 'Jimin', '1991-01-08', { status: 'former' }),
   person('aoa-black', 'Jimin', '1991-01-08', { canonical_id: 'aoa-row' }),
+  person('pristin', 'Kyulkyung', '1998-01-16'),
 ]
 
 const { getCalendarMonthEvents } = await import('./calendar-month')
@@ -74,4 +78,7 @@ it('une sortie solo concerne aussi le groupe, un anniversaire tous les groupes',
   expect(concerned('Mark')).toEqual([['mark', 'nct-127', 'nct-dream']])
   // Partie d'AOA, elle ne revient pas au calendrier par une sous-unité d'autrefois.
   expect(concerned('Jimin')).toEqual([])
+  // D'un groupe séparé : seulement pour qui le suit.
+  const isHidden = (name: string) => month.find((e) => e.title.startsWith(name))?.groups?.discreet
+  expect([isHidden('Kyulkyung'), isHidden('Mark')]).toEqual([true, false])
 })

@@ -418,7 +418,9 @@ export async function refreshGroupStatus(supabase: ServiceClient): Promise<Group
       patch.on_hiatus = onHiatus
       summary[onHiatus ? 'paused' : 'resumed'].push(group.name)
     }
-    const renamed = newName(page, group.name)
+    // Qui ne chante plus garde le nom qu'on lui connaît : quatre membres de B.A.P sont revenus en
+    // 2024 sous leurs quatre noms, et la page du groupe a pris celui-là.
+    const renamed = disbandedOn || onHiatus ? null : newName(page, group.name)
     if (renamed) {
       patch.name = renamed
       summary.renamed.push(`${group.name} → ${renamed}`)

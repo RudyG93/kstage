@@ -261,6 +261,8 @@ export interface ChannelMeta {
  * la chaîne, triées récentes d'abord) et le subscriberCount — notre critère de
  * popularité.
  */
+class ChannelNotFound extends Error {}
+
 export async function resolveChannel(channelUrl: string, apiKey: string): Promise<ChannelMeta> {
   const direct = channelUrl.match(/\/channel\/(UC[\w-]+)/)?.[1]
   const handle = decodeURIComponent(channelUrl).match(/@[^/?#\s]+/)?.[0]
@@ -278,7 +280,7 @@ export async function resolveChannel(channelUrl: string, apiKey: string): Promis
   }
   const item = data.items?.[0]
   const uploads = item?.contentDetails?.relatedPlaylists?.uploads
-  if (!item || !uploads) throw new Error(`Channel not found for: ${channelUrl}`)
+  if (!item || !uploads) throw new ChannelNotFound(`Channel not found for: ${channelUrl}`)
 
   const stats = item.statistics
   const subscriberCount =
@@ -287,6 +289,16 @@ export async function resolveChannel(channelUrl: string, apiKey: string): Promis
       : null
 
   return { channelId: item.id, uploadsPlaylistId: uploads, subscriberCount }
+}
+
+/** Le numéro de cette chaîne, ou `null` si elle n'existe pas. Lève si YouTube ne répond pas. */
+export async function findChannel(channelUrl: string, apiKey: string): Promise<string | null> {
+  try {
+    return (await resolveChannel(channelUrl, apiKey)).channelId
+  } catch (e) {
+    if (e instanceof ChannelNotFound) return null
+    throw e
+  }
 }
 
 /**

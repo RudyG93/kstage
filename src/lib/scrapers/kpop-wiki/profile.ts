@@ -64,14 +64,18 @@ const narrowed = (names: Named[], keep: (one: Named) => boolean) => {
 
 /**
  * Son agence d'aujourd'hui, ou les deux s'il en a deux ; `null` s'il n'en a plus. Un groupe séparé
- * garde la dernière. Le distributeur japonais ou américain n'est montré que s'il est seul.
+ * garde la dernière. Le distributeur japonais ou américain n'est montré que s'il est seul, et qu'il
+ * n'est pas resté là après la dernière agence : U-KISS n'est plus chez Avex Trax.
  */
 export function parseAgency(raw: string, isOver = false): string | null {
   // « Unrevealed agency » ; un nom resté en coréen ne se lirait pas.
   const all = readNames(raw).filter(
     ({ name }) => /[a-z\d]/i.test(name) && !/unrevealed/i.test(name),
   )
-  const live = all.filter(({ isPast }) => !isPast)
+  const isNewcomer = all.every(({ isPast }) => !isPast)
+  const live = all.filter(
+    ({ isPast, isForeign, isCurrent }) => !isPast && (!isForeign || isCurrent || isNewcomer),
+  )
   const now = narrowed(
     narrowed(live, ({ isForeign }) => !isForeign),
     ({ isCurrent }) => isCurrent,
