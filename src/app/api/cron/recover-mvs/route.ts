@@ -89,7 +89,6 @@ export async function GET(req: Request) {
   const reasons: Record<string, number> = {}
   const refused: string[] = []
   const redated: string[] = []
-  const checkedIds: string[] = []
 
   for (const t of targets) {
     if (Date.now() > deadline) {
@@ -117,13 +116,10 @@ export async function GET(req: Request) {
     // Marqué à CHAQUE tentative, succès ou échec : c'est l'horodatage qui fait
     // tourner la file. Ne marquer que les succès ramènerait indéfiniment en
     // tête les groupes qui échouent : 95 groupes ont déjà bloqué une file ainsi.
-    checkedIds.push(t.id)
-  }
-  if (checkedIds.length > 0) {
     const { error } = await supabase
       .from('groups')
       .update({ mv_recovery_checked_at: new Date().toISOString() })
-      .in('id', checkedIds)
+      .eq('id', t.id)
     if (error) console.error(`recover-mvs: horodatage échoué — ${error.message}`)
   }
 

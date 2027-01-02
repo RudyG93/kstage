@@ -74,6 +74,7 @@ export async function getCareerPath(canonicalId: string) {
       'id, slug, status, former_reason, position, groups!inner(id, slug, artist_slug, name, color_hex, is_solo, part_of)',
     )
     .or(`id.eq.${canonicalId},canonical_id.eq.${canonicalId}`)
+    .limit(50)
   if (error) throw error
   const priority: Record<string, number> = { active: 0, deceased: 0, pre_debut: 1, former: 2 }
   return (data ?? []).sort((a, b) => (priority[a.status] ?? 9) - (priority[b.status] ?? 9))

@@ -4,6 +4,20 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Le mille et unième artiste ne disparaîtra pas
+
+**Branche** : `fix/mille-lignes`.
+
+**Pourquoi** : la base rend mille lignes au plus, sans rien dire du reste. Les membres l'ont dépassé en août, et 121 anniversaires avaient disparu du calendrier. Les artistes sont passés de 455 à 741 aujourd'hui, et la nuit en ajoute.
+
+| Erreur évitée                                                                                                               | Cause                                                                      | Garde-fou                                                                                                                              |
+| --------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Au mille et unième artiste, les derniers de la liste auraient quitté le site, la recherche et vingt robots, sans une erreur | Vingt-trois lectures prenaient toute la table d'un coup                    | Le contrat `whole-tables` lit le code : une table d'artistes, de membres ou de chaînes se lit page par page, ou avec une limite écrite |
+| La recherche de l'en-tête aurait perdu les portraits des solistes vers 250                                                  | Leurs numéros partaient tous dans l'adresse de la demande, trop longue     | Elle demande « les solistes », et plus la liste de leurs numéros                                                                       |
+| Un passage arrêté en route aurait relu les mêmes artistes le lendemain                                                      | Le robot des clips manquants notait tout le monde à la fin, en une demande | Chacun est noté dès qu'il est lu                                                                                                       |
+
+Le mois du calendrier se lit aussi page par page : le plus chargé compte 450 dates, et les prochains en auront plus.
+
 ## 2027-01-02 — Les passages télé de 2026 pour les artistes ajoutés
 
 **Branche** : `feat/rattrapage-tele`.

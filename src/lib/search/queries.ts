@@ -51,11 +51,10 @@ const GROUP_SELECT =
  * changent presque jamais (tag `groups`, comme `getGroupsCached`).
  */
 const searchGroupList = sharedCache(
-  async () => {
-    const { data, error } = await createPublicClient().from('groups').select(GROUP_SELECT)
-    if (error) throw error
-    return data
-  },
+  async () =>
+    fetchAllRows((from, to) =>
+      createPublicClient().from('groups').select(GROUP_SELECT).order('id').range(from, to),
+    ),
   ['search-group-list'],
   { revalidate: 3600, tags: ['groups'] },
 )
@@ -85,27 +84,32 @@ const searchMemberList = sharedCache(
 export const allGroupsForClient = sharedCache(
   async () => {
     const supabase = createPublicClient()
-    const [{ data: groups }, subs] = await Promise.all([
-      supabase
-        .from('groups')
-        .select('id, slug, artist_slug, name, image_url, is_solo, name_aliases, other_names'),
+    const [groups, soloMembers, subs] = await Promise.all([
+      fetchAllRows((from, to) =>
+        supabase
+          .from('groups')
+          .select('id, slug, artist_slug, name, image_url, is_solo, name_aliases, other_names')
+          .order('id')
+          .range(from, to),
+      ),
+      fetchAllRows((from, to) =>
+        supabase
+          .from('members')
+          .select('group_id, photo_url, groups!inner(is_solo)')
+          .eq('groups.is_solo', true)
+          .is('canonical_id', null)
+          .not('slug', 'is', null)
+          .order('id')
+          .range(from, to),
+      ),
       getYoutubeFans(),
     ])
     // Solistes : la PHOTO self-hostée vit sur le membre (le slug, lui, est
     // maintenant sur groups.artist_slug — 0068). Un soliste apparaissait en
     // DOUBLE (groupe + membre) dans le dropdown, avec deux photos et deux
     // hrefs vers la même page (retour Rudy 2026-07-17).
-    const soloIds = (groups ?? []).filter((g) => g.is_solo).map((g) => g.id)
-    const { data: soloMembers } = soloIds.length
-      ? await supabase
-          .from('members')
-          .select('group_id, photo_url')
-          .in('group_id', soloIds)
-          .is('canonical_id', null)
-          .not('slug', 'is', null)
-      : { data: [] as { group_id: string; photo_url: string | null }[] }
-    const soloByGroup = new Map((soloMembers ?? []).map((m) => [m.group_id, m]))
-    return (groups ?? [])
+    const soloByGroup = new Map(soloMembers.map((m) => [m.group_id, m]))
+    return groups
       .map((g) => ({ g, subs: subs.get(g.id) ?? 0 }))
       .sort((a, b) => b.subs - a.subs)
       .map(({ g }) => {

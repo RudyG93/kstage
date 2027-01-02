@@ -4,6 +4,7 @@ import { channelOwners } from '@/lib/sources/owners'
 import { loadChannels, loadPeople } from '@/lib/sources/channels'
 import { findOnFandom, type FandomInfobox } from './fandom'
 import { deezerFans, verifyYouTubeHandle } from './ingest'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 
 /** Ce que le robot a trouvé sur un artiste vu à la télé et absent du site. */
 export interface LineupAudience {
@@ -36,21 +37,28 @@ export async function rateLineupArtists(
   youtubeKey: string,
 ): Promise<{ read: string[]; recognized: string[]; errors: string[] }> {
   const result = { read: [] as string[], recognized: [] as string[], errors: [] as string[] }
-  const [{ data: rows }, { data: groups }, channels, people] = await Promise.all([
+  const [{ data: rows }, groups, channels, people] = await Promise.all([
     supabase
       .from('lineup_unmatched')
       .select('name_norm, display_name, audience')
       .eq('status', 'pending')
       .order('last_seen', { ascending: false })
       .limit(500),
-    supabase.from('groups').select('id, name, is_solo, name_aliases').is('part_of', null),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('groups')
+        .select('id, name, is_solo, name_aliases')
+        .is('part_of', null)
+        .order('id')
+        .range(from, to),
+    ),
     loadChannels(supabase),
     loadPeople(supabase),
   ])
   const channelOwner = channelOwners(channels, people)
   const ownerOf = (channelId: string, kind: FandomInfobox['kind']) => {
     const id = channelOwner({ group_id: null, channel_id: channelId })
-    const owner = groups?.find((g) => g.id === id)
+    const owner = groups.find((g) => g.id === id)
     // La fiche d'un membre donne souvent la chaîne de son groupe : Xiaojun n'est pas WayV.
     return owner?.is_solo === (kind === 'artist') ? owner : undefined
   }

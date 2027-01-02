@@ -48,12 +48,15 @@ export async function GET(req: Request) {
   // « debut < 180 j OU candidate » laissait des trous type YENA : une sortie
   // one-off distribuée par un label non seedé chez un artiste établi n'était
   // jamais re-regardée). Les récents restent servis en premier par le tri.
-  const { data: pool, error: poolErr } = await supabase
-    .from('groups')
-    .select('id, name, name_aliases, slug, confidence, debut_date, agency')
-    .is('part_of', null)
-    .order('debut_date', { ascending: false, nullsFirst: false })
-  if (poolErr) return NextResponse.json({ error: poolErr.message }, { status: 500 })
+  const pool = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('id, name, name_aliases, slug, confidence, debut_date, agency')
+      .is('part_of', null)
+      .order('debut_date', { ascending: false, nullsFirst: false })
+      .order('id')
+      .range(from, to),
+  )
 
   // Catalogue fin = < THIN_CATALOG_MVS MVs. ⚠️ Fetch PAGINÉ : le select simple
   // plafonnait silencieusement à 1000 rows (>2400 MVs en base) → counts faux et
@@ -70,7 +73,7 @@ export async function GET(req: Request) {
   )
   for (const { group_id } of clips) mvCount.set(group_id, (mvCount.get(group_id) ?? 0) + 1)
 
-  const thin = (pool ?? []).filter((g) => (mvCount.get(g.id) ?? 0) <= THIN_CATALOG_MVS)
+  const thin = pool.filter((g) => (mvCount.get(g.id) ?? 0) <= THIN_CATALOG_MVS)
   // Rotation hebdo déterministe sur le pool élargi : sans elle, les 3 mêmes
   // groupes (une discovery qui ne trouve rien laisse le catalogue fin) seraient
   // re-scannés chaque lundi et le reste du pool jamais visité.

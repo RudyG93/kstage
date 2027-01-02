@@ -402,47 +402,24 @@ async function selectPhotolessMembers(supabase: ServiceClient, limit: number) {
 
 export async function refreshMemberPhotos(
   supabase: ServiceClient,
-  opts: { batch?: number; staleOnly?: boolean; groupId?: string } = {},
+  opts: { batch?: number; groupId?: string } = {},
 ): Promise<MemberPhotosSummary> {
   const batchSize = opts.batch ?? 100
-  // `staleOnly` : ne traiter que les membres JAMAIS sourcés fandom
-  // (photo_source_key null) — ils gardent une vieille photo → incohérence d'ère
-  // intra-groupe (Kim Chaewon vs le reste de LE SSERAFIM, Heejin/Haseul vs ARTMS).
-  // Le runner one-off l'active pour combler toute la classe en un passage ; le
-  // cron quotidien garde la rotation normale par ancienneté de vérification.
-  let mq = supabase
+  // Les membres sans photo d'abord : un trou se voit, une photo vieille de deux jours non. La
+  // rotation par ancienneté les laissait au fond de la file (retour de Rudy, 2026-08-21).
+  const missing = opts.groupId ? [] : await selectPhotolessMembers(supabase, batchSize)
+  const rotation = supabase
     .from('members')
     .select(
       'id, canonical_id, stage_name, real_name, photo_url, photo_source_key, groups!inner(name, slug, is_solo)',
     )
-  if (opts.staleOnly) mq = mq.is('photo_source_key', null)
-  // Ciblage d'un groupe précis : photos immédiates à la création (round
-  // 2026-07-18 — un nouveau groupe attendait la rotation ~100/j, avatars vides).
-  if (opts.groupId) mq = mq.eq('group_id', opts.groupId)
-  // PRIORITÉ AUX MEMBRES SANS PHOTO (retour Rudy 2026-08-21). La rotation par
-  // ancienneté seule les laissait au fond de la file : le bouton « Relancer la
-  // résolution photos » rendait « 0 photos résolues » alors qu'un passage ciblé
-  // sur le même groupe en récupérait 5 sur 5 (BADVILLAIN — leurs pages fandom
-  // existent). Une photo MANQUANTE est un trou visible ; une photo vieille de
-  // deux jours ne l'est pas : les sans-photo passent donc d'abord, le reste de
-  // la rotation remplit le budget restant.
-  // ⚠ Ne JAMAIS réutiliser `mq` pour cette requête-ci : PostgrestFilterBuilder
-  // MUTE l'objet (`is()` fait un `searchParams.append` puis `return this`).
-  // Écrit ainsi le 2026-08-21 (14f5cd7), le `photo_url=is.null` restait collé
-  // sur `mq` et repartait avec la rotation — `--stale` exécutait alors
-  // `photo_source_key IS NULL AND photo_url IS NULL` (intersection vide depuis
-  // que plus aucun membre actif n'est sans photo), donc l'outil de rattrapage
-  // des photos d'ère était mort silencieusement.
-  const missing =
-    opts.groupId || opts.staleOnly ? [] : await selectPhotolessMembers(supabase, batchSize)
-
-  const remaining = Math.max(0, batchSize - missing.length)
-  const { data: rotation, error } = await mq
     .order('photo_checked_at', { ascending: true, nullsFirst: true })
-    .limit(remaining)
+    .limit(Math.max(0, batchSize - missing.length))
+  // Un seul groupe : ses photos dès sa création, sans attendre leur tour.
+  const { data, error } = await (opts.groupId ? rotation.eq('group_id', opts.groupId) : rotation)
   if (error) throw new Error(`members select: ${error.message}`)
   const seen = new Set(missing.map((m) => m.id))
-  const members = [...missing, ...(rotation ?? []).filter((m) => !seen.has(m.id))]
+  const members = [...missing, ...data.filter((m) => !seen.has(m.id))]
   const roster = await loadRoster(supabase)
   const photoOwners = photoOwnersOf(roster)
 

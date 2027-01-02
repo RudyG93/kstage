@@ -236,14 +236,24 @@ export async function memberBehind(
   const home = /\(([^()]+)\)$/.exec(page)?.[1]
   if (!home) return null
   const isSame = (a: string, b: string) => normalizeDebutName(a) === normalizeDebutName(b)
-  const { data: groups } = await supabase.from('groups').select('id, name').eq('is_solo', false)
-  const homes = (groups ?? []).filter((group) => isSame(group.name, home))
+  const groups = await fetchAllRows((from, to) =>
+    supabase.from('groups').select('id, name').eq('is_solo', false).order('id').range(from, to),
+  )
+  const homes = groups.filter((group) => isSame(group.name, home))
   if (homes.length !== 1) return null
   const { data: members } = await supabase
     .from('members')
     .select('stage_name, real_name, birthday, group_id')
     .eq('group_id', homes[0].id)
   return members?.find(({ stage_name }) => isSame(stage_name, name)) ?? null
+}
+
+/** Les noms de tous les artistes, comme `normalizeDebutName` les écrit. */
+async function groupNames(supabase: ServiceClient): Promise<Set<string>> {
+  const groups = await fetchAllRows((from, to) =>
+    supabase.from('groups').select('name').order('id').range(from, to),
+  )
+  return new Set(groups.map(({ name }) => normalizeDebutName(name)))
 }
 
 /**
@@ -302,6 +312,7 @@ export async function createFromPayload(
     .from('groups')
     .select('id, slug, name')
     .ilike('slug', `${base}%`)
+    .limit(500)
   const takenSet = new Set((taken ?? []).map((g) => g.slug))
 
   // RESUME : si un groupe du MÊME NOM existe déjà (création interrompue après
@@ -637,8 +648,7 @@ export async function ingestNamedGroups(
 ): Promise<NamedIngestResult> {
   const created: NamedIngestResult['created'] = []
   const skipped: NamedIngestResult['skipped'] = []
-  const { data: existingGroups } = await supabase.from('groups').select('name')
-  const knownNames = new Set((existingGroups ?? []).map((g) => normalizeDebutName(g.name)))
+  const knownNames = await groupNames(supabase)
   const wikipediaNames = await fetchWikipediaDebutNames(new Date().getUTCFullYear())
 
   for (const name of names) {
@@ -872,11 +882,10 @@ export async function ingestDebuts(
 
   if (fresh.length === 0) return result
 
-  const [wikipediaNames, { data: existingGroups }] = await Promise.all([
+  const [wikipediaNames, knownNames] = await Promise.all([
     fetchWikipediaDebutNames(kstYear),
-    supabase.from('groups').select('name'),
+    groupNames(supabase),
   ])
-  const knownNames = new Set((existingGroups ?? []).map((g) => normalizeDebutName(g.name)))
 
   for (const page of fresh.slice(0, MAX_PARSES_PER_RUN)) {
     try {

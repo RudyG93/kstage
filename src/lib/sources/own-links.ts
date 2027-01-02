@@ -43,11 +43,13 @@ export function missingOwnLinks<T extends Artist>(
 /** Ajoute ces liens. Renvoie les noms. */
 export async function linkOwnPages(supabase: ServiceClient): Promise<string[]> {
   const [artists, sources, people] = await Promise.all([
-    supabase.from('groups').select('id, name, links').throwOnError(),
+    fetchAllRows((from, to) =>
+      supabase.from('groups').select('id, name, links').order('id').range(from, to),
+    ),
     loadChannels(supabase),
     loadPeople(supabase),
   ])
-  const missing = missingOwnLinks(artists.data, sources, people)
+  const missing = missingOwnLinks(artists, sources, people)
   for (const { artist, url } of missing) {
     await supabase
       .from('groups')

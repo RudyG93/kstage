@@ -66,14 +66,18 @@ export function mainGroups(
 const getFamilies = sharedCache(
   async () => {
     const supabase = createPublicClient()
-    const [{ data: groups, error }, members] = await Promise.all([
-      supabase
-        .from('groups')
-        .select(
-          'id, slug, artist_slug, name, name_aliases, image_url, part_of, disbanded_on, on_hiatus',
-        )
-        .eq('is_solo', false)
-        .order('name'),
+    const [groups, members] = await Promise.all([
+      fetchAllRows((from, to) =>
+        supabase
+          .from('groups')
+          .select(
+            'id, slug, artist_slug, name, name_aliases, image_url, part_of, disbanded_on, on_hiatus',
+          )
+          .eq('is_solo', false)
+          .order('name')
+          .order('id')
+          .range(from, to),
+      ),
       fetchAllRows<Membership>((from, to) =>
         supabase
           .from('members')
@@ -82,7 +86,6 @@ const getFamilies = sharedCache(
           .range(from, to),
       ),
     ])
-    if (error) throw error
     const mainOf = mainGroups(groups, members)
     return groups
       .filter((g) => mainOf.has(g.id))

@@ -178,7 +178,9 @@ export async function refreshGroupImages(
       const query = supabase
         .from('groups')
         .select('id, name, name_aliases, image_url, is_solo, part_of')
-      return (groupId ? query.eq('id', groupId) : query).order('id').range(from, to)
+        .order('id')
+        .range(from, to)
+      return groupId ? query.eq('id', groupId) : query
     }),
     loadClips(supabase),
     loadMembers(supabase),

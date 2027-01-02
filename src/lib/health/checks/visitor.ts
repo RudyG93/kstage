@@ -10,6 +10,7 @@ import { getYoutubeFans } from '@/lib/sources/queries'
 import { createPublicClient } from '@/lib/supabase/public'
 import { USER_AGENT } from '@/lib/user-agent'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 
 const RECENT_DAYS = 30
 const MAX_PAGES = 20
@@ -54,14 +55,17 @@ async function imageProblem(url: string | null) {
 }
 
 export async function whatVisitorsFind(ctx: HealthContext): Promise<HealthCheck[]> {
-  const [{ data, error }, subs] = await Promise.all([
-    createPublicClient()
-      .from('groups')
-      .select('id, name, slug, artist_slug, image_url, name_aliases'),
+  const [groups, subs] = await Promise.all([
+    fetchAllRows((from, to) =>
+      createPublicClient()
+        .from('groups')
+        .select('id, name, slug, artist_slug, image_url, name_aliases')
+        .order('id')
+        .range(from, to),
+    ),
     getYoutubeFans(),
   ])
-  if (error) throw new Error(`lecture publique des artistes : ${error.message}`)
-  const seen = new Map((data ?? []).map((group) => [group.id, group]))
+  const seen = new Map(groups.map((group) => [group.id, group]))
   const problems: string[] = []
 
   for (const group of ctx.groups) {

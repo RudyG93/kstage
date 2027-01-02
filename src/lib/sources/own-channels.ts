@@ -2,6 +2,7 @@ import { loadHomeGroups } from '@/lib/members/homes'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { bearsHisName, leadsTo, loadChannels } from './channels'
 import { agenciesOf } from './label-channels'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 
 interface Artist {
   id: string
@@ -78,12 +79,17 @@ export function missingOwnChannels(
 export async function linkOwnChannels(supabase: ServiceClient): Promise<string[]> {
   const [homes, artists, sources] = await Promise.all([
     loadHomeGroups(supabase),
-    supabase.from('groups').select('id, name, agency, is_solo, links').is('part_of', null),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('groups')
+        .select('id, name, agency, is_solo, links')
+        .is('part_of', null)
+        .order('id')
+        .range(from, to),
+    ),
     loadChannels(supabase),
   ])
-  if (artists.error) throw new Error(`chaînes des artistes : ${artists.error.message}`)
-
-  const missing = missingOwnChannels(artists.data, homes, sources)
+  const missing = missingOwnChannels(artists, homes, sources)
   if (missing.length === 0) return []
   const { error: failed } = await supabase.from('sources').insert(missing)
   if (failed) throw new Error(`chaînes des artistes : ${failed.message}`)
