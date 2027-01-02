@@ -1,3 +1,4 @@
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { createClient } from '@/lib/supabase/server'
 
 /**
@@ -7,21 +8,23 @@ import { createClient } from '@/lib/supabase/server'
  */
 export async function getUpcomingConcerts({ groupId }: { groupId?: string } = {}) {
   const supabase = await createClient()
-  let query = supabase
-    .from('events')
-    .select(
-      'id, group_id, title, start_at, end_at, venue, city, country, source_url, ticket_url, groups!inner(slug, artist_slug, name, image_url)',
-    )
-    .eq('type', 'concert')
-    .eq('hidden', false)
-    .gte('end_at', new Date(Date.now() - 86_400_000).toISOString())
-    .order('start_at', { ascending: true })
-    .limit(1000)
-  // Sans groupe demandé, la liste est générale : pas d'artiste discret.
-  query = groupId ? query.eq('group_id', groupId) : query.eq('groups.discreet', false)
-  const { data, error } = await query
-  if (error) throw error
-  return together(data ?? [])
+  const yesterday = new Date(Date.now() - 86_400_000).toISOString()
+  const concerts = await fetchAllRows((from, to) => {
+    const query = supabase
+      .from('events')
+      .select(
+        'id, group_id, title, start_at, end_at, venue, city, country, source_url, ticket_url, groups!inner(slug, artist_slug, name, image_url)',
+      )
+      .eq('type', 'concert')
+      .eq('hidden', false)
+      .gte('end_at', yesterday)
+    // Sans groupe demandé, la liste est générale : pas d'artiste discret.
+    return (groupId ? query.eq('group_id', groupId) : query.eq('groups.discreet', false))
+      .order('start_at')
+      .order('id')
+      .range(from, to)
+  })
+  return together(concerts)
 }
 
 interface OneAct {

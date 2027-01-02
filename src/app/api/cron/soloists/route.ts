@@ -15,10 +15,8 @@ export async function GET(req: Request) {
   const startedAt = new Date().toISOString()
   const source = 'soloists'
   try {
-    const apiKey = process.env.YOUTUBE_API_KEY
-    if (!apiKey) throw new Error('YOUTUBE_API_KEY manquante')
     const subUnits = await addSubUnits(supabase)
-    const result = await addSoloists(supabase, apiKey)
+    const result = await addSoloists(supabase)
     const errors = [...subUnits.errors, ...result.errors]
     const status = result.read === 0 ? 'error' : errors.length > 0 ? 'partial' : 'ok'
     await logScrapeRun(supabase, {

@@ -453,7 +453,9 @@ Pour contrôler à la main : le navigateur peut lire l'API de Kpop Wiki et `yout
 
 ### La page d'un membre qui sort un disque seul (2026-12-30)
 
-`src/lib/scrapers/soloists.ts`, robot « Solistes ». La page du groupe sur Kpop Wiki mène à celle de chaque membre, sous son nom exact ; sa discographie dit s'il mérite sa page (`deservesPage`). **Ne pas partir de la catégorie « Male/Female soloists »** : Jung Kook, V et Irene n'y sont pas. Le nom est celui de la page du wiki (« Evan », et plus « Heeseung »), l'ancien devient un alias, sauf si un autre membre du site le porte.
+`src/lib/scrapers/soloists.ts`, robot « Solistes ». La page du groupe sur Kpop Wiki mène à celle de chaque membre, sous son nom exact ; sa discographie dit s'il mérite sa page (`deservesPage`). **Ne pas partir de la catégorie « Male/Female soloists »** : Jung Kook, V et Irene n'y sont pas. Le nom est celui de la page du wiki (« Evan », et plus « Heeseung »), l'ancien devient un alias, sauf si un autre membre du site le porte. Si un autre artiste porte déjà ce nom, il le garde, et le nouveau s'appelle « Mark (GOT7) » : deux artistes du même nom, et aucun robot ne sait à qui donner « MARK (마크) ».
+
+Dans un **programme d'émission**, on n'écrit souvent qu'un prénom. `music-shows/on-air.ts` compte des personnes, pas des fiches (Kei en a trois). S'il y a plusieurs porteurs, ou si c'est un membre sans page, il faut un disque ou un clip de lui dans les huit semaines. Sinon le nom part dans `lineup_unmatched`.
 
 ### Stratégie de discovery proactive (robot `discover-channels`, le lundi)
 

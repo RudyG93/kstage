@@ -1,4 +1,5 @@
 // Plomberie : sources muettes, runs en échec, notifications, erreurs serveur.
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
 
 // Sources muettes (>48 h sans scrape). Restreint à youtube_api : les
@@ -7,21 +8,24 @@ import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
 // prod au premier run : « community suggestions — jamais »).
 export async function staleSources({ supabase, now }: HealthContext): Promise<HealthCheck[]> {
   const cutoff = new Date(now.getTime() - 48 * 3_600_000).toISOString()
-  const { data: sources } = await supabase
-    .from('sources')
-    .select('name, last_scraped_at')
-    .eq('type', 'youtube_api')
-    // Une chaîne détachée (mauvais artiste) n'est plus lue, et c'est voulu.
-    .not('group_id', 'is', null)
-    .or(`last_scraped_at.is.null,last_scraped_at.lt.${cutoff}`)
-    .limit(1000)
+  const sources = await fetchAllRows((from, to) =>
+    supabase
+      .from('sources')
+      .select('name, last_scraped_at')
+      .eq('type', 'youtube_api')
+      // Une chaîne détachée (mauvais artiste) n'est plus lue, et c'est voulu.
+      .not('group_id', 'is', null)
+      .or(`last_scraped_at.is.null,last_scraped_at.lt.${cutoff}`)
+      .order('id')
+      .range(from, to),
+  )
   return [
     {
       id: 'stale_sources',
       label: 'Chaînes YouTube non lues depuis 48 h',
       severity: 'warn',
-      count: (sources ?? []).length,
-      sample: (sources ?? [])
+      count: sources.length,
+      sample: sources
         .slice(0, SAMPLE_MAX)
         .map((s) => `${s.name} — ${s.last_scraped_at ?? 'jamais'}`),
     },

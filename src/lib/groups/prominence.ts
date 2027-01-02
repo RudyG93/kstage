@@ -88,11 +88,13 @@ async function endQuarantine(
 }
 
 export async function refreshProminence(supabase: ServiceClient): Promise<ProminenceSummary> {
-  const { data: groups, error } = await supabase
-    .from('groups')
-    .select('id, name, confidence, discreet, discreet_locked')
-    .limit(2000)
-  if (error) throw new Error(`groupes : ${error.message}`)
+  const groups = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('id, name, confidence, discreet, discreet_locked')
+      .order('id')
+      .range(from, to),
+  )
 
   const now = new Date().toISOString()
   const eventsOf = (types: ('music_show' | 'mv' | 'release')[]) =>

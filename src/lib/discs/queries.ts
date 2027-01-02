@@ -68,24 +68,21 @@ export async function getDiscsBetween(from: string, to: string, groupId?: string
       .or(of, { referencedTable: 'groups' })
       .gte('released_on', from)
       .lte('released_on', to)
-      .order('album_id')
-      .limit(1000),
+      .order('album_id'),
     supabase
       .from('discs')
       .select(`${LISTED}, groups!inner(part_of)`)
       .or(of, { referencedTable: 'groups' })
       .gte('released_on', from)
       .lte('released_on', to)
-      .order('mbid')
-      .limit(1000),
+      .order('mbid'),
     supabase
       .from('wiki_discs')
       .select(`${LISTED}, groups!inner(part_of)`)
       .or(of, { referencedTable: 'groups' })
       .gte('released_on', from)
       .lte('released_on', to)
-      .order('spotify_id')
-      .limit(1000),
+      .order('spotify_id'),
   ])
   if (albums.error) throw albums.error
   if (listed.error) throw listed.error

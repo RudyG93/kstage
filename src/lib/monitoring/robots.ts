@@ -46,7 +46,7 @@ export const ROBOTS: readonly Robot[] = [
   },
   {
     name: 'Solistes et sous-unités',
-    does: 'Donne sa page à chaque membre qui a sorti un disque seul, avec ses clips, ses passages et son portrait. Et à chaque sous-unité d’un de nos groupes.',
+    does: 'Donne sa page à chaque membre qui a sorti un disque seul, avec ses sorties, ses passages et son portrait. Ses clips sont cherchés deux heures après. Et à chaque sous-unité d’un de nos groupes.',
     every: '1 fois par jour',
     cron: 'soloists',
     sources: ['soloists'],

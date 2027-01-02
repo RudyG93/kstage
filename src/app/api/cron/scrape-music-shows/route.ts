@@ -1,7 +1,5 @@
 import { NextResponse } from 'next/server'
 import { isAuthorizedCron } from '@/lib/cron/auth'
-import { loadHomes } from '@/lib/members/homes'
-import { fetchAllRows } from '@/lib/supabase/paginate'
 import {
   aggregateLineups,
   PRIMARY_SOURCE,
@@ -14,6 +12,7 @@ import {
   persistUnmatched,
   type UnmatchedCollector,
 } from '@/lib/scrapers/music-shows/unmatched'
+import { artistOnAir, loadRoster } from '@/lib/scrapers/music-shows/on-air'
 import { isLeftoverLineup, previousLineup } from '@/lib/scrapers/music-shows/leftover'
 import { enrichStageLinks } from '@/lib/scrapers/music-shows/stage-links'
 import { syncBroadcastGrid } from '@/lib/scrapers/music-shows/broadcast-grid'
@@ -21,52 +20,10 @@ import { dropPreempted, syncBreaks } from '@/lib/scrapers/music-shows/preemption
 import { showsWithoutLineup } from '@/lib/scrapers/music-shows/slots'
 import { SHOW_DESCRIPTORS, type ShowId } from '@/lib/scrapers/music-shows/types'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
-import { unitNamesOnAir } from '@/lib/scrapers/sub-units'
-// normalize partagé (Unicode-aware) : matche aussi les noms hangul des lineups —
-// la copie locale ASCII-only les ratait (DRY, audit 2026-07-03).
-import { soloistNamed, normalize, withinOneEdit } from '@/lib/scrapers/group-match'
 import { kstDayBounds, kstDayKey } from '@/lib/events/date'
 import { createServiceClient } from '@/lib/supabase/service'
 
 // Vercel Cron déclenche en GET et ajoute l'en-tête Authorization: Bearer ${CRON_SECRET}.
-
-// Aliases DB ↔ noms scrappés (aligné src/lib/scrapers/kpopofficial.ts:80).
-const GROUP_ALIASES: Record<string, string> = {
-  gidle: 'idle',
-}
-
-interface GroupRef {
-  id: string
-  slug: string
-  name: string
-  // groups.name_aliases (0061) : hangul officiel, rebrand, membre facturé.
-  aliases: readonly string[]
-  /** Les groupes d'un soliste. */
-  homes: readonly string[]
-  isSolo: boolean
-}
-
-function matchGroup(artistName: string, groups: readonly GroupRef[]): GroupRef | null {
-  const key = normalize(artistName)
-  if (!key) return null
-  for (const g of groups) {
-    if (normalize(g.name) === key || normalize(g.slug) === key) return g
-    if (g.aliases.some((a) => normalize(a) === key)) return g
-  }
-  const aliasSlug = GROUP_ALIASES[key]
-  if (aliasSlug) return groups.find((g) => g.slug === aliasSlug) ?? null
-  // Tolérance typo (1 édition) pour les noms LONGS uniquement : le carrd a
-  // écrit « Heart2Hearts » pour Hearts2Hearts (raté réel, M Countdown EP.936
-  // du 2026-07-09 — le groupe a manqué l'épisode). Seuil 8 chars normalisés :
-  // jamais de fuzzy sur les noms courts (izna/i-dle/aoa → collisions).
-  if (key.length >= 8) {
-    for (const g of groups) {
-      const n = normalize(g.name)
-      if (n.length >= 8 && withinOneEdit(key, n)) return g
-    }
-  }
-  return null
-}
 
 const SHOW_DISPLAY_NAME: Record<ShowId, string> = Object.fromEntries(
   SHOW_DESCRIPTORS.map((s) => [s.id, s.displayName]),
@@ -103,66 +60,7 @@ export async function GET(req: Request) {
     if (id) sourceIdByLabel.set(scraper.label, id)
   }
 
-  const groups = await fetchAllRows((from, to) =>
-    supabase
-      .from('groups')
-      .select('id, slug, name, name_aliases, is_solo')
-      .is('part_of', null)
-      .order('id')
-      .range(from, to),
-  )
-  const homes = await loadHomes(supabase)
-  const unitNames = await unitNamesOnAir(supabase)
-  const groupRefs: GroupRef[] = groups.map((g) => ({
-    id: g.id,
-    slug: g.slug,
-    name: g.name,
-    aliases: [...(g.name_aliases ?? []), ...(unitNames.get(g.id) ?? [])],
-    homes: homes.get(g.id) ?? [],
-    isSolo: g.is_solo,
-  }))
-  const groupById = new Map(groupRefs.map((g) => [g.id, g]))
-
-  // Solos de membres : « KIHYUN (MONSTA X) », « YEONJUN »… étaient
-  // silencieusement unmatched alors que leur groupe est en base — en semaine
-  // creuse il ne restait presque rien à afficher. Un stage_name ACTIF et sans
-  // homonyme inter-groupes mappe vers son groupe (null = ambigu, on s'abstient).
-  // Paginé : 1218 membres actifs, plafond PostgREST à 1000. Tronqué, l'index
-  // perdait le SECOND porteur d'un nom — la garde anti-homonyme ci-dessous ne
-  // voyait plus l'ambiguïté et attribuait le passage au mauvais groupe.
-  const memberRows = await fetchAllRows<{ stage_name: string; group_id: string }>((from, to) =>
-    supabase
-      .from('members')
-      .select('stage_name, group_id')
-      .eq('status', 'active')
-      .order('id', { ascending: true })
-      .range(from, to),
-  )
-  const memberGroupByName = new Map<string, string | null>()
-  for (const m of memberRows) {
-    const key = normalize(m.stage_name)
-    if (!key) continue
-    const cur = memberGroupByName.get(key)
-    memberGroupByName.set(key, cur === undefined || cur === m.group_id ? m.group_id : null)
-  }
-
-  function resolveGroup(canonical: string): GroupRef | null {
-    const direct = matchGroup(canonical, groupRefs)
-    // Un prénom seul, porté par quelqu'un d'un autre groupe : on ne devine pas.
-    const namesake = direct?.homes.length ? memberGroupByName.get(normalize(canonical)) : undefined
-    if (namesake === null) return null
-    if (direct) return direct
-    // « MEMBRE (GROUPE) » : sa propre page s'il en a une, sinon celle de son groupe.
-    const [, name, inner] = /^(.*?)\s*\(([^)]+)\)\s*$/.exec(canonical) ?? []
-    const viaParens = inner ? matchGroup(inner, groupRefs) : null
-    const soloist = name ? soloistNamed(name, inner, viaParens, groupRefs) : null
-    if (soloist) return soloist
-    if (viaParens) return viaParens
-    // Solo d'un membre sans mention du groupe (YEONJUN → TXT).
-    const bare = normalize(canonical.replace(/\s*\([^)]*\)\s*$/, ''))
-    const groupId = memberGroupByName.get(bare)
-    return (groupId && groupById.get(groupId)) || null
-  }
+  const roster = await loadRoster(supabase)
 
   const startedAt = new Date().toISOString()
   const aggregateResult = await aggregateLineups()
@@ -196,7 +94,7 @@ export async function GET(req: Request) {
 
     const artists = lineup.artistsRaw.flatMap((raw) => {
       const canonical = extractCanonicalName(raw)
-      return canonical ? [{ canonical, group: resolveGroup(canonical) }] : []
+      return canonical ? [{ canonical, group: artistOnAir(canonical, roster) }] : []
     })
     const ids = artists.flatMap(({ group }) => (group ? [group.id] : []))
     const before = await previousLineup(supabase, showLabel, lineup.startAtIso)
