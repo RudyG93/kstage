@@ -377,6 +377,10 @@ Trois défauts distincts trouvés sur le SEUL épisode M Countdown EP.936 (09/07
 
 ---
 
+**La scène entière, et là où elle s'ouvre (2027-01-02).** Les diffuseurs postent dix vidéos par passage. `stageScore` garde la scène entière : ni « FAN PICK CAM », « 원픽캠 » ou « 보컬캠 » (un seul membre), ni « [THE SHOW CHOICE] » (le rappel du gagnant), ni « [BEST ROOKIE] » (un bilan, fait d'archives). The Show écrit ses titres avec un tiret long.
+
+MBC et SBS bloquent leurs scènes **au Japon**, et seulement là : 629 sur 629, relevées une par une depuis Tokyo. MBC y laisse son plan large (« [#음중풀캠] », la moitié des passages), SBS sa prise unique (« [단독샷캠4K] », un sur sept). `events.video_blocked_in` garde les pays, `stage_alt_url` l'autre vidéo, et `lib/events/stage-video.ts` choisit selon le visiteur. L'API de YouTube le dit sans frais de plus (`contentDetails.regionRestriction`) : le robot des clips le relit chaque nuit pour toutes nos vidéos.
+
 ### 3.26 — Source primaire muette trois mois, et un lineup redaté chaque semaine (corrigés 2026-12-23)
 
 **Symptôme** : le calendrier annonçait Music Bank les 11, 18 et 25/12/2026, avec le même lineup, pendant quatre semaines de pause.

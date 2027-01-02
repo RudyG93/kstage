@@ -370,6 +370,7 @@ export const ko: Dictionary = {
   'In Korean': '한글 표기',
   'Real name': '본명',
   Position: '포지션',
+  'Blocked in your country': '이 국가에서는 볼 수 없음',
   'No video': '영상 없음',
   'Video soon': '영상 준비 중',
   '{title} — watch the stage': '{title} — 무대 보기',

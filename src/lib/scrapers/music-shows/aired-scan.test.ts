@@ -9,7 +9,7 @@ vi.mock('../youtube', async (original) => ({
   resolveChannel: async () => ({ uploadsPlaylistId: 'UU' }),
   fetchUploadsPage: async () => ({ items: uploads, nextPageToken: undefined }),
   fetchVideoDetails: async (ids: string[]) => ({
-    details: new Map(ids.map((id) => [id, { durationSec: 200 }])),
+    details: new Map(ids.map((id) => [id, { durationSec: 200, blockedIn: [] }])),
     calls: 1,
   }),
 }))

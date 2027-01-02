@@ -1,10 +1,10 @@
 import type { Metadata } from 'next'
-import { headers } from 'next/headers'
 import { ConcertsView } from '@/components/concerts/concerts-view'
 import { countriesOf, getUpcomingConcerts } from '@/lib/events/concerts'
 import { getFollowedReach } from '@/lib/follows/soloists'
 import { countryCode } from '@/lib/i18n/country'
 import { getT } from '@/lib/i18n/server'
+import { visitorCountry } from '@/lib/visitor-country'
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getT()
@@ -17,13 +17,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function ConcertsPage() {
-  const [concerts, followed, visitor] = await Promise.all([
+  const [concerts, followed, here] = await Promise.all([
     getUpcomingConcerts(),
     getFollowedReach(),
-    headers(),
+    visitorCountry(),
   ])
   const countries = countriesOf(concerts)
-  const here = visitor.get('x-vercel-ip-country')
   return (
     <ConcertsView
       concerts={concerts}

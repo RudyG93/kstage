@@ -1,7 +1,6 @@
 import { cache } from 'react'
 import type { Metadata, Route } from 'next'
 import Link from '@/components/ui/link'
-import { headers } from 'next/headers'
 import { notFound } from 'next/navigation'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { DateCredit } from '@/components/events/date-credit'
@@ -25,19 +24,19 @@ import { useT } from '#i18n'
 import { getDiscsBetween } from '@/lib/discs/queries'
 import { getT } from '@/lib/i18n/server'
 import type { Locale } from '@/lib/i18n/config'
+import { visitorCountry } from '@/lib/visitor-country'
 
 const loadEntries = cache(async (year: number, month: number) => {
   const first = Date.UTC(year, month - 1, 1)
   const dayKey = (offset: number) =>
     new Date(first + offset * 86_400_000).toISOString().slice(0, 10)
-  const [events, visitor, discs, kinds] = await Promise.all([
+  const [events, country, discs, kinds] = await Promise.all([
     getEventsForMonth({ year, month, types: ['release', 'mv'] }),
-    headers(),
+    visitorCountry(),
     // Un peu avant et un peu après : tout le monde ne date pas un disque du même jour.
     getDiscsBetween(dayKey(-3), dayKey(34)),
     getKindsBetween(dayKey(0), dayKey(30)),
   ])
-  const country = visitor.get('x-vercel-ip-country')
   return buildComebackEntries(events, undefined, country, discs, kinds)
 })
 

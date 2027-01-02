@@ -20,7 +20,13 @@
  *   — les segments MC / teasers / compilations ne prouvent pas un passage.
  */
 
-import { fetchUploadsPage, fetchVideoDetails, resolveChannel, type UploadItem } from '../youtube'
+import {
+  fetchUploadsPage,
+  fetchVideoDetails,
+  resolveChannel,
+  type UploadItem,
+  type VideoDetails,
+} from '../youtube'
 import { loadHomes } from '@/lib/members/homes'
 import { namesSoloist, needleInTitle, normalize, tokenIndex, withoutSong } from '../group-match'
 import {
@@ -443,6 +449,41 @@ async function syncEventEpisodeNumbers(
   return synced
 }
 
+const PASSAGE =
+  'id, group_id, stage_url, stage_alt_url, video_blocked_in, start_at, lineup_state' as const
+
+const watchUrl = ({ videoId }: UploadItem) => `https://www.youtube.com/watch?v=${videoId}`
+
+/**
+ * Pur : les vidéos à poser sur un passage. La première des candidates, du mieux au pire ; et, si
+ * elle est bloquée quelque part, la première qui s'y ouvre. `null` : rien de neuf.
+ */
+export function stageVideos(
+  current: { stage_url: string | null; video_blocked_in: string[] | null },
+  candidates: readonly UploadItem[],
+  details: ReadonlyMap<string, Pick<VideoDetails, 'durationSec' | 'blockedIn'>>,
+) {
+  const playable = candidates.filter(
+    ({ videoId }) => (details.get(videoId)?.durationSec ?? 0) >= MIN_STAGE_DURATION_SEC,
+  )
+  const blockedIn = ({ videoId }: UploadItem) => details.get(videoId)?.blockedIn ?? []
+  const main = current.stage_url ? undefined : playable[0]
+  const blocked = main ? blockedIn(main) : (current.video_blocked_in ?? [])
+  const alt =
+    blocked.length > 0
+      ? playable.find((video) => !blockedIn(video).some((country) => blocked.includes(country)))
+      : undefined
+  if (!main && !alt) return null
+  return {
+    ...(main && {
+      stage_url: watchUrl(main),
+      image_url: main.thumbnailUrl,
+      video_blocked_in: blocked,
+    }),
+    ...(alt && { stage_alt_url: watchUrl(alt) }),
+  }
+}
+
 async function applyEpisode(
   supabase: ServiceClient,
   apiKey: string,
@@ -519,7 +560,7 @@ async function applyEpisode(
   // Une lecture ratée arrête tout : la croire vide ajouterait chaque passage une seconde fois.
   const { data: existing } = await supabase
     .from('events')
-    .select('id, group_id, stage_url, start_at, lineup_state')
+    .select(PASSAGE)
     .eq('type', 'music_show')
     .eq('title', showTitle)
     .gte('start_at', from)
@@ -555,7 +596,7 @@ async function applyEpisode(
         lineup_state: 'aired',
         ...(episodeNumber != null ? { episode_number: episodeNumber } : {}),
       })
-      .select('id, group_id, stage_url, start_at, lineup_state')
+      .select(PASSAGE)
       .maybeSingle()
     if (error) {
       result.errors.push(`insert ${showTitle} ${kstDay}: ${error.message}`)
@@ -571,8 +612,10 @@ async function applyEpisode(
   const ranked = new Map<string, UploadItem[]>()
   const idsToCheck = new Set<string>()
   for (const [groupId, event] of existingByGroup) {
-    if (event.stage_url) continue
-    stats.stagePending++
+    // Sa vidéo est bloquée quelque part (MBC et SBS, au Japon) : reste à trouver l'autre.
+    const wantsAlt = Boolean(event.video_blocked_in?.length) && !event.stage_alt_url
+    if (event.stage_url && !wantsAlt) continue
+    if (!event.stage_url) stats.stagePending++
     const name = roster.nameById.get(groupId)
     if (!name) continue
     const aliases = roster.aliasesById.get(groupId) ?? []
@@ -587,10 +630,10 @@ async function applyEpisode(
       // score 0 : ni « 방송 » ni séparateur) étaient toutes rejetées.
       .filter((c) => c.s >= 0)
       .sort((a, b) => b.s - a.s || Date.parse(a.u.publishedAt) - Date.parse(b.u.publishedAt))
-      .slice(0, 3)
+      .slice(0, 6)
       .map((c) => c.u)
     if (scored.length === 0) continue
-    stats.stageCandidates++
+    if (!event.stage_url) stats.stageCandidates++
     ranked.set(groupId, scored)
     for (const c of scored) idsToCheck.add(c.videoId)
   }
@@ -600,25 +643,16 @@ async function applyEpisode(
       const { details, calls } = await fetchVideoDetails([...idsToCheck], apiKey)
       result.units += calls
       for (const [groupId, candidates] of ranked) {
-        const hit = candidates.find((c) => {
-          const d = details.get(c.videoId)
-          return d?.durationSec != null && d.durationSec >= MIN_STAGE_DURATION_SEC
-        })
-        if (!hit) continue
         const event = existingByGroup.get(groupId)!
+        const patch = stageVideos(event, candidates, details)
+        if (!patch) continue
         if (!apply) {
-          stats.stagesLinked++
+          if (patch.stage_url) stats.stagesLinked++
           continue
         }
-        const { error } = await supabase
-          .from('events')
-          .update({
-            stage_url: `https://www.youtube.com/watch?v=${hit.videoId}`,
-            image_url: hit.thumbnailUrl,
-          })
-          .eq('id', event.id)
+        const { error } = await supabase.from('events').update(patch).eq('id', event.id)
         if (error) result.errors.push(`stage ${showTitle} ${kstDay}: ${error.message}`)
-        else stats.stagesLinked++
+        else if (patch.stage_url) stats.stagesLinked++
       }
     } catch (e) {
       result.errors.push(`videos.list ${showId}: ${e instanceof Error ? e.message : String(e)}`)

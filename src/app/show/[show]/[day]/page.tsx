@@ -25,6 +25,8 @@ import { INTL_LOCALES } from '@/lib/i18n/config'
 import { dateFormat } from '@/lib/i18n/formats'
 import { getT } from '@/lib/i18n/server'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
+import { STAGE_VIDEO, stagesIn } from '@/lib/events/stage-video'
+import { visitorCountry } from '@/lib/visitor-country'
 
 // Page ÉPISODE de music show (demande Rudy 2026-07-17) : logo du show,
 // numéro/date, lineup complet, stages YouTube des participants, commentaires.
@@ -107,7 +109,7 @@ const getEpisodeLineup = cache(async (episode: Episode) => {
   const { data: rows } = await supabase
     .from('events')
     .select(
-      'id, title, start_at, stage_url, lineup_state, groups!inner(slug, artist_slug, name, image_url)',
+      `id, title, start_at, lineup_state, ${STAGE_VIDEO}, groups!inner(slug, artist_slug, name, image_url)`,
     )
     .eq('type', 'music_show')
     .eq('title', episode.show_title)
@@ -116,7 +118,7 @@ const getEpisodeLineup = cache(async (episode: Episode) => {
     .lt('start_at', to)
     .order('start_at', { ascending: true })
   // Ceux qui sont passés d'abord, les absents à la fin.
-  return (rows ?? []).toSorted(
+  return stagesIn(rows ?? [], await visitorCountry()).toSorted(
     (a, b) => Number(a.lineup_state === 'unconfirmed') - Number(b.lineup_state === 'unconfirmed'),
   )
 })
@@ -288,7 +290,9 @@ async function EpisodeBody({ episode, path }: { episode: Episode; path: string }
                           ? t('Announced, no new stage')
                           : e.lineup_state === 'announced'
                             ? t('Announced')
-                            : t('Stage video pending')}
+                            : e.isBlocked
+                              ? t('Blocked in your country')
+                              : t('Stage video pending')}
                       </span>
                     )}
                   </div>

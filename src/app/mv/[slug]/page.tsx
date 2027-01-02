@@ -48,6 +48,7 @@ import { CommentSection } from '@/components/mv/comments/comment-section'
 import { groupHref } from '@/lib/events/href'
 import { getT } from '@/lib/i18n/server'
 import { videoLabel } from '@/lib/scrapers/song-key'
+import { visitorCountry } from '@/lib/visitor-country'
 
 async function loadMv(slug: string) {
   const event = await getEventBySlug(slug)
@@ -400,6 +401,8 @@ export default async function MvPage({
   const group = event.groups
   const videoId = extractYouTubeId(event.source_url)
   const title = displaySongTitle(event.title, group?.name)
+  const country = await visitorCountry()
+  const isBlocked = country !== null && event.video_blocked_in?.includes(country)
 
   return (
     // Rails latéraux : My groups à gauche (connecté),
@@ -430,6 +433,11 @@ export default async function MvPage({
               <div className="bg-muted text-muted-foreground flex aspect-video w-full items-center justify-center text-sm md:rounded-lg">
                 {t('Video unavailable')}
               </div>
+            )}
+            {isBlocked && (
+              <p className="text-muted-foreground mt-2 px-3 text-xs md:px-0">
+                {t('Blocked in your country')}
+              </p>
             )}
           </div>
 

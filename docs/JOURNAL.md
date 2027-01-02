@@ -4,6 +4,20 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — De Tokyo, la moitié des passages ne s'ouvraient pas
+
+**Branche** : `feat/scenes-au-japon` (#346). Migration 0116.
+
+**Trouvé** en cherchant les passages de NiziU depuis Tokyo : YouTube ne montrait aucune vidéo d'Inkigayo.
+
+| Erreur                                                               | Cause                                                                                                     | Garde-fou                                                                                                                                                                                                                                |
+| -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Au Japon, 629 passages sur 1 429 menaient à « Vidéo non disponible » | MBC et SBS bloquent leurs scènes dans ce seul pays. On ne demandait jamais à YouTube où une vidéo s'ouvre | Le robot des clips le relit chaque nuit, pour tous les clips et tous les passages, sans une requête de plus. Celui des émissions cherche l'autre vidéo du même passage. Trois tests, dont un qui lit la carte comme un visiteur de Tokyo |
+
+**À l'écran**, au Japon : l'autre vidéo du passage quand elle existe (214 sur 629 : le plan large de MBC, la prise unique de SBS) ; sinon, « Bloquée dans ton pays », et la carte mène à l'épisode. La page d'un clip le dit aussi. Ailleurs, rien ne change.
+
+**Contrôlé** : les 632 vidéos de Music Core et d'Inkigayo, demandées une par une à YouTube depuis Tokyo.
+
 ## 2027-01-02 — La scène entière, pas celle d'un seul membre
 
 **Branche** : `fix/la-scene-entiere` (#345).

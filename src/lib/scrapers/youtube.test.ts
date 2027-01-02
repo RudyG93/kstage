@@ -201,7 +201,12 @@ describe('pickStartAt', () => {
   it('premiere programmée (upcoming) → scheduledStartTime', () => {
     expect(
       pickStartAt(
-        { liveBroadcastContent: 'upcoming', scheduledStartTime: scheduled, durationSec: null },
+        {
+          liveBroadcastContent: 'upcoming',
+          scheduledStartTime: scheduled,
+          durationSec: null,
+          blockedIn: [],
+        },
         published,
       ),
     ).toBe(scheduled)
@@ -210,7 +215,12 @@ describe('pickStartAt', () => {
   it('premiere en cours (live) → scheduledStartTime', () => {
     expect(
       pickStartAt(
-        { liveBroadcastContent: 'live', scheduledStartTime: scheduled, durationSec: null },
+        {
+          liveBroadcastContent: 'live',
+          scheduledStartTime: scheduled,
+          durationSec: null,
+          blockedIn: [],
+        },
         published,
       ),
     ).toBe(scheduled)
@@ -219,7 +229,12 @@ describe('pickStartAt', () => {
   it('vidéo publiée (none) → publishedAt, même si scheduledStartTime traîne', () => {
     expect(
       pickStartAt(
-        { liveBroadcastContent: 'none', scheduledStartTime: scheduled, durationSec: null },
+        {
+          liveBroadcastContent: 'none',
+          scheduledStartTime: scheduled,
+          durationSec: null,
+          blockedIn: [],
+        },
         published,
       ),
     ).toBe(published)
@@ -228,7 +243,12 @@ describe('pickStartAt', () => {
   it('upcoming sans scheduledStartTime → fallback publishedAt', () => {
     expect(
       pickStartAt(
-        { liveBroadcastContent: 'upcoming', scheduledStartTime: null, durationSec: null },
+        {
+          liveBroadcastContent: 'upcoming',
+          scheduledStartTime: null,
+          durationSec: null,
+          blockedIn: [],
+        },
         published,
       ),
     ).toBe(published)

@@ -11,7 +11,9 @@ import { COMMUNITY_OPEN } from '@/lib/features'
 import { createPublicClient } from '@/lib/supabase/public'
 import { isSungBy } from './listen'
 import { pickNearest } from './nearest'
+import { STAGE_VIDEO, stagesIn } from './stage-video'
 import { createClient } from '@/lib/supabase/server'
+import { visitorCountry } from '@/lib/visitor-country'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import {
   eventDays,
@@ -252,7 +254,8 @@ export async function getOtherVersions(mv: {
   return (data ?? []).filter((v) => v.slug && songTitleKey(v.title, mv.groupName) === song)
 }
 
-export const STAGE_SELECT = 'id, title, start_at, episode_number, stage_url, image_url'
+export const STAGE_SELECT =
+  `id, title, start_at, episode_number, image_url, ${STAGE_VIDEO}` as const
 
 /**
  * Passages music-show PASSÉS d'un groupe.
@@ -285,6 +288,7 @@ export const STAGE_SELECT = 'id, title, start_at, episode_number, stage_url, ima
  */
 export async function getGroupStages(groupId: string, limit = 24) {
   const supabase = await createClient()
+  const country = await visitorCountry()
   const { data, error, count } = await supabase
     .from('events')
     .select(STAGE_SELECT, { count: 'exact' })
@@ -298,7 +302,7 @@ export async function getGroupStages(groupId: string, limit = 24) {
     .order('start_at', { ascending: false })
     .limit(limit)
   if (error) throw error
-  const rows = data ?? []
+  const rows = stagesIn(data ?? [], country)
   return { rows, total: count ?? rows.length }
 }
 
@@ -324,7 +328,7 @@ export async function getStagesAfterRelease(groupId: string, releasedAt: string,
     .order('start_at', { ascending: true })
     .limit(limit)
   if (error) throw error
-  return data ?? []
+  return stagesIn(data ?? [], await visitorCountry())
 }
 
 /** Au-delà, « sorti au même moment » serait faux. */

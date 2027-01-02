@@ -29,7 +29,8 @@ const VIDEO_WAIT_DAYS = 7
  * qu'imbriqués (un <a> dans un <a> est invalide, et le clic devient un pari).
  *
  * Sans vidéo, la vignette elle-même pointe l'épisode et affiche « Video soon »
- * au lieu d'un bouton play : le passage a eu lieu, la scène arrivera.
+ * au lieu d'un bouton play : le passage a eu lieu, la scène arrivera. Bloquée dans le pays du
+ * visiteur (MBC et SBS, au Japon), elle le dit.
  */
 // Le jour affiche est le jour KST, pas celui du viewer : cette vignette nomme
 // un EPISODE, et l'identite d'un episode est sa date de diffusion coreenne —
@@ -82,8 +83,14 @@ export function StageCard({ stage }: { stage: GroupStage }) {
         </>
       ) : (
         // Sans vidéo : dire l'attente plutôt que promettre une lecture.
-        <span className="label-data-inline text-muted-foreground pointer-events-none absolute inset-0 m-auto flex items-center justify-center text-[11px]">
-          {isOlderThanDays(stage.start_at, VIDEO_WAIT_DAYS) ? t('No video') : t('Video soon')}
+        <span
+          className={`label-data-inline pointer-events-none absolute inset-0 m-auto flex items-center justify-center px-2 text-center text-[11px] ${stage.isBlocked ? 'bg-black/70 text-white' : 'text-muted-foreground'}`}
+        >
+          {stage.isBlocked
+            ? t('Blocked in your country')
+            : isOlderThanDays(stage.start_at, VIDEO_WAIT_DAYS)
+              ? t('No video')
+              : t('Video soon')}
         </span>
       )}
     </div>

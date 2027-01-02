@@ -360,6 +360,7 @@ export type Database = {
           slug: string | null
           source_id: string | null
           source_url: string | null
+          stage_alt_url: string | null
           stage_title: string | null
           stage_url: string | null
           teaser_url: string | null
@@ -370,6 +371,7 @@ export type Database = {
           type: Database["public"]["Enums"]["event_type"]
           updated_at: string
           venue: string | null
+          video_blocked_in: string[] | null
           video_gone_at: string | null
         }
         Insert: {
@@ -392,6 +394,7 @@ export type Database = {
           slug?: string | null
           source_id?: string | null
           source_url?: string | null
+          stage_alt_url?: string | null
           stage_title?: string | null
           stage_url?: string | null
           teaser_url?: string | null
@@ -402,6 +405,7 @@ export type Database = {
           type: Database["public"]["Enums"]["event_type"]
           updated_at?: string
           venue?: string | null
+          video_blocked_in?: string[] | null
           video_gone_at?: string | null
         }
         Update: {
@@ -424,6 +428,7 @@ export type Database = {
           slug?: string | null
           source_id?: string | null
           source_url?: string | null
+          stage_alt_url?: string | null
           stage_title?: string | null
           stage_url?: string | null
           teaser_url?: string | null
@@ -434,6 +439,7 @@ export type Database = {
           type?: Database["public"]["Enums"]["event_type"]
           updated_at?: string
           venue?: string | null
+          video_blocked_in?: string[] | null
           video_gone_at?: string | null
         }
         Relationships: [
