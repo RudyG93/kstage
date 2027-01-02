@@ -2,6 +2,11 @@ import type { ServiceClient } from '@/lib/supabase/service'
 
 export type Row = Record<string, unknown>
 
+const one = (row: Row | undefined) => {
+  const answer = Promise.resolve({ data: row ?? null })
+  return Object.assign(answer, { throwOnError: () => answer })
+}
+
 /** Base minimale en mémoire, le temps d'un test. Une page suffit : `range` ne coupe rien. */
 export function fakeDb(
   tables: Record<string, Row[]>,
@@ -82,8 +87,8 @@ export function fakeDb(
       range: () => query,
       throwOnError: () => query,
       not: (column: string) => ((rows = rows.filter((r) => r[column] != null)), query),
-      single: async () => ({ data: rows[0] ?? null }),
-      maybeSingle: async () => ({ data: rows[0] ?? null }),
+      single: () => one(rows[0]),
+      maybeSingle: () => one(rows[0]),
       then: (resolve: (result: { data: Row[]; error: null }) => void) => {
         if (patch) rows.forEach((row) => Object.assign(row, patch))
         if (isDeleting) tables[table] = (tables[table] ?? []).filter((row) => !rows.includes(row))

@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest'
 import { scanFandomDiscography } from './fandom-discography'
 import type { fetchLeads } from './kpop-wiki/client'
+import { songTitleKey } from './song-key'
 
 const links = (...lines: string[]) => `== Video links ==\n${lines.join('\n')}`
 const video = (id: string, label: string) => `* [https://www.youtube.com/watch?v=${id} ${label}]`
@@ -56,5 +57,28 @@ it('ne prend pour ses clips que ceux de ses disques, sous le nom que leur donne 
   expect([...clips]).toEqual([
     ['NgRWDXrcU30', 'alone'],
     ['togethervid', 'together'],
+  ])
+})
+
+it('date un clip et ses chansons du plus ancien disque, sauf une version sortie plus tard', async () => {
+  const on = (day: string, body: string) =>
+    disc('[[KARA]]', body).replace('August 9, 2022', `${day} (South Korea)`)
+  const list = '== Track list ==\n# "Mister (미스터)" - 3:12\n'
+  const { days, songs } = await scan('KARA', {
+    KARA: '==Discography==\n* [[Revolution]]\n* [[Mister]]',
+    Mister: on('August 11, 2010', list + links(video('mistermv000', 'Music video'))),
+    Revolution: on(
+      'July 30, 2009',
+      list +
+        links(
+          video('mistermv000', '"Mister" music video'),
+          video('misterjapan', 'Japanese version music video'),
+        ),
+    ),
+  })
+  expect([...days]).toEqual([['mistermv000', '2009-07-30']])
+  expect([...songs]).toEqual([
+    ['mister', '2009-07-30'],
+    [songTitleKey('미스터'), '2009-07-30'],
   ])
 })

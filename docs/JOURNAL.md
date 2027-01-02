@@ -4,6 +4,20 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Un clip remis en ligne reprend le jour de son disque
+
+**Branche** : `fix/dates-des-clips` (#343).
+
+**Trouvé** en préparant l'arrivée des groupes des années 2000 : leurs agences ont presque toutes refait leur chaîne YouTube un jour ou l'autre.
+
+| Erreur                                                                                                   | Cause                                                                         | Garde-fou                                                                                                                                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Dix ans de clips de FTISLAND datés du 15 mai 2017, SHINee qui débute en 2011, « NoNoNo » d'Apink en 2016 | Un clip prend la date de sa vidéo, et l'agence l'a republiée des années après | `clip-days.ts` : le wiki dit de quel disque vient chaque clip, et quel jour il est sorti. Sans cette preuve, la chanson suffit si l'artiste a republié plusieurs clips à la fois. Le robot des clips le refait chaque nuit, et note ce qu'il a bougé. Tests |
+
+**Contrôlé** à blanc, avec le vrai code, sur les 6 729 clips de la base et les 9 119 disques du wiki : 58 clips changent, lus un par un. Écartés en route : un second clip de « THANK U » d'ATEEZ sept ans après le premier, les versions coréennes de Hi-Fi Un!corn, deux vidéos tournées par ONEUS pour ses fans.
+
+**À retenir** : un résultat de plus de 250 000 caractères du navigateur est rangé dans un fichier que le terminal peut lire. Les pages du wiki arrivent donc jusqu'à nos robots, qui peuvent tourner à blanc avec de vraies pages.
+
 ## 2027-01-02 — Quatre-vingt-six artistes connus arrivent
 
 **Branche** : `fix/la-chanson-nest-pas-lartiste` (#342).
