@@ -5,7 +5,7 @@ import Image from 'next/image'
 import { ChevronRightIcon, HeartIcon } from 'lucide-react'
 import type { PortraitPick } from '@/lib/admin/portrait-picks'
 import type { MissingGroup } from '@/lib/admin/portraits'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { getPortraitPicks, uploadMemberPhoto } from '@/lib/members/actions'
 import { PhotoPicker } from './photo-picker'
 
@@ -71,7 +71,7 @@ function Group({ group }: { group: MissingGroup }) {
                 {saved[member.id] && (
                   <span className="bg-muted relative size-8 overflow-hidden rounded-md">
                     <Image
-                      src={faceCrop(saved[member.id], 64, 64)}
+                      src={thumbnail(saved[member.id])}
                       alt=""
                       fill
                       unoptimized

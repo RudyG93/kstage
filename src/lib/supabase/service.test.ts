@@ -20,14 +20,18 @@ it('un robot sait ce qu’il a lu', async () => {
       : Response.json(rows, { status: 206 }),
   )
   const supabase = createServiceClient()
-  expect(trafficSoFar(supabase)).toEqual({ requests: 0, megabytes: 0 })
+  expect(trafficSoFar(supabase)).toMatchObject({ requests: 0, megabytes: 0 })
   const { data } = await supabase.from('groups').select('id, name')
   expect(data).toEqual(rows)
   const { error } = await supabase.from('groups').update({ name: 'y' }).eq('id', 'z')
   expect(error).toBeNull()
-  expect(trafficSoFar(supabase)).toEqual({ requests: 2, megabytes: 0.1 })
+  expect(trafficSoFar(supabase)).toMatchObject({ requests: 2, megabytes: 0.1 })
   // Chaque passage repart de zéro.
-  expect(trafficSoFar(createServiceClient())).toEqual({ requests: 0, megabytes: 0 })
+  expect(trafficSoFar(createServiceClient())).toEqual({
+    requests: 0,
+    megabytes: 0,
+    cpuSeconds: 0,
+  })
 })
 
 it('le matin, un robot trop gourmand se voit', async () => {
@@ -38,8 +42,9 @@ it('le matin, un robot trop gourmand se voit', async () => {
   })
   const supabase = fakeDb({
     scrape_log: [
-      run('youtube', { requests: 2939, megabytes: 120 }),
-      run('kopis', { requests: 12, megabytes: 1.4 }),
+      run('youtube', { requests: 2939, megabytes: 120, cpuSeconds: 21 }),
+      run('comeback', { requests: 90, megabytes: 3, cpuSeconds: 74.2 }),
+      run('kopis', { requests: 12, megabytes: 1.4, cpuSeconds: 2 }),
       run('wikipedia', null),
     ],
   })
@@ -47,5 +52,8 @@ it('le matin, un robot trop gourmand se voit', async () => {
     supabase,
     now: new Date('2027-01-02T21:00:00Z'),
   } as HealthContext)
-  expect(check.sample).toEqual(['youtube — 120 Mo, 2939 demandes (01-02T10:33)'])
+  expect(check.sample).toEqual([
+    'youtube — 120 Mo, 21 s de calcul (01-02T10:33)',
+    'comeback — 3 Mo, 74.2 s de calcul (01-02T10:33)',
+  ])
 })

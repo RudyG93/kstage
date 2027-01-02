@@ -1,5 +1,5 @@
 // Images et liens : fichiers trop lourds, adresses mortes, liens Spotify douteux.
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { isConsistentRiffSize, isValidWebpHeader } from '@/lib/images/upload'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
@@ -230,7 +230,7 @@ export async function cloudinaryDown({ groups }: HealthContext): Promise<HealthC
   const image = groups.find(({ image_url }) => image_url)?.image_url
   const answer =
     image &&
-    (await fetch(faceCrop(image, 64, 64), { signal: AbortSignal.timeout(20_000) }).catch(
+    (await fetch(thumbnail(image), { signal: AbortSignal.timeout(20_000) }).catch(
       (error: unknown) => ({ ok: false, status: String(error) }),
     ))
   const isDown = Boolean(answer && !answer.ok)

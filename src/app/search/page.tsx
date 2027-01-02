@@ -23,7 +23,7 @@ import { getFollowedGroupIds } from '@/lib/follows/queries'
 import { extractYouTubeId } from '@/lib/events/youtube-id'
 import { artistOf } from '@/lib/events/listen'
 import { displaySongTitle } from '@/lib/events/title'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { getViewer } from '@/lib/supabase/viewer'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { trackEvent } from '@/lib/analytics/track'
@@ -188,7 +188,7 @@ export default async function SearchPage({
                     >
                       {topResult.image_url ? (
                         <Image
-                          src={faceCrop(topResult.image_url, 92, 92)}
+                          src={thumbnail(topResult.image_url)}
                           alt=""
                           width={46}
                           height={46}
@@ -241,7 +241,7 @@ export default async function SearchPage({
                       >
                         {g.image_url ? (
                           <Image
-                            src={faceCrop(g.image_url, 64, 64)}
+                            src={thumbnail(g.image_url)}
                             alt=""
                             width={32}
                             height={32}
@@ -285,7 +285,7 @@ export default async function SearchPage({
                       >
                         {m.photo ? (
                           <Image
-                            src={faceCrop(m.photo, 64, 64)}
+                            src={thumbnail(m.photo)}
                             alt=""
                             width={32}
                             height={32}

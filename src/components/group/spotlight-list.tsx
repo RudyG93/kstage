@@ -3,7 +3,7 @@ import type { Route } from 'next'
 import Link from '@/components/ui/link'
 import { Panel, PanelHeader } from '@/components/ui/panel'
 import { FollowButton } from '@/components/follow-button'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { groupHref } from '@/lib/events/href'
 import type { SpotlightNews } from '@/lib/groups/spotlight'
 import { SpotlightLine } from './spotlight-line'
@@ -32,7 +32,7 @@ export function SpotlightList({ entries }: { entries: SpotlightEntry[] }) {
             >
               {group.image_url ? (
                 <Image
-                  src={faceCrop(group.image_url, 64, 64)}
+                  src={thumbnail(group.image_url)}
                   alt=""
                   width={32}
                   height={32}

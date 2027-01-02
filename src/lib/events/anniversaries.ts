@@ -24,6 +24,7 @@ interface AnnivGroup {
   image_landscape: string | null
   banner_url: string | null
   debut_date: string | null
+  disbanded_on?: string | null
   is_solo: boolean
   discreet?: boolean
 }
@@ -52,12 +53,17 @@ const normName = (s: string) =>
 // (« Hwasa — 30 » est plus parlant que le « 30 » nu du groupe solo), puis celle de
 // son groupe d'origine : Kaede est de tripleS avant d'être de Moon ou d'Aria. Une fiche
 // rattachée à une autre est la même personne, même sous un autre nom : YoungJun chez NND
-// est « Youn Young Jun » chez hrtz.wav.
+// est « Youn Young Jun » chez hrtz.wav. Entre deux groupes où il n'est « que » membre : celui
+// qui existe encore, puis le plus ancien. Kai est d'EXO avant d'être de SuperM.
 // Il garde la liste de tous ses groupes : qui n'en suit qu'un doit le voir aussi.
 type Person = AnnivMember & { homes: string[] }
 
 function dedupePersons(members: AnnivMember[], groupById: Map<string, AnnivGroup>): Person[] {
-  const rank = (m: AnnivMember) => (groupById.get(m.group_id)?.is_solo ? 2 : m.canonical_id ? 1 : 0)
+  const rank = (m: AnnivMember) => {
+    const group = groupById.get(m.group_id)
+    const place = group?.is_solo ? 2 : m.canonical_id ? 1 : 0
+    return `${place} ${group?.disbanded_on ? 1 : 0} ${group?.debut_date ?? '9999'}`
+  }
   const bestBy = (rows: readonly Person[], keyOf: (m: Person) => string) => {
     const best = new Map<string, Person>()
     for (const m of rows) {
@@ -232,7 +238,7 @@ export async function getUpcomingAnniversaries(
     supabase
       .from('groups')
       .select(
-        'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo, discreet',
+        'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, disbanded_on, is_solo, discreet',
       )
       .in('id', groupIds),
     fetchActiveMembersWithBirthday(supabase, groupIds),

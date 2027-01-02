@@ -4,6 +4,22 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Moins d'images chez Cloudinary, et le temps de calcul mesuré
+
+**Branche** : `feat/moins-de-cloudinary`.
+
+**Pourquoi** : 14 crédits sur 25 en trente jours, dont 11 pour fabriquer des tailles d'images. Chaque image y compte une fois par taille. Et Vercel met un site en pause au-delà de quatre heures de calcul par mois : rien chez nous ne dit où nous en sommes.
+
+**Fait**
+
+- Une seule petite vignette par artiste (`thumbnail`), au lieu de huit tailles entre 40 et 96 pixels. Sept largeurs possibles pour les autres images, au lieu de dix-huit. Tout le site vu par trois appareils : 6 900 images fabriquées au lieu de 9 100.
+- Chaque robot note son temps de calcul dans son journal, à côté de ce qu'il lit. Le contrôle du matin signale celui qui dépasse une minute.
+
+| Erreur                                                                                                                                    | Cause                                                                                                                                                                       | Garde-fou                                                                                                                          |
+| ----------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| L'anniversaire de Kai était celui d'un membre de SuperM, celui de Taeyeon et de Seulgi, de GOT the beat. Vingt et un artistes dans ce cas | Un soliste a une fiche dans chacun de ses groupes, et aucune ne valait mieux qu'une autre : la première lue l'emportait. Les groupes ajoutés ce matin en ont amené beaucoup | À égalité, le groupe qui existe encore, puis le plus ancien. Un essai dans `calendar-month.test.ts` : Kai chez EXO, Yohan chez WEi |
+| La même photo de groupe se fabriquait en 40, 48, 56, 64, 72, 80, 92 et 96 pixels                                                          | Chaque écran choisissait sa taille                                                                                                                                          | Le contrat `thumbnails`                                                                                                            |
+
 ## 2027-01-02 — Chaque robot dit ce qu'il lit dans la base
 
 **Branche** : `feat/mesure-du-trafic`. Migration 0117 (`birth_month`), passée en prod avant la fusion.

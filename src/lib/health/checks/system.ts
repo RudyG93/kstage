@@ -61,6 +61,8 @@ export async function recentScrapeErrors({ supabase, now }: HealthContext): Prom
  * ensemble ils partagent 5 Go par mois avec les visiteurs.
  */
 const HEAVY_MEGABYTES = 60
+/** Quatre heures de calcul par mois, chez Vercel, font huit minutes par jour pour tout le site. */
+const HEAVY_CPU_SECONDS = 60
 
 /**
  * Le robot des clips relisait tous les membres pour chaque chaîne de soliste, et personne ne l'a vu
@@ -75,15 +77,15 @@ export async function heavyRobots({ supabase, now }: HealthContext): Promise<Hea
     .order('started_at', { ascending: false })
     .limit(200)
   const heavy = (runs ?? []).flatMap(({ source, started_at, traffic }) => {
-    const { megabytes = 0, requests = 0 } = (traffic ?? {}) as Partial<Traffic>
-    return megabytes > HEAVY_MEGABYTES
-      ? [`${source} — ${megabytes} Mo, ${requests} demandes (${started_at.slice(5, 16)})`]
+    const { megabytes = 0, cpuSeconds = 0 } = (traffic ?? {}) as Partial<Traffic>
+    return megabytes > HEAVY_MEGABYTES || cpuSeconds > HEAVY_CPU_SECONDS
+      ? [`${source} — ${megabytes} Mo, ${cpuSeconds} s de calcul (${started_at.slice(5, 16)})`]
       : []
   })
   return [
     {
       id: 'heavy_robots',
-      label: 'Robots qui lisent trop la base (24 h)',
+      label: 'Robots trop gourmands (24 h)',
       severity: 'warn',
       count: heavy.length,
       sample: heavy.slice(0, SAMPLE_MAX),

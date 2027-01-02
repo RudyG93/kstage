@@ -11,7 +11,7 @@ import { getPromotingGroupsCached } from '@/lib/groups/promoting'
 import { pickSpotlight } from '@/lib/groups/spotlight'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
 import { monthYear, relativeTime } from '@/lib/events/date'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { groupHref } from '@/lib/events/href'
 import { getT } from '@/lib/i18n/server'
 import { useT } from '#i18n'
@@ -39,7 +39,7 @@ export async function NewGroupsBlock() {
             >
               {g.image_url ? (
                 <Image
-                  src={faceCrop(g.image_url, 64, 64)}
+                  src={thumbnail(g.image_url)}
                   alt=""
                   width={32}
                   height={32}
@@ -100,7 +100,7 @@ export async function PromotingNowBlock() {
             >
               {g.image_url ? (
                 <Image
-                  src={faceCrop(g.image_url, 64, 64)}
+                  src={thumbnail(g.image_url)}
                   alt=""
                   width={32}
                   height={32}
@@ -160,7 +160,7 @@ function CohortLine({ g }: { g: CohortGroup }) {
       >
         {g.image_url ? (
           <Image
-            src={faceCrop(g.image_url, 64, 64)}
+            src={thumbnail(g.image_url)}
             alt=""
             width={32}
             height={32}

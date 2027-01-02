@@ -1,5 +1,5 @@
 import Image from 'next/image'
-import { faceCrop, isOwnStorageUrl } from '@/lib/images/cloudinary'
+import { faceCrop, isOwnStorageUrl, thumbnail } from '@/lib/images/cloudinary'
 
 function getInitials(source: string): string {
   const base = source.includes('@') ? (source.split('@')[0] ?? '') : source
@@ -32,7 +32,9 @@ export function Avatar({
     const src =
       isOwnStorageUrl(avatarUrl) && !avatarUrl.includes('/member-photos/')
         ? avatarUrl
-        : faceCrop(avatarUrl, size * 2, size * 2)
+        : size <= 48
+          ? thumbnail(avatarUrl)
+          : faceCrop(avatarUrl, size * 2, size * 2)
     return (
       <Image
         src={src}

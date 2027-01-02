@@ -80,7 +80,7 @@ export async function GET(req: Request) {
       supabase
         .from('groups')
         .select(
-          'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo, confidence',
+          'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, disbanded_on, is_solo, confidence',
         )
         .in('id', followedGroupIds),
       fetchActiveMembersWithBirthday(supabase, followedGroupIds),

@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Route } from 'next'
 import Image from 'next/image'
 import Link from '@/components/ui/link'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { faceCrop, thumbnail } from '@/lib/images/cloudinary'
 
 /**
  * La tête d'une page d'artiste : un grand portrait et son nom, son groupe à un
@@ -60,7 +60,7 @@ export function MemberHero({
             >
               {group.image && (
                 <Image
-                  src={faceCrop(group.image, 56, 56)}
+                  src={thumbnail(group.image)}
                   alt=""
                   width={28}
                   height={28}

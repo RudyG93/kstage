@@ -6,7 +6,7 @@ import { Panel, PanelHeader } from '@/components/ui/panel'
 import { useKeptState } from '@/hooks/use-kept-state'
 import { displaySongTitle } from '@/lib/events/title'
 import { monthYear } from '@/lib/events/date'
-import { faceCrop } from '@/lib/images/cloudinary'
+import { thumbnail } from '@/lib/images/cloudinary'
 import { cn } from '@/lib/utils'
 import type { TopRatedItem, TopRatedPeriod } from '@/lib/events/top-rated'
 import { useT } from '#i18n'
@@ -114,7 +114,7 @@ export function MvChart({
                 </span>
                 {item.groupImage ? (
                   <Image
-                    src={faceCrop(item.groupImage, 48, 48)}
+                    src={thumbnail(item.groupImage)}
                     alt=""
                     width={24}
                     height={24}

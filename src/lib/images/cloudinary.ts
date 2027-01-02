@@ -43,6 +43,12 @@ export function faceCrop(url: string, width: number, height: number): string {
   return `https://res.cloudinary.com/${CLOUD}/image/fetch/${t}/${encodeURIComponent(url)}`
 }
 
+/**
+ * La petite vignette d'un artiste, partout la même. Chaque taille compte comme une image de plus
+ * dans la limite gratuite de Cloudinary, et le site en demandait huit, de 40 à 96 pixels.
+ */
+export const thumbnail = (url: string): string => faceCrop(url, 80, 80)
+
 /** Même cadrage, en JPEG : l'image de partage ne lit ni le WebP ni l'AVIF que `f_auto` choisirait. */
 export const shareCrop = (url: string, width: number, height: number): string =>
   faceCrop(url, width, height).replace('f_auto', 'f_jpg')
