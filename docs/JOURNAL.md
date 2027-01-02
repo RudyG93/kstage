@@ -4,6 +4,18 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Les passages télé de 2026 pour les artistes ajoutés
+
+**Branche** : `feat/rattrapage-tele`.
+
+**Pourquoi** : TEEN TOP, TEMPEST, NiziU, ONEWE, TNX ou BBGIRLS ont chanté dans les émissions en 2026, avant d'avoir leur page ici. Le robot des épisodes ne remonte qu'à 28 jours : leurs passages ne seraient jamais venus.
+
+**Fait**
+
+- `/api/cron/aired-shows` sait relire une seule émission de loin : `?show=music-core&since=2026-05-28&pages=400`. Le 28 mai est le jour du premier épisode en base.
+- Six passages programmés le 3 janvier vers 8 h, un par émission, après l'arrivée des solistes de la nuit. **À retirer de `vercel.json` ensuite.**
+- Les clips manquants sont cherchés deux fois par jour. Un soliste créé à 3 h 39 aura les siens le matin même, et plus le lendemain.
+
 ## 2027-01-02 — Les robots tiennent le coup avec 741 pages
 
 **Branche** : `fix/robots-a-l-echelle`.

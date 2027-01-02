@@ -98,7 +98,7 @@ export const MONITORED_SOURCES: readonly SourceSpec[] = [
   // donc l'échec était invisible des deux côtés à la fois : pas de ligne en
   // base, pas de source surveillée. Le cron le plus en panne était celui que
   // le monitor ne regardait pas.
-  { source: 'recover_mvs', label: 'Clips manquants (Fandom)', cadenceHours: 24, critical: true },
+  { source: 'recover_mvs', label: 'Clips manquants (Fandom)', cadenceHours: 12, critical: true },
   { source: 'aired_shows', label: 'Épisodes diffusés', cadenceHours: 8, critical: true },
   {
     source: 'discography',
