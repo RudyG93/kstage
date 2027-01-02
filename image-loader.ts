@@ -19,24 +19,21 @@
 
 const CLOUD = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME
 
-/** `/image/fetch/<transformations>/<url encodée>` */
-const FETCH_RE = /\/image\/fetch\/([^/]+)\/(.+)$/
+/** `/image/fetch/<transformations>/<url encodée>`. Une vignette de clip en porte deux à la suite. */
+const TRANSFORMS_RE = /\/image\/fetch\/(.+)\/[^/]+$/
 
 export default function cloudinaryLoader({ src, width }: { src: string; width: number }): string {
   if (!src) return src
 
   // 1. URL Cloudinary déjà transformée : on ne remplace QUE la largeur (et la
   //    hauteur au même ratio), pour ne pas perdre `c_fill,g_auto` ni le format.
-  const fetched = FETCH_RE.exec(src)
-  if (fetched) {
-    const [, transforms] = fetched
-    const w = /(?:^|,)w_(\d+)(?:,|$)/.exec(transforms)
-    if (!w) return src
-    const h = /(?:^|,)h_(\d+)(?:,|$)/.exec(transforms)
-    const ratio = h ? Number(h[1]) / Number(w[1]) : null
-    let next = transforms.replace(/(^|,)w_\d+/, `$1w_${width}`)
-    if (ratio) next = next.replace(/(^|,)h_\d+/, `$1h_${Math.round(width * ratio)}`)
-    return src.replace(`/image/fetch/${transforms}/`, `/image/fetch/${next}/`)
+  const transforms = TRANSFORMS_RE.exec(src)?.[1]
+  if (transforms) {
+    const size = /\bw_(\d+)(?:,h_(\d+))?/.exec(transforms)
+    if (!size) return src
+    const [asked, w, h] = size
+    const next = `w_${width}${h ? `,h_${Math.round((width * Number(h)) / Number(w))}` : ''}`
+    return src.replace(transforms, transforms.replace(asked, next))
   }
 
   // 2. Source distante brute (pochette Spotify, miniature YouTube, Storage) :

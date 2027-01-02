@@ -46,6 +46,7 @@ const CHECKS: readonly Check[] = [
   catalogue.linksToAnotherSite,
   images.oversizedPhotos,
   images.deadImageUrls,
+  images.cloudinaryDown,
   catalogue.thinMvCatalogs,
   catalogue.vanishedGroups,
   catalogue.rejectedMvTitles,

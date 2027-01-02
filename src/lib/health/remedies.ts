@@ -95,7 +95,7 @@ export const REMEDIES: Record<string, Remedy> = {
   },
   thin_mv_catalogs: {
     kind: 'one_click',
-    note: 'Le robot Clips manquants en traite 20 par passage. Certains groupes n’ont vraiment que peu de clips.',
+    note: 'Le robot Clips manquants relit chaque artiste en deux ou trois jours. Certains groupes n’ont vraiment que peu de clips.',
     cron: 'recover-mvs',
   },
   debuted_without_mv: {
@@ -243,6 +243,10 @@ export const REMEDIES: Record<string, Remedy> = {
   stages_of_others: {
     kind: 'code',
     note: 'Masquer le passage, et ajouter le titre au test de `namesSoloist`. Si c’est bien lui sous un autre nom : l’ajouter à name_aliases.',
+  },
+  cloudinary_down: {
+    kind: 'code',
+    note: 'Sa limite gratuite du mois est peut-être atteinte : cloudinary.com, « Usage ». En attendant, le site montre les images d’origine, plus lourdes.',
   },
   clips_of_namesakes: {
     kind: 'code',

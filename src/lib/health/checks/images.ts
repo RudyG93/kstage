@@ -1,4 +1,5 @@
 // Images et liens : fichiers trop lourds, adresses mortes, liens Spotify douteux.
+import { faceCrop } from '@/lib/images/cloudinary'
 import { isConsistentRiffSize, isValidWebpHeader } from '@/lib/images/upload'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
@@ -220,6 +221,26 @@ export async function deadImageUrls({
       severity: 'warn',
       count: dead.length,
       sample: dead.slice(0, SAMPLE_MAX),
+    },
+  ]
+}
+
+/** Il sert toutes les images du site. Sa formule gratuite a une limite par mois. */
+export async function cloudinaryDown({ groups }: HealthContext): Promise<HealthCheck[]> {
+  const image = groups.find(({ image_url }) => image_url)?.image_url
+  const answer =
+    image &&
+    (await fetch(faceCrop(image, 64, 64), { signal: AbortSignal.timeout(20_000) }).catch(
+      (error: unknown) => ({ ok: false, status: String(error) }),
+    ))
+  const isDown = Boolean(answer && !answer.ok)
+  return [
+    {
+      id: 'cloudinary_down',
+      label: 'Cloudinary ne sert plus les images',
+      severity: 'warn',
+      count: isDown ? 1 : 0,
+      sample: isDown && answer ? [`réponse ${answer.status}`] : [],
     },
   ]
 }

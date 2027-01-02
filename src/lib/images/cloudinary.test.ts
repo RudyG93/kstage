@@ -1,7 +1,8 @@
 import { describe, it, expect, beforeAll, vi } from 'vitest'
 
 vi.hoisted(() => (process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME = 'nuage'))
-const { faceCrop, isOwnStorageUrl } = await import('./cloudinary')
+const { cloudinaryProxy, faceCrop, isOwnStorageUrl } = await import('./cloudinary')
+const { default: loader } = await import('../../../image-loader')
 
 // `avatar_url` est écrit par l'utilisateur : la policy « profiles: update own »
 // contrôle la ligne, pas les colonnes, et la clé anon est dans le bundle.
@@ -51,3 +52,14 @@ it('faceCrop : une vignette de clip perd ses bandes noires, un portrait reste en
   // Dans l'aperçu d'un envoi, l'image est encore dans le navigateur.
   expect(faceCrop('blob:https://kstage.vercel.app/1', 64, 64)).toMatch(/^blob:/)
 })
+
+// Un écran choisit la largeur qui lui convient. Les vignettes de clips étaient servies à une seule,
+// quel que soit l'écran : trop lourdes dans une grille, floues en petit sur un téléphone.
+it.each(['https://i.ytimg.com/vi/_gyultVTesk/hq720.jpg', 'https://projet.supabase.co/rm.webp'])(
+  'image-loader : %s sort à la largeur demandée, sans perdre son cadrage',
+  (url) => {
+    expect(loader({ src: faceCrop(url, 600, 400), width: 300 })).toBe(faceCrop(url, 300, 200))
+    expect(loader({ src: cloudinaryProxy(url, 600), width: 300 })).toBe(cloudinaryProxy(url, 300))
+    expect(loader({ src: url, width: 300 })).toBe(cloudinaryProxy(url, 300))
+  },
+)
