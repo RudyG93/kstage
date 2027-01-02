@@ -4,6 +4,21 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Un filet pour les images, et des vignettes à la bonne taille
+
+**Branche** : `fix/images-de-secours`.
+
+**Pourquoi** : toutes les images du site passent par Cloudinary, dont la formule gratuite a une limite par mois. 286 pages sont arrivées en un jour, avec autant d'images neuves. Limite atteinte, le site entier perdait ses photos.
+
+**Fait**
+
+- Quand Cloudinary refuse une image, l'originale prend sa place. Essayé dans un vrai navigateur, Cloudinary coupé : accueil, groupes, calendrier et page d'EXO montrent toutes leurs images. Si l'originale manque aussi, sa case reste vide, sans icône cassée.
+- Le contrôle du matin dit si Cloudinary ne répond plus (`cloudinary_down`).
+
+| Erreur                                                                                                                                                               | Cause                                                                                                                                                                                                                                 | Garde-fou                                                                                                       |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| Une vignette de clip, l'image de 291 artistes, sortait à une seule taille : 25 Ko au lieu de 8 dans la grille des groupes, et floue en petit sur un téléphone récent | Depuis le 27 décembre (`5a5cd87`), son adresse retire les bandes noires avant de recadrer. `image-loader` ne lisait que la première des deux étapes, n'y trouvait pas de largeur, et rendait l'adresse telle quelle à tous les écrans | `cloudinary.test.ts` demande à chaque sorte d'image une autre largeur, et attend la même adresse à cette taille |
+
 ## 2027-01-02 — Le mille et unième artiste ne disparaîtra pas
 
 **Branche** : `fix/mille-lignes`.
