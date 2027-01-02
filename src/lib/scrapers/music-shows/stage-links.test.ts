@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { rankStageCandidates, showIdFromTitle } from './stage-links'
+import { rankStageCandidates, showIdFromTitle, stageScore } from './stage-links'
 import type { UploadItem } from '../youtube'
 
 const upload = (over: Partial<UploadItem>): UploadItem => ({
@@ -105,7 +105,7 @@ describe('rankStageCandidates', () => {
     const uploads = [
       upload({
         videoId: 'late1234567',
-        title: '[MUSIC BANK] aespa - Whiplash (4K)',
+        title: 'Whiplash - aespa (에스파) [뮤직뱅크/Music Bank] | KBS 260703 방송',
         publishedAt: '2026-07-06T09:00:00Z',
       }),
     ]
@@ -236,5 +236,53 @@ describe('rankStageCandidates — aliases hangul/membre facturé (0061, MB 1295 
     )
     // Le vrai stage passe, le fancam (직캠) reste filtré.
     expect(ranked.map((u) => u.videoId)).toEqual(['yeonjun1295'])
+  })
+})
+
+// Trente-cinq passages de The Show montraient un seul membre : sa vidéo, postée la première,
+// valait autant que la scène, écrite avec un tiret long. De vrais titres, relevés le 2027-01-02.
+describe('stageScore : la scène entière avant tout', () => {
+  const best = (group: string, ...titles: string[]) =>
+    titles
+      .map((title) => ({ title, score: stageScore(title, group, [], [], true) ?? -99 }))
+      .filter(({ score }) => score >= 0)
+      .toSorted((a, b) => b.score - a.score)[0]?.title
+
+  it('la scène, pas le plan sur un membre, ni l’entretien, ni le rappel du gagnant', () => {
+    const stage = 'LOUDER – CRAVITY [THE SHOW] 261006 방송'
+    expect(
+      best(
+        'CRAVITY',
+        "[FAN PICK CAM 4K] CRAVITY - MINHEE 'LOUDER' [크래비티-민희] [THE SHOW] 261006 방송",
+        '[FAN CAM 4K] LOUDER - CRAVITY [THE SHOW]  261006 방송',
+        '[THE SHOW CHOICE] LOUDER - CRAVITY ㅣ261006 방송',
+        '[JJaeLiView] CRAVITY [THE SHOW] 261006 방송',
+        stage,
+      ),
+    ).toBe(stage)
+    expect(
+      best(
+        'RESCENE',
+        '[쇼챔 원픽캠 4K] RESCENE WONI (리센느 원이) - Pretty Girl | Show Champion | EP.603 | 260715',
+      ),
+    ).toBeUndefined()
+  })
+
+  it('un extrait sans jour ni épisode n’est pas une scène, un bilan de l’année non plus', () => {
+    expect(
+      best('MJ', '내일은 뭐해? - MJ 무대 보러 갈래? #MCOUNTDOWN #엠카운트다운 #MJ #ASTRO'),
+    ).toBeUndefined()
+    expect(
+      best('RIIZE', '♡#엔딩요정컬렉션🧚#RIIZE - Do your dance✨ #MCOUNTDOWN #엠카운트다운'),
+    ).toBeUndefined()
+    expect(
+      best(
+        'XODIAC',
+        '[BEST STAGE] XODIAC(소디엑) - Phantom Fire l Show Champion | EP.605 | 260729',
+      ),
+    ).toBeUndefined()
+    // Le diffuseur se trompe parfois d'un chiffre.
+    const typo = '아홉(AHOF) - RUN TO YOU l Show Champion l EP.604 l 26072'
+    expect(best('AHOF', typo)).toBe(typo)
   })
 })

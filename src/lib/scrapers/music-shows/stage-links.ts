@@ -70,10 +70,16 @@ const MIN_STAGE_SCORE = 1
 // fancam/selfcam, réaction… Faux positif réel du 2026-07-09 : « '컴백 인터뷰'
 // i-dle #엠카운트다운 EP.936 | Mnet 방송 » scorait +3 (EP+방송 et « | ») et a
 // été lié comme stage. Un vrai passage ne porte aucun de ces marqueurs.
+// « FAN PICK CAM », « 원픽캠 » et « 보컬캠 » suivent UN membre : 35 passages de The Show
+// montraient l'un d'eux à la place du groupe (2027-01-02). « [BEST ROOKIE] » ouvre les bilans de
+// Show Champion, faits d'archives.
 // NB : « 풀캠 » (안방1열 풀캠 = plan large du groupe entier, SBS) N'EST PAS
 // dérivé — c'est LA vidéo de scène d'Inkigayo/The Show.
 const DERIVATIVE_TITLE_RE =
-  /인터뷰|interview|비하인드|behind|메이킹|making|리액션|reaction|백스테이지|backstage|셀프캠|self\s?-?cam|직캠|fan\s?-?cam|face\s?-?cam|얼빡|\btmi\b|소감/i
+  /^\[best\b|인터뷰|interview|비하인드|behind|메이킹|making|리액션|reaction|백스테이지|backstage|셀프캠|self\s?-?cam|직캠|원픽캠|보컬캠|(?:fan|pick|face)\s?-?cam|얼빡|\btmi\b|소감|jjaeliview|숏들어가요|엔딩요정|ending fairy|the show choice/i
+
+/** La scène entière porte toujours son jour ou son épisode ; « MJ 무대 보러 갈래? », un extrait, non. */
+const AIRED_RE = /\bep\.?\s*\d+|(?<!\d)\d{5,7}(?!\d)/i
 
 /**
  * Score « à quel point ce titre est LA vidéo du passage de ce groupe », ou
@@ -82,7 +88,7 @@ const DERIVATIVE_TITLE_RE =
  *   +1 format « Song - Group » / séparateur « | »
  *   −3 titre qui matche AUSSI un autre groupe du même épisode (segments
  *      variety multi-artistes — un vrai stage n'a qu'un artiste)
- *   −5 #shorts, −5 contenu dérivé (cf. DERIVATIVE_TITLE_RE)
+ *   −5 #shorts, −5 contenu dérivé (cf. DERIVATIVE_TITLE_RE), −5 sans jour ni épisode
  *
  * `strict` : matching par mots ENTIERS (cf. mentionsArtist) — obligatoire dès
  * que le résultat peut CRÉER une ligne en base, sinon « KPOP LIVE STREAM »
@@ -99,10 +105,12 @@ export function stageScore(
   if (!matches(title, groupName, aliases)) return null
   let score = 0
   if (/방송|무대|\bep\.?\s*\d+/i.test(title)) score += 2
-  if (/\s[-|]\s/.test(title)) score += 1
+  // « WICKED GAME – USPEER [THE SHOW] » : The Show écrit un tiret long.
+  if (/\s[-–|]\s/.test(title)) score += 1
   if (otherGroupNames.some((other) => other !== groupName && matches(title, other))) score -= 3
   if (/#shorts/i.test(title)) score -= 5
   if (DERIVATIVE_TITLE_RE.test(title)) score -= 5
+  if (!AIRED_RE.test(title)) score -= 5
   return score
 }
 
