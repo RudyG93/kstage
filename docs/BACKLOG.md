@@ -21,7 +21,7 @@
 - **Supabase** : mots de passe de 15 caractères (Authentication → Sign In / Providers → Email), comme sur le site.
 - **Cloudinary** : deux clés dans Vercel, pour une copie de la sauvegarde hors de Supabase. Facultatif.
 - **Ticketmaster** : clé gratuite pour les dates et les billets hors d'Asie. Pour le site seulement : leurs règles ne permettent pas de redonner leurs données par une API.
-- **Compte de test** : les tests en ligne utilisent un vrai compte. En créer un exprès.
+- **Compte de test** : les tests en ligne utilisent un vrai compte. En créer un exprès. Le compte actuel suit 133 groupes, laissés par les tests jusqu'au 2 janvier : à vider à ce moment-là.
 - **GitHub** arrête les tâches planifiées d'un dépôt public après 60 jours sans activité : pousser un commit au moins tous les deux mois.
 
 ## Idées gardées

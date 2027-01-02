@@ -152,7 +152,12 @@ export function GroupCard({
       </div>
 
       <div className="absolute top-2 right-2 z-10">
-        <FollowButton groupId={group.id} initialFollowing={isFollowing} iconOnly />
+        <FollowButton
+          groupId={group.id}
+          name={group.name}
+          initialFollowing={isFollowing}
+          look="card"
+        />
       </div>
     </div>
   )

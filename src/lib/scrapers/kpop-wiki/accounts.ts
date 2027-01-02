@@ -13,14 +13,14 @@ type Presence = 'there' | 'gone' | 'later'
 
 export type CheckAccount = (site: string, url: string) => Promise<Presence>
 
-/** Une question prend un quart de seconde, et le robot a cinq minutes pour tout faire. */
-const QUESTIONS_PER_RUN = 200
+/** Le temps passé à attendre ces réponses : le robot a cinq minutes pour tout faire. */
+const PATIENCE_MS = 60_000
 
 /** Les autres sites ne disent rien : on croit le wiki. */
 export function accountChecker(): CheckAccount {
   const answered = new Set<string>()
   const silent = new Set<string>()
-  let questions = 0
+  let waited = 0
   // Un site qui répondait et se tait en a assez de nos questions : la suite attend demain. S'il n'a
   // jamais répondu, on croit le wiki.
   const without = (site: string): Presence => (answered.has(site) ? 'later' : 'there')
@@ -28,11 +28,13 @@ export function accountChecker(): CheckAccount {
   return async (site, url) => {
     const ask = ASK[site]
     if (!ask || silent.has(site)) return without(site)
-    if (questions++ >= QUESTIONS_PER_RUN) return 'later'
+    if (waited >= PATIENCE_MS) return 'later'
+    const askedAt = Date.now()
     const response = await fetch(ask.address + encodeURIComponent(url), {
       headers: { 'user-agent': USER_AGENT },
       signal: AbortSignal.timeout(5000),
     }).catch(() => null)
+    waited += Date.now() - askedAt
     if (!response?.ok && response?.status !== ask.gone) {
       silent.add(site)
       return without(site)

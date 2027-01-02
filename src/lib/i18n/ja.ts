@@ -274,7 +274,6 @@ export const ja: Dictionary = {
   Following: 'フォロー中',
   'Follow {name}': '{name}をフォロー',
   'Following {name}': '{name}をフォロー中',
-  Unfollow: 'フォローをやめる',
   'Saved in this browser': 'このブラウザに保存しました',
   'Create a free account to keep your groups and get reminders.':
     '無料アカウントを作ると、グループを保存して通知を受け取れます。',

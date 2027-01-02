@@ -30,16 +30,20 @@ test.describe('auth golden path', () => {
     await page.getByRole('button', { name: 'Sign in' }).click()
     await expect(page).toHaveURL(/\/$/, { timeout: 20_000 })
 
-    // Suivre un groupe. Le bouton de suivi des cards est un cœur icon-only :
-    // son nom accessible est "Follow" / "Unfollow" (aria-label), pas du texte.
-    // ⚠️ exact:true OBLIGATOIRE : getByRole matche par sous-chaîne par défaut,
-    // donc { name: 'Follow' } matche AUSSI « Unfollow » — le test cliquait le
-    // 1er bouton Unfollow et désabonnait un groupe du compte test à chaque run
-    // (données réelles détruites, découvert le 2026-07-05).
+    // Le cœur d'un groupe, dans un sens, puis dans l'autre aussitôt : ce compte doit rester tel
+    // qu'on l'a trouvé. Chaque passage lui laissait un groupe de plus : 133 au 2 janvier 2027.
     await page.goto('/groups')
-    const firstFollow = page.getByRole('button', { name: 'Follow', exact: true }).first()
-    if (await firstFollow.count()) await firstFollow.click()
-    await expect(page.getByRole('button', { name: 'Unfollow', exact: true }).first()).toBeVisible()
+    const first = page.getByRole('button', { name: /^Follow / }).first()
+    const name = (await first.getAttribute('aria-label')) ?? ''
+    const wasFollowed = (await first.getAttribute('aria-pressed')) === 'true'
+    const heart = (pressed: boolean) =>
+      page.getByRole('button', { name, exact: true, pressed }).first()
+    await first.click()
+    await expect(heart(!wasFollowed)).toBeEnabled()
+    await heart(!wasFollowed).click()
+    await expect(heart(wasFollowed)).toBeEnabled()
+    await page.reload()
+    await expect(heart(wasFollowed)).toBeVisible()
 
     // Les filtres de type : la bascule se fait dans le navigateur, sans redemander la page.
     // L'adresse les retient, pour les retrouver en revenant d'un événement.
@@ -72,7 +76,7 @@ test.describe('auth golden path', () => {
     // La home connectée affiche la sidebar "My groups" (preuve d'état connecté
     // + au moins un groupe suivi → l'empty-state a disparu).
     await page.goto('/')
-    await expect(page.getByText('My groups')).toBeVisible()
+    await expect(page.getByText('My groups').first()).toBeVisible()
     await expect(page.getByText("You don't follow any groups yet.")).toHaveCount(0)
 
     // Sign out → ouvrir le menu compte (avatar) puis Sign out → retour à l'accueil.

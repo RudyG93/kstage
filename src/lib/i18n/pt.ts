@@ -272,7 +272,6 @@ export const pt: Dictionary = {
   Following: 'Seguindo',
   'Follow {name}': 'Seguir {name}',
   'Following {name}': 'Seguindo {name}',
-  Unfollow: 'Deixar de seguir',
   'Saved in this browser': 'Salvo neste navegador',
   'Create a free account to keep your groups and get reminders.':
     'Crie uma conta gratuita para guardar seus grupos e receber lembretes.',

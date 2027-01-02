@@ -167,6 +167,23 @@ describe('les comptes', () => {
     ])
   })
 
+  // Quatre secondes par réponse, et le robot passait ses cinq minutes sur les derniers comptes.
+  it('un site lent : une minute au plus, la suite attend le lendemain', async () => {
+    vi.useFakeTimers()
+    const asked = vi.fn(async () => {
+      vi.advanceTimersByTime(4_000)
+      return new Response('{}')
+    })
+    vi.stubGlobal('fetch', asked)
+    const check = accountChecker()
+    const answers = []
+    for (let i = 0; i < 40; i++) answers.push(await check('tiktok', `https://tiktok.com/@a${i}`))
+    vi.useRealTimers()
+    expect(asked).toHaveBeenCalledTimes(15)
+    expect(answers[14]).toBe('there')
+    expect(answers[15]).toBe('later')
+  })
+
   it('un site qui se lasse : la suite attend le lendemain', async () => {
     const asked = tiktok(['a'], 429)
     const { rows } = await run(

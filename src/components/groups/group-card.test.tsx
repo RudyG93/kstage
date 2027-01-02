@@ -23,13 +23,13 @@ describe('GroupCard', () => {
     expect(screen.getByText('aespa')).toBeInTheDocument()
   })
 
-  it('exposes an Unfollow control when already following', () => {
+  it('dit qu’on le suit déjà', () => {
     render(<GroupCard group={group} isFollowing timeZone="Asia/Seoul" />)
-    expect(screen.getByLabelText('Unfollow')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Follow aespa', pressed: true })).toBeVisible()
   })
 
   it('propose de suivre, compte ou pas', () => {
     render(<GroupCard group={group} isFollowing={false} timeZone="Asia/Seoul" />)
-    expect(screen.getByRole('button', { name: 'Follow' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Follow aespa', pressed: false })).toBeVisible()
   })
 })

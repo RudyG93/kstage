@@ -54,7 +54,12 @@ export function SpotlightList({ entries }: { entries: SpotlightEntry[] }) {
               </span>
             </Link>
             <div className="absolute top-1/2 right-2 -translate-y-1/2">
-              <FollowButton groupId={group.id} initialFollowing={isFollowing} subtle />
+              <FollowButton
+                groupId={group.id}
+                name={group.name}
+                initialFollowing={isFollowing}
+                look="row"
+              />
             </div>
           </li>
         ))}

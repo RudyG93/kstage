@@ -273,7 +273,6 @@ export const ko: Dictionary = {
   Following: '팔로잉',
   'Follow {name}': '{name} 팔로우',
   'Following {name}': '{name} 팔로잉',
-  Unfollow: '팔로우 취소',
   'Saved in this browser': '이 브라우저에 저장됨',
   'Create a free account to keep your groups and get reminders.':
     '무료 계정을 만들면 그룹을 저장하고 알림을 받을 수 있어요.',

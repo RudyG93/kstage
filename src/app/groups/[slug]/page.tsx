@@ -182,13 +182,15 @@ async function HeroMeta({ group, staticMeta }: { group: Group; staticMeta: strin
 async function GroupFollow({ group }: { group: Group }) {
   const [followedIds, { self }] = await Promise.all([getFollowedGroupIds(), getFamily(group.id)])
   // Tout sort au nom de tripleS : suivre « Moon » ne préviendrait jamais de rien.
-  const target = group.part_of && self ? self.main : null
+  const main = group.part_of && self ? self.main : null
+  const { id, name } = main ?? group
   return (
     <FollowButton
-      groupId={target?.id ?? group.id}
-      groupName={target?.name}
-      initialFollowing={followedIds.has(target?.id ?? group.id)}
-      pill
+      groupId={id}
+      name={name}
+      initialFollowing={followedIds.has(id)}
+      look="pill"
+      showName={main !== null}
     />
   )
 }

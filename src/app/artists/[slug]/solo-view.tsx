@@ -61,7 +61,7 @@ export async function SoloView({ member, group }: { member: Member; group: Artis
         }
         follow={
           <Suspense fallback={null}>
-            <SoloFollow groupId={group.id} />
+            <SoloFollow group={group} />
           </Suspense>
         }
       />
@@ -95,10 +95,10 @@ async function HomeGroups({ member }: { member: Member }) {
     ))
 }
 
-async function SoloFollow({ groupId }: { groupId: string }) {
+async function SoloFollow({ group: { id, name } }: { group: ArtistGroup }) {
   const followedIds = await getFollowedGroupIds()
   return (
-    <FollowButton groupId={groupId} initialFollowing={followedIds.has(groupId)} iconOnly large />
+    <FollowButton groupId={id} name={name} initialFollowing={followedIds.has(id)} look="hero" />
   )
 }
 
