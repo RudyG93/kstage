@@ -49,6 +49,30 @@ test.describe('Landing (logged out)', () => {
   })
 })
 
+// Toutes les photos viennent de la vraie base, qui n'en offre que 5 Go par mois.
+test('les essais ne téléchargent aucune image', async ({ page }) => {
+  const images: string[] = []
+  page.on('request', (request) => {
+    if (request.resourceType() === 'image') images.push(request.url())
+  })
+  await page.goto('/groups')
+  await expect(page.locator('main img').first()).toBeAttached()
+  await page.waitForLoadState('networkidle')
+  expect(images).toEqual([])
+})
+
+// Chaque onglet chargé d'avance est une page entière que le serveur calcule.
+test('une première page n’en charge aucune autre d’avance', async ({ page }) => {
+  const others: string[] = []
+  page.on('request', (request) => {
+    if (request.headers().rsc) others.push(new URL(request.url()).pathname)
+  })
+  await page.goto('/shows')
+  // Le chargement d'avance part une seconde et demie après l'affichage.
+  await page.waitForTimeout(3000)
+  expect(others).toEqual([])
+})
+
 // Sans compte de bout en bout : rien n'est écrit en base, tout tient dans un cookie.
 test.describe('Sans compte', () => {
   test('choisir un groupe donne un accueil personnel', async ({ page }) => {

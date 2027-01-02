@@ -1,41 +1,31 @@
-import type { SupabaseClient } from '@supabase/supabase-js'
 import { cache } from 'react'
 import { sharedCache } from '@/lib/cache'
 import { createPublicClient } from '@/lib/supabase/public'
 import { createClient } from '@/lib/supabase/server'
-import type { Database } from '@/types/database'
 import { fetchAllRows } from '@/lib/supabase/paginate'
 
 const GROUP_FIELDS =
   // `artist_slug` : cible réelle d'un soliste — cf. groupHref (0068).
   'id, slug, artist_slug, name, debut_date, disbanded_on, on_hiatus, discreet, part_of, color_hex, image_url'
 
-const allGroups = (supabase: SupabaseClient<Database>) =>
-  fetchAllRows((from, to) =>
-    supabase.from('groups').select(GROUP_FIELDS).order('name').order('id').range(from, to),
-  )
-
 /**
- * Liste publique des groupes, mise en cache (§2 perf). Data identique pour tous
- * et qui change rarement → on évite de retaper Supabase à chaque requête (la
- * landing rend ~150 groupes). Client anon SANS cookies : `sharedCache`
- * interdit la lecture de cookies. Revalidation horaire ; tag `groups` pour une
- * invalidation ciblée si un jour un ajout de groupe doit être visible immédiatement.
+ * Tous les artistes, groupes et solistes. Les mêmes pour tout le monde : lus sans cookies et
+ * gardés une heure, ou jusqu'au passage d'un robot (tag `groups`). La page `/groups` a ses deux
+ * listes, `getNonSoloGroupsCached` et `getSoloArtistsCached`.
  */
 export const getGroupsCached = sharedCache(
-  async () => allGroups(createPublicClient()),
+  async () =>
+    fetchAllRows((from, to) =>
+      createPublicClient()
+        .from('groups')
+        .select(GROUP_FIELDS)
+        .order('name')
+        .order('id')
+        .range(from, to),
+    ),
   ['groups-all'],
   { revalidate: 3600, tags: ['groups'] },
 )
-
-/**
- * Liste tous les groupes (solos + multi-membres). Utilisé par les surfaces qui
- * mélangent encore les deux (calendar filter, sidebar Home, home page). La page
- * `/groups` utilise désormais `getNonSoloGroupsCached` et `getSoloArtistsCached` (deux onglets).
- */
-// `cache()` request-scoped : sidebar Home, calendar filter et home page l'appellent
-// dans le même render → une seule requête Supabase par requête HTTP.
-export const getGroups = cache(async () => allGroups(await createClient()))
 
 /**
  * Les vrais groupes, sans les solistes (rangés comme des groupes à un membre,
@@ -111,6 +101,17 @@ export const getSoloArtistsCached = sharedCache(
   ['groups-solo-artists'],
   { revalidate: 3600, tags: ['groups'] },
 )
+
+/** Ceux-là seulement : la colonne « My groups » en montre dix, et relisait les 849 à chaque page. */
+export async function getGroupsByIds(ids: string[]) {
+  if (ids.length === 0) return []
+  const { data, error } = await createPublicClient()
+    .from('groups')
+    .select(GROUP_FIELDS)
+    .in('id', ids)
+  if (error) throw error
+  return data
+}
 
 // `cache()` (request-scoped) : la page groupe appelle getGroupBySlug à la fois
 // dans generateMetadata ET dans le composant → une seule requête par render.

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import type { Route } from 'next'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useBrowsing } from './use-browsing'
 
 /** En dessous, la souris ne fait que passer sur le lien. */
 const HOVER_MS = 80
@@ -28,7 +29,7 @@ function targetPage(event: Event): Route | null {
 
 /**
  * Rend les changements de page plus rapides, pour tous les liens du site :
- * - une page de chaque sorte se charge en arrière-plan (cf. `PAGE_KINDS`) ;
+ * - dès la deuxième page vue, une de chaque sorte se charge en arrière-plan (cf. `PAGE_KINDS`) ;
  * - à la souris, la page se charge dès le survol, donc avant le clic ;
  * - si elle tarde quand même, une barre en haut montre que le clic a été pris.
  *
@@ -40,6 +41,7 @@ export function InstantNavigation() {
   const here = `${usePathname()}?${useSearchParams()}`
   const [page, setPage] = useState(here)
   const [leaving, setLeaving] = useState(false)
+  const browsing = useBrowsing()
 
   // Page arrivée : on retire la barre pendant le rendu, sans passer par un effet.
   if (page !== here) {
@@ -71,6 +73,7 @@ export function InstantNavigation() {
   }, [router])
 
   useEffect(() => {
+    if (!browsing) return
     const timer = setTimeout(() => {
       for (const kind of PAGE_KINDS) {
         const link = document.querySelector<HTMLAnchorElement>(`main a[href^="${kind}"]`)
@@ -80,7 +83,7 @@ export function InstantNavigation() {
       }
     }, IDLE_MS)
     return () => clearTimeout(timer)
-  }, [page, router])
+  }, [browsing, page, router])
 
   return leaving ? <div className="nav-progress" aria-hidden /> : null
 }
