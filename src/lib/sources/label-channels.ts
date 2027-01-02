@@ -1,5 +1,6 @@
 import type { ServiceClient } from '@/lib/supabase/service'
 import { loadChannels } from './channels'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 
 /** À partir de là, une chaîne partagée est celle de l'agence, pas d'un artiste. */
 const MIN_GROUPS = 3
@@ -61,16 +62,18 @@ export function missingLabelChannels(
 /** Relie chaque artiste à la chaîne de son agence. Renvoie ce qui a été ajouté. */
 export async function linkLabelChannels(supabase: ServiceClient): Promise<string[]> {
   const [artists, sources] = await Promise.all([
-    supabase
-      .from('groups')
-      .select('id, name, agency, is_solo')
-      .is('disbanded_on', null)
-      .is('part_of', null),
+    fetchAllRows((from, to) =>
+      supabase
+        .from('groups')
+        .select('id, name, agency, is_solo')
+        .is('disbanded_on', null)
+        .is('part_of', null)
+        .order('id')
+        .range(from, to),
+    ),
     loadChannels(supabase),
   ])
-  if (artists.error) throw new Error(`chaînes d'agence : ${artists.error.message}`)
-
-  const missing = missingLabelChannels(artists.data, sources)
+  const missing = missingLabelChannels(artists, sources)
   if (missing.length === 0) return []
   const { error: failed } = await supabase.from('sources').insert(
     missing.map(({ artist, agency, channelId, url }) => ({

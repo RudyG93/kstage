@@ -4,6 +4,7 @@ import type { Database } from '@/types/database'
 import { fetchDetail, fetchShows, showPageUrl, type Show, type ShowDetail } from './client'
 import { bestTicketUrl, koreanCity, venueName } from './places'
 import { groupOfDuo, judge, mentions, showName, type Act } from './recognize'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 
 /** Six mois : au-delà, les billetteries coréennes n'annoncent presque rien. */
 const DAYS_AHEAD = 186
@@ -71,11 +72,14 @@ export async function scrapeKopis(
     .eq('type', 'kopis')
     .single()
   if (sourceError) throw new Error(`source KOPIS : ${sourceError.message}`)
-  const { data: groups, error } = await supabase
-    .from('groups')
-    .select('id, name, name_aliases, is_solo, members(stage_name, real_name)')
-    .is('part_of', null)
-  if (error) throw new Error(`artistes : ${error.message}`)
+  const groups = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('id, name, name_aliases, is_solo, members(stage_name, real_name)')
+      .is('part_of', null)
+      .order('id')
+      .range(from, to),
+  )
   const acts: Act[] = groups.map((g) => ({ ...g, name_aliases: g.name_aliases ?? [] }))
 
   const today = kstDayKey(now.toISOString())

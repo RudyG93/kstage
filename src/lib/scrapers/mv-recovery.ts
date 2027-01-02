@@ -166,6 +166,7 @@ async function completeSoloist(
     .select('id')
     .is('part_of', null)
     .contains('name_aliases', [korean])
+    .limit(1)
   if (error || others.length > 0) return
   await supabase
     .from('groups')

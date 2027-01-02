@@ -103,14 +103,17 @@ export async function GET(req: Request) {
     if (id) sourceIdByLabel.set(scraper.label, id)
   }
 
-  const { data: groups, error: groupsError } = await supabase
-    .from('groups')
-    .select('id, slug, name, name_aliases, is_solo')
-    .is('part_of', null)
-  if (groupsError) return NextResponse.json({ error: groupsError.message }, { status: 500 })
+  const groups = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('id, slug, name, name_aliases, is_solo')
+      .is('part_of', null)
+      .order('id')
+      .range(from, to),
+  )
   const homes = await loadHomes(supabase)
   const unitNames = await unitNamesOnAir(supabase)
-  const groupRefs: GroupRef[] = (groups ?? []).map((g) => ({
+  const groupRefs: GroupRef[] = groups.map((g) => ({
     id: g.id,
     slug: g.slug,
     name: g.name,

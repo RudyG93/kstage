@@ -5,9 +5,10 @@ vi.mock('next/cache', () => ({ unstable_cache: (fn: unknown) => fn }))
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn() }))
 
 const groups = vi.hoisted(() => [] as Record<string, unknown>[])
-vi.mock('@/lib/supabase/public', () => ({
-  createPublicClient: () => ({ from: () => ({ select: async () => ({ data: groups }) }) }),
-}))
+vi.mock('@/lib/supabase/public', async () => {
+  const { fakeDb } = await import('../../../../tests/helpers/fake-db')
+  return { createPublicClient: () => fakeDb({ groups }) }
+})
 vi.mock('@/lib/sources/queries', () => ({ getYoutubeFans: async () => new Map() }))
 
 const { pageNames, whatVisitorsFind } = await import('./visitor')

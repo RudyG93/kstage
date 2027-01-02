@@ -20,6 +20,7 @@ import { normalize } from '@/lib/scrapers/group-match'
 import type { ServiceClient } from '@/lib/supabase/service'
 import { patientFetch } from '@/lib/scrapers/patient-fetch'
 import { unitNamesOnAir } from '@/lib/scrapers/sub-units'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 
 /** show_title DB → page « List of … Chart winners (YYYY) ». */
 const WIKI_PAGES: Record<string, (year: number) => string> = {
@@ -143,13 +144,17 @@ export async function applyEpisodeAuthority(
   const { data } = await query
   const episodes = data ?? []
 
-  // Roster chargé une fois pour la résolution des vainqueurs (260 lignes).
-  const { data: groups } = await supabase
-    .from('groups')
-    .select('id, name, name_aliases')
-    .is('part_of', null)
+  // Chargés une fois, pour reconnaître les vainqueurs.
+  const groups = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('id, name, name_aliases')
+      .is('part_of', null)
+      .order('id')
+      .range(from, to),
+  )
   const unitNames = await unitNamesOnAir(supabase)
-  const roster = (groups ?? []).map((group) => ({
+  const roster = groups.map((group) => ({
     ...group,
     name_aliases: [...(group.name_aliases ?? []), ...(unitNames.get(group.id) ?? [])],
   }))

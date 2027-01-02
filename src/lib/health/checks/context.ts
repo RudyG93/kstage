@@ -48,17 +48,19 @@ const fetchAllMembers = (supabase: ServiceClient) =>
 export async function loadHealthContext(supabase: ServiceClient) {
   const now = new Date()
   const nowIso = now.toISOString()
-  // members est PAGINÉ (cap PostgREST de 1000 rows franchi).
-  const [{ data }, members, mvRows] = await Promise.all([
-    supabase
-      .from('groups')
-      .select(
-        'id, name, name_aliases, slug, artist_slug, is_solo, created_at, debut_date, disbanded_on, on_hiatus, image_url, image_landscape, banner_yt_url, part_of, links, agency',
-      ),
+  const [groups, members, mvRows] = await Promise.all([
+    fetchAllRows((from, to) =>
+      supabase
+        .from('groups')
+        .select(
+          'id, name, name_aliases, slug, artist_slug, is_solo, created_at, debut_date, disbanded_on, on_hiatus, image_url, image_landscape, banner_yt_url, part_of, links, agency',
+        )
+        .order('id')
+        .range(from, to),
+    ),
     fetchAllMembers(supabase),
     fetchAllMvEvents(supabase),
   ])
-  const groups = data ?? []
   return {
     supabase,
     now,

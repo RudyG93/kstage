@@ -278,11 +278,14 @@ export async function solosUnderGroup({ supabase, now }: HealthContext): Promise
       .range(from, to),
   )
   // Le disque d'une sous-unité, lui, est à sa place chez son groupe.
-  const { data: artists, error } = await supabase
-    .from('groups')
-    .select('id, name, name_aliases')
-    .is('part_of', null)
-  if (error) throw new Error(`artistes : ${error.message}`)
+  const artists = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('id, name, name_aliases')
+      .is('part_of', null)
+      .order('id')
+      .range(from, to),
+  )
   const misfiled = misfiledSolos(releases, artists)
   return [
     {
@@ -565,13 +568,16 @@ export async function hiddenSoloClips({ supabase }: HealthContext): Promise<Heal
 }
 
 export async function groupsWithoutAgency({ supabase }: HealthContext): Promise<HealthCheck[]> {
-  const { data: metaRows } = await supabase
-    .from('groups')
-    .select('name, agency, fandom_name, debut_date')
-    .eq('is_solo', false)
-    .is('disbanded_on', null)
-    .neq('confidence', 'candidate')
-  const rows = metaRows ?? []
+  const rows = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('name, agency, fandom_name, debut_date')
+      .eq('is_solo', false)
+      .is('disbanded_on', null)
+      .neq('confidence', 'candidate')
+      .order('id')
+      .range(from, to),
+  )
   const missing = rows.filter((g) => !g.agency?.trim())
   return [
     {

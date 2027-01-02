@@ -13,6 +13,7 @@ import { createPublicClient } from '@/lib/supabase/public'
 import { isSungBy } from './listen'
 import { pickNearest } from './nearest'
 import { STAGE_VIDEO, stagesIn } from './stage-video'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { createClient } from '@/lib/supabase/server'
 import { visitorCountry } from '@/lib/visitor-country'
 import { getViewerTimeZone } from '@/lib/profiles/timezone'
@@ -114,20 +115,20 @@ export async function getEventsForMonth({
     .map(({ endISO }) => endISO)
     .sort()
     .at(-1)!
-  let query = supabase
-    .from('events')
-    .select(EVENT_SELECT)
-    .eq('hidden', false)
-    .or(`start_at.gte.${start},and(type.eq.concert,end_at.gte.${start})`)
-    .lt('start_at', end)
-    .or(isMainOrNonMv)
-    .order('start_at', { ascending: true })
-
-  if (!withDiscreet) query = query.eq('groups.discreet', false)
-  if (types && types.length > 0) query = query.in('type', types as EventType[])
-
-  const { data, error } = await query
-  if (error) throw error
+  const data = await fetchAllRows((from, to) => {
+    const query = supabase
+      .from('events')
+      .select(EVENT_SELECT)
+      .eq('hidden', false)
+      .or(`start_at.gte.${start},and(type.eq.concert,end_at.gte.${start})`)
+      .lt('start_at', end)
+      .or(isMainOrNonMv)
+      .order('start_at')
+      .order('id')
+    if (!withDiscreet) query.eq('groups.discreet', false)
+    if (types && types.length > 0) query.in('type', types as EventType[])
+    return query.range(from, to)
+  })
   const prefix = `${year}-${String(month).padStart(2, '0')}-`
   return data.filter((event) => eventDays(event, timeZone).some((day) => day.startsWith(prefix)))
 }

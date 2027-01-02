@@ -12,6 +12,7 @@ vi.mock('@/lib/supabase/public', () => ({
         select: () => query,
         eq: () => query,
         order: () => query,
+        range: () => query,
         or: (conditions: string) => {
           const from = /^start_at\.gte\.([^,]+),and\(type\.eq\.concert,end_at\.gte\.\1\)$/.exec(
             conditions,

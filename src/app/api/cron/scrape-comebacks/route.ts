@@ -13,6 +13,7 @@ import { rateLineupArtists } from '@/lib/scrapers/debuts/lineup-audience'
 import { refreshRecentRosters } from '@/lib/scrapers/debuts/roster-watch'
 import { logScrapeRun } from '@/lib/scrapers/scrape-log'
 import { createServiceClient, type ServiceClient } from '@/lib/supabase/service'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 
 // Une vingtaine de lectures de wiki s'ajoutent aux sources historiques.
 export const maxDuration = 300
@@ -109,13 +110,16 @@ export async function GET(req: Request) {
 
   const supabase = createServiceClient()
 
-  const { data: groups, error: groupsError } = await supabase
-    .from('groups')
-    .select('id, slug, name, name_aliases, wiki_page, is_solo, members(stage_name)')
-    .is('part_of', null)
-  if (groupsError) return NextResponse.json({ error: groupsError.message }, { status: 500 })
+  const groups = await fetchAllRows((from, to) =>
+    supabase
+      .from('groups')
+      .select('id, slug, name, name_aliases, wiki_page, is_solo, members(stage_name)')
+      .is('part_of', null)
+      .order('id')
+      .range(from, to),
+  )
   const homes = await loadHomes(supabase)
-  const groupList = (groups ?? []).map(({ name_aliases, wiki_page, is_solo, members, ...g }) => ({
+  const groupList = groups.map(({ name_aliases, wiki_page, is_solo, members, ...g }) => ({
     ...g,
     aliases: name_aliases ?? [],
     wikiPage: wiki_page,

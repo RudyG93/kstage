@@ -203,6 +203,7 @@ export async function getUnpicturedGroups(): Promise<Unpictured[]> {
     .is('image_url', null)
     .eq('discreet', false)
     .order('created_at', { ascending: false })
+    .limit(200)
   return (data ?? []).map(({ id, name, agency, debut_date, wiki_page, members }) => ({
     id,
     name,

@@ -1,4 +1,5 @@
 import { sharedCache } from '@/lib/cache'
+import { fetchAllRows } from '@/lib/supabase/paginate'
 import { createPublicClient } from '@/lib/supabase/public'
 
 /**
@@ -21,18 +22,21 @@ const FIELDS = 'id, slug, artist_slug, name, image_url, is_solo, debut_date'
 /** En dessous, le bloc ne vaut pas la place qu'il prend. */
 const MIN_PEERS = 3
 
-type Row = CohortGroup
-
-/** Actifs et publiables uniquement — un `candidate` n'a pas de page fiable. */
-function baseQuery(supabase: ReturnType<typeof createPublicClient>) {
-  return supabase
-    .from('groups')
-    .select(FIELDS)
-    .neq('confidence', 'candidate')
-    .eq('discreet', false)
-    .is('disbanded_on', null)
-    .not('debut_date', 'is', null)
-}
+/** Actifs et publiables uniquement, le plus récent d'abord : un `candidate` n'a pas de page fiable. */
+const debutedBetween = async (since: string, until: string) =>
+  (await fetchAllRows((from, to) =>
+    createPublicClient()
+      .from('groups')
+      .select(FIELDS)
+      .neq('confidence', 'candidate')
+      .eq('discreet', false)
+      .is('disbanded_on', null)
+      .gte('debut_date', since)
+      .lte('debut_date', until)
+      .order('debut_date', { ascending: false })
+      .order('id')
+      .range(from, to),
+  )) as CohortGroup[]
 
 export interface DebutClass {
   /** « Debut class of 2023 » (année exacte) ou « Debuted around 2013 ». */
@@ -54,12 +58,8 @@ export const getDebutClassCached = sharedCache(
   async (debutDate: string, excludeId: string, limit = 6): Promise<DebutClass | null> => {
     const year = Number(debutDate.slice(0, 4))
     if (!Number.isFinite(year)) return null
-    const { data } = await baseQuery(createPublicClient())
-      .gte('debut_date', `${year - 2}-01-01`)
-      .lte('debut_date', `${year + 2}-12-31`)
-      .neq('id', excludeId)
-      .order('debut_date', { ascending: false })
-    const window = (data ?? []) as Row[]
+    const around = await debutedBetween(`${year - 2}-01-01`, `${year + 2}-12-31`)
+    const window = around.filter(({ id }) => id !== excludeId)
     const sameYear = window.filter((g) => g.debut_date.startsWith(String(year)))
     const exactYear = sameYear.length >= MIN_PEERS
     // Élargi : trier par ÉCART à l'année de référence, pas par date. Trié par
@@ -88,12 +88,7 @@ export const getRookiesCached = sharedCache(
   async (limit = 6): Promise<CohortGroup[]> => {
     const since = new Date(Date.now() - 365 * 86_400_000).toISOString().slice(0, 10)
     const today = new Date().toISOString().slice(0, 10)
-    const { data } = await baseQuery(createPublicClient())
-      .gte('debut_date', since)
-      .lte('debut_date', today)
-      .order('debut_date', { ascending: false })
-      .limit(limit)
-    return (data ?? []) as Row[]
+    return (await debutedBetween(since, today)).slice(0, limit)
   },
   ['groups-rookies'],
   { revalidate: 86_400, tags: ['groups'] },
