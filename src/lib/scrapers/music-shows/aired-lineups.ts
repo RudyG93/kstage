@@ -42,11 +42,12 @@ const CJK_RE = /[\p{Script=Hangul}\p{Script=Han}\p{Script=Katakana}\p{Script=Hir
 /**
  * Contenus qui citent un artiste SANS qu'il soit passé sur scène : segment MC
  * (« [MC TALK] special MC xikers YUJUN » — les MC ne sont pas au programme),
- * annonces de lineup, teasers, compilations d'archives. Exclus de la preuve de
- * passage ; le scoring de `stage_url` les écarte déjà par ailleurs.
+ * annonces de lineup, teasers, compilations d'archives, bilans de l'année (« [BEST ROOKIE]
+ * 에반(EVAN) - Death of Me | Show Champion »). Exclus de la preuve de passage ; le scoring de
+ * `stage_url` les écarte déjà par ailleurs.
  */
 const NOT_A_PERFORMANCE_RE =
-  /mc\s*석|mc\s*talk|스페셜\s*mc|special\s*mc|예고|티저|teaser|라인업|line\s?-?up|모음|\.zip\b|미리보기|엠카드림/i
+  /^\[best\b|mc\s*석|mc\s*talk|스페셜\s*mc|special\s*mc|예고|티저|teaser|라인업|line\s?-?up|모음|\.zip\b|미리보기|엠카드림/i
 
 export interface AiredScanOptions {
   shows?: readonly ShowId[]
@@ -217,7 +218,7 @@ export function nextLineupState(p: {
 const SILENT_AFTER_DAYS = 3
 
 /**
- * Épisodes sans AUCUNE vidéo : un best of, fait d'archives (le bilan de l'année
+ * Épisodes sans AUCUNE vidéo de scène : un best of, fait d'archives (le bilan de l'année
  * de Music Core du 2026-12-19 annonçait 16 artistes). Personne n'y a chanté :
  * sans cette passe, leurs pages promettaient « Video soon ».
  */
@@ -377,7 +378,11 @@ export async function scanAiredShows(
     await markBestOfEpisodes(supabase, {
       showTitle: desc.displayName,
       since,
-      daysWithVideos: new Set(episodes.map((ep) => ep.kstDay)),
+      daysWithVideos: new Set(
+        episodes
+          .filter(({ videos }) => videos.some(({ title }) => !NOT_A_PERFORMANCE_RE.test(title)))
+          .map((ep) => ep.kstDay),
+      ),
       oldestReadMs,
       nowMs,
       apply,

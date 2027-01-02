@@ -4,6 +4,19 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — La scène entière, pas celle d'un seul membre
+
+**Branche** : `fix/la-scene-entiere` (#345).
+
+**Trouvé** en ajoutant aux nouveaux artistes leurs passages à la télé depuis mai : leurs vidéos étaient souvent celles d'un seul membre, et les nôtres aussi.
+
+| Erreur                                                                                         | Cause                                                                                                                                                                                   | Garde-fou                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 42 passages ouvraient la vidéo d'un seul membre, d'un extrait ou du rappel du gagnant          | « FAN PICK CAM », « 원픽캠 » n'étaient pas reconnus. The Show écrit ses scènes avec un tiret long, qui ne comptait pas : les deux vidéos valaient autant, et la première postée gagnait | `stageScore` les écarte, compte le tiret long, et veut un jour ou un numéro d'épisode. Testé avec de vrais titres                                       |
+| Cinq artistes ont chanté au Show Champion du 29 juillet, et huit autres attendaient leur vidéo | C'était un bilan, fait d'archives : « [BEST ROOKIE] … ». Il passait pour une émission ordinaire                                                                                         | Ces vidéos ne prouvent plus un passage, et un épisode qui n'a qu'elles est un bilan. Nouveau test, qui fait tourner le robot entier sur une fausse base |
+
+**En base** : les 42 passages mènent à la scène entière, et 49 passages de 2026 rejoignent ONEWE, TNX, NiziU, TEMPEST, TEEN TOP, BBGIRLS, ICHILLIN', JUSTB et Girls' Generation. Trouvés sur les chaînes des émissions, et rattachés avec le vrai code.
+
 ## 2027-01-02 — La page de chacun est dans son groupe d'aujourd'hui
 
 **Branche** : `fix/un-membre-deux-places` (#344).
