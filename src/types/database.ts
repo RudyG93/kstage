@@ -806,6 +806,7 @@ export type Database = {
       }
       members: {
         Row: {
+          birth_month: number | null
           birthday: string | null
           canonical_id: string | null
           created_at: string

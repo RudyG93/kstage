@@ -23,7 +23,7 @@ vi.mock('@/lib/events/queries', () => ({
     })),
 }))
 vi.mock('@/lib/supabase/public', () => ({
-  createPublicClient: () => fakeDb({ groups: GROUPS, members: PEOPLE }),
+  createPublicClient: () => fakeDb({ members: PEOPLE }),
 }))
 
 const group = (id: string, more = {}) => ({
@@ -43,9 +43,11 @@ const person = (group_id: string, stage_name: string, birthday: string, more = {
   slug: `${group_id}-${stage_name.toLowerCase()}`,
   stage_name,
   birthday,
+  birth_month: Number(birthday.slice(5, 7)),
   photo_url: null,
   status: 'active',
   canonical_id: null,
+  groups: GROUPS.find(({ id }) => id === group_id),
   ...more,
 })
 const GROUPS = [
@@ -63,10 +65,12 @@ const PEOPLE = [
   person('aoa', 'Jimin', '1991-01-08', { status: 'former' }),
   person('aoa-black', 'Jimin', '1991-01-08', { canonical_id: 'aoa-row' }),
   person('pristin', 'Kyulkyung', '1998-01-16'),
+  person('nct-127', 'Johnny', '1995-02-09', { id: 'johnny-row' }),
 ]
 
 const { getCalendarMonthEvents } = await import('./calendar-month')
 const { slugsOf } = await import('./grouping')
+const { getUpcomingAnniversariesAll } = await import('./anniversaries')
 
 it('une sortie solo concerne aussi le groupe, un anniversaire tous les groupes', async () => {
   const month = await getCalendarMonthEvents(2027, 1, 'Asia/Tokyo')
@@ -81,4 +85,13 @@ it('une sortie solo concerne aussi le groupe, un anniversaire tous les groupes',
   // D'un groupe séparé : seulement pour qui le suit.
   const isHidden = (name: string) => month.find((e) => e.title.startsWith(name))?.groups?.discreet
   expect([isHidden('Kyulkyung'), isHidden('Mark')]).toEqual([true, false])
+})
+
+it('les anniversaires de la semaine passent d’un mois à l’autre', async () => {
+  vi.useFakeTimers({ now: new Date('2027-01-28T12:00:00Z') })
+  const names = async (days: number) =>
+    (await getUpcomingAnniversariesAll(days)).map(({ title }) => title)
+  expect(await names(7)).toEqual(['Mark — 28'])
+  expect(await names(14)).toEqual(['Mark — 28', 'Johnny — 32'])
+  vi.useRealTimers()
 })

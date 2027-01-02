@@ -200,26 +200,21 @@ export function generateAnniversaries(
  */
 export async function fetchActiveMembersWithBirthday(
   supabase: SupabaseClient<Database>,
-  /** `null` = tout le roster. Filtrer sur 250 UUID produirait un `.in()` de
-      9 249 caractères d'URL — mesuré : ça passe, mais c'est à un cheveu des
-      plafonds de proxy, pour un filtre que la Map des groupes refait de toute
-      façon côté TS (`generateAnniversaries` ignore un membre dont le groupe
-      est absent). */
-  groupIds: string[] | null,
+  groupIds: string[],
 ): Promise<AnnivMember[]> {
-  if (groupIds !== null && groupIds.length === 0) return []
-  return fetchAllRows<AnnivMember>((from, to) => {
-    const q = supabase
+  if (groupIds.length === 0) return []
+  return fetchAllRows<AnnivMember>((from, to) =>
+    supabase
       .from('members')
       .select(
         'id, group_id, slug, stage_name, birthday, photo_url, canonical_id, canonical:canonical_id(slug)',
       )
       .eq('status', 'active')
       .not('birthday', 'is', null)
+      .in('group_id', groupIds)
       .order('id')
-      .range(from, to)
-    return groupIds === null ? q : q.in('group_id', groupIds)
-  })
+      .range(from, to),
+  )
 }
 
 /** Anniversaires à venir pour des groupes suivis, prêts à fusionner au feed.
@@ -268,34 +263,44 @@ export async function getUpcomingAnniversariesAll(
   return everyBirthdayFrom(localDayKey(new Date().toISOString(), timeZone), days)
 }
 
-/** Tout le roster, 270 Ko, pour cinq lignes : gardé une heure, pour tous ceux qui vivent ce jour. */
+/** La même réponse pour tous ceux qui vivent ce jour. */
 const everyBirthdayFrom = sharedCache(
   async (todayKey: string, days: number): Promise<BirthdayEvent[]> => {
-    const supabase = createPublicClient()
-    // En parallèle, comme la variante scopée : les deux lectures sont
-    // indépendantes, les enchaîner doublait la latence pour rien.
-    // `null` : pas de filtre par id — la Map des groupes ci-dessous écarte déjà
-    // les membres hors périmètre (disbanded, candidate).
-    const [groups, members] = await Promise.all([
-      fetchAllRows((from, to) =>
-        supabase
-          .from('groups')
-          .select(
-            'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo, discreet',
-          )
-          .is('disbanded_on', null)
-          .eq('discreet', false)
-          .neq('confidence', 'candidate')
-          .order('id')
-          .range(from, to),
-      ),
-      fetchActiveMembersWithBirthday(supabase, null),
+    const first = Date.parse(todayKey)
+    const monthOf = (day: number) => new Date(first + day * 86_400_000).getUTCMonth() + 1
+    const { groups, members } = await bornIn([
+      ...new Set(Array.from({ length: days + 1 }, (_, day) => monthOf(day))),
     ])
-    return generateAnniversaries(groups, members, { todayKey, days })
+    const active = groups.filter(
+      (g) => !g.disbanded_on && !g.discreet && g.confidence !== 'candidate',
+    )
+    return generateAnniversaries(active, members, { todayKey, days })
   },
   ['every-birthday-from'],
-  { revalidate: 3600, tags: ['groups', 'members'] },
+  { revalidate: 86_400, tags: ['groups', 'members'] },
 )
+
+/**
+ * Ceux qui sont nés ces mois-là, chacun avec son groupe. Relire tous les membres et tous les
+ * artistes prenait 270 Ko pour chaque mois du calendrier, sur les 5 Go offerts par mois.
+ */
+async function bornIn(months: number[]) {
+  const rows = await fetchAllRows((from, to) =>
+    createPublicClient()
+      .from('members')
+      .select(
+        'id, group_id, slug, stage_name, birthday, photo_url, canonical_id, canonical:canonical_id(slug), groups!inner(id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo, discreet, disbanded_on, confidence, part_of)',
+      )
+      .eq('status', 'active')
+      .in('birth_month', months)
+      .order('id')
+      .range(from, to),
+  )
+  // Jimin a quitté AOA, pas AOA Black, qui n'existe plus : son anniversaire n'est à personne.
+  const members = rows.filter(({ groups }) => groups.part_of === null)
+  const groups = new Map(members.map(({ groups }) => [groups.id, groups]))
+  return { members, groups: [...groups.values()] }
+}
 
 /**
  * Nombre d'anniversaires à venir (fenêtre `days`) par group_id — compteur
@@ -322,47 +327,30 @@ export async function getUpcomingAnniversaryCountsByGroup(
 }
 
 /** Anniversaires (birthdays) tombant dans un mois donné — pour le calendrier. */
-export async function getAnniversariesForMonth({
-  year,
-  month,
-}: {
-  year: number
-  month: number
-}): Promise<BirthdayEvent[]> {
-  const supabase = createPublicClient()
-  const [groups, members] = await Promise.all([
-    fetchAllRows((from, to) =>
-      supabase
-        .from('groups')
-        .select(
-          'id, slug, artist_slug, name, color_hex, image_url, image_landscape, banner_url, debut_date, is_solo, discreet, disbanded_on',
-        )
-        // Jimin a quitté AOA, pas AOA Black, qui n'existe plus : son anniversaire n'est à personne.
-        .is('part_of', null)
-        .order('id')
-        .range(from, to),
-    ),
-    fetchActiveMembersWithBirthday(supabase, null),
-  ])
-
-  // Un groupe séparé ne fête plus que pour qui le suit : la colonne de l'accueil l'écarte déjà.
-  const groupById = new Map(
-    groups.map((g) => [g.id, { ...g, discreet: g.discreet || g.disbanded_on !== null }]),
-  )
-  const out: BirthdayEvent[] = []
-  // Dédup soliste/membre (cf. generateAnniversaries) : une personne = un anniv.
-  for (const m of dedupePersons(members, groupById as Map<string, AnnivGroup>)) {
-    const g = groupById.get(m.group_id)!
-    const md = parseMonthDay(m.birthday!)
-    if (!md || md.month !== month) continue
-    out.push(
-      birthdayEvent(
-        m,
-        g,
-        { year, month: md.month, day: md.day },
-        `anniv-bday-${m.group_id}-${m.stage_name}-${year}`,
-      ),
+export const getAnniversariesForMonth = sharedCache(
+  async (year: number, month: number): Promise<BirthdayEvent[]> => {
+    const { groups, members } = await bornIn([month])
+    // Un groupe séparé ne fête plus que pour qui le suit : la colonne de l'accueil l'écarte déjà.
+    const groupById = new Map(
+      groups.map((g) => [g.id, { ...g, discreet: g.discreet || g.disbanded_on !== null }]),
     )
-  }
-  return out
-}
+    const out: BirthdayEvent[] = []
+    // Dédup soliste/membre (cf. generateAnniversaries) : une personne = un anniv.
+    for (const m of dedupePersons(members, groupById)) {
+      const g = groupById.get(m.group_id)!
+      const md = parseMonthDay(m.birthday!)
+      if (!md || md.month !== month) continue
+      out.push(
+        birthdayEvent(
+          m,
+          g,
+          { year, month: md.month, day: md.day },
+          `anniv-bday-${m.group_id}-${m.stage_name}-${year}`,
+        ),
+      )
+    }
+    return out
+  },
+  ['birthdays-of-month'],
+  { revalidate: 86_400, tags: ['groups', 'members'] },
+)

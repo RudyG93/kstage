@@ -292,6 +292,14 @@ export const REMEDIES: Record<string, Remedy> = {
     kind: 'code',
     note: 'Si c’est bien la même personne, relier les deux fiches par canonical_id. Jamais automatique.',
   },
+  linked_strangers: {
+    kind: 'code',
+    note: 'Deux personnes du même nom : vider canonical_id chez l’une. Ou la même, avec une date fausse : la corriger.',
+  },
+  heavy_robots: {
+    kind: 'code',
+    note: 'Chercher une table entière relue dans une boucle. L’offre gratuite de Supabase : 5 Go par mois, pour tout le site.',
+  },
   solo_without_soloist_member: {
     kind: 'code',
     note: 'Créer le membre position=Soloist (slug = celui du solo) et le relier par canonical_id.',

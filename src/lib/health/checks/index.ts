@@ -77,6 +77,8 @@ const CHECKS: readonly Check[] = [
   catalogue.groupsWithoutFans,
   system.recentScrapeErrors,
   members.duplicatePersons,
+  members.linkedStrangers,
+  system.heavyRobots,
   system.pushLoopDead,
   system.serverErrors,
   catalogue.groupsWithoutAgency,

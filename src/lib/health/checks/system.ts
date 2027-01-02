@@ -1,5 +1,6 @@
 // Plomberie : sources muettes, runs en échec, notifications, erreurs serveur.
 import { fetchAllRows } from '@/lib/supabase/paginate'
+import type { Traffic } from '@/lib/supabase/service'
 import { SAMPLE_MAX, type HealthCheck, type HealthContext } from './context'
 
 // Sources muettes (>48 h sans scrape). Restreint à youtube_api : les
@@ -51,6 +52,41 @@ export async function recentScrapeErrors({ supabase, now }: HealthContext): Prom
       sample: (logs ?? [])
         .slice(0, SAMPLE_MAX)
         .map((l) => `${l.source} ${l.status} — ${l.started_at.slice(0, 16)} ${l.error_msg ?? ''}`),
+    },
+  ]
+}
+
+/**
+ * Avant compression : environ 12 Mo de trafic. Un passage tient d'habitude sous vingt, et tous
+ * ensemble ils partagent 5 Go par mois avec les visiteurs.
+ */
+const HEAVY_MEGABYTES = 60
+
+/**
+ * Le robot des clips relisait tous les membres pour chaque chaîne de soliste, et personne ne l'a vu
+ * avant le mail de Supabase (2027-01-02).
+ */
+export async function heavyRobots({ supabase, now }: HealthContext): Promise<HealthCheck[]> {
+  const since = new Date(now.getTime() - 24 * 3_600_000).toISOString()
+  const { data: runs } = await supabase
+    .from('scrape_log')
+    .select('source, started_at, traffic:details->traffic')
+    .gte('started_at', since)
+    .order('started_at', { ascending: false })
+    .limit(200)
+  const heavy = (runs ?? []).flatMap(({ source, started_at, traffic }) => {
+    const { megabytes = 0, requests = 0 } = (traffic ?? {}) as Partial<Traffic>
+    return megabytes > HEAVY_MEGABYTES
+      ? [`${source} — ${megabytes} Mo, ${requests} demandes (${started_at.slice(5, 16)})`]
+      : []
+  })
+  return [
+    {
+      id: 'heavy_robots',
+      label: 'Robots qui lisent trop la base (24 h)',
+      severity: 'warn',
+      count: heavy.length,
+      sample: heavy.slice(0, SAMPLE_MAX),
     },
   ]
 }
