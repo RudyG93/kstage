@@ -38,7 +38,7 @@ const fetchAllMembers = (supabase: ServiceClient) =>
     supabase
       .from('members')
       .select(
-        'id, slug, stage_name, real_name, birthday, canonical_id, group_id, photo_url, status, groups!inner(name)',
+        'id, slug, stage_name, real_name, birthday, canonical_id, group_id, photo_url, status, on_hiatus, groups!inner(name)',
       )
       .order('id')
       .range(from, to),

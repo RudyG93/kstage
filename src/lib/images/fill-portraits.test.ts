@@ -175,7 +175,7 @@ describe('planPortraits', () => {
 
 describe('fillPortraits', () => {
   const people = ['Taeyong', 'Jaehyun', 'Haechan', 'Mark', 'Doyoung', 'Yuta', 'Johnny']
-  const run = async (budgetMs?: number) => {
+  const run = async (budgetMs?: number, status = 200) => {
     const members = people.map((name) => member(name, { photo_url: null, photo_source_key: null }))
     const db = {
       ...fakeDb({ members: members as never }),
@@ -193,10 +193,10 @@ describe('fillPortraits', () => {
       most = Math.max(most, ++open)
       await new Promise((resolve) => setTimeout(resolve, 5))
       open--
-      return new Response('octets', { headers: { 'content-type': 'image/jpeg' } })
+      return new Response('octets', { status, headers: { 'content-type': 'image/jpeg' } })
     })
     vi.stubGlobal('fetch', (url: string) => (/\.jpg$/.test(url) ? image() : answer(url)))
-    return { summary: await fillPortraits(db, { budgetMs }), members, most: () => most }
+    return { summary: await fillPortraits(db, { budgetMs }), members, most: () => most, image }
   }
 
   it('télécharge tout ce qui manque, deux photos à la fois', async () => {
@@ -206,6 +206,17 @@ describe('fillPortraits', () => {
       people.map((_, i) => `x/commons-${i + 1}.webp`),
     )
     expect(most()).toBe(2)
+  })
+
+  it('s’arrête quand Wikimedia refuse, au lieu d’user toute la liste', async () => {
+    vi.useFakeTimers()
+    const passage = run(undefined, 429)
+    await vi.runAllTimersAsync()
+    vi.useRealTimers()
+    const { summary, image } = await passage
+    expect(summary).toMatchObject({ missing: 7, found: 0, failures: 2 })
+    // Trois essais chacune.
+    expect(image).toHaveBeenCalledTimes(6)
   })
 
   it('s’arrête quand son temps est passé', async () => {
