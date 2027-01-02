@@ -42,11 +42,17 @@ type Titled = { title: string; kind: string; released_on: string }
 /** EP ou album, les sources ne sont pas d'accord ; un single, si. */
 const sameSize = (a: Titled, b: Titled) => (a.kind === 'single') === (b.kind === 'single')
 
-/** « eight (feat. SUGA) » est « eight », « Part 2 » est « Pt. 2 ». */
-const nameKey = (title: string) =>
-  normalize(
-    title.replace(/[([](?:feat|ft|with|prod)\b[^)\]]*[)\]]/gi, '').replace(/\bpart\b/gi, 'pt'),
-  )
+/**
+ * « eight (feat. SUGA) » est « eight », « Part 2 » est « Pt. 2 ». Mais « [+ +] » et « [#] », deux
+ * disques de LOONA, ne sont faits que de signes : sans eux, le même nom vide.
+ */
+function nameKey(title: string): string {
+  const name = title.toLowerCase().replaceAll('×', 'x')
+  const letters = name
+    .replace(/[([](?:feat|ft|with|prod)\b[^)\]]*[)\]]/g, '')
+    .replace(/\bpart\b/g, 'pt')
+  return normalize(letters) || name
+}
 export const sameTitle = (a: { title: string }, b: { title: string }) =>
   nameKey(a.title) === nameKey(b.title)
 

@@ -16,6 +16,7 @@ const SPECS: SourceSpec[] = [
   { source: 'music_shows', label: 'Music shows', cadenceHours: 12, critical: true },
   { source: 'youtube', label: 'YouTube MVs', cadenceHours: 24, critical: true },
   { source: 'wikipedia', label: 'Wikipedia', cadenceHours: 24, critical: false },
+  { source: 'channel_discovery', label: 'Chaînes', cadenceHours: 168, critical: false },
 ]
 
 describe('evaluateSourceHealth', () => {
@@ -77,14 +78,29 @@ describe('evaluateSourceHealth', () => {
     )
   })
 
-  it('règle 3 : source critique jamais loguée → alerte ; non-critique absente → silencieuse', () => {
-    const { alerts, checks } = evaluateSourceHealth([row('music_shows', 'ok', 1)], NOW, SPECS)
-    expect(alerts.some((a) => a.includes('YouTube MVs : aucun passage réussi en 7 jours'))).toBe(
-      true,
-    )
-    const wiki = checks.find((c) => c.source === 'wikipedia')!
-    expect(wiki.alerts).toEqual([])
-    expect(wiki.lastRunAt).toBeNull()
+  it('règle 3 : source critique jamais loguée → alerte', () => {
+    const { alerts } = evaluateSourceHealth([row('music_shows', 'ok', 1)], NOW, SPECS)
+    expect(alerts).toContain('YouTube MVs : aucun passage réussi en 7 jours')
+  })
+
+  // `apple_albums` aurait dépassé ses cinq minutes le 2027-01-02, sans laisser une ligne.
+  it('règle 3 : une source secondaire peut échouer, pas se taire', () => {
+    const wikiAfter = (...rows: ScrapeLogRow[]) =>
+      evaluateSourceHealth(rows, NOW, SPECS).checks.find((c) => c.source === 'wikipedia')!
+    expect(wikiAfter(row('wikipedia', 'error', 20)).alerts).toEqual([])
+    expect(wikiAfter(row('wikipedia', 'ok', 52)).alerts).toEqual([
+      'Wikipedia : aucun passage depuis 52 h',
+    ])
+    expect(wikiAfter()).toMatchObject({
+      alerts: ['Wikipedia : aucun passage en 7 jours'],
+      silent: false,
+      lastRunAt: null,
+    })
+  })
+
+  it('règle 3 : un robot du lundi peut manquer dans les sept jours qu’on lit', () => {
+    const { checks } = evaluateSourceHealth([], NOW, SPECS)
+    expect(checks.find((c) => c.source === 'channel_discovery')!.alerts).toEqual([])
   })
 
   it('tout sain → zéro alerte, checks renseignés', () => {
@@ -94,8 +110,8 @@ describe('evaluateSourceHealth', () => {
       SPECS,
     )
     expect(alerts).toEqual([])
-    expect(checks).toHaveLength(3)
-    expect(checks.every((c) => c.lastStatus === 'ok')).toBe(true)
+    expect(checks).toHaveLength(4)
+    expect(checks.map((c) => c.lastStatus)).toEqual(['ok', 'ok', 'ok', null])
   })
 
   it('les rows arrivent non triées → le plus récent gagne quand même', () => {

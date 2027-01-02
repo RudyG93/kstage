@@ -97,12 +97,15 @@ const FULL_DAY = /^\d{4}-\d{2}-\d{2}$/
 
 function discsOf(id: string, editions: readonly Fields[]): Disc[] {
   const work = obj(editions[0]['release-group'])
+  const name = str(work.title)
   const kind = DISC_KINDS.find((k) => k === str(work['primary-type']).toLowerCase())
   const firstDay = str(work['first-release-date'])
   const released_on = fullDate(firstDay)
   if (!kind || !released_on || !isOwnWork(list(work['secondary-types']))) return []
 
-  const online: Disc[] = []
+  // Une première date au 1er janvier est souvent inventée : celle de l'édition en ligne est la bonne.
+  const isKnownDay = FULL_DAY.test(firstDay) && !firstDay.endsWith('-01-01')
+  const online: (Disc & { onlineSince: string })[] = []
   for (const release of editions) {
     // « ended » : la page n'existe plus.
     const urls = list(release.relations)
@@ -117,7 +120,7 @@ function discsOf(id: string, editions: readonly Fields[]): Disc[] {
     const day = FULL_DAY.test(str(release.date)) ? str(release.date) : released_on
     // Le même jour sous deux noms, c'est une traduction ; une réédition sort plus tard.
     const known = online.find(
-      (disc) => sameTitle(disc, { title }) || daysApart(disc.released_on, day) <= 14,
+      (disc) => sameTitle(disc, { title }) || daysApart(disc.onlineSince, day) <= 14,
     )
     if (known) {
       known.spotify_id ??= spotify_id
@@ -128,14 +131,14 @@ function discsOf(id: string, editions: readonly Fields[]): Disc[] {
       mbid: online.length === 0 ? id : str(release.id),
       title,
       kind,
-      // La première date connue est parfois inventée (« 2023-01-01 ») : celle de l'édition en
-      // ligne est la bonne.
-      released_on: day,
+      // « [12:00] » de LOONA, sorti en 2020, est revenu en ligne en 2025 : c'est un disque de 2020.
+      released_on: isKnownDay && sameTitle({ title: name }, { title }) ? firstDay : day,
       spotify_id,
       apple_music_id: apple ? Number(apple) : null,
+      onlineSince: day,
     })
   }
-  if (online.length > 0) return online
+  if (online.length > 0) return online.map(({ onlineSince: _, ...disc }) => disc)
   // Un album dont personne n'a noté l'adresse reste un album : sans lui, il manquait « NEVER SAY
   // NEVER » à ZEROBASEONE. Un single sans adresse n'est souvent qu'une promo, et une fiche sans
   // jour un brouillon.
@@ -143,7 +146,7 @@ function discsOf(id: string, editions: readonly Fields[]): Disc[] {
     ? [
         {
           mbid: id,
-          title: str(work.title),
+          title: name,
           kind,
           released_on,
           spotify_id: null,

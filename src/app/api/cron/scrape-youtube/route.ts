@@ -17,12 +17,11 @@ import { createServiceClient } from '@/lib/supabase/service'
 // seraient jamais scrapées. On scrape par lots concurrents (CONCURRENCY) pour
 // tenir le wall-clock sans latence de rotation, et on relève maxDuration.
 export const maxDuration = 300
-const CONCURRENCY = 6
-// Rotation de re-scan PROFOND (0062, 2026-07-18) : chaque run re-pagine
-// à fond les N sources les plus anciennement deep-scannées (cycle ~hebdo sur
-// ~120 sources) — les MVs anciens / trous d'historique ne restent plus
-// invisibles. Coût : ~DEEP_MAX_PAGES units × DEEP_PER_RUN ≈ 300/jour.
-const DEEP_PER_RUN = 15
+const CONCURRENCY = 8
+// Chaque chaîne est relue à fond une fois toutes les deux semaines, pour ses clips anciens. Une
+// part, et pas un nombre : quinze par jour faisaient une semaine pour 120 chaînes, et cinquante
+// jours pour 775 (2027-01-02). Coût : 20 unités par chaîne, sur les 10 000 du jour.
+const DEEP_CYCLE_DAYS = 14
 const DEEP_MAX_PAGES = 20
 
 // Vercel Cron déclenche en GET et ajoute l'en-tête Authorization: Bearer ${CRON_SECRET}.
@@ -73,7 +72,7 @@ export async function GET(req: Request) {
   const deepIds = new Set(
     sources
       .toSorted((a, b) => (a.last_deep_scan_at ?? '').localeCompare(b.last_deep_scan_at ?? ''))
-      .slice(0, DEEP_PER_RUN)
+      .slice(0, Math.ceil(sources.length / DEEP_CYCLE_DAYS))
       .map((s) => s.id),
   )
 

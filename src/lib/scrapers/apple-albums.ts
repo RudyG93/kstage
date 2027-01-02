@@ -9,14 +9,17 @@ import { patientFetch } from './patient-fetch'
 import { loadSubUnits } from './sub-units'
 
 // Tous les disques de tous les artistes chez Apple Music, pays par pays. L'API est
-// ouverte, sans clé, à 20 demandes par minute, et répond pour 25 artistes à la fois :
-// tout tient en un passage (mesuré : 167 artistes, 25 secondes par boutique).
+// ouverte, sans clé, à 20 demandes par minute, et répond pour cent artistes à la fois.
 
 const PAUSE_MS = 3_200
-const ARTISTS_PER_READ = 25
+/** Mesuré le 2027-01-02 : rien ne manque, et les cent plus gros (4 800 disques) prennent 18 s. */
+const ARTISTS_PER_READ = 100
 const ALBUMS_PER_READ = 150
-/** Le cron s'arrête à 300 secondes. */
-const TIME_BUDGET_MS = 240_000
+/** Le cron s'arrête à 300 secondes, et un lot commencé va au bout. */
+const TIME_BUDGET_MS = 220_000
+/** Si tout ne tient pas dans un passage, le lendemain commence plus loin. */
+const KNOWN_PER_DAY = 200
+const LOST_PER_DAY = 20
 const ROWS_PER_WRITE = 500
 
 interface Result {
@@ -30,12 +33,13 @@ interface Result {
 export type Lookup = (ids: readonly number[], store: Store, albums: boolean) => Promise<Result[]>
 export type Search = (name: string) => Promise<Result[]>
 
-let lastReadAt = 0
+/** Les quatre boutiques se lisent ensemble : c'est le départ de chaque demande qu'on espace. */
+let nextReadAt = 0
 async function ask(path: string): Promise<Result[]> {
-  const wait = lastReadAt + PAUSE_MS - Date.now()
-  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait))
-  lastReadAt = Date.now()
-  const res = await patientFetch(`https://itunes.apple.com/${path}`, { timeoutMs: 30_000 })
+  const startAt = Math.max(Date.now(), nextReadAt)
+  nextReadAt = startAt + PAUSE_MS
+  await new Promise((resolve) => setTimeout(resolve, startAt - Date.now()))
+  const res = await patientFetch(`https://itunes.apple.com/${path}`, { timeoutMs: 45_000 })
   if (!res.ok) throw new Error(`Apple Music répond ${res.status}`)
   return ((await res.json()) as { results?: Result[] }).results ?? []
 }
@@ -73,6 +77,12 @@ const appleArtistId = (links: Links) => {
 
 /** `original` : le titre du vrai disque, si celui-ci n'en est qu'une édition. */
 type FoundAlbum = Omit<AppleAlbum, 'stores' | 'spotify_id'> & { original: string | null }
+
+/** La même liste, commencée chaque jour `step` artistes plus loin. */
+function inTurn<T>(items: readonly T[], step: number, today: string): T[] {
+  const start = (Math.floor(Date.parse(today) / 86_400_000) * step) % Math.max(items.length, 1)
+  return [...items.slice(start), ...items.slice(0, start)]
+}
 
 function* chunks<T>(items: readonly T[], size: number) {
   for (let i = 0; i < items.length; i += size) yield items.slice(i, i + size)
@@ -191,19 +201,21 @@ export async function refreshAppleAlbums(
 
   try {
     await findPages(supabase, artists, find, result)
-    const known = artists.filter((artist) => artist.appleId !== null)
+    const known = inTurn(
+      artists.filter((artist) => artist.appleId !== null),
+      KNOWN_PER_DAY,
+      today,
+    )
     for (const batch of chunks(known, ARTISTS_PER_READ)) {
       if (Date.now() - startedAt > budgetMs) {
         throw new Error(`Temps écoulé : ${result.read} artistes lus sur ${known.length}`)
       }
       await readBatch(supabase, batch, find, today, result)
     }
-    // Le temps qui reste : une autre tranche des introuvables chaque jour.
+    // Le temps qui reste.
     const lost = artists.filter((artist) => artist.appleId === null)
-    const turn =
-      lost.length > 0 ? (Math.floor(Date.parse(today) / 86_400_000) * 20) % lost.length : 0
     const found: Artist[] = []
-    for (const artist of [...lost.slice(turn), ...lost.slice(0, turn)]) {
+    for (const artist of inTurn(lost, LOST_PER_DAY, today)) {
       if (Date.now() - startedAt > budgetMs) break
       if (await searchPage(supabase, artist, { find, search }, result)) found.push(artist)
     }
@@ -311,8 +323,9 @@ async function readBatch(
   const ids = [...new Set(batch.map((artist) => artist.appleId!))]
   const seen = new Map<Store, Map<number, FoundAlbum[]>>()
   const names = new Map<number, string>()
-  for (const store of STORES) {
-    const results = await find(ids, store, true)
+  const answers = await Promise.all(STORES.map((store) => find(ids, store, true)))
+  for (const [i, store] of STORES.entries()) {
+    const results = answers[i]
     // Une réponse vide est une panne : elle effacerait les numéros de cette boutique.
     if (results.length === 0) throw new Error(`Apple Music ne répond rien pour « ${store} »`)
     seen.set(store, albumsByArtist(results))
