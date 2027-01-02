@@ -14,7 +14,8 @@ export interface ConcertRow {
   days: string
   /** « ven. » */
   weekday: string
-  artist: { name: string; href: string; image: string | null }
+  /** Le plus souvent un seul. */
+  artists: { name: string; href: string; image: string | null }[]
   tour: string
   city: string | null
   /** Vide pour « Singapour, Singapour » : une fois suffit. */
@@ -33,19 +34,22 @@ function tourOf({ title, city }: Concert): string {
 
 export function toConcertRows(concerts: readonly Concert[], locale: Locale): ConcertRow[] {
   // Un seul objet par artiste, et par pays une seule traduction : ils reviennent sans cesse.
-  const artists = new Map<string, ConcertRow['artist']>()
+  const artists = new Map<string, ConcertRow['artists'][number]>()
   const countries = new Map<string, string>()
   return concerts.map((concert) => {
-    const { groups: group, city, country } = concert
-    const href = `${groupHref(group)}#tour-dates`
-    const artist = artists.get(href) ?? { name: group.name, href, image: group.image_url }
-    artists.set(href, artist)
+    const { acts, city, country } = concert
+    const playing = acts.map((act) => {
+      const href = `${groupHref(act)}#tour-dates`
+      const artist = artists.get(href) ?? { name: act.name, href, image: act.image_url }
+      artists.set(href, artist)
+      return artist
+    })
     if (country && !countries.has(country)) countries.set(country, countryName(country, locale))
     return {
       id: concert.id,
       days: dayRange(concert.start_at, concert.end_at, locale),
       weekday: formatKst(concert.start_at, locale, { weekday: 'short' }),
-      artist,
+      artists: playing,
       tour: tourOf(concert),
       city,
       country: country && country !== city ? countries.get(country)! : null,

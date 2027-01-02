@@ -133,6 +133,14 @@ describe('tourName', () => {
     ['XG World Tour: The Core', 'The Core'],
     ['2026–27 aespa Live Tour - SYNK : Complæxity -', 'SYNK : Complæxity'],
     ['Art of Blue Blood', 'Art of Blue Blood'],
+    // Le nom au milieu, ou sans rien pour l'annoncer.
+    ["TWICE 'This Is For' World Tour", 'This Is For'],
+    ["2025 AMPERS&ONE Live Tour 'My First' in North America", 'My First'],
+    ['Irene & Seulgi Japan Tour 2026 -Blank-', 'Blank'],
+    ['2027 SUPER JUNIOR-D&E Live Tour D&Estival: The 15/15', 'D&Estival: The 15/15'],
+    // Rien à garder : le titre entier.
+    ['MISAMO Live Tour 2027', 'MISAMO Live Tour 2027'],
+    ["TRY1 Japan Live In Tokyo ~Fallin' 4 U~", "TRY1 Japan Live In Tokyo ~Fallin' 4 U~"],
   ])('%s → %s', (title, expected) => {
     expect(tourName(title)).toBe(expected)
   })

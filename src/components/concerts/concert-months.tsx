@@ -26,20 +26,22 @@ export function ConcertMonths({
   /** Adresses des artistes suivis par le visiteur. */
   mine: readonly string[]
 }) {
-  const [isMine, setIsMine] = useKeptState('mine', false)
+  const [wantsMine, setWantsMine] = useKeptState('mine', false)
+  // Le choix reste quand on revient ; sans plus rien suivre, il laisserait une page vide, sans bouton.
+  const isMine = wantsMine && mine.length > 0
   const followed = new Set(mine)
   const shown = isMine
     ? months
         .map(({ label, rows }) => ({
           label,
-          rows: rows.filter(({ artist }) => followed.has(artist.href)),
+          rows: rows.filter(({ artists }) => artists.some(({ href }) => followed.has(href))),
         }))
         .filter(({ rows }) => rows.length > 0)
     : months
   const total = shown.reduce((sum, { rows }) => sum + rows.length, 0)
   return (
     <>
-      {mine.length > 0 && <MineToggle isMine={isMine} onChange={setIsMine} />}
+      {mine.length > 0 && <MineToggle isMine={isMine} onChange={setWantsMine} />}
       {shown.map((month, i) => (
         <Month
           key={`${month.label}-${isMine}`}

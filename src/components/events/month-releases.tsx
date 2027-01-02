@@ -22,14 +22,16 @@ export function MonthReleases({
   mine: readonly string[] | null
 }) {
   const t = useT()
-  const [isMine, setIsMine] = useKeptState('mine', false)
-  const shown = isMine ? entries.filter(({ id }) => mine?.includes(id)) : entries
+  const [wantsMine, setWantsMine] = useKeptState('mine', false)
+  // Le choix reste quand on revient ; sans plus rien suivre, il laisserait une page vide, sans bouton.
+  const isMine = wantsMine && mine !== null
+  const shown = isMine ? entries.filter(({ id }) => mine.includes(id)) : entries
   const upcoming = shown.filter(({ day }) => day >= today)
   const released = shown.filter(({ day }) => day < today)
   const split = upcoming.length > 0 && released.length > 0
   return (
     <>
-      {mine && <MineToggle isMine={isMine} onChange={setIsMine} />}
+      {mine && <MineToggle isMine={isMine} onChange={setWantsMine} />}
       {shown.length === 0 && (
         <p className="text-muted-foreground text-sm">{t('Nothing from your groups this month.')}</p>
       )}

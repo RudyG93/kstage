@@ -4,6 +4,18 @@
 >
 > Format : `## AAAA-MM-JJ — titre` puis **Branche/commit** · **Quoi** · **Pourquoi** · **Vérification** · **Décisions**.
 
+## 2027-01-02 — Un concert à plusieurs compte une fois
+
+**Branche** : `feat/concerts-a-plusieurs`.
+
+**Trouvé** en rangeant le « RBW Family Concert » de Taipei chez ses artistes : la liste des concerts l'écrivait une fois pour chacun.
+
+| Erreur                                                                                                   | Cause                                                                                       | Garde-fou                                                                                                                                       |
+| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| Six lignes de suite pour un seul concert, et six dates au compteur                                       | Un concert est rangé chez chaque artiste, et la liste montrait chaque rangement             | `together` les réunit : même titre, même soir, même salle. Une ligne, avec tous ses artistes. Deux tests                                        |
+| « SUPER JUNIOR-D&E · 2027 SUPER JUNIOR-D&E Live Tour D&Estival: The 15/15 »                              | Le nom d'une tournée n'était lu qu'à la fin d'un titre, entre guillemets ou après « Tour: » | `tourName` le trouve aussi au milieu, ou sans rien pour l'annoncer. Comparé sur les 180 titres du wiki depuis 2025 : 12 changent, tous en mieux |
+| « Mes groupes » choisi, puis plus personne de suivi : une page vide, sans bouton pour revenir à « Tous » | Le choix est gardé quand on revient sur la page, même quand il n'a plus de sens             | Il ne compte que si l'on suit quelqu'un : concerts et sorties du mois. Deux tests                                                               |
+
 ## 2027-01-02 — De Tokyo, la moitié des passages ne s'ouvraient pas
 
 **Branche** : `feat/scenes-au-japon` (#346). Migration 0116.
